@@ -40,7 +40,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="p-6 border-b border-[var(--border)]">
           <Link href="/admin" aria-label="Lado Organics Admin home" className="inline-flex flex-col items-start gap-2"><Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={156} height={82} priority className="h-[68px] w-auto object-contain object-left" /><span className="text-[10px] uppercase tracking-[.2em] font-bold opacity-60">Admin Workspace</span></Link>
         </div>
-        <nav aria-label="Admin navigation" className="flex-1 p-4 space-y-2 text-sm font-medium">
+        <nav aria-label="Admin navigation" className="lado-admin-sidebar-nav min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-2 text-sm font-medium">
           {navigation.map(item => <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className={"lado-admin-nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--mud)] transition " + (isActive(item.href) ? "is-active" : "")}><span aria-hidden="true" className="w-5 text-center text-[var(--terracotta)]">{item.icon}</span>{item.label}</Link>)}
         </nav>
         <div className="p-4 border-t border-[var(--border)] space-y-2">
