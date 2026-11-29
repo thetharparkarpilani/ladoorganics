@@ -1,11 +1,23 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import AdminOperationsPanel from "@/components/AdminOperationsPanel";
-import AdminNotificationCentre from "@/components/AdminNotificationCentre";
-import AdminProductInventory from "@/components/AdminProductInventory";
 import { getAdminClientToken, STAFF_SESSION_TOKEN } from "@/lib/admin-client";
+
+// Keep the dashboard shell and KPI summary light; load the larger workspaces as separate chunks.
+const AdminNotificationCentre = dynamic(() => import("@/components/AdminNotificationCentre"), {
+  ssr: false,
+  loading: () => <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-sm opacity-65">Loading request centre…</div>,
+});
+const AdminProductInventory = dynamic(() => import("@/components/AdminProductInventory"), {
+  ssr: false,
+  loading: () => <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-sm opacity-65">Loading inventory workspace…</div>,
+});
+const AdminOperationsPanel = dynamic(() => import("@/components/AdminOperationsPanel"), {
+  ssr: false,
+  loading: () => <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-sm opacity-65">Loading operations workspace…</div>,
+});
 
 interface AdminStats {
   orders: number;
