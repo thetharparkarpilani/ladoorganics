@@ -192,7 +192,7 @@ function multiply(a:Float32Array,b:Float32Array):Float32Array {
   return out;
 }
 
-export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind):()=>void {
+export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind,onFailure?:(error:Error)=>void):()=>void {
   const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"high-performance"});
   if(!gl) throw new Error("WebGL is not available");
   const vertexSource=`
@@ -257,7 +257,8 @@ export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind):()
   const mvp=gl.getUniformLocation(program,"uMvp"),timeUniform=gl.getUniformLocation(program,"uTime");
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let frame=0,visible=true,dragging=false,lastX=0,lastY=0,yaw=-.04,pitch=.16,targetYaw=yaw,targetPitch=pitch,lastTime=0;
+  let frame=0,visible=true,pageVisible=document.visibilityState!=="hidden",dragging=false,lastX=0,lastY=0,yaw=-.04,pitch=.16,targetYaw=yaw,targetPitch=pitch,lastTime=0,disposed=false;
+  const schedule=()=>{if(!disposed&&visible&&pageVisible&&!frame)frame=requestAnimationFrame(draw);};
   const resize=()=>{
     const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.55);
     const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -280,10 +281,24 @@ export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind):()
   canvas.addEventListener("pointercancel",up);
   const observer="IntersectionObserver" in window?new IntersectionObserver(entries=>{
     visible=entries[0]?.isIntersecting??true;
-    if(visible&&!frame)frame=requestAnimationFrame(draw);
+    if(visible)schedule();
     if(!visible&&frame){cancelAnimationFrame(frame);frame=0;}
   },{threshold:.01}):null;
   observer?.observe(canvas);
+  const onPageVisibility=()=>{
+    pageVisible=document.visibilityState!=="hidden";
+    if(pageVisible)schedule();
+    else if(frame){cancelAnimationFrame(frame);frame=0;}
+  };
+  const onContextLost=(event:Event)=>{
+    event.preventDefault();
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    onFailure?.(new Error("The browser lost the WebGL graphics context. Refresh this page to restart the 3D scene."));
+  };
+  canvas.addEventListener("webglcontextlost",onContextLost,false);
+  document.addEventListener("visibilitychange",onPageVisibility);
+  const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{resize();schedule();}):null;
+  resizeObserver?.observe(canvas);
   const draw=(now:number)=>{
     frame=0;if(!visible)return;
     resize();
@@ -300,13 +315,16 @@ export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind):()
     gl.uniformMatrix4fv(mvp,false,multiply(projection,view));
     gl.uniform1f(timeUniform,reduced?0:now*.001);
     gl.drawArrays(gl.TRIANGLES,0,data.length/9);
-    if(!reduced)frame=requestAnimationFrame(draw);
+    if(!reduced)schedule();
   };
-  frame=requestAnimationFrame(draw);
-  const onResize=()=>resize();window.addEventListener("resize",onResize);
+  schedule();
+  const onResize=()=>{resize();schedule();};window.addEventListener("resize",onResize);
   return ()=>{
+    disposed=true;
     if(frame)cancelAnimationFrame(frame);
-    observer?.disconnect();window.removeEventListener("resize",onResize);
+    observer?.disconnect();resizeObserver?.disconnect();window.removeEventListener("resize",onResize);
+    document.removeEventListener("visibilitychange",onPageVisibility);
+    canvas.removeEventListener("webglcontextlost",onContextLost);
     canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);
     canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",up);
     gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
