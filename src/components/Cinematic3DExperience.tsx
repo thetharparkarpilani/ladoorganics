@@ -24,26 +24,32 @@ function productKind(slug: string): ProductKind {
 function FarmCanvas({ kind }: { kind: ProductKind }) {
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const [fallback,setFallback]=useState(false);
+  const [fallbackMessage,setFallbackMessage]=useState("");
 
   useEffect(()=>{
     const canvas=canvasRef.current;
     if(!canvas)return;
     let dispose:(()=>void)|undefined;
+    let active=true;
+    const fail=(error:Error)=>{
+      console.error("Lado 3D scene could not continue:",error);
+      if(active){setFallbackMessage(error.message);setFallback(true);}
+    };
+    setFallback(false);
+    setFallbackMessage("");
     try{
-      dispose=mountLadoWorld(canvas,kind);
-      setFallback(false);
+      dispose=mountLadoWorld(canvas,kind,fail);
     }catch(error){
-      console.error("Lado 3D scene could not start:",error);
-      setFallback(true);
+      fail(error instanceof Error?error:new Error("The browser could not initialize WebGL."));
     }
-    return()=>dispose?.();
+    return()=>{active=false;dispose?.();};
   },[kind]);
 
   return <div className={styles.canvasFrame}>
     {!fallback
       ? <canvas ref={canvasRef} className={styles.canvas} aria-label="Interactive three-dimensional Lado farm landscape. Drag to look around." />
-      : <div className={styles.sceneFallback} aria-label="Lado farm landscape visual fallback"><span className={styles.fallbackSun}/><span className={styles.fallbackHills}/><span className={styles.fallbackFarm}/></div>}
-    <div className={styles.sceneCaption}><span>28.3670° N · PILANI, RAJASTHAN</span><span>DRAG TO EXPLORE</span></div>
+      : <div className={styles.sceneFallback} role="img" aria-label="Lado farm landscape visual fallback"><span className={styles.fallbackSun}/><span className={styles.fallbackHills}/><span className={styles.fallbackFarm}/><div className={styles.fallbackMessage}><strong>3D preview unavailable</strong><span>{fallbackMessage||"Your browser or device could not start the 3D scene."}</span><span>Try a current desktop browser with hardware acceleration enabled.</span></div></div>}
+    <div className={styles.sceneCaption}><span>28.3670° N · PILANI, RAJASTHAN</span><span>{fallback?"FARM PREVIEW":"DRAG TO EXPLORE"}</span></div>
   </div>;
 }
 
