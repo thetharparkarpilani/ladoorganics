@@ -206,7 +206,7 @@ export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind):()
     varying float vFog;
     void main(){
       vec3 p=aPosition;
-      float sway=max(0.0,p.y)*0.018;
+      float foliage=step(.11,aColor.g-aColor.r)*step(.42,aPosition.y);\n      float sway=foliage*.045;
       p.x += sin(uTime*1.15+p.x*1.7+p.z*.9)*sway;
       vec4 clip=uMvp*vec4(p,1.0);
       gl_Position=clip;
