@@ -8,6 +8,7 @@ import { useLocale } from "@/context/LocaleContext";
 import type { ProductDTO } from "@/types/domain";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import styles from "./Cinematic3DExperience.module.css";
+import { mountLadoWorld } from "./LadoWorldEngine";
 
 type Vec3 = [number, number, number];
 type RGB = [number, number, number];
@@ -157,67 +158,25 @@ function multiply(a:Float32Array,b:Float32Array):Float32Array {
 function FarmCanvas({ kind }: { kind: ProductKind }) {
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const [fallback,setFallback]=useState(false);
+
   useEffect(()=>{
     const canvas=canvasRef.current;
     if(!canvas)return;
-    const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"low-power"});
-    if(!gl){setFallback(true);return;}
-    const compile=(type:number,source:string)=>{
-      const shader=gl.createShader(type);if(!shader)return null;
-      gl.shaderSource(shader,source);gl.compileShader(shader);
-      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){gl.deleteShader(shader);return null;}
-      return shader;
-    };
-    const vs=compile(gl.VERTEX_SHADER,"attribute vec3 aPosition;attribute vec3 aNormal;attribute vec3 aColor;uniform mat4 uMvp;varying vec3 vNormal;varying vec3 vColor;varying float vDepth;void main(){vec4 p=uMvp*vec4(aPosition,1.0);gl_Position=p;vNormal=aNormal;vColor=aColor;vDepth=clamp((p.z/p.w+1.0)*0.5,0.0,1.0);}");
-    const fs=compile(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 vNormal;varying vec3 vColor;varying float vDepth;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.85,0.35));float diffuse=max(dot(n,light),0.0);float hemi=0.48+0.36*diffuse;vec3 color=vColor*hemi;vec3 fog=vec3(0.13,0.19,0.16);color=mix(color,fog,smoothstep(0.42,1.0,vDepth)*0.42);gl_FragColor=vec4(color,1.0);}");
-    if(!vs||!fs){setFallback(true);return;}
-    const program=gl.createProgram();if(!program){setFallback(true);return;}
-    gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){setFallback(true);return;}
-    gl.useProgram(program);
-    const data=makeFarmScene(kind),buffer=gl.createBuffer();if(!buffer){setFallback(true);return;}
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-    const stride=36;
-    for(const [name,size,offset] of [["aPosition",3,0],["aNormal",3,12],["aColor",3,24]] as const){
-      const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,offset);
+    let dispose:(()=>void)|undefined;
+    try{
+      dispose=mountLadoWorld(canvas,kind);
+      setFallback(false);
+    }catch(error){
+      console.error("Lado 3D scene could not start:",error);
+      setFallback(true);
     }
-    const uniform=gl.getUniformLocation(program,"uMvp");
-    gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
-    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame=0,yaw=0,targetYaw=0,dragging=false,lastX=0,visible=true;
-    const resize=()=>{
-      const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.5);
-      const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    };
-    const pointerDown=(e:PointerEvent)=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture?.(e.pointerId);};
-    const pointerMove=(e:PointerEvent)=>{if(!dragging)return;targetYaw=Math.max(-.8,Math.min(.8,targetYaw+(e.clientX-lastX)*.004));lastX=e.clientX;};
-    const pointerUp=()=>{dragging=false;};
-    canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",pointerUp);
-    const observer="IntersectionObserver" in window?new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true;if(visible&&!frame)frame=requestAnimationFrame(draw);else if(!visible&&frame){cancelAnimationFrame(frame);frame=0;}},{threshold:.02}):null;
-    observer?.observe(canvas);
-    const draw=(time:number)=>{
-      frame=0;if(!visible)return;
-      resize();
-      if(!reduced&&!dragging)targetYaw=Math.sin(time*.00009)*.22;
-      yaw+=(targetYaw-yaw)*.035;
-      const radius=12.5,eye:Vec3=[Math.sin(yaw)*radius,4.0,Math.cos(yaw)*radius];
-      const view=lookAt(eye,[0,1.0,0],[0,1,0]);
-      const projection=perspective(Math.PI/3.2,canvas.width/canvas.height,.1,80);
-      gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.13,.19,.16,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      gl.uniformMatrix4fv(uniform,false,multiply(projection,view));gl.drawArrays(gl.TRIANGLES,0,data.length/9);
-      if(!reduced)frame=requestAnimationFrame(draw);
-    };
-    frame=requestAnimationFrame(draw);
-    const onResize=()=>resize();window.addEventListener("resize",onResize);
-    return()=>{
-      if(frame)cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener("resize",onResize);
-      canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);canvas.removeEventListener("pointercancel",pointerUp);
-      gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
-    };
+    return()=>dispose?.();
   },[kind]);
+
   return <div className={styles.canvasFrame}>
-    {!fallback?<canvas ref={canvasRef} className={styles.canvas} aria-label="Interactive three-dimensional Lado farm landscape. Drag to look around." />:<div className={styles.sceneFallback} aria-label="Lado farm landscape visual fallback"><span className={styles.fallbackSun}/><span className={styles.fallbackHills}/><span className={styles.fallbackFarm}/></div>}
+    {!fallback
+      ? <canvas ref={canvasRef} className={styles.canvas} aria-label="Interactive three-dimensional Lado farm landscape. Drag to look around." />
+      : <div className={styles.sceneFallback} aria-label="Lado farm landscape visual fallback"><span className={styles.fallbackSun}/><span className={styles.fallbackHills}/><span className={styles.fallbackFarm}/></div>}
     <div className={styles.sceneCaption}><span>28.3670° N · PILANI, RAJASTHAN</span><span>DRAG TO EXPLORE</span></div>
   </div>;
 }
