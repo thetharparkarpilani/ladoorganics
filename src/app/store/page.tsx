@@ -22,6 +22,51 @@ type StoreProduct = {
   image_url?: string | null;
 };
 
+// Last verified catalogue snapshot. This keeps the collection usable if the
+// Preview/production PostgreSQL connection is temporarily unavailable.
+const FALLBACK_PRODUCTS: StoreProduct[] = [
+  {
+    slug: "a2-bilona-ghee",
+    name_en: "A2 Bilona Ghee",
+    name_hi: "A2 बिलोना घी",
+    name_ma: "A2 बिलोना घी",
+    description_en: "Traditional Bilona ghee made from indigenous Tharparkar cow curd in Pilani, Rajasthan.",
+    sku: "LO-GHEE-1L",
+    price_inr: 5000,
+    label: "1 Liter",
+  },
+  {
+    slug: "tharparkar-dhoop",
+    name_en: "Tharparkar Dhoop",
+    name_hi: "थारपारकर धूप",
+    name_ma: "थारपारकर धूप",
+    description_en: "Traditional dhoop prepared in Pilani using desi cow dung and natural botanical ingredients.",
+    sku: "LO-DHOOP-BOX",
+    price_inr: 1000,
+    label: "Box",
+  },
+  {
+    slug: "pure-kechua-khad",
+    name_en: "Pure Kechua Khad",
+    name_hi: "शुद्ध केंचुआ खाद",
+    name_ma: "चोखी केंचुआ खाद",
+    description_en: "Vermicompost for home gardens, terraces and soil care.",
+    sku: "LO-KHAD-5KG",
+    price_inr: 2000,
+    label: "5kg Bag",
+  },
+  {
+    slug: "deep-work-bhunga-stay",
+    name_en: '"Deep Work" Bhunga Stay',
+    name_hi: '"डीप वर्क" भुंगा स्टे',
+    name_ma: '"डीप वर्क" भुंगा ठहराव',
+    description_en: "A traditional Rajasthani bhunga stay in Pilani. Confirm dates and availability with the team.",
+    sku: "LO-STAY-NIGHT",
+    price_inr: 4000,
+    label: "Night",
+  },
+];
+
 async function getProducts(): Promise<{ products: StoreProduct[]; catalogError: boolean }> {
   try {
     const result = await db.query(`
@@ -33,10 +78,14 @@ async function getProducts(): Promise<{ products: StoreProduct[]; catalogError: 
       WHERE p.is_active = TRUE
       ORDER BY p.id, v.is_default DESC, v.label ASC
     `);
-    return { products: result.rows as StoreProduct[], catalogError: false };
+    if (result.rows.length > 0) {
+      return { products: result.rows as StoreProduct[], catalogError: false };
+    }
+    console.warn("Live store catalogue returned no in-stock rows; using verified catalogue snapshot.");
+    return { products: FALLBACK_PRODUCTS, catalogError: true };
   } catch (error) {
-    console.error("Live store catalogue unavailable:", error);
-    return { products: [], catalogError: true };
+    console.error("Live store catalogue unavailable; using verified catalogue snapshot:", error);
+    return { products: FALLBACK_PRODUCTS, catalogError: true };
   }
 }
 
