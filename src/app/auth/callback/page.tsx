@@ -34,9 +34,7 @@ export default function AuthCallbackPage() {
 
         if (!response.ok) throw new Error(result.error || "Google sign-in failed.");
         if (active) {
-          // Keep the intended destination in the callback URL as a durable fallback.
-          // Some browsers or privacy settings can clear tab storage during OAuth navigation.
-          const requestedNext = params.get("next") || window.sessionStorage.getItem("lado_post_auth_redirect") || "/dashboard";
+          const requestedNext = window.sessionStorage.getItem("lado_post_auth_redirect") || "/dashboard";
           const safeNext = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
           window.sessionStorage.removeItem("lado_post_auth_redirect");
           setMessage("Welcome to Lado Organics. Redirecting...");
