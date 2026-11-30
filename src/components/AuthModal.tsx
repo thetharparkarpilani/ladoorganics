@@ -38,9 +38,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
       const safeNext = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
       window.sessionStorage.setItem("lado_post_auth_redirect", safeNext);
 
-      const redirectUrl = new URL("/auth/callback", window.location.origin);
-      redirectUrl.searchParams.set("next", safeNext);
-      const redirectTo = redirectUrl.toString();
+      const redirectTo = `${window.location.origin}/auth/callback`;
       const authorizeUrl = new URL(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/authorize`);
       authorizeUrl.searchParams.set("provider", "google");
       authorizeUrl.searchParams.set("redirect_to", redirectTo);
