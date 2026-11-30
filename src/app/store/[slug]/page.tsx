@@ -7,6 +7,7 @@ import ProductReviewsSection from "@/components/ProductReviewsSection";
 import { useCart } from "@/context/CartContext";
 import { useLocale } from "@/context/LocaleContext";
 import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
+import { productImageFallback } from "@/lib/product-images";
 
 type PageProps = { params: Promise<{ slug: string }> };
 type LoadState = "loading" | "ready" | "not-found" | "error";
@@ -117,7 +118,7 @@ export default function ProductDetailPage(props: PageProps) {
     "@type": "Product",
     name: displayName,
     description: displayDescription,
-    image: product.imageUrl || undefined,
+    image: product.imageUrl || productImageFallback(slug) || undefined,
     brand: { "@type": "Brand", name: "Lado Organics" },
     category: visual.category,
     offers: activeVariant ? {
@@ -142,10 +143,8 @@ export default function ProductDetailPage(props: PageProps) {
 
       <section className={`product-detail-hero product-detail-${visual.kind}`}>
         <div className="product-detail-art relative" aria-label={`${displayName} product artwork`}>
-          {product.imageUrl ? (
-            <Image src={product.imageUrl} alt={displayName} fill priority sizes="(max-width: 760px) 100vw, 45vw" className="object-cover" />
-          ) : slug.includes("dhoop") ? (
-            <Image src={`/images/lado-organics/${encodeURIComponent("Lado Organics Tharparkar Dhoop.png")}`} alt={displayName} fill priority sizes="(max-width: 760px) 100vw, 45vw" className="object-cover" />
+          {product.imageUrl || productImageFallback(slug) ? (
+            <Image src={product.imageUrl || productImageFallback(slug) || ""} alt={displayName} fill priority sizes="(max-width: 760px) 100vw, 45vw" className="object-cover" />
           ) : (
             <>
               <span className="product-detail-art-top">LADO ORGANICS <i>·</i> PILANI</span>
