@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { LocaleCode, ProductDTO } from "@/types/domain";
 import { TRANSLATIONS } from "@/lib/i18n";
+import { productImageFallback } from "@/lib/product-images";
 
 interface StorefrontSectionProps {
   products: ProductDTO[];
@@ -202,10 +203,10 @@ export default function StorefrontSection({
                     className="home-store-card flex flex-col justify-between"
                   >
                     <div>
-                      {product.imageUrl || product.slug.includes("dhoop") ? (
+                      {product.imageUrl || productImageFallback(product.slug) ? (
                         <div className="home-store-image relative mb-4 aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--bg)]">
                           <Image
-                            src={product.imageUrl || `/images/lado-organics/${encodeURIComponent("Lado Organics Tharparkar Dhoop.png")}`}
+                            src={product.imageUrl || productImageFallback(product.slug) || ""}
                             alt={displayName}
                             fill
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
