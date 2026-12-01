@@ -84,10 +84,11 @@ const translations = {
   }
 } satisfies Record<LocaleCode, Record<string, string>>;
 
-function ProductCard({ product, locale, labels }: {
+function ProductCard({ product, locale, labels, onAdd }: {
   product: ProductDTO;
   locale: LocaleCode;
   labels: Record<string, string>;
+  onAdd: (product: ProductDTO) => void;
 }) {
   const title = (locale === "hi" ? product.nameHi : locale === "ma" ? product.nameMa : product.nameEn) || product.nameEn;
   const image = product.imageUrl || productImageFallback(product.slug);
@@ -117,13 +118,16 @@ function ProductCard({ product, locale, labels }: {
           <span className="lado-v2-text-link">{labels.viewProduct} <span aria-hidden="true">↗</span></span>
         </div>
       </Link>
+      <button type="button" className="lado-v2-home-add" onClick={() => onAdd(product)} disabled={!variant || variant.stockQty <= 0}>
+        {variant && variant.stockQty > 0 ? "Add to bag +" : "Currently unavailable"}
+      </button>
     </article>
   );
 }
 
 export default function HomePage() {
   const { locale, setLocale } = useLocale();
-  const { itemCount, setDrawerOpen } = useCart();
+  const { itemCount, setDrawerOpen, addToCart } = useCart();
   const copy = translations[locale] || translations.en;
   const [products, setProducts] = useState<ProductDTO[]>([]);
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
@@ -148,6 +152,20 @@ export default function HomePage() {
   }, []);
 
   const visibleProducts = useMemo(() => products.filter((product) => product.slug !== "deep-work-bhunga-stay").slice(0, 6), [products]);
+  const fallbackProducts = [
+    { slug: "a2-bilona-ghee", name: "A2 Bilona Ghee", pack: "1 Liter", price: 5000, description: "Traditional Bilona ghee made from indigenous Tharparkar cow curd in Pilani, Rajasthan." },
+    { slug: "tharparkar-dhoop", name: "Tharparkar Dhoop", pack: "Box", price: 1000, description: "Traditional dhoop prepared in Pilani using desi cow dung and natural botanical ingredients." },
+    { slug: "pure-kechua-khad", name: "Pure Kechua Khad", pack: "5kg Bag", price: 2000, description: "Vermicompost for home gardens, terraces and soil care." },
+  ];
+  const orderFallbackProduct = (product: typeof fallbackProducts[number]) => {
+    const message = `Namaste Lado Organics! I would like to order ${product.name} ( ${product.pack} ) at the listed price ₹${product.price.toLocaleString("en-IN")}. Please confirm current stock, delivery and payment details.`;
+    window.open(`https://wa.me/${(whatsappNumber || "919636100337").replace(/\\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+  };
+  const addHomeProduct = (product: ProductDTO) => {
+    const variant = product.variants.find((item) => item.isDefault) || product.variants[0];
+    if (!variant || variant.stockQty <= 0) return;
+    addToCart({ variantId: variant.id, sku: variant.sku, title: `${product.nameEn} (${variant.label})`, priceInr: variant.priceInr, quantity: 1, maxStock: variant.stockQty });
+  };
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -228,13 +246,26 @@ export default function HomePage() {
           {catalogState === "loading" ? (
             <div className="lado-v2-state" role="status"><span className="lado-v2-loader" />{copy.loading}</div>
           ) : catalogState === "error" ? (
-            <div className="lado-v2-state lado-v2-state-error">
-              <div><strong>{copy.unavailable}</strong><p>{copy.unavailableBody}</p></div>
-              <Link href="/store" className="lado-v2-button is-primary">{copy.browse} ↗</Link>
+            <div className="lado-v2-product-grid" aria-label="Lado products available to order">
+              {fallbackProducts.map((product) => (
+                <article className="lado-v2-product-card" key={product.slug}>
+                  <Link href={`/store/${product.slug}`} className="lado-v2-product-link">
+                    <div className="lado-v2-product-image">
+                      <Image src={productImageFallback(product.slug) || "/images/lado-organics/Lado%20Organics%20Natural%20Heritage%20Collection.png"} alt={product.name} fill sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className="object-cover" />
+                      <span className="lado-v2-product-index">LADO · PILANI</span>
+                    </div>
+                    <div className="lado-v2-product-copy">
+                      <h3>{product.name}</h3><p>{product.description}</p>
+                      <div className="lado-v2-product-meta"><span>{product.pack}</span><strong>₹{product.price.toLocaleString("en-IN")}</strong></div>
+                    </div>
+                  </Link>
+                  <button type="button" className="lado-v2-home-add" onClick={() => orderFallbackProduct(product)}>Order on WhatsApp ↗</button>
+                </article>
+              ))}
             </div>
           ) : visibleProducts.length ? (
             <div className="lado-v2-product-grid">
-              {visibleProducts.map((product) => <ProductCard key={product.id} product={product} locale={locale} labels={copy} />)}
+              {visibleProducts.map((product) => <ProductCard key={product.id} product={product} locale={locale} labels={copy} onAdd={addHomeProduct} />)}
             </div>
           ) : (
             <div className="lado-v2-state lado-v2-state-error"><p>{copy.noProducts}</p><Link href="/store" className="lado-v2-button is-primary">{copy.browse} ↗</Link></div>
