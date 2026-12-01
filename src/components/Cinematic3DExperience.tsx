@@ -47,9 +47,9 @@ function FarmCanvas({ kind }: { kind: ProductKind }) {
 
   return <div className={styles.canvasFrame}>
     {!fallback
-      ? <canvas ref={canvasRef} className={styles.canvas} aria-label="Interactive three-dimensional Lado farm landscape. Drag to look around." />
+      ? <canvas ref={canvasRef} className={styles.canvas} aria-label="Interactive three-dimensional Lado farm landscape. Drag to look around, or focus this scene and use the arrow keys. Press Home to reset the view." tabIndex={0} />
       : <div className={styles.sceneFallback} role="img" aria-label="Lado farm landscape visual fallback"><span className={styles.fallbackSun}/><span className={styles.fallbackHills}/><span className={styles.fallbackFarm}/><div className={styles.fallbackMessage}><strong>3D preview unavailable</strong><span>{fallbackMessage||"Your browser or device could not start the 3D scene."}</span><span>Try a current desktop browser with hardware acceleration enabled.</span></div></div>}
-    <div className={styles.sceneCaption}><span>28.3670° N · PILANI, RAJASTHAN</span><span>{fallback?"FARM PREVIEW":"DRAG TO EXPLORE"}</span></div>
+    <div className={styles.sceneCaption}><span>28.3670° N · PILANI, RAJASTHAN</span><span>{fallback?"FARM PREVIEW":"DRAG OR USE ARROW KEYS"}</span></div>
   </div>;
 }
 
