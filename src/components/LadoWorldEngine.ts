@@ -275,10 +275,22 @@ export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind,onF
     lastX=e.clientX;lastY=e.clientY;
   };
   const up=()=>{dragging=false;};
+  const keyDown=(event:KeyboardEvent)=>{
+    const step=event.shiftKey?.20:.10;
+    if(event.key==="ArrowLeft")targetYaw=Math.max(-.9,targetYaw-step);
+    else if(event.key==="ArrowRight")targetYaw=Math.min(.9,targetYaw+step);
+    else if(event.key==="ArrowUp")targetPitch=Math.max(-.02,targetPitch-step*.65);
+    else if(event.key==="ArrowDown")targetPitch=Math.min(.42,targetPitch+step*.65);
+    else if(event.key==="Home"){targetYaw=-.04;targetPitch=.16;}
+    else return;
+    event.preventDefault();
+    schedule();
+  };
   canvas.addEventListener("pointerdown",down);
   canvas.addEventListener("pointermove",move);
   canvas.addEventListener("pointerup",up);
   canvas.addEventListener("pointercancel",up);
+  canvas.addEventListener("keydown",keyDown);
   const observer="IntersectionObserver" in window?new IntersectionObserver(entries=>{
     visible=entries[0]?.isIntersecting??true;
     if(visible)schedule();
@@ -327,6 +339,7 @@ export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind,onF
     canvas.removeEventListener("webglcontextlost",onContextLost);
     canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);
     canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",up);
+    canvas.removeEventListener("keydown",keyDown);
     gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
   };
 }
