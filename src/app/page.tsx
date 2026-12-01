@@ -156,6 +156,7 @@ export default function HomePage() {
 
   return (
     <div className="lado-home-v2">
+      <a href="#main-content" className="lado-v2-skip">Skip to content</a>
       <div className="lado-v2-announcement">{copy.announcement}</div>
       <header className="lado-v2-header">
         <div className="lado-v2-header-inner">
