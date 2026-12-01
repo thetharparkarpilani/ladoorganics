@@ -144,3 +144,9 @@
 .product-detail-note-logo{display:block;width:66px;height:auto;max-height:40px;object-fit:contain}
 @media(max-width:760px){.store-editorial-hero{grid-template-columns:1fr;gap:20px;border-radius:24px}.store-editorial-mark{min-height:110px;max-width:260px}.store-editorial-mark img{max-height:82px}.store-toolbar{grid-template-columns:1fr}.store-sort-field{justify-content:space-between}.store-sort-field select{max-width:65%}.store-product-media{min-height:220px}.store-product-art{height:220px}}
 @media(max-width:420px){.store-editorial-hero{padding:24px}.store-editorial-copy h1{font-size:34px}.store-category-tabs button{padding:0 13px}.store-results-heading{font-size:10px}}
+
+
+/* Optional alternate 3D experience entry point in shared navigation */
+.lado-3d-nav-link{display:inline-flex!important;align-items:center;gap:6px;border:1px solid rgba(198,161,91,.62);border-radius:999px;padding:8px 12px;color:#80643a!important;background:rgba(198,161,91,.10)}
+.lado-3d-nav-link:hover{background:#173d2b!important;color:#fffdf7!important;border-color:#173d2b}
+@media(max-width:760px){.lado-3d-nav-link{justify-content:center;margin:4px 0}}

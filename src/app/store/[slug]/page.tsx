@@ -69,6 +69,7 @@ export default function ProductDetailPage(props: PageProps) {
   );
 
   const displayName = (locale === "hi" ? product?.nameHi : locale === "ma" ? product?.nameMa : product?.nameEn) || product?.nameEn || "";
+  const imageCropPosition = !product?.imageUrl && slug === "a2-bilona-ghee" ? "25% 75%" : !product?.imageUrl && slug === "pure-kechua-khad" ? "75% 25%" : undefined;
   const displayDescription = locale === "hi"
     ? ({ "a2-bilona-ghee": "पिलानी में देसी थारपारकर गाय के दही से पारंपरिक बिलोना विधि द्वारा तैयार घी।", "tharparkar-dhoop": "देसी थारपारकर गाय के गोबर और प्राकृतिक वनस्पति सामग्री से तैयार धूप।", "pure-kechua-khad": "केंचुओं की मदद से तैयार जैविक खाद। सही उपयोग के लिए उत्पाद का लेबल देखें।", "deep-work-bhunga-stay": "पिलानी में पारंपरिक राजस्थानी मिट्टी की वास्तुकला वाला भुंगा ठहराव। तारीख टीम से पक्की करें।" } as Record<string,string>)[slug] || product?.descriptionEn || ""
     : locale === "ma"
@@ -144,7 +145,7 @@ export default function ProductDetailPage(props: PageProps) {
       <section className={`product-detail-hero product-detail-${visual.kind}`}>
         <div className="product-detail-art relative" aria-label={`${displayName} product artwork`}>
           {product.imageUrl || productImageFallback(slug) ? (
-            <Image src={product.imageUrl || productImageFallback(slug) || ""} alt={displayName} fill priority sizes="(max-width: 760px) 100vw, 45vw" className="object-cover" />
+            <Image src={product.imageUrl || productImageFallback(slug) || ""} alt={displayName} fill priority sizes="(max-width: 760px) 100vw, 45vw" className="object-cover" style={imageCropPosition ? { transform: "scale(2)", transformOrigin: imageCropPosition } : undefined} />
           ) : (
             <>
               <span className="product-detail-art-top">LADO ORGANICS <i>·</i> PILANI</span>
