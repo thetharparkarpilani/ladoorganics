@@ -128,6 +128,7 @@ export default function HomePage() {
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [logoLoadFailed, setLogoLoadFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -159,7 +160,7 @@ export default function HomePage() {
       <header className="lado-v2-header">
         <div className="lado-v2-header-inner">
           <Link href="/" className="lado-v2-brand" aria-label="Lado Organics home">
-            <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={158} height={86} priority unoptimized />
+            {logoLoadFailed ? <span className="lado-v2-logo-fallback" role="img" aria-label="Lado Organics — Lado Love Pure"><strong>Lado</strong><small>ORGANICS</small></span> : <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={158} height={86} priority unoptimized onError={() => setLogoLoadFailed(true)} />}
           </Link>
           <button className="lado-v2-menu-button" type="button" aria-expanded={menuOpen} aria-controls="lado-v2-navigation" onClick={() => setMenuOpen((open) => !open)}>
             {menuOpen ? "Close" : "Menu"}
@@ -279,7 +280,7 @@ export default function HomePage() {
 
       <footer className="lado-v2-footer">
         <div className="lado-v2-footer-main">
-          <Link href="/" aria-label="Lado Organics home"><Image src="/lado-organics-logo.svg" alt="Lado Organics" width={170} height={92} unoptimized /></Link>
+          <Link href="/" aria-label="Lado Organics home">{logoLoadFailed ? <span className="lado-v2-logo-fallback is-footer" role="img" aria-label="Lado Organics"><strong>Lado</strong><small>ORGANICS</small></span> : <Image src="/lado-organics-logo.svg" alt="Lado Organics" width={170} height={92} unoptimized onError={() => setLogoLoadFailed(true)} />}</Link>
           <p>{copy.footer}<br />Lado Love Pure · Pilani, Rajasthan</p>
           <nav aria-label="Footer navigation"><Link href="/store">{copy.shop}</Link><Link href="/our-story">{copy.story}</Link><Link href="/trace">{copy.trace}</Link><Link href="/contact">{copy.contact}</Link><Link href="/policies">{copy.policies}</Link><Link href="/dashboard">{copy.account}</Link></nav>
         </div>
