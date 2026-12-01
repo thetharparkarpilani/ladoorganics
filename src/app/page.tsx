@@ -158,8 +158,9 @@ export default function HomePage() {
     { slug: "pure-kechua-khad", name: "Pure Kechua Khad", pack: "5kg Bag", price: 2000, description: "Vermicompost for home gardens, terraces and soil care." },
   ];
   const orderFallbackProduct = (product: typeof fallbackProducts[number]) => {
+    if (!whatsappNumber) return;
     const message = `Namaste Lado Organics! I would like to order ${product.name} ( ${product.pack} ) at the listed price ₹${product.price.toLocaleString("en-IN")}. Please confirm current stock, delivery and payment details.`;
-    window.open(`https://wa.me/${(whatsappNumber || "919636100337").replace(/\\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    window.open(`https://wa.me/${whatsappNumber.replace(/\\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
   const addHomeProduct = (product: ProductDTO) => {
     const variant = product.variants.find((item) => item.isDefault) || product.variants[0];
