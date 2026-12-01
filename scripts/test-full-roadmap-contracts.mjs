@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 const read=p=>readFile(new URL("../"+p,import.meta.url),"utf8");
-const [migration,catalogApi,adminUi,storefront,home,chrome,orders,outbox,worker,email,payment,config]=await Promise.all([
-read("db/migrations/029_catalogue_taxonomy_and_notification_outbox.sql"),read("src/app/api/admin/catalog/route.ts"),read("src/components/AdminProductInventory.tsx"),read("src/components/StorefrontSection.tsx"),read("src/app/page.tsx"),read("src/components/GlobalSiteChrome.tsx"),read("src/app/api/orders/route.ts"),read("src/lib/notification-outbox.ts"),read("src/app/api/internal/notifications/process/route.ts"),read("src/lib/email.ts"),read("src/app/api/payments/create-order/route.ts"),read("docs/CONFIGURATION_AND_DEPLOYMENT.md")]);
+const [migration,catalogApi,adminUi,storefront,home,chrome,orders,outbox,worker,email,payment,config,experience,world]=await Promise.all([
+read("db/migrations/029_catalogue_taxonomy_and_notification_outbox.sql"),read("src/app/api/admin/catalog/route.ts"),read("src/components/AdminProductInventory.tsx"),read("src/components/StorefrontSection.tsx"),read("src/app/page.tsx"),read("src/components/GlobalSiteChrome.tsx"),read("src/app/api/orders/route.ts"),read("src/lib/notification-outbox.ts"),read("src/app/api/internal/notifications/process/route.ts"),read("src/lib/email.ts"),read("src/app/api/payments/create-order/route.ts"),read("docs/CONFIGURATION_AND_DEPLOYMENT.md"),read("src/components/Cinematic3DExperience.tsx"),read("src/components/LadoWorldEngine.ts")]);
 assert.match(migration,/business_category IN \('food','non_food','experience','other'\)/);
 assert.match(migration,/CREATE TABLE IF NOT EXISTS public\.notification_outbox/i);
 assert.match(migration,/idempotency_key TEXT NOT NULL UNIQUE/i);
@@ -27,10 +27,16 @@ assert.doesNotMatch(home,/919636100337/);
 assert.match(home,/onError=\{\(\) => setLogoLoadFailed\(true\)\}/);
 assert.match(chrome,/onError=\{\(\) => setHeaderLogoLoadFailed\(true\)\}/);
 assert.match(chrome,/onError=\{\(\) => setFooterLogoLoadFailed\(true\)\}/);
+assert.match(home,/<main id="main-content">/,"Homepage skip link must target the main content landmark");
+assert.match(experience,/tabIndex=\{0\}/,"3D canvas must be keyboard focusable");
+assert.match(experience,/Press Home to reset/,"3D canvas must explain its keyboard controls");
+assert.match(world,/ArrowLeft/,"3D scene must support arrow-key camera navigation");
+assert.match(world,/canvas\.addEventListener\("keydown",keyDown\)/,"3D scene must register keyboard controls");
+assert.match(world,/canvas\.removeEventListener\("keydown",keyDown\)/,"3D scene must clean up keyboard listeners");
 assert.match(orders,/enqueueOrderNotifications\(client/);
 assert.ok(orders.indexOf("enqueueOrderNotifications(client")<orders.indexOf('client.query("COMMIT")'));
 assert.doesNotMatch(orders,/sendTemplatedNotification|sendAdminRequestAlert/);
 assert.match(outbox,/customer-email/);assert.match(outbox,/admin-email/);
 assert.match(worker,/timingSafeEqual/);assert.match(worker,/FOR UPDATE SKIP LOCKED/);assert.match(worker,/attempts<8/);assert.match(worker,/make_interval/);
 assert.match(email,/notification was not sent/);assert.match(config,/CRON_SECRET/);assert.match(payment,/status: 410/);
-console.log("Full-roadmap contracts passed: catalogue onboarding, empty-state UX, logo fallback, transactional email outbox, worker security/retries and payment gate.");
+console.log("Full-roadmap contracts passed: catalogue onboarding, empty-state UX, logo fallback, accessible homepage and 3D keyboard controls, transactional email outbox, worker security/retries and payment gate.");
