@@ -3,6 +3,7 @@ import "./globals.css";
 import "./lado-release.css";
 import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
+import "./lado-home-v2.css";
 import { CartProvider } from "@/context/CartContext";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
 import PWARegistration from "@/components/PWARegistration";
@@ -17,7 +18,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ladoorganics.in";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Lado Organics | Lado Love Pure",
-  description: "Traditional farm products and a living farm story from Pilani, Rajasthan. Discover Lado Organics.",
+  description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
   manifest: "/manifest.json",
   icons: {
     icon: [{ url: "/lado-organics-logo.svg", type: "image/svg+xml" }],
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Lado Organics",
     title: "Lado Organics | Lado Love Pure",
-    description: "Traditional farm products and a living farm story from Pilani, Rajasthan.",
+    description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
     url: siteUrl,
     images: [{ url: "/lado-organics-logo.svg", alt: "Lado Organics — Lado Love Pure" }],
   },
