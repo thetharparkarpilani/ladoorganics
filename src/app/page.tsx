@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ProductDTO, LocaleCode } from "@/types/domain";
@@ -146,7 +147,7 @@ export default function HomePage() {
 
   const visibleProducts = useMemo(() => products.filter((product) => product.slug !== "deep-work-bhunga-stay").slice(0, 6), [products]);
 
-  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = search.trim();
     window.location.href = value ? `/search?q=${encodeURIComponent(value)}` : "/search";
@@ -209,11 +210,17 @@ export default function HomePage() {
           <div><span>03</span><strong>Know what you buy</strong><small>Product information customers can check.</small></div>
         </section>
 
-        <section id="collection" className="lado-v2-section lado-v2-collection">
+        <span id="collection" className="lado-v2-anchor" aria-hidden="true" />
+        <section id="store" className="lado-v2-section lado-v2-collection">
           <div className="lado-v2-section-heading">
             <div><p className="lado-v2-eyebrow">{copy.collectionEyebrow}</p><h2>{copy.collectionTitle}</h2></div>
             <p>{copy.collectionBody}</p>
           </div>
+          <form className="lado-v2-search" onSubmit={handleSearch} role="search">
+            <label className="sr-only" htmlFor="lado-v2-product-search">{copy.search}</label>
+            <input id="lado-v2-product-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={copy.searchPlaceholder} />
+            <button type="submit" aria-label={copy.search}>⌕</button>
+          </form>
           {catalogState === "loading" ? (
             <div className="lado-v2-state" role="status"><span className="lado-v2-loader" />{copy.loading}</div>
           ) : catalogState === "error" ? (
@@ -236,7 +243,7 @@ export default function HomePage() {
           <div className="lado-v2-story-image"><Image src="/images/lado-organics/Lado%20Organics_%20Pure%20Farm%20Traditions.png" alt="The Lado Organics farm story" fill sizes="(max-width: 760px) 100vw, 50vw" /></div>
         </section>
 
-        <div id="farm-world"><FarmWorldSection /></div>
+        <FarmWorldSection />
         <TrustAndProcessSection whatsappNumber={whatsappNumber} />
         <EssentialsClubSection />
 
