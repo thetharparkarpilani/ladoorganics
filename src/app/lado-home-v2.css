@@ -52,3 +52,10 @@
 .lado-v2-search{display:flex;width:min(520px,100%);min-height:48px;margin:0 0 24px auto;border:1px solid var(--v2-line);border-radius:999px;background:#fffefa;padding:4px 5px 4px 18px}
 .lado-v2-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:var(--v2-ink);font-size:12px}
 .lado-v2-search button{display:grid;width:38px;flex:none;place-items:center;border-radius:50%;background:var(--v2-forest);color:white;font-size:22px}
+
+.lado-v2-logo-fallback{display:flex;min-width:142px;flex-direction:column;align-items:flex-start;justify-content:center;color:var(--v2-forest);line-height:1}
+.lado-v2-logo-fallback strong{font-family:"Playfair Display",Georgia,serif;font-size:29px;font-weight:600}
+.lado-v2-logo-fallback small{margin-top:5px;font-size:8px;font-weight:850;letter-spacing:.28em}
+.lado-v2-logo-fallback.is-footer{color:#fff8e9}
+.lado-v2-skip{position:absolute;z-index:100;top:8px;left:8px;transform:translateY(-160%);border-radius:8px;background:#fffdf7;padding:10px 14px;color:#203f2d}
+.lado-v2-skip:focus{transform:translateY(0)}
