@@ -276,7 +276,7 @@ export function mountLadoWorld(canvas:HTMLCanvasElement,kind:LadoProductKind,onF
   };
   const up=()=>{dragging=false;};
   const keyDown=(event:KeyboardEvent)=>{
-    const step=event.shiftKey?.20:.10;
+    const step=event.shiftKey ? 0.2 : 0.1;
     if(event.key==="ArrowLeft")targetYaw=Math.max(-.9,targetYaw-step);
     else if(event.key==="ArrowRight")targetYaw=Math.min(.9,targetYaw+step);
     else if(event.key==="ArrowUp")targetPitch=Math.max(-.02,targetPitch-step*.65);
