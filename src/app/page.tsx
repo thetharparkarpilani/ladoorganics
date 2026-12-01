@@ -186,7 +186,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main id="main-content">
+      <main id="home-main-content">
         <section className="lado-v2-hero" aria-labelledby="lado-v2-hero-title">
           <Image
             src="/images/lado-organics/Lado%20Organics_%20Pure%20Farm%20Traditions.png"
