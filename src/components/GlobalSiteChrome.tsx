@@ -59,6 +59,7 @@ export default function GlobalSiteChrome() {
             <Link href="/our-story" aria-current={isCurrent("/our-story") ? "page" : undefined} onClick={closeMenu}>{labels.story}</Link>
             <Link href="/trace" aria-current={isCurrent("/trace") ? "page" : undefined} onClick={closeMenu}>{labels.trace}</Link>
             <Link href="/search" aria-current={isCurrent("/search") ? "page" : undefined} onClick={closeMenu}>{labels.search}</Link>
+            <Link href="/experience-3d" className="lado-3d-nav-link" onClick={closeMenu}>Explore in 3D ↗</Link>
             <Link href="/contact" aria-current={isCurrent("/contact") ? "page" : undefined} onClick={closeMenu}>{labels.contact}</Link>
           </nav>
           <div className="lado-global-actions">
