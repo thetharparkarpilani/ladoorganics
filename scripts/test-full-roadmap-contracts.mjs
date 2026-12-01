@@ -40,6 +40,6 @@ assert.match(outbox,/customer-email/);assert.match(outbox,/admin-email/);
 assert.match(worker,/timingSafeEqual/);assert.match(worker,/FOR UPDATE SKIP LOCKED/);assert.match(worker,/attempts<8/);assert.match(worker,/make_interval/);
 assert.match(email,/notification was not sent/);assert.match(config,/CRON_SECRET/);assert.match(payment,/status: 410/);
 const productImages = await read("src/lib/product-images.ts");
-assert.match(productImages, /Natural%20Heritage%20Collection\\.png/, "Ghee and vermicompost fallbacks must use the uploaded Lado product montage");
-assert.match(home, /lado-product-crop/, "Homepage product cards must crop the correct panel from the Lado product montage");
+assert.ok(productImages.includes("Natural%20Heritage%20Collection.png"), "Ghee and vermicompost fallbacks must use the uploaded Lado product montage");
+assert.ok(home.includes("lado-product-crop"), "Homepage product cards must crop the correct panel from the Lado product montage");
 console.log("Full-roadmap contracts passed: catalogue onboarding, empty-state UX, logo fallback, accessible homepage and 3D keyboard controls, transactional email outbox, worker security/retries and payment gate.");
