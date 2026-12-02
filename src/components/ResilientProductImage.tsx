@@ -6,7 +6,6 @@ import type { CSSProperties } from "react";
 
 interface ResilientProductImageProps {
   src: string;
-  fallbackSrc?: string;
   alt: string;
   sizes?: string;
   className?: string;
@@ -16,7 +15,6 @@ interface ResilientProductImageProps {
 
 export default function ResilientProductImage({
   src,
-  fallbackSrc,
   alt,
   sizes,
   className,
@@ -53,13 +51,7 @@ export default function ResilientProductImage({
       style={style}
       priority={priority}
       unoptimized
-      onError={() => {
-        if (fallbackSrc && activeSrc !== fallbackSrc) {
-          setActiveSrc(fallbackSrc);
-          return;
-        }
-        setFailed(true);
-      }}
+      onError={() => setFailed(true)}
     />
   );
 }
