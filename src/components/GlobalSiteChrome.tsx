@@ -14,6 +14,8 @@ export default function GlobalSiteChrome() {
   const { locale, setLocale } = useLocale();
   const { itemCount, setDrawerOpen } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [headerLogoLoadFailed, setHeaderLogoLoadFailed] = useState(false);
+  const [footerLogoLoadFailed, setFooterLogoLoadFailed] = useState(false);
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function GlobalSiteChrome() {
       <header className="lado-global-header">
         <div className="lado-global-header-inner">
           <Link href="/" className="lado-global-brand" aria-label="Lado Organics home" onClick={closeMenu}>
-            <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={144} height={96} priority />
+            {headerLogoLoadFailed ? <span role="img" aria-label="Lado Organics — Lado Love Pure" className="lado-brand-wordmark">Lado <small>ORGANICS</small></span> : <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={144} height={96} priority onError={() => setHeaderLogoLoadFailed(true)} />}
           </Link>
           <button className="lado-global-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="lado-global-nav" onClick={() => setMenuOpen(value => !value)}>
             {menuOpen ? labels.close : labels.menu}
@@ -69,7 +71,7 @@ export default function GlobalSiteChrome() {
       <footer className="lado-global-footer">
         <div className="lado-global-footer-inner">
           <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">
-            <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={150} height={100} className="lado-footer-logo-image" />
+            {footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="lado-brand-wordmark">Lado <small>ORGANICS</small></span> : <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={150} height={100} className="lado-footer-logo-image" onError={() => setFooterLogoLoadFailed(true)} />}
           </Link>
           <p>Lado Love Pure · Rooted in tradition. Close to nature.</p>
           <nav aria-label="Footer navigation">
