@@ -66,6 +66,26 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
     contact: "Contact the team", intro: "CLEAR PRODUCT DETAILS · CURRENT PACKS · LIVE CATALOGUE"
   };
 
+  const snapshotSubtitle = locale === "hi"
+    ? "यह आख़िरी सत्यापित सूची है। मौजूदा कीमत और उपलब्धता टीम से पक्की करें।"
+    : locale === "ma"
+      ? "ई आख़िरी पक्की सूची है। चालू भाव अर उपलब्धता टीम सूं पक्की करो।"
+      : "Browse the last verified catalogue snapshot. Please confirm current prices and availability with our team before ordering.";
+  const snapshotIntro = locale === "hi"
+    ? "आख़िरी सत्यापित सूची · कीमत और उपलब्धता की पुष्टि ज़रूरी"
+    : locale === "ma"
+      ? "आख़िरी पक्की सूची · भाव अर उपलब्धता पक्की करो"
+      : "LAST VERIFIED SNAPSHOT · CONFIRM PRICE & AVAILABILITY";
+  const snapshotNotice = locale === "hi"
+    ? "लाइव कैटलॉग से अभी संपर्क नहीं हो पा रहा है। उत्पाद और तस्वीरें आख़िरी सत्यापित सूची से दिखाई जा रही हैं; पैक, कीमत और उपलब्धता बदल सकती है। ऑर्डर से पहले टीम से पुष्टि करें।"
+    : locale === "ma"
+      ? "चालू सूची सूं अभी संपर्क कोनी हो रह्यो। सामान अर फोटो आख़िरी पक्की सूची सूं दिखावै है; पैक, भाव अर उपलब्धता बदल सकै है। ऑर्डर सूं पैली टीम सूं पक्को करो।"
+      : "The live catalogue connection is temporarily unavailable. Product names and images are shown from the last verified snapshot; pack sizes, prices and availability may have changed. Please confirm with the Lado team before ordering.";
+  const snapshotPriceLabel = locale === "hi" ? "टीम से कीमत पक्की करें" : locale === "ma" ? "टीम सूं भाव पक्को करो" : "Confirm current price";
+  const snapshotDirect = locale === "hi" ? "आख़िरी सत्यापित" : locale === "ma" ? "आख़िरी पक्की" : "LAST VERIFIED";
+  const subtitle = catalogError ? snapshotSubtitle : copy.subtitle;
+  const intro = catalogError ? snapshotIntro : copy.intro;
+
   const categories: { key: Category; label: string }[] = [
     { key: "all", label: copy.all }, { key: "dairy", label: copy.dairy }, { key: "dhoop", label: copy.dhoop },
     { key: "soil", label: copy.soil }, { key: "kesar", label: copy.kesar }, { key: "stays", label: copy.stays }
@@ -91,13 +111,20 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
           <div className="store-editorial-copy">
             <span className="store-eyebrow">{copy.kicker}</span>
             <h1>{copy.title}</h1>
-            <p>{copy.subtitle}</p>
-            <span className="store-editorial-note">{copy.intro}</span>
+            <p>{subtitle}</p>
+            <span className="store-editorial-note">{intro}</span>
           </div>
           <div className="store-editorial-mark" aria-hidden="true">
             <Image src="/lado-organics-logo.svg" alt="" width={230} height={126} priority />
           </div>
         </header>
+
+        {catalogError && products.length > 0 && (
+          <div role="status" className="mb-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-sm leading-6 text-[var(--muted)]">
+            <p>{snapshotNotice}</p>
+            <Link href="/contact" className="mt-2 inline-flex font-bold text-[var(--terracotta)] underline underline-offset-4">{copy.contact} ↗</Link>
+          </div>
+        )}
 
         {products.length === 0 ? (
           <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-9 text-center sm:p-12">
@@ -115,8 +142,8 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
                 <span>{copy.sort}</span>
                 <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label={copy.sort}>
                   <option value="featured">{copy.featured}</option>
-                  <option value="low">{copy.low}</option>
-                  <option value="high">{copy.high}</option>
+                  <option value="low" disabled={catalogError}>{copy.low}</option>
+                  <option value="high" disabled={catalogError}>{copy.high}</option>
                   <option value="az">{copy.az}</option>
                 </select>
               </label>
@@ -152,13 +179,13 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
                             <em>LADO LOVE PURE</em>
                           </div>
                         )}
-                        <span className="store-product-ribbon">{copy.direct}</span>
+                        <span className="store-product-ribbon">{catalogError ? snapshotDirect : copy.direct}</span>
                       </div>
                       <div className="flex flex-1 flex-col p-6">
                         <h2 className="mt-1 font-serif text-2xl font-bold text-[var(--mud)] transition group-hover:text-[var(--terracotta)]">{product.name}</h2>
                         <p className="mt-3 mb-6 flex-grow text-sm leading-7 text-[var(--muted)] line-clamp-3">{product.description}</p>
                         <div className="flex items-end justify-between gap-3 border-t border-[var(--border)] pt-4">
-                          <div><span className="block text-[9px] font-bold uppercase tracking-[.16em] text-[var(--muted)]">{product.packLabel}</span><strong className="mt-1 block font-serif text-2xl text-[var(--terracotta)]">{product.priceInr > 0 ? "₹" + product.priceInr.toLocaleString("en-IN") : "Price to be confirmed"}</strong></div>
+                          <div><span className="block text-[9px] font-bold uppercase tracking-[.16em] text-[var(--muted)]">{product.packLabel}</span><strong className="mt-1 block font-serif text-2xl text-[var(--terracotta)]">{catalogError ? snapshotPriceLabel : product.priceInr > 0 ? "₹" + product.priceInr.toLocaleString("en-IN") : "Price to be confirmed"}</strong></div>
                           <span className="text-xs font-bold uppercase tracking-widest text-[var(--terracotta)]">{copy.view} ↗</span>
                         </div>
                       </div>
