@@ -52,6 +52,7 @@ await read("public/images/lado-organics/Lado Organics Natural Heritage Collectio
 await read("public/images/lado-organics/Lado Organics Tharparkar Dhoop Heritage Display.png");
 assert.doesNotMatch(home, /productImageFallback|fallbackSrc=/, "Homepage must use only each product catalogue image");
 assert.match(resilientImage, /onError=\{\(\) => setFailed\(true\)\}/, "A failed original product photo must show a placeholder, not another image");
+assert.doesNotMatch(resilientImage, /unoptimized/, "Original product photos must use Next.js image optimization without changing source files");
 assert.doesNotMatch(homeCss, /\.lado-v2-footer-main>a img\{[^}]*filter:/, "Footer must preserve the original Lado logo artwork instead of filtering it to a blank white silhouette");
 assert.match(storeCatalog, /className="object-contain"/, "Store catalogue must show complete original packaging without cropping");
 assert.ok(storeCatalog.includes("productImageFallback(product.slug)"), "Store catalogue must resolve the committed original image when the DB image URL is empty");
