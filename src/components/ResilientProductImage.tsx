@@ -50,7 +50,6 @@ export default function ResilientProductImage({
       className={className}
       style={style}
       priority={priority}
-      unoptimized
       onError={() => setFailed(true)}
     />
   );
