@@ -66,6 +66,10 @@ assert.match(catalogFallback, /getFallbackProductBySlug/, "Fallback product deta
 assert.match(productDetail, /getFallbackProductBySlug\(slug\)/, "Product details must remain browsable during a catalogue outage");
 assert.match(productDetail, /catalogIsFallback/, "Product details must disclose when fallback data is shown");
 assert.match(productDetail, /Please confirm current pack options, price, availability and delivery/, "Fallback product pages must lead customers to confirm current details with the team");
+assert.match(productDetail, /catalogIsFallback \? fallbackProductTag/, "Fallback product pages must not claim that stale details are live");
+assert.match(productDetail, /catalogIsFallback \? fallbackPackLabel/, "Fallback product pages must replace the empty pack selector with an enquiry heading");
+assert.match(productDetail, /catalogIsFallback \? fallbackPackNote/, "Fallback product pages must explain that pack and price details need confirmation");
+assert.match(productDetail, /catalogIsFallback \? fallbackOrderLabel/, "Fallback product pages must use enquiry wording instead of order wording");
 assert.match(publicCatalogApi, /imageUrl: productImageFallback\(String\(product\.slug\)\) \|\| product\.image_url/, "Approved repository image mappings must override stale database image paths");
 assert.match(productDetail, /className="object-contain"/, "Product detail pages must show complete original packaging without cropping");
 console.log("Full-roadmap contracts passed: catalogue onboarding, empty-state UX, logo fallback, accessible homepage and 3D keyboard controls, transactional email outbox, worker security/retries and payment gate.");
