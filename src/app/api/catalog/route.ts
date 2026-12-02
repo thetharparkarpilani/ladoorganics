@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import type { ProductDTO, ProductVariantDTO } from "@/types/domain";\nimport { productImageFallback } from "@/lib/product-images";
+import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
+import { productImageFallback } from "@/lib/product-images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
