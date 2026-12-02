@@ -7,6 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { useLocale } from "@/context/LocaleContext";
 import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
 import ResilientProductImage from "@/components/ResilientProductImage";
+import { getFallbackProductBySlug } from "@/lib/catalog-fallback";
 
 type PageProps = { params: Promise<{ slug: string }> };
 type LoadState = "loading" | "ready" | "not-found" | "error";
@@ -31,6 +32,7 @@ export default function ProductDetailPage(props: PageProps) {
   const [quantity, setQuantity] = useState(1);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [loadError, setLoadError] = useState("");
+  const [catalogIsFallback, setCatalogIsFallback] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,12 +52,22 @@ export default function ProductDetailPage(props: PageProps) {
           return;
         }
         setProduct(found);
+        setCatalogIsFallback(false);
         setQuantity(1);
         setSelectedVariantId(found.variants.find((variant) => variant.isDefault)?.id || found.variants[0]?.id || "");
         setLoadState("ready");
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
+        const fallbackProduct = getFallbackProductBySlug(slug);
+        if (fallbackProduct) {
+          setProduct(fallbackProduct);
+          setSelectedVariantId("");
+          setQuantity(1);
+          setCatalogIsFallback(true);
+          setLoadState("ready");
+          return;
+        }
         setLoadError(error instanceof Error ? error.message : "Unable to load this product.");
         setLoadState("error");
       });
@@ -76,13 +88,20 @@ export default function ProductDetailPage(props: PageProps) {
   const labels = locale === "hi" ? { back: "← उत्पाद संग्रह पर लौटें", trace: "बैच जानकारी पूछें ↗", choose: "अपना पैक चुनें", bring: "खेत की अच्छाई अपने घर लाएँ।", selected: "चुना गया पैक", add: "बैग में जोड़ें", order: "व्हाट्सऐप पर पूछें", unavailable: "यह उत्पाद अभी उपलब्ध नहीं है।", note: "ऑर्डर पक्का होने से पहले टीम बैच, डिलीवरी और भुगतान की पुष्टि करेगी।", know: "आप क्या घर ला रहे हैं, जानें", origin: "खेत से आपकी रोज़मर्रा तक।", sourcing: "हमारी सोर्सिंग", method: "इसे कैसे बनाया जाता है", storage: "देखभाल और भंडारण", loading: "लाइव उत्पाद जानकारी लोड हो रही है…", failed: "उत्पाद की जानकारी अभी उपलब्ध नहीं है", retry: "फिर कोशिश करें", collection: "संग्रह पर लौटें", notFound: "उत्पाद नहीं मिला", missing: "यह उत्पाद अभी लाइव कैटलॉग में सूचीबद्ध नहीं है।", explore: "उत्पाद देखें" }
     : locale === "ma" ? { back: "← सामान री सूची पर लौटो", trace: "बैच री जानकारी पूछो ↗", choose: "आपरो पैक चुनो", bring: "खेत री अच्छाई घर लावो।", selected: "चुन्यो पैक", add: "थैली में जोड़ो", order: "व्हाट्सऐप पर पूछो", unavailable: "ई सामान अभी उपलब्ध कोनी।", note: "ऑर्डर पक्को होण सूं पैली टीम बैच, भेजण अर भुगतान पक्को करैला।", know: "जाणो थां घर काई लावो हो", origin: "खेत री बात सूं रोज रै काम तक।", sourcing: "म्हारी सोर्सिंग", method: "ई कियां बणै", storage: "रखरखाव अर भंडारण", loading: "चालू सामान री जानकारी खुलै है…", failed: "सामान री जानकारी अभी उपलब्ध कोनी", retry: "फेर कोशिश करो", collection: "सामान री सूची पर लौटो", notFound: "सामान कोनी मिल्यो", missing: "ई सामान अभी चालू सूची में कोनी।", explore: "सामान देखो" }
     : { back: "← Back to the collection", trace: "Ask about batch records ↗", choose: "CHOOSE YOUR PACK", bring: "Bring a little farm goodness home.", selected: "Selected pack", add: "Add to bag", order: "Enquire on WhatsApp", unavailable: "This product is currently out of stock.", note: "The Lado team confirms batch availability, delivery and payment before an order is finalised.", know: "KNOW WHAT YOU BRING HOME", origin: "From our farm story to your everyday rituals.", sourcing: "Our sourcing", method: "How it is made", storage: "Care & storage", loading: "Loading live product details…", failed: "Product information is temporarily unavailable.", retry: "Try again", collection: "Back to collection", notFound: "Product not found", missing: "This product is not currently listed in the live catalogue.", explore: "Explore the collection" };
+  const fallbackNotice = locale === "hi"
+    ? "लाइव कैटलॉग अभी उपलब्ध नहीं है। यह उत्पाद जानकारी आख़िरी सत्यापित सूची से दिखाई जा रही है। मौजूदा पैक, कीमत और उपलब्धता टीम से पक्की करें।"
+    : locale === "ma"
+      ? "चालू सूची अभी उपलब्ध कोनी। ई सामान री जानकारी आख़िरी पक्की सूची सूं दिखावै है। चालू पैक, भाव अर उपलब्धता टीम सूं पक्की करो।"
+      : "The live catalogue is temporarily unavailable. This product information is from the last verified snapshot; please confirm current pack options, price and availability with the team."
   const visual = productPresentation(slug);
   const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919636100337").replace(/\D/g, "");
   const whatsappUrl = product && activeVariant
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
         `Namaste Lado Organics!\nProduct: ${displayName} (${activeVariant.label})\nCurrent listed price: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\nPlease confirm batch availability, delivery and payment details.`
       )}`
-    : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Namaste Lado Organics, please help me with your product collection.")}`;
+    : product
+      ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Namaste Lado Organics!\nProduct: ${displayName}\nPlease confirm current pack options, price, availability and delivery.`)}`
+      : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Namaste Lado Organics, please help me with your product collection.")}`;
 
   if (loadState === "loading") {
     return <div className="min-h-[60vh] grid place-items-center px-4 text-sm text-[var(--text-muted)]" role="status">{labels.loading}</div>;
@@ -134,6 +153,11 @@ export default function ProductDetailPage(props: PageProps) {
 
   return (
     <main className="product-detail-page min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+      {catalogIsFallback && (
+        <div role="status" className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-sm leading-6 text-[var(--muted)]">
+          {fallbackNotice}
+        </div>
+      )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData).replace(/</g, "\\u003c") }} />
       <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
         <Link href="/store" className="product-detail-back">{labels.back}</Link>
@@ -211,7 +235,12 @@ export default function ProductDetailPage(props: PageProps) {
             )}
           </>
         ) : (
-          <p className="rounded-2xl border border-[var(--border)] p-5 text-sm">{labels.unavailable}</p>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <p className="text-sm leading-6">{catalogIsFallback ? fallbackNotice : labels.unavailable}</p>
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="product-detail-order mt-4 inline-flex">
+              {labels.order} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         )}
         <p className="product-detail-order-note">{labels.note}</p>
       </section>
