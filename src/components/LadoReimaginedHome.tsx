@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { FormEvent } from "react";
 
 const pillars = [
   { number: "01", title: "A2 Bilona Ghee", detail: "Traditional Bilona process, rooted in the Tharparkar cow heritage.", href: "/store/a2-bilona-ghee", tag: "Dairy" },
@@ -13,7 +14,7 @@ export default function LadoReimaginedHome() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  function subscribe(event: React.FormEvent<HTMLFormElement>) {
+  function subscribe(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!email.trim()) return;
     const subject = encodeURIComponent("Lado Organics updates");
