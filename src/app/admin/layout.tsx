@@ -33,12 +33,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-[var(--bg)] flex flex-col md:flex-row">
       <header className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-        <Link href="/admin" aria-label="Lado Organics Admin home" className="inline-flex items-center gap-3"><Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={112} height={58} priority className="h-11 w-auto object-contain" /><span className="font-serif text-base font-bold text-[var(--mud)]">Admin</span></Link>
+        <Link href="/admin" aria-label="Lado Organics Admin home" className="inline-flex items-center gap-3"><Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={112} height={58} priority className="h-11 w-auto object-contain" /><span className="font-serif text-base font-bold text-[var(--mud)]">Admin</span></Link>
         <button type="button" onClick={() => setMenuOpen(v => !v)} aria-expanded={menuOpen} className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-bold">{menuOpen ? "Close" : "Menu"}</button>
       </header>
       <aside className="hidden md:flex w-64 shrink-0 bg-[var(--surface)] border-r border-[var(--border)] flex-col min-h-screen sticky top-0 h-screen">
         <div className="p-6 border-b border-[var(--border)]">
-          <Link href="/admin" aria-label="Lado Organics Admin home" className="inline-flex flex-col items-start gap-2"><Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={156} height={82} priority className="h-[68px] w-auto object-contain object-left" /><span className="text-[10px] uppercase tracking-[.2em] font-bold opacity-60">Admin Workspace</span></Link>
+          <Link href="/admin" aria-label="Lado Organics Admin home" className="inline-flex flex-col items-start gap-2"><Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={156} height={82} priority className="h-[68px] w-auto object-contain object-left" /><span className="text-[10px] uppercase tracking-[.2em] font-bold opacity-60">Admin Workspace</span></Link>
         </div>
         <nav aria-label="Admin navigation" className="lado-admin-sidebar-nav min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-2 text-sm font-medium">
           {navigation.map(item => <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className={"lado-admin-nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--mud)] transition " + (isActive(item.href) ? "is-active" : "")}><span aria-hidden="true" className="w-5 text-center text-[var(--terracotta)]">{item.icon}</span>{item.label}</Link>)}
