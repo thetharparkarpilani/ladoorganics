@@ -6,7 +6,7 @@ const pillars = [
   { number: "03", title: "Vermicompost", detail: "A thoughtful return to the soil for gardens and growing spaces.", href: "/store/pure-kechua-khad", tag: "Soil care" },
 ];
 
-export default function LadoReimaginedHome() {
+export default function LadoReimaginedHome({ whatsappNumber }: { whatsappNumber: string }) {
   return (
     <main className="lado-reimagined">
       <section className="lado-re-hero" aria-labelledby="lado-hero-title">
@@ -97,7 +97,7 @@ export default function LadoReimaginedHome() {
 
       <section className="lado-re-letter">
         <div><p className="lado-re-eyebrow">STAY CLOSE TO LADO</p><h2>Notes from<br /><em>our little corner.</em></h2><p>For product questions, farm enquiries and updates from Pilani, our team is happy to hear from you.</p></div>
-        <div className="lado-re-letter-contact"><span>HAVE A QUESTION?</span><Link href="/contact" className="lado-re-button lado-re-button-dark">Talk to the Lado team <span>↗</span></Link><small>We will help you find the right information about products, availability and the farm.</small></div>
+        <div className="lado-re-letter-contact"><span>HAVE A QUESTION?</span>{whatsappNumber.replace(/\\D/g, "").length >= 8 ? <a href={`https://wa.me/${whatsappNumber.replace(/\\D/g, "")}`} target="_blank" rel="noreferrer" className="lado-re-button lado-re-button-dark">Talk on WhatsApp <span>↗</span></a> : <Link href="/contact" className="lado-re-button lado-re-button-dark">Talk to the Lado team <span>↗</span></Link>}<small>We will help you find the right information about products, availability and the farm.</small></div>
       </section>
 
       <section className="lado-re-last-call">
