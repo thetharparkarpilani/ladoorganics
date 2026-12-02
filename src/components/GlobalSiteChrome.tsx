@@ -14,22 +14,16 @@ export default function GlobalSiteChrome() {
   const { locale, setLocale } = useLocale();
   const { itemCount, setDrawerOpen } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [headerLogoLoadFailed, setHeaderLogoLoadFailed] = useState(false);
-  const [footerLogoLoadFailed, setFooterLogoLoadFailed] = useState(false);
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
-
   useEffect(() => {
     if (!menuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [menuOpen]);
 
-  // The homepage owns its editorial header and footer; admin has a separate workspace shell.
-  if (pathname === "/" || pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin")) return null;
 
   const labels = locale === "hi"
     ? { shop: "उत्पाद", farm: "हमारा खेत", story: "हमारी कहानी", trace: "बैच ट्रेस", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
@@ -48,14 +42,14 @@ export default function GlobalSiteChrome() {
       <header className="lado-global-header">
         <div className="lado-global-header-inner">
           <Link href="/" className="lado-global-brand" aria-label="Lado Organics home" onClick={closeMenu}>
-            {headerLogoLoadFailed ? <span role="img" aria-label="Lado Organics — Lado Love Pure" className="flex flex-col leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={150} height={82} priority unoptimized onError={() => setHeaderLogoLoadFailed(true)} />}
+            <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={144} height={96} priority />
           </Link>
           <button className="lado-global-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="lado-global-nav" onClick={() => setMenuOpen(value => !value)}>
             {menuOpen ? labels.close : labels.menu}
           </button>
           <nav id="lado-global-nav" className={menuOpen ? "lado-global-nav is-open" : "lado-global-nav"} aria-label="Primary navigation">
             <Link href="/store" aria-current={isCurrent("/store") ? "page" : undefined} onClick={closeMenu}>{labels.shop}</Link>
-            <Link href="/#farm-world" onClick={closeMenu}>{labels.farm}</Link>
+            <Link href="/#farm" onClick={closeMenu}>{labels.farm}</Link>
             <Link href="/our-story" aria-current={isCurrent("/our-story") ? "page" : undefined} onClick={closeMenu}>{labels.story}</Link>
             <Link href="/trace" aria-current={isCurrent("/trace") ? "page" : undefined} onClick={closeMenu}>{labels.trace}</Link>
             <Link href="/search" aria-current={isCurrent("/search") ? "page" : undefined} onClick={closeMenu}>{labels.search}</Link>
@@ -74,7 +68,9 @@ export default function GlobalSiteChrome() {
       </header>
       <footer className="lado-global-footer">
         <div className="lado-global-footer-inner">
-          <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">{footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="flex flex-col items-center justify-center leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={180} height={100} unoptimized className="lado-footer-logo-image" loading="eager" onError={() => setFooterLogoLoadFailed(true)} />}</Link>
+          <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">
+            <Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" width={150} height={100} className="lado-footer-logo-image" />
+          </Link>
           <p>Lado Love Pure · Rooted in tradition. Close to nature.</p>
           <nav aria-label="Footer navigation">
             <Link href="/store">Shop</Link><Link href="/our-story">Our story</Link><Link href="/search">Search</Link><Link href="/trace">Batch traceability</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><Link href="/policies">Policies</Link>
