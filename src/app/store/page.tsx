@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getServerLocale } from "@/lib/server-locale";
-import StoreCatalogExperience, { type StoreCatalogItem } from "@/components/StoreCatalogExperience";
+import StoreCatalogExperience, { type StoreCatalogItem } from "@/components/StoreCatalogExperience";\nimport { productImageFallback } from "@/lib/product-images";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -113,7 +113,7 @@ export default async function StoreCatalogPage() {
     sku: product.sku,
     priceInr: Number(product.price_inr),
     packLabel: product.label,
-    imageUrl: product.image_url,
+    imageUrl: product.image_url || productImageFallback(product.slug),
   }));
 
   return <StoreCatalogExperience products={catalogItems} locale={locale} catalogError={catalogError} />;
