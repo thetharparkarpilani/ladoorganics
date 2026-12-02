@@ -10,6 +10,7 @@ import AnalyticsProvider from "@/components/AnalyticsProvider";
 import PWARegistration from "@/components/PWARegistration";
 import ConciergeWidget from "@/components/ConciergeWidget";
 import GlobalSiteChrome from "@/components/GlobalSiteChrome";
+import GlobalSiteFooter from "@/components/GlobalSiteFooter";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
 
@@ -59,6 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <CartProvider>
               <GlobalSiteChrome />
               <div id="main-content" className="min-h-screen" tabIndex={-1}>{children}</div>
+              <GlobalSiteFooter />
               <ConciergeWidget whatsappNumber={process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""} />
             </CartProvider>
           </AnalyticsProvider>
