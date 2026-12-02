@@ -15,7 +15,6 @@ export default function GlobalSiteChrome() {
   const { itemCount, setDrawerOpen } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerLogoLoadFailed, setHeaderLogoLoadFailed] = useState(false);
-  const [footerLogoLoadFailed, setFooterLogoLoadFailed] = useState(false);
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
   useEffect(() => {
