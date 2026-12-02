@@ -1,111 +1,70 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
-
-const pillars = [
-  { number: "01", title: "A2 Bilona Ghee", detail: "Traditional Bilona process, rooted in the Tharparkar cow heritage.", href: "/store/a2-bilona-ghee", tag: "Dairy" },
-  { number: "02", title: "Tharparkar Dhoop", detail: "A traditional non-food product, made for everyday rituals and calm spaces.", href: "/store/tharparkar-dhoop", tag: "Home & ritual" },
-  { number: "03", title: "Vermicompost", detail: "A thoughtful return to the soil for gardens and growing spaces.", href: "/store/pure-kechua-khad", tag: "Soil care" },
+const whatsappHref = whatsappNumber.replace(/\\D/g, "");
+const productCards = [
+  { name: "A2 Bilona Ghee", tag: "TRADITIONAL DAIRY", description: "Made with care, inspired by the traditional Bilona method and Tharparkar heritage.", image: "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png", href: "/store/a2-bilona-ghee", alt: "Original Lado Organics farm-fresh product collection" },
+  { name: "Tharparkar Dhoop", tag: "HOME & RITUAL", description: "A traditional non-food product for everyday rituals and calm, welcoming spaces.", image: "/images/lado-organics/Lado Organics Tharparkar Dhoop.png", href: "/store/tharparkar-dhoop", alt: "Original Lado Organics Tharparkar Dhoop packaging" },
+  { name: "Vermicompost", tag: "CARE FOR THE SOIL", description: "A thoughtful return to the soil for home gardens, terraces and growing spaces.", image: "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png", href: "/store/pure-kechua-khad", alt: "Original Lado Organics farm-fresh product collection" },
 ];
 
 export default function LadoReimaginedHome() {
   return (
     <main id="home-main-content" className="lado-reimagined">
-      <section className="lado-re-hero" aria-labelledby="lado-hero-title">
-        <div className="lado-re-hero-orbit lado-re-hero-orbit-one" aria-hidden="true" />
-        <div className="lado-re-hero-orbit lado-re-hero-orbit-two" aria-hidden="true" />
-        <div className="lado-re-hero-grain" aria-hidden="true" />
-        <div className="lado-re-hero-copy">
-          <p className="lado-re-eyebrow"><span /> PILANI · RAJASTHAN · INDIA</p>
-          <h1 id="lado-hero-title">Rooted in the land.<br /><em>Made with love.</em></h1>
-          <p className="lado-re-lede">A living connection to the Tharparkar heritage — thoughtfully made essentials, traditional knowledge and a closer relationship with the farm.</p>
-          <div className="lado-re-hero-actions">
-            <Link className="lado-re-button lado-re-button-dark" href="/store">Explore the collection <span aria-hidden="true">↗</span></Link>
-            <Link className="lado-re-text-link" href="/our-story">Discover our story <span aria-hidden="true">→</span></Link>
+      <div className="lado-welcome-bar">LADO LOVE PURE <span aria-hidden="true">✳</span> A LITTLE MORE LOVE IN EVERYDAY LIVING</div>
+      <section className="lado-welcome-hero" aria-labelledby="lado-hero-title">
+        <div className="lado-welcome-copy">
+          <p className="lado-welcome-kicker">A warm welcome from Pilani, Rajasthan</p>
+          <h1 id="lado-hero-title">Come home to<br /><em>goodness.</em></h1>
+          <p>From our roots in the Tharparkar heritage to the little things that make a home feel special — discover thoughtful products, made with care and a whole lot of love.</p>
+          <div className="lado-welcome-actions">
+            <Link href="/store" className="lado-welcome-primary">Shop Lado <span aria-hidden="true">↗</span></Link>
+            <Link href="/our-story" className="lado-welcome-secondary">Get to know us</Link>
           </div>
-          <div className="lado-re-proofline"><span>THARPARKAR HERITAGE</span><i /> <span>ROOTED IN PILANI</span><i /> <span>LADO LOVE PURE</span></div>
+          <div className="lado-welcome-note"><span>✳</span> ROOTED IN PILANI <span>·</span> INSPIRED BY TRADITION <span>·</span> LADO LOVE PURE</div>
         </div>
-        <div className="lado-re-hero-art" aria-label="Abstract illustration inspired by the Rajasthan landscape">
-          <div className="lado-re-sun" />
-          <div className="lado-re-landscape-layer layer-back" />
-          <div className="lado-re-landscape-layer layer-mid" />
-          <div className="lado-re-landscape-layer layer-front" />
-          <div className="lado-re-hero-stamp"><span>THE LADO<br />WAY</span><b>✳</b><small>TRADITION · CARE · NATURE</small></div>
-          <span className="lado-re-art-caption">A SLOWER, MORE THOUGHTFUL WAY OF LIVING</span>
+        <div className="lado-welcome-photo">
+          <Image src="/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png" alt="Lado Organics original farm-fresh product collection" fill priority sizes="(max-width: 850px) 100vw, 50vw" />
+          <span className="lado-welcome-photo-caption">A little goodness, from our home to yours</span>
         </div>
-        <div className="lado-re-hero-index"><span>01</span><span className="line" /><span>03</span></div>
       </section>
 
-      <section className="lado-re-intro" aria-label="Our philosophy">
-        <p className="lado-re-eyebrow">A NOTE FROM LADO</p>
-        <p className="lado-re-intro-statement">We believe the best things begin with <em>respect</em> — for the land, for tradition, and for the hands that make them.</p>
-        <Link href="/our-story" className="lado-re-round-link" aria-label="Read our story">↗</Link>
+      <section className="lado-welcome-promises" aria-label="What makes Lado special">
+        <div><b>✳</b><span><strong>Rooted in heritage</strong><small>Inspired by the Tharparkar tradition</small></span></div>
+        <div><b>♡</b><span><strong>Made with care</strong><small>Thoughtful products, honest details</small></span></div>
+        <div><b>⌂</b><span><strong>From Pilani</strong><small>A real place, a story worth sharing</small></span></div>
       </section>
 
-      <section className="lado-re-collection" id="collection" aria-labelledby="lado-collection-title">
-        <div className="lado-re-section-heading">
-          <div><p className="lado-re-eyebrow">THE LADO COLLECTION</p><h2 id="lado-collection-title">Considered essentials.<br /><em>Honest origins.</em></h2></div>
-          <div className="lado-re-section-aside"><p>Explore the current collection and see live product details, available pack sizes and prices in our store.</p><Link href="/store" className="lado-re-arrow-link">View all products <span>↗</span></Link></div>
+      <section className="lado-shop-home" id="shop" aria-labelledby="lado-shop-title">
+        <div className="lado-shop-heading">
+          <div><p className="lado-welcome-kicker">A LITTLE SOMETHING FOR EVERY HOME</p><h2 id="lado-shop-title">Find your Lado<br /><em>favourites.</em></h2></div>
+          <p>Explore our collection and discover the products that bring a little more care to everyday living.</p>
         </div>
-        <div className="lado-re-product-list">
-          {pillars.map((item) => (
-            <Link href={item.href} className="lado-re-product-row" key={item.number}>
-              <span className="lado-re-product-number">{item.number}</span>
-              <span className="lado-re-product-main"><small>{item.tag}</small><strong>{item.title}</strong><span>{item.detail}</span></span>
-              <span className="lado-re-product-arrow" aria-hidden="true">↗</span>
+        <div className="lado-shop-cards">
+          {productCards.map((product) => (
+            <Link href={product.href} className="lado-shop-card" key={product.href}>
+              <div className="lado-shop-card-photo"><Image src={product.image} alt={product.alt} fill sizes="(max-width: 600px) 42vw, (max-width: 850px) 50vw, 33vw" /></div>
+              <div className="lado-shop-card-copy"><small>{product.tag}</small><strong>{product.name}</strong><span>{product.description}</span><div className="lado-shop-card-cta"><span>Explore product</span><b aria-hidden="true">↗</b></div></div>
             </Link>
           ))}
         </div>
-        <p className="lado-re-collection-note">Product imagery and packaging are shown from the original catalogue assets. Product details and availability are confirmed on each product page.</p>
+        <div className="lado-shop-all"><Link href="/store" className="lado-welcome-primary">Visit the Lado shop <span aria-hidden="true">↗</span></Link></div>
       </section>
 
-      <section className="lado-re-origin" id="farm" aria-labelledby="lado-origin-title">
-        <div className="lado-re-origin-visual">
-          <div className="lado-re-origin-sun" />
-          <div className="lado-re-origin-hill hill-one" />
-          <div className="lado-re-origin-hill hill-two" />
-          <div className="lado-re-origin-path" />
-          <div className="lado-re-origin-card"><small>OUR PLACE</small><strong>Pilani</strong><span>Jhunjhunu · Rajasthan</span></div>
-          <span className="lado-re-origin-coordinate">28°22′N · 75°36′E</span>
+      <section className="lado-heart-story" aria-labelledby="lado-heart-title">
+        <div className="lado-heart-story-copy">
+          <p className="lado-welcome-kicker">A STORY THAT STARTS AT HOME</p>
+          <h2 id="lado-heart-title">Made with roots.<br /><em>Shared with love.</em></h2>
+          <p>Lado Organics brings together the heritage of the indigenous Tharparkar cow, traditional knowledge and a deep connection to Pilani, Rajasthan. We believe the best things begin with respect — for nature, for tradition and for the people around us.</p>
+          <Link href="/our-story" className="lado-welcome-secondary">Read our story <span aria-hidden="true">↗</span></Link>
         </div>
-        <div className="lado-re-origin-copy">
-          <p className="lado-re-eyebrow">THE PLACE THAT SHAPES US</p>
-          <h2 id="lado-origin-title">A story that<br />begins with <em>the land.</em></h2>
-          <p>Our roots are in Pilani, Rajasthan, and in the heritage of the indigenous Tharparkar cow. Lado brings together traditional practices, care for the land and a belief in doing things with intention.</p>
-          <Link href="/our-story" className="lado-re-button lado-re-button-outline">Meet Lado Organics <span>↗</span></Link>
-        </div>
+        <div className="lado-heart-story-art"><Image src="/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png" alt="Lado Organics products and packaging" fill sizes="(max-width: 850px) 100vw, 50vw" /></div>
       </section>
 
-      <section className="lado-re-values" aria-label="Lado principles">
-        <div className="lado-re-value"><span>01 / ORIGIN</span><strong>Know where<br />it begins.</strong><p>Our story is connected to a real place, a local heritage and the people who care for it.</p></div>
-        <div className="lado-re-value"><span>02 / PROCESS</span><strong>Respect the<br />old ways.</strong><p>Traditional knowledge matters. We share the process and product details we can stand behind.</p></div>
-        <div className="lado-re-value"><span>03 / PURPOSE</span><strong>Choose with<br />intention.</strong><p>Food, soil care and everyday rituals each have their own place in the Lado ecosystem.</p></div>
-      </section>
-
-      <section className="lado-re-trace" id="trace">
-        <div><p className="lado-re-eyebrow">TRANSPARENCY, NOT NOISE</p><h2>Curious about<br /><em>what&apos;s inside?</em></h2></div>
-        <div className="lado-re-trace-copy"><p>Explore product information and available batch details before you choose. We aim to make the details easier to find and the questions easier to ask.</p><Link href="/trace" className="lado-re-button lado-re-button-light">Explore traceability <span>↗</span></Link></div>
-        <span className="lado-re-trace-mark" aria-hidden="true">L</span>
-      </section>
-
-      <section className="lado-re-journal">
-        <div><p className="lado-re-eyebrow">A LITTLE MORE FROM LADO</p><h2>Stories worth<br /><em>slowing down for.</em></h2></div>
-        <div className="lado-re-journal-links">
-          <Link href="/our-story"><span>01</span><strong>Our story & heritage</strong><b>↗</b></Link>
-          <Link href="/trace"><span>02</span><strong>Product & batch information</strong><b>↗</b></Link>
-          <Link href="/contact"><span>03</span><strong>Talk to the Lado team</strong><b>↗</b></Link>
-        </div>
-      </section>
-
-      <section className="lado-re-letter">
-        <div><p className="lado-re-eyebrow">STAY CLOSE TO LADO</p><h2>Notes from<br /><em>our little corner.</em></h2><p>For product questions, farm enquiries and updates from Pilani, our team is happy to hear from you.</p></div>
-        <div className="lado-re-letter-contact"><span>HAVE A QUESTION?</span>{whatsappNumber.replace(/\D/g, "").length >= 8 ? <a href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="lado-re-button lado-re-button-dark">Talk on WhatsApp <span>↗</span></a> : <Link href="/contact" className="lado-re-button lado-re-button-dark">Talk to the Lado team <span>↗</span></Link>}<small>We will help you find the right information about products, availability and the farm.</small></div>
-      </section>
-
-      <section className="lado-re-last-call">
-        <p className="lado-re-eyebrow">LADO LOVE PURE</p>
-        <h2>Come a little<br /><em>closer to the source.</em></h2>
-        <Link href="/store" className="lado-re-button lado-re-button-dark">Discover the collection <span>↗</span></Link>
+      <section className="lado-lead-band" aria-labelledby="lado-lead-title">
+        <div><p className="lado-welcome-kicker">WE WOULD LOVE TO HEAR FROM YOU</p><h2 id="lado-lead-title">Questions, orders or a little hello?</h2><p>Talk to our team about products, availability, bulk enquiries or anything you would like to know before choosing Lado.</p></div>
+        {whatsappHref.length >= 8 ? <a className="lado-welcome-primary" href={`https://wa.me/${whatsappHref}?text=${encodeURIComponent("Hello Lado Organics, I would love to know more about your products.")}`} target="_blank" rel="noreferrer">Chat with us on WhatsApp <span aria-hidden="true">↗</span></a> : <Link className="lado-welcome-primary" href="/contact">Talk to our team <span aria-hidden="true">↗</span></Link>}
       </section>
     </main>
   );
