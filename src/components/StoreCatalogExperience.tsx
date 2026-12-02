@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { productImageFallback } from "@/lib/product-images";
 import ResilientProductImage from "@/components/ResilientProductImage";
 
 export interface StoreCatalogItem {
@@ -143,8 +142,8 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
                   return (
                     <Link href={`/store/${product.slug}`} key={product.sku} className="store-product-card group flex flex-col overflow-hidden">
                       <div className={`store-product-media store-product-media-${artwork.kind}`}>
-                        {product.imageUrl || productImageFallback(product.slug) ? (
-                          <ResilientProductImage src={product.imageUrl || productImageFallback(product.slug) || ""} fallbackSrc={productImageFallback(product.slug)} alt={product.name} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className={imageCropPosition ? "object-cover" : "object-cover transition duration-700 group-hover:scale-[1.035]"} style={imageCropPosition ? { transform: "scale(2)", transformOrigin: imageCropPosition } : undefined} />
+                        {product.imageUrl ? (
+                          <ResilientProductImage src={product.imageUrl} alt={product.name} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain" />
                         ) : (
                           <div className="store-product-art" aria-hidden="true">
                             <span className="store-product-art-symbol">{artwork.symbol}</span>
