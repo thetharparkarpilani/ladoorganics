@@ -21,8 +21,8 @@ export const metadata: Metadata = {
   description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
   manifest: "/manifest.json",
   icons: {
-    icon: [{ url: "/lado-organics-logo.svg", type: "image/svg+xml" }],
-    shortcut: [{ url: "/lado-organics-logo.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/images/lado-organics/Ladologo.png", type: "image/svg+xml" }],
+    shortcut: [{ url: "/images/lado-organics/Ladologo.png", type: "image/svg+xml" }],
     apple: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
   },
   openGraph: {
@@ -31,9 +31,9 @@ export const metadata: Metadata = {
     title: "Lado Organics | Lado Love Pure",
     description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
     url: siteUrl,
-    images: [{ url: "/lado-organics-logo.svg", alt: "Lado Organics — Lado Love Pure" }],
+    images: [{ url: "/images/lado-organics/Ladologo.png", alt: "Lado Organics — Lado Love Pure" }],
   },
-  twitter: { card: "summary_large_image", title: "Lado Organics | Lado Love Pure", description: "Traditional farm products and a living farm story from Rajasthan.", images: ["/lado-organics-logo.svg"] },
+  twitter: { card: "summary_large_image", title: "Lado Organics | Lado Love Pure", description: "Traditional farm products and a living farm story from Rajasthan.", images: ["/images/lado-organics/Ladologo.png"] },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Lado Organics" },
 };
 
