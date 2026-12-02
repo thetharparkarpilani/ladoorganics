@@ -4,11 +4,11 @@ import "./lado-release.css";
 import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
 import "./lado-home-v2.css";
+import "./lado-reimagined.css";
 import { CartProvider } from "@/context/CartContext";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
 import PWARegistration from "@/components/PWARegistration";
 import ConciergeWidget from "@/components/ConciergeWidget";
-import SiteAnnouncement from "@/components/SiteAnnouncement";
 import GlobalSiteChrome from "@/components/GlobalSiteChrome";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
@@ -18,26 +18,31 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ladoorganics.in";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Lado Organics | Lado Love Pure",
-  description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
+  description: "Traditional farm heritage, considered essentials and a closer connection to Pilani, Rajasthan.",
   manifest: "/manifest.json",
   icons: {
-    icon: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
-    shortcut: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
+    icon: [{ url: "/lado-organics-logo.svg", type: "image/svg+xml" }],
+    shortcut: [{ url: "/lado-organics-logo.svg", type: "image/svg+xml" }],
     apple: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
   },
   openGraph: {
     type: "website",
     siteName: "Lado Organics",
     title: "Lado Organics | Lado Love Pure",
-    description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
+    description: "Traditional farm heritage, considered essentials and a closer connection to Pilani, Rajasthan.",
     url: siteUrl,
-    images: [{ url: "/images/lado-organics/Ladologo.png", alt: "Lado Organics — Lado Love Pure" }],
+    images: [{ url: "/lado-organics-logo.svg", alt: "Lado Organics — Lado Love Pure" }],
   },
-  twitter: { card: "summary_large_image", title: "Lado Organics | Lado Love Pure", description: "Traditional farm products and a living farm story from Rajasthan.", images: ["/images/lado-organics/Ladologo.png"] },
+  twitter: {
+    card: "summary_large_image",
+    title: "Lado Organics | Lado Love Pure",
+    description: "Traditional farm heritage and considered essentials from Pilani, Rajasthan.",
+    images: ["/lado-organics-logo.svg"],
+  },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Lado Organics" },
 };
 
-export const viewport: Viewport = { themeColor: "#244b35", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#243d2f", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getServerLocale();
@@ -52,7 +57,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <LocaleProvider>
           <AnalyticsProvider>
             <CartProvider>
-              <SiteAnnouncement />
               <GlobalSiteChrome />
               <div id="main-content" className="min-h-screen" tabIndex={-1}>{children}</div>
               <ConciergeWidget whatsappNumber={process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""} />
