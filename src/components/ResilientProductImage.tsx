@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
@@ -26,6 +26,11 @@ export default function ResilientProductImage({
   const [activeSrc, setActiveSrc] = useState(src);
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setActiveSrc(src);
+    setFailed(false);
+  }, [src]);
+
   if (failed) {
     return (
       <div
@@ -47,6 +52,7 @@ export default function ResilientProductImage({
       className={className}
       style={style}
       priority={priority}
+      unoptimized
       onError={() => {
         if (fallbackSrc && activeSrc !== fallbackSrc) {
           setActiveSrc(fallbackSrc);
