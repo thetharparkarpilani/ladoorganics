@@ -95,7 +95,7 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
             <span className="store-editorial-note">{copy.intro}</span>
           </div>
           <div className="store-editorial-mark" aria-hidden="true">
-            <Image src="/images/lado-organics/Ladologo.png" alt="" width={230} height={126} priority />
+            <Image src="/lado-organics-logo.svg" alt="" width={230} height={126} priority />
           </div>
         </header>
 
