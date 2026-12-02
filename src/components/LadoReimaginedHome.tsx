@@ -1,8 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import type { FormEvent } from "react";
 
 const pillars = [
   { number: "01", title: "A2 Bilona Ghee", detail: "Traditional Bilona process, rooted in the Tharparkar cow heritage.", href: "/store/a2-bilona-ghee", tag: "Dairy" },
@@ -11,18 +7,6 @@ const pillars = [
 ];
 
 export default function LadoReimaginedHome() {
-  const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-
-  function subscribe(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!email.trim()) return;
-    const subject = encodeURIComponent("Lado Organics updates");
-    const body = encodeURIComponent("Please add me to Lado Organics updates. My email: " + email.trim());
-    window.location.href = "mailto:hello@ladoorganics.in?subject=" + subject + "&body=" + body;
-    setSubmitted(true);
-  }
-
   return (
     <main className="lado-reimagined">
       <section className="lado-re-hero" aria-labelledby="lado-hero-title">
@@ -112,12 +96,8 @@ export default function LadoReimaginedHome() {
       </section>
 
       <section className="lado-re-letter">
-        <div><p className="lado-re-eyebrow">STAY CLOSE TO LADO</p><h2>Notes from<br /><em>our little corner.</em></h2><p>Occasional updates on products, farm stories and what's growing in Pilani.</p></div>
-        <form className="lado-re-letter-form" onSubmit={subscribe}>
-          <label htmlFor="lado-letter-email">Your email address</label>
-          <div><input id="lado-letter-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" /><button type="submit" aria-label="Request Lado updates">↗</button></div>
-          <small>{submitted ? "Your email app should open with a message to the Lado team." : "No noise. Just thoughtful updates when we have something to share."}</small>
-        </form>
+        <div><p className="lado-re-eyebrow">STAY CLOSE TO LADO</p><h2>Notes from<br /><em>our little corner.</em></h2><p>For product questions, farm enquiries and updates from Pilani, our team is happy to hear from you.</p></div>
+        <div className="lado-re-letter-contact"><span>HAVE A QUESTION?</span><Link href="/contact" className="lado-re-button lado-re-button-dark">Talk to the Lado team <span>↗</span></Link><small>We will help you find the right information about products, availability and the farm.</small></div>
       </section>
 
       <section className="lado-re-last-call">
