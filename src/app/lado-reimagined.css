@@ -1,0 +1,111 @@
+/* Lado Organics — Reimagined editorial experience */
+:root{--lado-paper:#f5f1e8;--lado-paper-2:#ebe4d5;--lado-forest:#243d2f;--lado-forest-deep:#172a20;--lado-clay:#a66a4d;--lado-ink:#262b23;--lado-muted:#737468;--lado-line:rgba(38,43,35,.17)}
+.lado-reimagined{background:var(--lado-paper);color:var(--lado-ink);overflow:hidden}
+.lado-reimagined a{-webkit-tap-highlight-color:transparent}
+.lado-reimagined a:focus-visible,.lado-reimagined button:focus-visible,.lado-reimagined input:focus-visible{outline:3px solid #bd815d;outline-offset:4px}
+.lado-re-eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 24px;color:var(--lado-clay);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+.lado-re-eyebrow span{width:25px;height:1px;background:currentColor}
+.lado-re-hero{position:relative;min-height:min(760px,calc(100svh - 72px));display:grid;grid-template-columns:1.02fr .98fr;align-items:center;padding:clamp(55px,8vw,112px) max(6vw,24px);background:linear-gradient(115deg,#f4f0e6 0%,#f4f0e6 48%,#e8e1d1 100%);isolation:isolate}
+.lado-re-hero-copy{position:relative;z-index:3;max-width:650px;padding:20px 0}
+.lado-re-hero h1,.lado-re-section-heading h2,.lado-re-origin h2,.lado-re-trace h2,.lado-re-journal h2,.lado-re-letter h2,.lado-re-last-call h2{margin:0;color:var(--lado-forest-deep);font-family:Georgia,'Times New Roman',serif;font-size:clamp(3.3rem,7.4vw,7.5rem);font-weight:400;line-height:.94;letter-spacing:-.065em}
+.lado-re-hero h1 em,.lado-re-section-heading h2 em,.lado-re-origin h2 em,.lado-re-trace h2 em,.lado-re-journal h2 em,.lado-re-letter h2 em,.lado-re-last-call h2 em{color:var(--lado-clay);font-weight:400}
+.lado-re-lede{max-width:440px;margin:30px 0 32px;color:#68695e;font-size:15px;line-height:1.9}
+.lado-re-hero-actions{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.lado-re-button{display:inline-flex;align-items:center;justify-content:center;gap:34px;min-height:54px;padding:0 22px;font-size:11px;font-weight:800;letter-spacing:.04em;text-decoration:none;transition:transform .25s ease,background .25s ease,color .25s ease}
+.lado-re-button:hover{transform:translateY(-3px)}
+.lado-re-button-dark{background:var(--lado-forest);color:#fff}
+.lado-re-button-dark:hover{background:#172a20}
+.lado-re-button-outline{border:1px solid rgba(36,61,47,.45);color:var(--lado-forest)}
+.lado-re-button-light{background:#f5f1e8;color:var(--lado-forest)}
+.lado-re-text-link,.lado-re-arrow-link{color:var(--lado-forest);font-size:12px;font-weight:800;text-decoration:none}
+.lado-re-text-link span{padding-left:8px}
+.lado-re-proofline{display:flex;align-items:center;gap:12px;margin-top:65px;color:#77786d;font-size:8px;font-weight:800;letter-spacing:.14em}
+.lado-re-proofline i{width:3px;height:3px;border-radius:50%;background:var(--lado-clay)}
+.lado-re-hero-art{position:relative;min-height:510px;height:100%;max-height:620px;overflow:hidden;background:linear-gradient(180deg,#e9d9bb 0%,#e6d9be 43%,#aab58b 43%,#788c68 100%);isolation:isolate}
+.lado-re-hero-art:after{position:absolute;inset:0;z-index:2;content:"";background:linear-gradient(90deg,rgba(244,240,230,.18),transparent 30%,rgba(23,42,32,.12));pointer-events:none}
+.lado-re-sun,.lado-re-origin-sun{position:absolute;z-index:0;top:13%;right:18%;width:clamp(110px,13vw,175px);aspect-ratio:1;border-radius:50%;background:#f8edce;box-shadow:0 0 70px rgba(255,238,195,.55)}
+.lado-re-landscape-layer{position:absolute;left:-12%;width:124%;border-radius:50% 50% 0 0}
+.layer-back{z-index:0;bottom:20%;height:34%;background:#b1b58d;transform:rotate(-8deg)}
+.layer-mid{z-index:1;bottom:4%;height:38%;background:linear-gradient(180deg,#82936d,#5e7656);transform:rotate(7deg)}
+.layer-front{z-index:1;bottom:-30%;height:52%;background:linear-gradient(180deg,#647b56,#344d3b);transform:rotate(-4deg)}
+.lado-re-hero-stamp{position:absolute;z-index:3;top:13%;left:10%;display:flex;flex-direction:column;align-items:center;justify-content:center;width:130px;height:130px;border:1px solid rgba(255,250,235,.72);border-radius:50%;color:#fff9e9;text-align:center}
+.lado-re-hero-stamp span{font-family:Georgia,serif;font-size:20px;line-height:1.02}
+.lado-re-hero-stamp b{font-size:19px;font-weight:400}
+.lado-re-hero-stamp small{font-size:6px;letter-spacing:.16em}
+.lado-re-art-caption{position:absolute;z-index:3;right:22px;bottom:22px;color:#fff8e9;font-size:8px;font-weight:800;letter-spacing:.18em;writing-mode:vertical-rl}
+.lado-re-hero-index{position:absolute;right:24px;bottom:25px;display:flex;align-items:center;gap:10px;color:#77786d;font-size:9px;letter-spacing:.1em}
+.lado-re-hero-index .line{width:45px;height:1px;background:#b5ad9e}
+.lado-re-hero-orbit{position:absolute;z-index:-1;border:1px solid rgba(166,106,77,.15);border-radius:50%;pointer-events:none}
+.lado-re-hero-orbit-one{width:620px;height:620px;right:-220px;top:-260px}
+.lado-re-hero-orbit-two{width:440px;height:440px;right:-125px;top:-170px}
+.lado-re-hero-grain{position:absolute;inset:0;z-index:-1;opacity:.11;pointer-events:none;background-image:radial-gradient(#5c584b .55px,transparent .55px);background-size:7px 7px}
+.lado-re-intro{position:relative;display:grid;grid-template-columns:180px 1fr 60px;align-items:center;gap:35px;padding:100px max(9vw,28px);background:#e9e3d6}
+.lado-re-intro .lado-re-eyebrow{margin:0}
+.lado-re-intro-statement{max-width:850px;margin:0;color:var(--lado-forest);font-family:Georgia,serif;font-size:clamp(1.7rem,3.3vw,3.5rem);line-height:1.2;letter-spacing:-.035em}
+.lado-re-intro-statement em{color:var(--lado-clay);font-weight:400}
+.lado-re-round-link{display:grid;width:54px;height:54px;place-items:center;border:1px solid rgba(36,61,47,.35);border-radius:50%;color:var(--lado-forest);font-size:20px;text-decoration:none}
+.lado-re-collection{padding:clamp(75px,10vw,140px) max(9vw,28px)}
+.lado-re-section-heading{display:flex;align-items:end;justify-content:space-between;gap:50px;margin-bottom:65px}
+.lado-re-section-heading h2,.lado-re-origin h2,.lado-re-trace h2,.lado-re-journal h2,.lado-re-letter h2{font-size:clamp(2.9rem,5.7vw,5.7rem)}
+.lado-re-section-aside{max-width:290px}
+.lado-re-section-aside p,.lado-re-origin-copy>p:not(.lado-re-eyebrow),.lado-re-trace-copy p,.lado-re-letter>div>p:not(.lado-re-eyebrow){color:#707166;font-size:13px;line-height:1.85}
+.lado-re-arrow-link{display:inline-flex;gap:28px;margin-top:12px;padding-bottom:8px;border-bottom:1px solid rgba(36,61,47,.35)}
+.lado-re-product-list{border-top:1px solid var(--lado-line)}
+.lado-re-product-row{display:grid;grid-template-columns:70px 1fr 50px;align-items:center;gap:20px;padding:30px 12px;border-bottom:1px solid var(--lado-line);color:inherit;text-decoration:none;transition:background .25s ease,padding .25s ease}
+.lado-re-product-row:hover{padding-left:22px;padding-right:22px;background:#eee8dc}
+.lado-re-product-number{align-self:start;padding-top:5px;color:#a1a091;font-size:10px;letter-spacing:.12em}
+.lado-re-product-main{display:grid;gap:8px}
+.lado-re-product-main small{color:var(--lado-clay);font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.lado-re-product-main strong{color:var(--lado-forest);font-family:Georgia,serif;font-size:clamp(1.5rem,3vw,2.6rem);font-weight:400}
+.lado-re-product-main>span{max-width:540px;color:#747469;font-size:12px;line-height:1.7}
+.lado-re-product-arrow{display:grid;width:42px;height:42px;place-items:center;border:1px solid var(--lado-line);border-radius:50%;color:var(--lado-forest);transition:background .25s ease,color .25s ease}
+.lado-re-product-row:hover .lado-re-product-arrow{background:var(--lado-forest);color:white}
+.lado-re-collection-note{margin-top:20px;color:#8b897d;font-size:10px;line-height:1.7}
+.lado-re-origin{display:grid;grid-template-columns:1fr 1fr;min-height:560px;background:#e8e1d2}
+.lado-re-origin-visual{position:relative;min-height:500px;overflow:hidden;background:linear-gradient(180deg,#e8d8ba 0%,#e9ddc4 46%,#b6c09a 46%,#768c66 100%)}
+.lado-re-origin-sun{top:12%;right:18%;width:135px}
+.lado-re-origin-hill{position:absolute;left:-15%;width:130%;border-radius:50% 50% 0 0}
+.hill-one{bottom:5%;height:50%;background:#83946e;transform:rotate(-10deg)}
+.hill-two{bottom:-24%;height:55%;background:linear-gradient(180deg,#5c7654,#344d3b);transform:rotate(8deg)}
+.lado-re-origin-path{position:absolute;z-index:2;bottom:-12%;left:40%;width:22%;height:72%;border-radius:50% 50% 0 0;background:rgba(224,207,169,.55);transform:rotate(19deg);filter:blur(2px)}
+.lado-re-origin-card{position:absolute;z-index:3;left:12%;bottom:14%;display:flex;flex-direction:column;gap:6px;padding:22px 26px;background:rgba(246,242,231,.88);backdrop-filter:blur(10px)}
+.lado-re-origin-card small,.lado-re-origin-coordinate{color:var(--lado-clay);font-size:8px;font-weight:800;letter-spacing:.18em}
+.lado-re-origin-card strong{color:var(--lado-forest);font-family:Georgia,serif;font-size:36px;font-weight:400}
+.lado-re-origin-card span{color:#6f7064;font-size:10px}
+.lado-re-origin-coordinate{position:absolute;right:20px;top:22px;color:#fff8e9}
+.lado-re-origin-copy{align-self:center;max-width:570px;padding:75px clamp(35px,7vw,100px)}
+.lado-re-origin-copy>p:not(.lado-re-eyebrow){max-width:420px;margin:26px 0 30px}
+.lado-re-values{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:85px max(9vw,28px);background:#f5f1e8}
+.lado-re-value{padding:0 35px;border-left:1px solid var(--lado-line)}
+.lado-re-value:first-child{padding-left:0;border:0}
+.lado-re-value>span{color:var(--lado-clay);font-size:9px;font-weight:800;letter-spacing:.18em}
+.lado-re-value strong{display:block;margin:22px 0 15px;color:var(--lado-forest);font-family:Georgia,serif;font-size:clamp(1.8rem,3vw,3rem);font-weight:400;line-height:1.05}
+.lado-re-value p{max-width:280px;color:#77786c;font-size:12px;line-height:1.8}
+.lado-re-trace{position:relative;display:grid;grid-template-columns:1fr .7fr;align-items:center;gap:60px;overflow:hidden;padding:90px max(9vw,28px);background:var(--lado-forest);color:#f5f1e8}
+.lado-re-trace .lado-re-eyebrow{color:#d6a27e}
+.lado-re-trace h2{position:relative;z-index:1;color:#f5f1e8}
+.lado-re-trace h2 em{color:#d6a27e}
+.lado-re-trace-copy{position:relative;z-index:1;max-width:370px}
+.lado-re-trace-copy p{color:rgba(245,241,232,.72);margin:0 0 26px}
+.lado-re-trace-mark{position:absolute;right:8%;bottom:-170px;color:rgba(255,255,255,.035);font-family:Georgia,serif;font-size:500px;line-height:1}
+.lado-re-journal{display:grid;grid-template-columns:1fr 1fr;gap:60px;padding:100px max(9vw,28px);background:#e9e3d6}
+.lado-re-journal-links{border-top:1px solid var(--lado-line)}
+.lado-re-journal-links a{display:grid;grid-template-columns:45px 1fr 25px;align-items:center;gap:16px;padding:20px 4px;border-bottom:1px solid var(--lado-line);color:var(--lado-forest);text-decoration:none}
+.lado-re-journal-links span{color:#a29e8e;font-size:9px}
+.lado-re-journal-links strong{font-family:Georgia,serif;font-size:clamp(1.05rem,2vw,1.5rem);font-weight:400}
+.lado-re-journal-links b{font-size:16px;font-weight:400}
+.lado-re-letter{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;padding:100px max(9vw,28px);background:#f5f1e8}
+.lado-re-letter>div>p:not(.lado-re-eyebrow){max-width:390px;margin-top:20px}
+.lado-re-letter-form{max-width:460px}
+.lado-re-letter-form label{display:block;margin-bottom:12px;color:var(--lado-forest);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.lado-re-letter-form>div{display:flex;border-bottom:1px solid rgba(36,61,47,.5)}
+.lado-re-letter-form input{width:100%;min-width:0;padding:15px 4px;border:0;background:transparent;color:var(--lado-ink);font:inherit;font-size:14px;outline:none}
+.lado-re-letter-form button{width:52px;border:0;background:var(--lado-forest);color:#fff;font-size:22px;cursor:pointer}
+.lado-re-letter-form small{display:block;margin-top:12px;color:#89877b;font-size:10px;line-height:1.6}
+.lado-re-last-call{display:flex;flex-direction:column;align-items:center;padding:100px 24px 115px;background:#e6ddcc;text-align:center}
+.lado-re-last-call .lado-re-eyebrow{justify-content:center}
+.lado-re-last-call h2{font-size:clamp(3.3rem,7vw,6.8rem)}
+.lado-re-last-call .lado-re-button{margin-top:34px}
+@media(max-width:900px){.lado-re-hero{grid-template-columns:1fr;gap:40px;min-height:unset;padding-top:65px}.lado-re-hero-copy{max-width:700px}.lado-re-hero-art{min-height:440px}.lado-re-hero-index{display:none}.lado-re-intro{grid-template-columns:1fr 50px;gap:20px;padding-top:65px;padding-bottom:65px}.lado-re-intro .lado-re-eyebrow{grid-column:1/-1}.lado-re-origin{grid-template-columns:1fr}.lado-re-origin-visual{min-height:420px}.lado-re-origin-copy{max-width:none;padding:65px 9vw}.lado-re-values{padding-top:65px;padding-bottom:65px}.lado-re-trace{grid-template-columns:1fr;gap:30px}.lado-re-journal,.lado-re-letter{grid-template-columns:1fr;gap:35px}}
+@media(max-width:600px){.lado-re-hero{padding:48px 22px 65px}.lado-re-hero h1{font-size:clamp(3.25rem,15vw,5rem)}.lado-re-lede{font-size:13px;margin:22px 0 25px}.lado-re-proofline{flex-wrap:wrap;gap:8px;margin-top:42px;font-size:7px}.lado-re-hero-art{min-height:340px}.lado-re-hero-stamp{width:100px;height:100px}.lado-re-hero-stamp span{font-size:16px}.lado-re-intro{padding:55px 22px}.lado-re-intro-statement{font-size:1.8rem}.lado-re-round-link{width:44px;height:44px}.lado-re-collection{padding:65px 22px}.lado-re-section-heading{display:block;margin-bottom:35px}.lado-re-section-aside{margin-top:25px}.lado-re-product-row{grid-template-columns:34px 1fr 36px;gap:10px;padding:24px 0}.lado-re-product-row:hover{padding-left:7px;padding-right:7px}.lado-re-product-arrow{width:34px;height:34px}.lado-re-product-main>span{font-size:11px}.lado-re-origin-visual{min-height:350px}.lado-re-origin-copy{padding:60px 22px}.lado-re-values{grid-template-columns:1fr;padding:55px 22px}.lado-re-value,.lado-re-value:first-child{padding:25px 0;border-left:0;border-top:1px solid var(--lado-line)}.lado-re-value:first-child{border-top:0}.lado-re-value strong{margin:13px 0 8px}.lado-re-trace,.lado-re-journal,.lado-re-letter{padding:65px 22px}.lado-re-trace-mark{font-size:300px;bottom:-100px}.lado-re-last-call{padding:70px 18px 80px}.lado-re-last-call h2{font-size:3.25rem}}
+@media(prefers-reduced-motion:reduce){.lado-reimagined *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
