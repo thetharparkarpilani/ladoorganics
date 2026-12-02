@@ -1,12 +1,10 @@
 /**
- * Use only original product photography already committed to the repository.
- * Collection photography is deliberately used only where no dedicated
- * individual package photo exists; source files are never transformed.
+ * Only map a product to a dedicated original image that matches that product.
+ * Multi-product collages are not used as single-product pack shots.
+ * Source files are preserved exactly as uploaded.
  */
 const ORIGINAL_PRODUCT_IMAGES: Record<string, string> = {
-  "a2-bilona-ghee": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png",
-  "tharparkar-dhoop": "/images/lado-organics/Lado Organics Tharparkar Dhoop.png",
-  "pure-kechua-khad": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png",
+  "tharparkar-dhoop": "/images/lado-organics/Lado Organics Tharparkar Dhoop Heritage Display.png",
 };
 
 export function productImageFallback(slug: string): string | undefined {
