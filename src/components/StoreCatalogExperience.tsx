@@ -138,7 +138,6 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
               <div className="store-product-grid grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {filtered.map((product) => {
                   const artwork = artworkFor(product.slug);
-                  const imageCropPosition = !product.imageUrl && product.slug === "a2-bilona-ghee" ? "25% 75%" : !product.imageUrl && product.slug === "pure-kechua-khad" ? "75% 25%" : undefined;
                   return (
                     <Link href={`/store/${product.slug}`} key={product.sku} className="store-product-card group flex flex-col overflow-hidden">
                       <div className={`store-product-media store-product-media-${artwork.kind}`}>
