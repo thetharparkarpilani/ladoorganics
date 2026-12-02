@@ -1,10 +1,12 @@
 /**
- * Only map a product to a dedicated original image that matches that product.
- * Multi-product collages are not used as single-product pack shots.
- * Source files are preserved exactly as uploaded.
+ * Original repository product photography.
+ * Use the dedicated Dhoop pack image and the original multi-product collection
+ * artwork for Ghee and Vermicompost; never alter or crop source packaging.
  */
 const ORIGINAL_PRODUCT_IMAGES: Record<string, string> = {
+  "a2-bilona-ghee": "/images/lado-organics/Lado Organics Natural Heritage Collection.png",
   "tharparkar-dhoop": "/images/lado-organics/Lado Organics Tharparkar Dhoop Heritage Display.png",
+  "pure-kechua-khad": "/images/lado-organics/Lado Organics Natural Heritage Collection.png",
 };
 
 export function productImageFallback(slug: string): string | undefined {
