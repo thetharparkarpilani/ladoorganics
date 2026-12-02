@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getServerLocale } from "@/lib/server-locale";
-import StoreCatalogExperience, { type StoreCatalogItem } from "@/components/StoreCatalogExperience";\nimport { productImageFallback } from "@/lib/product-images";
+import StoreCatalogExperience, { type StoreCatalogItem } from "@/components/StoreCatalogExperience";
+import { productImageFallback } from "@/lib/product-images";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
