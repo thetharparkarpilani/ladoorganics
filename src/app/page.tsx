@@ -7,7 +7,6 @@ import Link from "next/link";
 import type { ProductDTO, LocaleCode } from "@/types/domain";
 import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
-import { productImageFallback } from "@/lib/product-images";
 import ResilientProductImage from "@/components/ResilientProductImage";
 import FarmWorldSection from "@/components/FarmWorldSection";
 import TrustAndProcessSection from "@/components/TrustAndProcessSection";
@@ -92,8 +91,7 @@ function ProductCard({ product, locale, labels, onAdd }: {
   onAdd: (product: ProductDTO) => void;
 }) {
   const title = (locale === "hi" ? product.nameHi : locale === "ma" ? product.nameMa : product.nameEn) || product.nameEn;
-  const image = product.imageUrl || productImageFallback(product.slug);
-  const imageCropPosition = product.slug === "a2-bilona-ghee" ? "25% 75%" : product.slug === "pure-kechua-khad" ? "75% 25%" : undefined;
+  const image = product.imageUrl;
   const variant = product.variants.find((item) => item.isDefault) || product.variants[0];
 
   return (
@@ -101,7 +99,7 @@ function ProductCard({ product, locale, labels, onAdd }: {
       <Link href={`/store/${product.slug}`} className="lado-v2-product-link" aria-label={`${labels.viewProduct}: ${title}`}>
         <div className="lado-v2-product-image">
           {image ? (
-            <ResilientProductImage src={image} fallbackSrc={productImageFallback(product.slug)} alt={title} sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className={imageCropPosition ? "object-cover lado-product-crop" : "object-cover"} style={imageCropPosition ? { transformOrigin: imageCropPosition } : undefined} />
+            <ResilientProductImage src={image} alt={title} sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className="object-contain" />
           ) : (
             <div className="lado-v2-product-art" aria-hidden="true">
               <span>LADO ORGANICS · PILANI</span><strong>{title}</strong><small>LADO LOVE PURE</small>
