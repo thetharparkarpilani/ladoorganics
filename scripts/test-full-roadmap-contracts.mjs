@@ -39,7 +39,7 @@ assert.doesNotMatch(orders,/sendTemplatedNotification|sendAdminRequestAlert/);
 assert.match(outbox,/customer-email/);assert.match(outbox,/admin-email/);
 assert.match(worker,/timingSafeEqual/);assert.match(worker,/FOR UPDATE SKIP LOCKED/);assert.match(worker,/attempts<8/);assert.match(worker,/make_interval/);
 assert.match(email,/notification was not sent/);assert.match(config,/CRON_SECRET/);assert.match(payment,/status: 410/);
-const productImages = await read("src/lib/product-images.ts");
+const productImages = await read("src/lib/product-images.ts");\nconst publicCatalogApi = await read("src/app/api/catalog/route.ts");
 const homeCss = await read("src/app/lado-home-v2.css");
 const storeCatalog = await read("src/components/StoreCatalogExperience.tsx");
 const productDetail = await read("src/app/store/[slug]/page.tsx");
@@ -54,6 +54,6 @@ assert.match(resilientImage, /onError=\{\(\) => setFailed\(true\)\}/, "A failed 
 assert.doesNotMatch(homeCss, /\.lado-v2-footer-main>a img\{[^}]*filter:/, "Footer must preserve the original Lado logo artwork instead of filtering it to a blank white silhouette");
 assert.match(storeCatalog, /className="object-contain"/, "Store catalogue must show complete original packaging without cropping");
 assert.ok(storeCatalog.includes("productImageFallback(product.slug)"), "Store catalogue must resolve the committed original image when the DB image URL is empty");
-assert.ok(catalogApi.includes("productImageFallback(String(product.slug))"), "Product API must resolve committed original photos when DB image URLs are empty");
+assert.ok(publicCatalogApi.includes("productImageFallback(String(product.slug))"), "Product API must resolve committed original photos when DB image URLs are empty");
 assert.match(productDetail, /className="object-contain"/, "Product detail pages must show complete original packaging without cropping");
 console.log("Full-roadmap contracts passed: catalogue onboarding, empty-state UX, logo fallback, accessible homepage and 3D keyboard controls, transactional email outbox, worker security/retries and payment gate.");
