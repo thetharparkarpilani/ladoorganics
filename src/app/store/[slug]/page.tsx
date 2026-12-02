@@ -2,12 +2,12 @@
 
 import React, { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import ProductReviewsSection from "@/components/ProductReviewsSection";
 import { useCart } from "@/context/CartContext";
 import { useLocale } from "@/context/LocaleContext";
 import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
 import { productImageFallback } from "@/lib/product-images";
+import ResilientProductImage from "@/components/ResilientProductImage";
 
 type PageProps = { params: Promise<{ slug: string }> };
 type LoadState = "loading" | "ready" | "not-found" | "error";
@@ -145,7 +145,7 @@ export default function ProductDetailPage(props: PageProps) {
       <section className={`product-detail-hero product-detail-${visual.kind}`}>
         <div className="product-detail-art relative" aria-label={`${displayName} product artwork`}>
           {product.imageUrl || productImageFallback(slug) ? (
-            <Image src={product.imageUrl || productImageFallback(slug) || ""} alt={displayName} fill priority sizes="(max-width: 760px) 100vw, 45vw" className="object-cover" style={imageCropPosition ? { transform: "scale(2)", transformOrigin: imageCropPosition } : undefined} />
+            <ResilientProductImage src={product.imageUrl || productImageFallback(slug) || ""} fallbackSrc={productImageFallback(slug)} alt={displayName} priority sizes="(max-width: 760px) 100vw, 45vw" className="object-cover" style={imageCropPosition ? { transform: "scale(2)", transformOrigin: imageCropPosition } : undefined} />
           ) : (
             <>
               <span className="product-detail-art-top">LADO ORGANICS <i>·</i> PILANI</span>
