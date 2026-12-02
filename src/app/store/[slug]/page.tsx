@@ -93,6 +93,11 @@ export default function ProductDetailPage(props: PageProps) {
     : locale === "ma"
       ? "चालू सूची अभी उपलब्ध कोनी। ई सामान री जानकारी आख़िरी पक्की सूची सूं दिखावै है। चालू पैक, भाव अर उपलब्धता टीम सूं पक्की करो।"
       : "The live catalogue is temporarily unavailable. This product information is from the last verified snapshot; please confirm current pack options, price and availability with the team."
+  const fallbackProductTag = locale === "hi" ? "आख़िरी सत्यापित उत्पाद जानकारी" : locale === "ma" ? "आख़िरी पक्की सामान जानकारी" : "LAST VERIFIED PRODUCT INFORMATION";
+  const fallbackPackLabel = locale === "hi" ? "पैक विकल्प पूछें" : locale === "ma" ? "पैक री जानकारी पूछो" : "ENQUIRE ABOUT PACK OPTIONS";
+  const fallbackPackTitle = locale === "hi" ? "मौजूदा कीमत और उपलब्धता टीम से पक्की करें।" : locale === "ma" ? "चालू भाव अर उपलब्धता टीम सूं पक्की करो।" : "Confirm the right pack with our team.";
+  const fallbackPackNote = locale === "hi" ? "पैक विकल्प, मौजूदा कीमत और उपलब्धता टीम सीधे बताएगी।" : locale === "ma" ? "पैक, चालू भाव अर उपलब्धता टीम सीधी बतावैला।" : "Pack options, current price and availability are confirmed directly with our team.";
+  const fallbackOrderLabel = locale === "hi" ? "व्हाट्सऐप पर पूछें" : locale === "ma" ? "व्हाट्सऐप पर पूछो" : "Enquire on WhatsApp";
   const visual = productPresentation(slug);
   const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919636100337").replace(/\D/g, "");
   const whatsappUrl = product && activeVariant
@@ -185,7 +190,7 @@ export default function ProductDetailPage(props: PageProps) {
           <p className="product-detail-description">{displayDescription}</p>
           <div className="product-detail-tags">
             <span>Rooted in Pilani, Rajasthan</span>
-            <span>Product details from the live catalogue</span>
+            <span>{catalogIsFallback ? fallbackProductTag : "Product details from the live catalogue"}</span>
           </div>
           <div className="product-detail-note">
             <span className="product-detail-note-mark">L</span>
@@ -196,8 +201,8 @@ export default function ProductDetailPage(props: PageProps) {
 
       <section className="product-detail-buy">
         <div className="product-detail-buy-heading">
-          <p className="product-detail-kicker">{labels.choose}</p>
-          <h2>{labels.bring}</h2>
+          <p className="product-detail-kicker">{catalogIsFallback ? fallbackPackLabel : labels.choose}</p>
+          <h2>{catalogIsFallback ? fallbackPackTitle : labels.bring}</h2>
         </div>
         {hasVariants ? (
           <>
@@ -228,7 +233,7 @@ export default function ProductDetailPage(props: PageProps) {
                     {activeVariant.stockQty > 0 ? labels.add : "Out of stock"} <span aria-hidden="true">+</span>
                   </button>
                   <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="product-detail-order">
-                    {labels.order} <span aria-hidden="true">↗</span>
+                    {catalogIsFallback ? fallbackOrderLabel : labels.order} <span aria-hidden="true">↗</span>
                   </a>
                 </div>
               </div>
@@ -236,7 +241,7 @@ export default function ProductDetailPage(props: PageProps) {
           </>
         ) : (
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <p className="text-sm leading-6">{catalogIsFallback ? fallbackNotice : labels.unavailable}</p>
+            <p className="text-sm leading-6">{catalogIsFallback ? fallbackPackNote : labels.unavailable}</p>
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="product-detail-order mt-4 inline-flex">
               {labels.order} <span aria-hidden="true">↗</span>
             </a>
