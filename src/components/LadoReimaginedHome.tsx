@@ -24,7 +24,7 @@ export default function LadoReimaginedHome() {
   }
 
   return (
-    <main id="main-content" className="lado-reimagined">
+    <main className="lado-reimagined">
       <section className="lado-re-hero" aria-labelledby="lado-hero-title">
         <div className="lado-re-hero-orbit lado-re-hero-orbit-one" aria-hidden="true" />
         <div className="lado-re-hero-orbit lado-re-hero-orbit-two" aria-hidden="true" />
