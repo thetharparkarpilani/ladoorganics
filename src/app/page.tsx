@@ -251,7 +251,7 @@ export default function HomePage() {
                 <article className="lado-v2-product-card" key={product.slug}>
                   <Link href={`/store/${product.slug}`} className="lado-v2-product-link">
                     <div className="lado-v2-product-image">
-                      <ResilientProductImage src={productImageFallback(product.slug) || "/images/lado-organics/Lado%20Organics%20Natural%20Heritage%20Collection.png"} fallbackSrc="/images/lado-organics/Lado%20Organics%20Farm-Fresh%20Product%20Collection.png" alt={product.name} sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className="object-cover" />
+                      <div className="lado-v2-product-art" role="img" aria-label={`${product.name} product image unavailable`}><span>PRODUCT PHOTO</span><strong>{product.name}</strong><small>Original packaging image unavailable</small></div>
                       <span className="lado-v2-product-index">LADO · PILANI</span>
                     </div>
                     <div className="lado-v2-product-copy">
