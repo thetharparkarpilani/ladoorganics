@@ -6,7 +6,6 @@ const whatsappHref = whatsappNumber.replace(/\\D/g, "");
 const productCards = [
   { name: "A2 Bilona Ghee", tag: "TRADITIONAL DAIRY", description: "Made with care, inspired by the traditional Bilona method and Tharparkar heritage.", image: "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png", href: "/store/a2-bilona-ghee", alt: "Original Lado Organics farm-fresh product collection" },
   { name: "Tharparkar Dhoop", tag: "HOME & RITUAL", description: "A traditional non-food product for everyday rituals and calm, welcoming spaces.", image: "/images/lado-organics/Lado Organics Tharparkar Dhoop.png", href: "/store/tharparkar-dhoop", alt: "Original Lado Organics Tharparkar Dhoop packaging" },
-  { name: "Vermicompost", tag: "CARE FOR THE SOIL", description: "A thoughtful return to the soil for home gardens, terraces and growing spaces.", image: "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png", href: "/store/pure-kechua-khad", alt: "Original Lado Organics farm-fresh product collection" },
 ];
 
 export default function LadoReimaginedHome() {
