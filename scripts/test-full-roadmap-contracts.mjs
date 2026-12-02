@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 const read=p=>readFile(new URL("../"+p,import.meta.url),"utf8");
-const [migration,catalogApi,adminUi,storefront,home,chrome,orders,outbox,worker,email,payment,config,experience,world]=await Promise.all([
-read("db/migrations/029_catalogue_taxonomy_and_notification_outbox.sql"),read("src/app/api/admin/catalog/route.ts"),read("src/components/AdminProductInventory.tsx"),read("src/components/StorefrontSection.tsx"),read("src/components/LadoReimaginedHome.tsx"),read("src/components/GlobalSiteChrome.tsx"),read("src/app/api/orders/route.ts"),read("src/lib/notification-outbox.ts"),read("src/app/api/internal/notifications/process/route.ts"),read("src/lib/email.ts"),read("src/app/api/payments/create-order/route.ts"),read("docs/CONFIGURATION_AND_DEPLOYMENT.md"),read("src/components/Cinematic3DExperience.tsx"),read("src/components/LadoWorldEngine.ts")]);
+const [migration,catalogApi,adminUi,storefront,home,chrome,footer,orders,outbox,worker,email,payment,config,experience,world]=await Promise.all([
+read("db/migrations/029_catalogue_taxonomy_and_notification_outbox.sql"),read("src/app/api/admin/catalog/route.ts"),read("src/components/AdminProductInventory.tsx"),read("src/components/StorefrontSection.tsx"),read("src/components/LadoReimaginedHome.tsx"),read("src/components/GlobalSiteChrome.tsx"),read("src/components/GlobalSiteFooter.tsx"),read("src/app/api/orders/route.ts"),read("src/lib/notification-outbox.ts"),read("src/app/api/internal/notifications/process/route.ts"),read("src/lib/email.ts"),read("src/app/api/payments/create-order/route.ts"),read("docs/CONFIGURATION_AND_DEPLOYMENT.md"),read("src/components/Cinematic3DExperience.tsx"),read("src/components/LadoWorldEngine.ts")]);
 assert.match(migration,/business_category IN \('food','non_food','experience','other'\)/);
 assert.match(migration,/CREATE TABLE IF NOT EXISTS public\.notification_outbox/i);
 assert.match(migration,/idempotency_key TEXT NOT NULL UNIQUE/i);
@@ -26,7 +26,7 @@ assert.match(home,/NEXT_PUBLIC_WHATSAPP_NUMBER \|\| ""/);
 assert.doesNotMatch(home,/919636100337/);
 assert.match(home,/id="home-main-content"/,"Redesigned homepage must have its own unique main landmark");
 assert.match(chrome,/onError=\{\(\) => setHeaderLogoLoadFailed\(true\)\}/);
-assert.match(chrome,/onError=\{\(\) => setFooterLogoLoadFailed\(true\)\}/);
+assert.match(footer,/onError=\{\(\) => setLogoLoadFailed\(true\)\}/);
 assert.match(home,/<main id="home-main-content"/,"Homepage main landmark must have a unique ID distinct from the shared layout skip-link target");
 assert.match(experience,/tabIndex=\{0\}/,"3D canvas must be keyboard focusable");
 assert.match(experience,/Press Home to reset/,"3D canvas must explain its keyboard controls");
