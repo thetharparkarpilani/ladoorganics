@@ -1,14 +1,16 @@
 import Link from "next/link";
 
+const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
+
 const pillars = [
   { number: "01", title: "A2 Bilona Ghee", detail: "Traditional Bilona process, rooted in the Tharparkar cow heritage.", href: "/store/a2-bilona-ghee", tag: "Dairy" },
   { number: "02", title: "Tharparkar Dhoop", detail: "A traditional non-food product, made for everyday rituals and calm spaces.", href: "/store/tharparkar-dhoop", tag: "Home & ritual" },
   { number: "03", title: "Vermicompost", detail: "A thoughtful return to the soil for gardens and growing spaces.", href: "/store/pure-kechua-khad", tag: "Soil care" },
 ];
 
-export default function LadoReimaginedHome({ whatsappNumber }: { whatsappNumber: string }) {
+export default function LadoReimaginedHome() {
   return (
-    <main className="lado-reimagined">
+    <main id="home-main-content" className="lado-reimagined">
       <section className="lado-re-hero" aria-labelledby="lado-hero-title">
         <div className="lado-re-hero-orbit lado-re-hero-orbit-one" aria-hidden="true" />
         <div className="lado-re-hero-orbit lado-re-hero-orbit-two" aria-hidden="true" />
