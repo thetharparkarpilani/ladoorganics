@@ -71,7 +71,7 @@ export async function GET() {
       nameHi: product.name_hi,
       nameMa: product.name_ma,
       descriptionEn: String(product.description_en || ""),
-      imageUrl: product.image_url || productImageFallback(String(product.slug)),
+      imageUrl: productImageFallback(String(product.slug)) || product.image_url,
       sourcingInfo: product.sourcing_info,
       productionMethod: product.production_method,
       storageInstructions: product.storage_instructions,
