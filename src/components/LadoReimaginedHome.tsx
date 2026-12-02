@@ -4,8 +4,8 @@ import Link from "next/link";
 const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 const whatsappHref = whatsappNumber.replace(/\D/g, "");
 const productCards = [
-  { name: "A2 Bilona Ghee", tag: "TRADITIONAL DAIRY", description: "Made with care, inspired by the traditional Bilona method and Tharparkar heritage.", image: "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png", href: "/store/a2-bilona-ghee", alt: "Original Lado Organics farm-fresh product collection" },
-  { name: "Tharparkar Dhoop", tag: "HOME & RITUAL", description: "A traditional non-food product for everyday rituals and calm, welcoming spaces.", image: "/images/lado-organics/Lado Organics Tharparkar Dhoop.png", href: "/store/tharparkar-dhoop", alt: "Original Lado Organics Tharparkar Dhoop packaging" },
+  { name: "Tharparkar Dhoop", tag: "HOME & RITUAL", description: "A traditional non-food product for everyday rituals and calm, welcoming spaces.", image: "/images/lado-organics/Lado Organics Tharparkar Dhoop Heritage Display.png", href: "/store/tharparkar-dhoop", alt: "Original Lado Organics Tharparkar Dhoop packaging" },
+  { name: "Explore the Lado collection", tag: "A LITTLE SOMETHING FOR EVERY HOME", description: "Discover the current collection and explore product details, options and availability in the shop.", image: "/images/lado-organics/Lado Organics Natural Heritage Collection.png", href: "/store", alt: "Original Lado Organics natural heritage product collection" },
 ];
 
 export default function LadoReimaginedHome() {
@@ -24,7 +24,7 @@ export default function LadoReimaginedHome() {
           <div className="lado-welcome-note"><span>✳</span> ROOTED IN PILANI <span>·</span> INSPIRED BY TRADITION <span>·</span> LADO LOVE PURE</div>
         </div>
         <div className="lado-welcome-photo">
-          <Image src="/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png" alt="Lado Organics original farm-fresh product collection" fill priority sizes="(max-width: 850px) 100vw, 50vw" />
+          <Image src="/images/lado-organics/Lado Organics Dhoop in a Serene Garden.png" alt="Lado Organics Tharparkar Dhoop in a serene garden setting" fill priority sizes="(max-width: 850px) 100vw, 50vw" />
           <span className="lado-welcome-photo-caption">A little goodness, from our home to yours</span>
         </div>
       </section>
@@ -58,7 +58,7 @@ export default function LadoReimaginedHome() {
           <p>Lado Organics brings together the heritage of the indigenous Tharparkar cow, traditional knowledge and a deep connection to Pilani, Rajasthan. We believe the best things begin with respect — for nature, for tradition and for the people around us.</p>
           <Link href="/our-story" className="lado-welcome-secondary">Read our story <span aria-hidden="true">↗</span></Link>
         </div>
-        <div className="lado-heart-story-art"><Image src="/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png" alt="Lado Organics products and packaging" fill sizes="(max-width: 850px) 100vw, 50vw" /></div>
+        <div className="lado-heart-story-art"><Image src="/lado-organics-logo.svg" alt="Lado Organics — Lado Love Pure" fill sizes="(max-width: 850px) 100vw, 50vw" /></div>
       </section>
 
       <section className="lado-lead-band" aria-labelledby="lado-lead-title">
