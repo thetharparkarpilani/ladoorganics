@@ -83,7 +83,7 @@ export default function LadoReimaginedHome() {
       </section>
 
       <section className="lado-re-trace" id="trace">
-        <div><p className="lado-re-eyebrow">TRANSPARENCY, NOT NOISE</p><h2>Curious about<br /><em>what's inside?</em></h2></div>
+        <div><p className="lado-re-eyebrow">TRANSPARENCY, NOT NOISE</p><h2>Curious about<br /><em>what&apos;s inside?</em></h2></div>
         <div className="lado-re-trace-copy"><p>Explore product information and available batch details before you choose. We aim to make the details easier to find and the questions easier to ask.</p><Link href="/trace" className="lado-re-button lado-re-button-light">Explore traceability <span>↗</span></Link></div>
         <span className="lado-re-trace-mark" aria-hidden="true">L</span>
       </section>
