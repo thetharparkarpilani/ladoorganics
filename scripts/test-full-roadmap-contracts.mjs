@@ -27,7 +27,7 @@ assert.doesNotMatch(home,/919636100337/);
 assert.match(home,/id="home-main-content"/,"Redesigned homepage must have its own unique main landmark");
 assert.match(chrome,/onError=\{\(\) => setHeaderLogoLoadFailed\(true\)\}/);
 assert.match(chrome,/onError=\{\(\) => setFooterLogoLoadFailed\(true\)\}/);
-assert.match(home,/<main id="home-main-content">/,"Homepage main landmark must have a unique ID distinct from the shared layout skip-link target");
+assert.match(home,/<main id="home-main-content"/,"Homepage main landmark must have a unique ID distinct from the shared layout skip-link target");
 assert.match(experience,/tabIndex=\{0\}/,"3D canvas must be keyboard focusable");
 assert.match(experience,/Press Home to reset/,"3D canvas must explain its keyboard controls");
 assert.match(world,/ArrowLeft/,"3D scene must support arrow-key camera navigation");
