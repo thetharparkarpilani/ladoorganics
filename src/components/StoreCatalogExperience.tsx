@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import ResilientProductImage from "@/components/ResilientProductImage";\nimport { productImageFallback } from "@/lib/product-images";
+import ResilientProductImage from "@/components/ResilientProductImage";
+import { productImageFallback } from "@/lib/product-images";
 
 export interface StoreCatalogItem {
   slug: string;
