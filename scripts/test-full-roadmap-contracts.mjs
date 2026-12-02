@@ -41,6 +41,8 @@ assert.match(worker,/timingSafeEqual/);assert.match(worker,/FOR UPDATE SKIP LOCK
 assert.match(email,/notification was not sent/);assert.match(config,/CRON_SECRET/);assert.match(payment,/status: 410/);
 const productImages = await read("src/lib/product-images.ts");
 const publicCatalogApi = await read("src/app/api/catalog/route.ts");
+const catalogFallback = await read("src/lib/catalog-fallback.ts");
+const storePage = await read("src/app/store/page.tsx");
 const homeCss = await read("src/app/lado-home-v2.css");
 const storeCatalog = await read("src/components/StoreCatalogExperience.tsx");
 const productDetail = await read("src/app/store/[slug]/page.tsx");
@@ -56,6 +58,14 @@ assert.doesNotMatch(resilientImage, /unoptimized/, "Original product photos must
 assert.doesNotMatch(homeCss, /\.lado-v2-footer-main>a img\{[^}]*filter:/, "Footer must preserve the original Lado logo artwork instead of filtering it to a blank white silhouette");
 assert.match(storeCatalog, /className="object-contain"/, "Store catalogue must show complete original packaging without cropping");
 assert.ok(storeCatalog.includes("productImageFallback(product.slug)"), "Store catalogue must resolve the committed original image when the DB image URL is empty");
+assert.match(storePage, /imageUrl: productImageFallback\(product\.slug\) \|\| product\.image_url/, "Store page must prefer approved image assets over stale database image paths");
+assert.match(storeCatalog, /catalogError && products\.length > 0/, "Store must visibly label the last-verified snapshot during database outages");
+assert.match(storeCatalog, /catalogError \? snapshotPriceLabel/, "Store must not present snapshot prices as live prices");
+assert.match(catalogFallback, /variants: \[\]/, "Fallback product details must not invent live price or stock variants");
+assert.match(catalogFallback, /getFallbackProductBySlug/, "Fallback product details must be reusable by product pages");
+assert.match(productDetail, /getFallbackProductBySlug\(slug\)/, "Product details must remain browsable during a catalogue outage");
+assert.match(productDetail, /catalogIsFallback/, "Product details must disclose when fallback data is shown");
+assert.match(productDetail, /Please confirm current pack options, price, availability and delivery/, "Fallback product pages must lead customers to confirm current details with the team");
 assert.match(publicCatalogApi, /imageUrl: productImageFallback\(String\(product\.slug\)\) \|\| product\.image_url/, "Approved repository image mappings must override stale database image paths");
 assert.match(productDetail, /className="object-contain"/, "Product detail pages must show complete original packaging without cropping");
 console.log("Full-roadmap contracts passed: catalogue onboarding, empty-state UX, logo fallback, accessible homepage and 3D keyboard controls, transactional email outbox, worker security/retries and payment gate.");
