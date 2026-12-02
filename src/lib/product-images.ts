@@ -1,9 +1,14 @@
 /**
- * Product photography must come from the product's own catalogue image URL.
- * Never substitute generic brand artwork or another product's packaging.
- * Keep this helper for compatibility with any older callers; it intentionally
- * returns no fallback image.
+ * Use only original product photography already committed to the repository.
+ * Collection photography is deliberately used only where no dedicated
+ * individual package photo exists; source files are never transformed.
  */
-export function productImageFallback(_slug: string): string | undefined {
-  return undefined;
+const ORIGINAL_PRODUCT_IMAGES: Record<string, string> = {
+  "a2-bilona-ghee": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png",
+  "tharparkar-dhoop": "/images/lado-organics/Lado Organics Tharparkar Dhoop.png",
+  "pure-kechua-khad": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png",
+};
+
+export function productImageFallback(slug: string): string | undefined {
+  return ORIGINAL_PRODUCT_IMAGES[slug];
 }

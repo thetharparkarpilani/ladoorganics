@@ -210,7 +210,7 @@ export default function StorefrontSection({
                             alt={displayName}
                             fill
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                            className="object-cover transition-transform duration-700 hover:scale-105"
+                            className="object-contain p-3"
                           />
                         </div>
                       ) : (
