@@ -5,7 +5,7 @@ const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 const whatsappHref = whatsappNumber.replace(/\D/g, "");
 const productCards = [
   { name: "Tharparkar Dhoop", tag: "HOME & RITUAL", description: "A traditional non-food product for everyday rituals and calm, welcoming spaces.", image: "/images/lado-organics/Lado Organics Tharparkar Dhoop Heritage Display.png", href: "/store/tharparkar-dhoop", alt: "Original Lado Organics Tharparkar Dhoop packaging" },
-  { name: "Explore the Lado collection", tag: "A LITTLE SOMETHING FOR EVERY HOME", description: "Discover the current collection and explore product details, options and availability in the shop.", image: "/images/lado-organics/Lado Organics Natural Heritage Collection.png", href: "/store", alt: "Original Lado Organics natural heritage product collection" },
+  { name: "A2 Bilona Ghee", tag: "TRADITIONAL DAIRY", description: "Discover our traditional dairy offering and view current pack options and availability in the shop.", image: "/lado-organics-logo.svg", href: "/store/a2-bilona-ghee", alt: "Lado Organics approved brand logo" },
 ];
 
 export default function LadoReimaginedHome() {
@@ -24,7 +24,7 @@ export default function LadoReimaginedHome() {
           <div className="lado-welcome-note"><span>✳</span> ROOTED IN PILANI <span>·</span> INSPIRED BY TRADITION <span>·</span> LADO LOVE PURE</div>
         </div>
         <div className="lado-welcome-photo">
-          <Image src="/images/lado-organics/Lado Organics Dhoop in a Serene Garden.png" alt="Lado Organics Tharparkar Dhoop in a serene garden setting" fill priority sizes="(max-width: 850px) 100vw, 50vw" />
+          <Image src="/images/lado-organics/Lado Organics Tharparkar Dhoop Retreat.png" alt="Original Lado Organics Tharparkar Dhoop packaging in a traditional setting" fill priority sizes="(max-width: 850px) 100vw, 50vw" />
           <span className="lado-welcome-photo-caption">A little goodness, from our home to yours</span>
         </div>
       </section>
