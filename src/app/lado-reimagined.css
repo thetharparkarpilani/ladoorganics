@@ -220,3 +220,64 @@
 .product-detail-origin{margin-top:28px;padding:clamp(22px,4vw,40px);border:1px solid rgba(36,61,47,.13);border-radius:16px;background:#e9e3d6}
 .product-detail-origin-heading h2{max-width:600px}
 @media(max-width:760px){.store-editorial-hero{grid-template-columns:1fr}.store-editorial-mark{min-height:125px}.store-editorial-mark img{max-height:100px}.store-toolbar{grid-template-columns:1fr}.store-sort-field{justify-content:space-between}.store-sort-field select{max-width:65%}.store-product-media{min-height:230px}.store-product-art{height:230px}.product-detail-hero{grid-template-columns:1fr}.product-detail-art{min-height:330px}.product-detail-checkout{align-items:flex-start;flex-direction:column}.product-detail-checkout>div:last-child{width:100%;display:flex;flex-wrap:wrap}.product-detail-order{flex:1 1 140px}}
+
+
+/* Lado welcome-first storefront refresh — warm, human and conversion-led. */
+.lado-reimagined{background:#fbf7ee;color:#2c3528}
+.lado-welcome-bar{display:flex;justify-content:center;align-items:center;gap:12px;min-height:36px;padding:8px 18px;background:#203b2b;color:#fff8e9;text-align:center;font-size:9px;font-weight:800;letter-spacing:.13em}
+.lado-welcome-hero{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:620px;overflow:hidden;background:#f4eddf}
+.lado-welcome-copy{position:relative;z-index:2;align-self:center;max-width:690px;padding:clamp(48px,7vw,100px) clamp(24px,7vw,100px)}
+.lado-welcome-kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;color:#986747;font-size:10px;font-weight:850;letter-spacing:.19em;text-transform:uppercase}
+.lado-welcome-kicker:before{content:"";width:28px;height:1px;background:currentColor}
+.lado-welcome-copy h1{max-width:650px;margin:0;color:#203b2b;font-family:"Playfair Display",Georgia,serif;font-size:clamp(3.1rem,6.2vw,6.4rem);font-weight:500;line-height:.99;letter-spacing:-.05em}
+.lado-welcome-copy h1 em{color:#a66b4c;font-weight:500}
+.lado-welcome-copy>p:not(.lado-welcome-kicker){max-width:490px;margin:24px 0 30px;color:#68695e;font-size:15px;line-height:1.9}
+.lado-welcome-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.lado-welcome-primary,.lado-welcome-secondary{display:inline-flex;min-height:52px;align-items:center;justify-content:center;gap:16px;border-radius:999px;padding:0 24px;font-size:10px;font-weight:850;letter-spacing:.1em;text-decoration:none;text-transform:uppercase;transition:transform .2s ease,background .2s ease}
+.lado-welcome-primary{background:#203b2b;color:#fffaf0;box-shadow:0 10px 24px rgba(32,59,43,.16)}
+.lado-welcome-primary:hover{transform:translateY(-2px);background:#14291d}
+.lado-welcome-secondary{border:1px solid rgba(32,59,43,.3);color:#203b2b}
+.lado-welcome-secondary:hover{background:#fffaf0}
+.lado-welcome-note{display:flex;align-items:center;gap:10px;margin-top:36px;color:#77776a;font-size:9px;font-weight:750;letter-spacing:.1em}
+.lado-welcome-note span{color:#a66b4c}
+.lado-welcome-photo{position:relative;min-height:520px;overflow:hidden;background:#d9d4bd}
+.lado-welcome-photo:after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,rgba(244,237,223,.22),transparent 28%),linear-gradient(0deg,rgba(23,42,29,.24),transparent 45%);pointer-events:none}
+.lado-welcome-photo img{width:100%;height:100%;object-fit:cover;object-position:center}
+.lado-welcome-photo-caption{position:absolute;z-index:2;right:24px;bottom:22px;color:#fffaf0;font-size:9px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}
+.lado-welcome-promises{display:grid;grid-template-columns:repeat(3,1fr);max-width:1200px;margin:-1px auto 0;padding:0 24px;background:#fbf7ee}
+.lado-welcome-promises>div{display:flex;align-items:center;gap:13px;min-height:94px;padding:16px 24px;border-bottom:1px solid rgba(40,54,39,.14)}
+.lado-welcome-promises>div+div{border-left:1px solid rgba(40,54,39,.14)}
+.lado-welcome-promises b{display:grid;width:36px;height:36px;flex:none;place-items:center;border:1px solid rgba(166,107,76,.38);border-radius:50%;color:#986747;font-family:Georgia,serif;font-size:16px;font-weight:500}
+.lado-welcome-promises strong,.lado-welcome-promises small{display:block}
+.lado-welcome-promises strong{color:#203b2b;font-family:"Playfair Display",Georgia,serif;font-size:16px;font-weight:600}
+.lado-welcome-promises small{margin-top:3px;color:#77776a;font-size:10px;line-height:1.5}
+.lado-shop-home{padding:clamp(66px,8vw,108px) max(24px,calc((100% - 1200px)/2));background:#fffdf7}
+.lado-shop-heading{display:flex;align-items:end;justify-content:space-between;gap:28px;margin-bottom:32px}
+.lado-shop-heading h2,.lado-heart-story h2,.lado-lead-band h2{margin:0;color:#203b2b;font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.5rem,4.5vw,4.5rem);font-weight:500;line-height:1.04;letter-spacing:-.04em}
+.lado-shop-heading h2 em,.lado-heart-story h2 em,.lado-lead-band h2 em{color:#a66b4c;font-weight:500}
+.lado-shop-heading>p{max-width:340px;margin:0;color:#747469;font-size:12px;line-height:1.8}
+.lado-shop-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.lado-shop-card{display:flex;min-width:0;flex-direction:column;overflow:hidden;border:1px solid rgba(40,54,39,.14);border-radius:20px;background:#fbf7ee;color:inherit;text-decoration:none;transition:transform .25s ease,box-shadow .25s ease}
+.lado-shop-card:hover{transform:translateY(-5px);box-shadow:0 18px 42px rgba(40,54,39,.11)}
+.lado-shop-card-photo{position:relative;aspect-ratio:1.12/1;overflow:hidden;background:#eee7d8}
+.lado-shop-card-photo img{width:100%;height:100%;object-fit:contain;transition:transform .55s ease}
+.lado-shop-card:hover .lado-shop-card-photo img{transform:scale(1.035)}
+.lado-shop-card-copy{display:flex;flex:1;flex-direction:column;padding:20px}
+.lado-shop-card-copy small{color:#986747;font-size:9px;font-weight:850;letter-spacing:.15em;text-transform:uppercase}
+.lado-shop-card-copy strong{margin-top:8px;color:#203b2b;font-family:"Playfair Display",Georgia,serif;font-size:24px;font-weight:600}
+.lado-shop-card-copy span{margin-top:8px;color:#747469;font-size:11px;line-height:1.7}
+.lado-shop-card-cta{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:14px;border-top:1px solid rgba(40,54,39,.14);color:#203b2b;font-size:10px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
+.lado-shop-all{display:flex;justify-content:center;margin-top:30px}
+.lado-heart-story{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:55px;padding:clamp(64px,8vw,105px) max(24px,calc((100% - 1160px)/2));background:#eee7d8}
+.lado-heart-story-copy>p:not(.lado-welcome-kicker){max-width:500px;margin:22px 0;color:#68695e;font-size:13px;line-height:1.9}
+.lado-heart-story-art{position:relative;min-height:350px;overflow:hidden;border-radius:4px;background:#d7ddc6}
+.lado-heart-story-art img{width:100%;height:100%;object-fit:cover}
+.lado-lead-band{display:flex;align-items:center;justify-content:space-between;gap:35px;margin:70px auto;width:min(1160px,calc(100% - 48px));padding:clamp(30px,5vw,58px);border-radius:22px;background:#203b2b;color:#fff8e9}
+.lado-lead-band .lado-welcome-kicker{color:#e1bd91}
+.lado-lead-band h2{max-width:650px;color:#fff8e9}
+.lado-lead-band h2 em{color:#e1bd91}
+.lado-lead-band p:not(.lado-welcome-kicker){max-width:470px;color:rgba(255,248,233,.76);font-size:12px;line-height:1.8}
+.lado-lead-band .lado-welcome-primary{flex:none;background:#f7efdf;color:#203b2b}
+@media(max-width:850px){.lado-welcome-hero{grid-template-columns:1fr}.lado-welcome-copy{padding:58px 28px 38px}.lado-welcome-photo{min-height:390px}.lado-welcome-promises{padding:0 14px}.lado-welcome-promises>div{padding:14px 12px}.lado-shop-heading{display:block}.lado-shop-heading>p{margin-top:14px}.lado-heart-story{grid-template-columns:1fr;gap:28px}.lado-lead-band{align-items:flex-start;flex-direction:column}}
+@media(max-width:600px){.lado-welcome-bar{font-size:8px;letter-spacing:.08em}.lado-welcome-copy{padding:46px 22px 30px}.lado-welcome-copy h1{font-size:clamp(3rem,14vw,4.5rem)}.lado-welcome-copy>p:not(.lado-welcome-kicker){font-size:13px}.lado-welcome-actions{align-items:stretch;flex-direction:column}.lado-welcome-actions a{width:100%}.lado-welcome-note{flex-wrap:wrap;font-size:8px}.lado-welcome-photo{min-height:300px}.lado-welcome-promises{grid-template-columns:1fr;padding:0 20px}.lado-welcome-promises>div{min-height:70px;padding:12px 4px;border-left:0!important}.lado-welcome-promises>div+div{border-top:1px solid rgba(40,54,39,.12)}.lado-shop-home{padding:60px 20px}.lado-shop-cards{grid-template-columns:1fr;gap:14px}.lado-shop-card{display:grid;grid-template-columns:42% 1fr}.lado-shop-card-photo{aspect-ratio:1/1;min-height:185px}.lado-shop-card-copy{padding:15px}.lado-shop-card-copy strong{font-size:20px}.lado-shop-card-copy span{font-size:10px}.lado-shop-card-cta{margin-top:auto;padding-top:12px;font-size:8px}.lado-heart-story{padding:58px 22px}.lado-heart-story-art{min-height:250px}.lado-lead-band{width:calc(100% - 36px);margin:48px auto;padding:28px 23px}.lado-lead-band .lado-welcome-primary{width:100%}}
+@media(prefers-reduced-motion:reduce){.lado-welcome-hero *,.lado-shop-home *,.lado-heart-story *,.lado-lead-band *{transition:none!important}}
