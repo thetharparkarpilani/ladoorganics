@@ -256,7 +256,7 @@
 .lado-shop-heading h2,.lado-heart-story h2,.lado-lead-band h2{margin:0;color:#203b2b;font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.5rem,4.5vw,4.5rem);font-weight:500;line-height:1.04;letter-spacing:-.04em}
 .lado-shop-heading h2 em,.lado-heart-story h2 em,.lado-lead-band h2 em{color:#a66b4c;font-weight:500}
 .lado-shop-heading>p{max-width:340px;margin:0;color:#747469;font-size:12px;line-height:1.8}
-.lado-shop-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.lado-shop-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .lado-shop-card{display:flex;min-width:0;flex-direction:column;overflow:hidden;border:1px solid rgba(40,54,39,.14);border-radius:20px;background:#fbf7ee;color:inherit;text-decoration:none;transition:transform .25s ease,box-shadow .25s ease}
 .lado-shop-card:hover{transform:translateY(-5px);box-shadow:0 18px 42px rgba(40,54,39,.11)}
 .lado-shop-card-photo{position:relative;aspect-ratio:1.12/1;overflow:hidden;background:#eee7d8}
@@ -270,8 +270,8 @@
 .lado-shop-all{display:flex;justify-content:center;margin-top:30px}
 .lado-heart-story{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:55px;padding:clamp(64px,8vw,105px) max(24px,calc((100% - 1160px)/2));background:#eee7d8}
 .lado-heart-story-copy>p:not(.lado-welcome-kicker){max-width:500px;margin:22px 0;color:#68695e;font-size:13px;line-height:1.9}
-.lado-heart-story-art{position:relative;min-height:350px;overflow:hidden;border-radius:4px;background:#d7ddc6}
-.lado-heart-story-art img{width:100%;height:100%;object-fit:contain;padding:20px}
+.lado-heart-story-art{position:relative;min-height:350px;overflow:hidden;border:1px solid rgba(40,54,39,.12);border-radius:18px;background:#fbf7ee}
+.lado-heart-story-art img{width:100%;height:100%;object-fit:contain;padding:clamp(24px,5vw,64px)}
 .lado-lead-band{display:flex;align-items:center;justify-content:space-between;gap:35px;margin:70px auto;width:min(1160px,calc(100% - 48px));padding:clamp(30px,5vw,58px);border-radius:22px;background:#203b2b;color:#fff8e9}
 .lado-lead-band .lado-welcome-kicker{color:#e1bd91}
 .lado-lead-band h2{max-width:650px;color:#fff8e9}
