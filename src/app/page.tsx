@@ -8,6 +8,7 @@ import type { ProductDTO, LocaleCode } from "@/types/domain";
 import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
 import { productImageFallback } from "@/lib/product-images";
+import ResilientProductImage from "@/components/ResilientProductImage";
 import FarmWorldSection from "@/components/FarmWorldSection";
 import TrustAndProcessSection from "@/components/TrustAndProcessSection";
 import EssentialsClubSection from "@/components/EssentialsClubSection";
@@ -100,7 +101,7 @@ function ProductCard({ product, locale, labels, onAdd }: {
       <Link href={`/store/${product.slug}`} className="lado-v2-product-link" aria-label={`${labels.viewProduct}: ${title}`}>
         <div className="lado-v2-product-image">
           {image ? (
-            <Image src={image} alt={title} fill sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className={imageCropPosition ? "object-cover lado-product-crop" : "object-cover"} style={imageCropPosition ? { transformOrigin: imageCropPosition } : undefined} />
+            <ResilientProductImage src={image} fallbackSrc={productImageFallback(product.slug)} alt={title} sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className={imageCropPosition ? "object-cover lado-product-crop" : "object-cover"} style={imageCropPosition ? { transformOrigin: imageCropPosition } : undefined} />
           ) : (
             <div className="lado-v2-product-art" aria-hidden="true">
               <span>LADO ORGANICS · PILANI</span><strong>{title}</strong><small>LADO LOVE PURE</small>
@@ -252,7 +253,7 @@ export default function HomePage() {
                 <article className="lado-v2-product-card" key={product.slug}>
                   <Link href={`/store/${product.slug}`} className="lado-v2-product-link">
                     <div className="lado-v2-product-image">
-                      <Image src={productImageFallback(product.slug) || "/images/lado-organics/Lado%20Organics%20Natural%20Heritage%20Collection.png"} alt={product.name} fill sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className="object-cover" />
+                      <ResilientProductImage src={productImageFallback(product.slug) || "/images/lado-organics/Lado%20Organics%20Natural%20Heritage%20Collection.png"} fallbackSrc="/images/lado-organics/Lado%20Organics%20Farm-Fresh%20Product%20Collection.png" alt={product.name} sizes="(max-width: 680px) 88vw, (max-width: 1050px) 44vw, 30vw" className="object-cover" />
                       <span className="lado-v2-product-index">LADO · PILANI</span>
                     </div>
                     <div className="lado-v2-product-copy">
