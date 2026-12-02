@@ -56,6 +56,6 @@ assert.doesNotMatch(resilientImage, /unoptimized/, "Original product photos must
 assert.doesNotMatch(homeCss, /\.lado-v2-footer-main>a img\{[^}]*filter:/, "Footer must preserve the original Lado logo artwork instead of filtering it to a blank white silhouette");
 assert.match(storeCatalog, /className="object-contain"/, "Store catalogue must show complete original packaging without cropping");
 assert.ok(storeCatalog.includes("productImageFallback(product.slug)"), "Store catalogue must resolve the committed original image when the DB image URL is empty");
-assert.ok(publicCatalogApi.includes("productImageFallback(String(product.slug))"), "Product API must resolve committed original photos when DB image URLs are empty");
+assert.match(publicCatalogApi, /imageUrl: productImageFallback\(String\(product\.slug\)\) \|\| product\.image_url/, "Approved repository image mappings must override stale database image paths");
 assert.match(productDetail, /className="object-contain"/, "Product detail pages must show complete original packaging without cropping");
 console.log("Full-roadmap contracts passed: catalogue onboarding, empty-state UX, logo fallback, accessible homepage and 3D keyboard controls, transactional email outbox, worker security/retries and payment gate.");
