@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
+import type { ProductDTO, ProductVariantDTO } from "@/types/domain";\nimport { productImageFallback } from "@/lib/product-images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,7 +70,7 @@ export async function GET() {
       nameHi: product.name_hi,
       nameMa: product.name_ma,
       descriptionEn: String(product.description_en || ""),
-      imageUrl: product.image_url,
+      imageUrl: product.image_url || productImageFallback(String(product.slug)),
       sourcingInfo: product.sourcing_info,
       productionMethod: product.production_method,
       storageInstructions: product.storage_instructions,
