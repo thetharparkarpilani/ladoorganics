@@ -127,40 +127,44 @@ export default function BatchTracePage() {
   };
 
   return (
-    <div className="lado-trace-page min-h-screen py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-        <Link href="/" className="text-sm font-bold text-[var(--terracotta)] hover:underline">
+    <main className="lado-trace-page min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <Link href="/" className="text-xs font-bold uppercase tracking-widest text-[#123320] hover:text-[var(--terracotta)] hover:underline">
           {copy.back}
         </Link>
-        <span className="text-xs font-bold uppercase tracking-widest px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]">
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8b6c30]">
           {copy.badge}
         </span>
       </div>
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-10 shadow-sm mb-8">
-        <h1 className="text-3xl sm:text-5xl font-serif font-bold mb-3">
-          {copy.title}
-        </h1>
-        <p className="text-sm sm:text-base opacity-80 mb-6 max-w-2xl">
-          {copy.intro}
-        </p>
+      <div className="lado-heritage-hero p-6 sm:p-10 mb-8">
+        <div className="relative z-10">
+          <span className="lado-pilani-seal mb-4">{copy.badge}</span>
+          <h1 className="text-3xl sm:text-5xl font-serif font-bold text-[#fffaf0] mb-3">
+            {copy.title}
+          </h1>
+          <p className="text-sm sm:text-base text-[#faf4e6]/85 mb-6 max-w-2xl">
+            {copy.intro}
+          </p>
 
-        <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            value={codeInput}
-            onChange={(e) => setCodeInput(e.target.value)}
-            placeholder={copy.placeholder}
-            className="flex-1 px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-sm font-mono uppercase focus:outline-none focus:border-[var(--terracotta)]"
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="primary-btn px-6 py-3 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-50"
-          >
-            {loading ? copy.verifying : copy.verify}
-          </button>
-        </form>
+          <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={codeInput}
+              onChange={(e) => setCodeInput(e.target.value)}
+              placeholder={copy.placeholder}
+              className="flex-1 px-5 py-3.5 rounded-full border border-[#e9c76b]/55 bg-[#fffdf7] text-[#123320] text-sm font-mono uppercase focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="lado-gold-btn px-7 py-3.5 text-sm font-bold cursor-pointer disabled:opacity-50"
+            >
+              {loading ? copy.verifying : copy.verify}
+            </button>
+          </form>
+        </div>
       </div>
 
       {loading && (
@@ -180,13 +184,13 @@ export default function BatchTracePage() {
 
       {!loading && batch && (
         <div className="space-y-8">
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-8 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-6 border-b border-[var(--border)]">
+          <div className="lado-heritage-card p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-6 border-b border-[#c9a66b]/30">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--terracotta)]">
                   {copy.batch}: {batch.batchCode}
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#123320] mt-1">
                   {batch.productName} ({batch.variantLabel})
                 </h2>
               </div>
@@ -249,21 +253,21 @@ export default function BatchTracePage() {
           </div>
 
           {journey.length > 0 && (
-            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-8 shadow-sm">
-              <h3 className="text-xl sm:text-2xl font-serif font-bold mb-6">
+            <div className="lado-heritage-card p-6 sm:p-8">
+              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#123320] mb-6">
                 {copy.journey}
               </h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {journey.map((item) => (
                   <div
                     key={item.step}
-                    className="p-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)]"
+                    className="p-4 rounded-2xl border border-[#c9a66b]/35 bg-[#fffdf8]"
                   >
                     <div className="flex items-center justify-between text-xs font-bold text-[var(--terracotta)] mb-1">
                       <span>{copy.step} {item.step}</span>
                       <span className="uppercase opacity-70">{item.status.replace("_", " ")}</span>
                     </div>
-                    <p className="font-serif font-bold text-base mb-1">{item.stage}</p>
+                    <p className="font-serif font-bold text-base text-[#123320] mb-1">{item.stage}</p>
                     <p className="text-xs opacity-80">{item.location}</p>
                     <p className="text-xs opacity-60 mt-1">{item.date}</p>
                   </div>
@@ -273,6 +277,7 @@ export default function BatchTracePage() {
           )}
         </div>
       )}
-    </div>
+      </div>
+    </main>
   );
 }

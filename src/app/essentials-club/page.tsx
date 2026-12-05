@@ -39,25 +39,27 @@ export default function EssentialsClubPage() {
   }
 
   return (
-    <main className="lado-essentials-page organic-gradient min-h-screen px-4 py-16 sm:px-6 lg:px-8">
-      <div className="lado-essentials-layout mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-16">
-        <section className="lado-essentials-intro pt-4">
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-terracotta)]">
-            Lado Organics · Repeat-delivery enquiries
-          </p>
-          <h1 className="mb-6 font-serif text-4xl font-bold leading-tight text-[var(--text-charcoal)] md:text-5xl">
-            Make room for the things you love.
-          </h1>
-          <p className="mb-8 max-w-xl text-lg font-light leading-relaxed text-[var(--text-muted)]">
-            Tell us which Lado Organics product you may want regularly. We will review your request and confirm availability, pack options, pricing and delivery details with you.
-          </p>
-          <div className="rounded-2xl border border-[var(--border-light)] bg-white/60 p-5 text-sm leading-7 text-[var(--text-muted)]">
-            <strong className="text-[var(--text-charcoal)]">Please note:</strong> This form records an enquiry only. It does not place an order, collect payment, start an automatic renewal or reserve stock. No price or delivery schedule is confirmed until our team contacts you.
+    <main className="lado-essentials-page min-h-screen px-4 py-12 sm:px-6 lg:px-8">
+      <div className="lado-essentials-layout mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
+        <section className="lado-essentials-intro">
+          <div className="lado-heritage-hero p-7 sm:p-10 mb-6">
+            <div className="relative z-10">
+              <span className="lado-pilani-seal mb-4">Lado Organics · Pilani Rhythm</span>
+              <h1 className="mb-5 font-serif text-4xl font-bold leading-tight text-[#fffaf0] md:text-5xl">
+                Make room for the <em className="text-[#e9c76b] not-italic">things you love.</em>
+              </h1>
+              <p className="max-w-xl text-base font-light leading-relaxed text-[#faf4e6]/85">
+                Tell us which Pilani farm product you may want regularly. Our team reviews your preference and confirms batch availability, pack options, pricing and delivery with you.
+              </p>
+            </div>
+          </div>
+          <div className="lado-heritage-card p-5 text-sm leading-7 text-[var(--text-muted)]">
+            <strong className="text-[#123320]">Please note:</strong> This form records an enquiry only. It does not place an order, collect payment, start an automatic renewal or reserve stock. No price or delivery schedule is confirmed until our team contacts you.
           </div>
         </section>
 
-        <section className="lado-essentials-form card-earthy rounded-3xl p-6 shadow-xl sm:p-9">
-          <h2 className="mb-2 font-serif text-2xl font-bold text-[var(--text-charcoal)]">Your repeat-delivery enquiry</h2>
+        <section className="lado-essentials-form lado-heritage-card rounded-3xl p-6 sm:p-9">
+          <h2 className="mb-2 font-serif text-2xl font-bold text-[#123320]">Your repeat-delivery enquiry</h2>
           <p className="mb-7 text-sm text-[var(--text-muted)]">Choose your preferences. You can discuss final details with our team.</p>
 
           {message && (

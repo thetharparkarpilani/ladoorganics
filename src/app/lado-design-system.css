@@ -48,7 +48,7 @@ body {
 
 body, button, input, select, textarea { font-family: "DM Sans", Arial, sans-serif; }
 body :where(h1, h2, h3, h4) {
-  color: var(--lado-forest-deep);
+  color: inherit;
   font-family: "Playfair Display", Georgia, serif;
   font-weight: 500;
   letter-spacing: -.025em;

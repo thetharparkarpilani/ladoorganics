@@ -38,48 +38,57 @@ const LIBRARY_RESOURCES = [
 
 export default function KnowledgeLibraryPage() {
   return (
-    <div className="lado-library-page min-h-screen py-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-      <div className="mb-8 flex items-center justify-between gap-4">
-        <Link href="/" className="text-sm font-bold text-[var(--terracotta)] hover:underline">
-          ← Back to Lado Organics Home
-        </Link>
-        <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--surface)]">
-          Module M • Education
-        </span>
-      </div>
+    <main className="lado-library-page min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <Link href="/" className="text-xs font-bold uppercase tracking-widest text-[#123320] hover:text-[var(--terracotta)] hover:underline">
+            ← Back to Lado Organics Home
+          </Link>
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8b6c30]">
+            Pilani Craft &amp; Farm Archive
+          </span>
+        </div>
 
-      <div className="lado-library-hero bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-10 shadow-sm mb-12">
-        <h1 className="text-3xl sm:text-5xl font-serif font-bold mb-4">Lado Knowledge Library</h1>
-        <p className="text-sm sm:text-base opacity-85 max-w-3xl leading-relaxed">
-          Access verified educational resources, research summaries, and workshop materials detailing our zero-waste circular farm ecosystem in Pilani, Rajasthan.
-        </p>
-      </div>
+        <section className="lado-heritage-hero p-6 sm:p-11 mb-10">
+          <div className="relative z-10">
+            <span className="lado-pilani-seal mb-4">Pilani Knowledge Archive · Rajasthan</span>
+            <h1 className="text-3xl sm:text-5xl font-serif font-bold text-[#fffaf0] mb-4">Lado Knowledge Library</h1>
+            <p className="text-sm sm:text-base text-[#faf4e6]/85 max-w-3xl leading-relaxed">
+              Explore verified craft notes, research summaries, and architectural documentation detailing our zero-waste circular farm ecosystem in Pilani, Rajasthan.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/experience-3d" className="lado-gold-btn">Explore 3D Farm ↗</Link>
+              <Link href="/store" className="inline-flex items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-[#faf4e6] hover:border-[#e9c76b]">Browse Store</Link>
+            </div>
+          </div>
+        </section>
 
-      <div className="lado-library-grid grid md:grid-cols-2 gap-6">
-        {LIBRARY_RESOURCES.map((resource) => (
-          <article 
-            key={resource.id} 
-            className="lado-library-card p-6 sm:p-8 bg-[var(--surface)] border border-[var(--border)] rounded-3xl hover:border-[var(--terracotta)] transition flex flex-col justify-between"
-          >
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--terracotta)] mb-2 block">
-                {resource.category}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-serif font-bold mb-3">{resource.title}</h2>
-              <p className="text-sm opacity-80 mb-6 leading-relaxed">{resource.description}</p>
-            </div>
-            <div className="flex items-center justify-between pt-4 border-t border-[var(--border)]">
-              <span className="text-xs font-mono opacity-60 uppercase">{resource.format} • {resource.fileSize}</span>
-              <button 
-                type="button" 
-                className="text-xs font-bold text-[var(--muted)] cursor-default" disabled
-              >
-                Resource information
-              </button>
-            </div>
-          </article>
-        ))}
+        <div className="lado-library-grid grid md:grid-cols-2 gap-6">
+          {LIBRARY_RESOURCES.map((resource, index) => (
+            <article
+              key={resource.id}
+              className="lado-library-card lado-heritage-card p-6 sm:p-8 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--terracotta)]">
+                    {resource.category}
+                  </span>
+                  <span className="inline-flex rounded-full bg-[#123320] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#e9c76b]">
+                    0{index + 1}
+                  </span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#123320] mb-3">{resource.title}</h2>
+                <p className="text-sm text-[var(--muted)] mb-6 leading-relaxed">{resource.description}</p>
+              </div>
+              <div className="flex items-center justify-between pt-4 border-t border-[#c9a66b]/30">
+                <span className="text-xs font-mono opacity-65 uppercase">{resource.format} • {resource.fileSize}</span>
+                <span className="text-xs font-bold text-[#164028]">Pilani Farm Reference</span>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

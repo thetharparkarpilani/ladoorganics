@@ -16,7 +16,6 @@ export default function GlobalSiteChrome() {
   const { itemCount, setDrawerOpen } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerLogoLoadFailed, setHeaderLogoLoadFailed] = useState(false);
-  const [footerLogoLoadFailed, setFooterLogoLoadFailed] = useState(false);
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
@@ -49,7 +48,7 @@ export default function GlobalSiteChrome() {
       <header className="lado-global-header">
         <div className="lado-global-header-inner">
           <Link href="/" className="lado-global-brand" aria-label="Lado Organics home" onClick={closeMenu}>
-            {headerLogoLoadFailed ? <span role="img" aria-label="Lado Organics — Lado Love Pure" className="flex flex-col leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={150} height={82} priority unoptimized onError={() => setHeaderLogoLoadFailed(true)} />}
+            {headerLogoLoadFailed ? <span role="img" aria-label="Lado Organics — Lado Love Pure" className="flex flex-col leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={150} height={82} priority sizes="130px" onError={() => setHeaderLogoLoadFailed(true)} />}
           </Link>
           <button className="lado-global-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="lado-global-nav" onClick={() => setMenuOpen(value => !value)}>
             {menuOpen ? labels.close : labels.menu}
@@ -73,17 +72,32 @@ export default function GlobalSiteChrome() {
           </div>
         </div>
       </header>
-      <footer className="lado-global-footer">
-        <div className="lado-global-footer-inner">
-          <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">{footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="flex flex-col items-center justify-center leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={180} height={100} unoptimized className="lado-footer-logo-image" loading="eager" onError={() => setFooterLogoLoadFailed(true)} />}</Link>
-          <p>Lado Love Pure · Rooted in tradition. Close to nature.</p>
-          <nav aria-label="Footer navigation">
-            <Link href="/store">Shop</Link><Link href="/our-story">Our story</Link><Link href="/search">Search</Link><Link href="/trace">Batch traceability</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link>
-          </nav>
-        </div>
-        <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics</span><span>Pilani, Rajasthan, India</span></div>
-      </footer>
       <CartCheckoutDrawer />
     </>
+  );
+}
+
+export function GlobalSiteFooter() {
+  const pathname = usePathname();
+  const [footerLogoLoadFailed, setFooterLogoLoadFailed] = useState(false);
+
+  if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) return null;
+
+  return (
+    <footer className="lado-global-footer">
+      <div className="lado-global-footer-ornament" aria-hidden="true">
+        <span />
+        <small>PILANI HERITAGE FARM · RAJASTHAN · 28.3670° N</small>
+        <span />
+      </div>
+      <div className="lado-global-footer-inner">
+        <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">{footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="flex flex-col items-center justify-center leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={180} height={100} sizes="180px" className="lado-footer-logo-image" loading="eager" onError={() => setFooterLogoLoadFailed(true)} />}</Link>
+        <p>Lado Love Pure · Rooted in Rajasthani tradition. Close to nature.</p>
+        <nav aria-label="Footer navigation">
+          <Link href="/store">Shop</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/library">Library</Link><Link href="/community">Community</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link>
+        </nav>
+      </div>
+      <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>
+    </footer>
   );
 }

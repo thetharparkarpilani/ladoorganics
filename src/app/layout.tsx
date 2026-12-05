@@ -4,12 +4,13 @@ import "./lado-release.css";
 import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
 import "./lado-home-v2.css";
+import "./lado-heritage-theme.css";
 import { CartProvider } from "@/context/CartContext";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
 import PWARegistration from "@/components/PWARegistration";
 import ConciergeWidget from "@/components/ConciergeWidget";
 import SiteAnnouncement from "@/components/SiteAnnouncement";
-import GlobalSiteChrome from "@/components/GlobalSiteChrome";
+import GlobalSiteChrome, { GlobalSiteFooter } from "@/components/GlobalSiteChrome";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
 
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <SiteAnnouncement />
               <GlobalSiteChrome />
               <div id="main-content" className="min-h-screen" tabIndex={-1}>{children}</div>
+              <GlobalSiteFooter />
               <ConciergeWidget whatsappNumber={process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""} />
             </CartProvider>
           </AnalyticsProvider>
