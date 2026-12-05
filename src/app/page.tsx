@@ -22,6 +22,7 @@ import { FARM_MAPS_URL } from "@/lib/farm-location";
 import CinematicHeroStage from "@/components/CinematicHeroStage";
 import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
 import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
+import FarmShortsSection from "@/components/FarmShortsSection";
 import {
   BilonaChurnAnimatedIcon,
   CinematicSvgDefs,
@@ -1124,6 +1125,9 @@ export default function HomePage() {
             </div>
           </details>
         </div>
+
+        {/* YouTube Shorts from @TheTharparkar */}
+        <FarmShortsSection locale={locale} onInteractSound={playChime} />
 
         {/* Interactive Living Farm Animation Strip */}
         <InteractiveLivingFarm locale={locale} onInteractSound={playChime} />

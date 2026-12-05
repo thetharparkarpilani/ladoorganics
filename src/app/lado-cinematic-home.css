@@ -1716,6 +1716,391 @@
   100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
 }
 
+/* ---------------- YouTube Shorts Showcase (@TheTharparkar) ---------------- */
+.lado-cine-shorts {
+  position: relative;
+  padding: 72px 24px 68px;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(212, 175, 55, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 85%, rgba(168, 224, 99, 0.08), transparent 40%),
+    linear-gradient(180deg, #061c15 0%, #09251b 52%, #071e16 100%);
+  border-top: 1px solid rgba(212, 175, 55, 0.24);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+  color: #f6efe2;
+}
+
+.lado-cine-shorts-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.lado-cine-shorts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.lado-cine-shorts-title-wrap {
+  max-width: 660px;
+}
+
+.lado-cine-shorts-title {
+  margin-top: 8px;
+  font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+  line-height: 1.12;
+}
+
+.lado-cine-shorts-sub {
+  margin-top: 10px;
+  color: rgba(246, 239, 226, 0.8);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.lado-cine-shorts-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lado-cine-shorts-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lado-cine-shorts-arrow {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  background: rgba(11, 36, 27, 0.9);
+  color: #f4dfa2;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.lado-cine-shorts-arrow:hover {
+  transform: translateY(-2px);
+  background: rgba(212, 175, 55, 0.2);
+  border-color: #f4dfa2;
+}
+
+.lado-cine-shorts-rail {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 6px 4px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.72) rgba(255, 255, 255, 0.08);
+}
+
+.lado-cine-shorts-rail::-webkit-scrollbar {
+  height: 9px;
+}
+
+.lado-cine-shorts-rail::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+
+.lado-cine-shorts-rail::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #d4af37, #f4dfa2);
+  border-radius: 999px;
+}
+
+.lado-short-card {
+  flex: 0 0 228px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(16, 48, 36, 0.95) 0%, rgba(7, 26, 19, 0.98) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow: 0 18px 36px rgba(2, 12, 8, 0.42);
+  transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.lado-short-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(244, 223, 162, 0.8);
+  box-shadow: 0 24px 42px rgba(2, 12, 8, 0.56);
+}
+
+.lado-short-trigger {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lado-short-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  background: #0a2017;
+}
+
+.lado-short-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.lado-short-card:hover .lado-short-thumb {
+  transform: scale(1.04);
+}
+
+.lado-short-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 20, 15, 0.56) 0%,
+    rgba(6, 20, 15, 0.04) 36%,
+    rgba(6, 20, 15, 0.08) 65%,
+    rgba(6, 20, 15, 0.72) 100%
+  );
+  pointer-events: none;
+}
+
+.lado-short-top-row {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lado-short-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(169, 25, 25, 0.92);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.lado-short-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffd166;
+}
+
+.lado-short-tag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(6, 24, 18, 0.82);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  color: #f4dfa2;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lado-short-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(8, 28, 20, 0.84);
+  border: 1.5px solid rgba(244, 223, 162, 0.88);
+  color: #f4dfa2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  padding-left: 3px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  transition: transform 0.24s ease, background 0.24s ease, color 0.24s ease;
+}
+
+.lado-short-card:hover .lado-short-play {
+  transform: translate(-50%, -50%) scale(1.1);
+  background: linear-gradient(135deg, #d4af37, #f4dfa2);
+  color: #072217;
+}
+
+.lado-short-caption {
+  padding: 12px 13px 6px;
+}
+
+.lado-short-heading {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: #f6efe2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.84em;
+}
+
+.lado-short-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 13px 12px;
+  margin-top: auto;
+  border-top: 1px solid rgba(212, 175, 55, 0.14);
+}
+
+.lado-short-handle {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(244, 223, 162, 0.82);
+}
+
+.lado-short-ext {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f4dfa2;
+  text-decoration: none;
+}
+
+.lado-short-ext:hover {
+  text-decoration: underline;
+}
+
+.lado-short-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(3, 12, 9, 0.88);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.lado-short-modal {
+  width: min(390px, 100%);
+  max-height: calc(100dvh - 32px);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #0d2e22 0%, #061811 100%);
+  border: 1px solid rgba(212, 175, 55, 0.56);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lado-short-modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lado-short-modal-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f4dfa2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lado-short-modal-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lado-short-modal-nav,
+.lado-short-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4dfa2;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lado-short-modal-ext {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  color: #f4dfa2;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lado-short-modal-frame-wrap {
+  height: min(64dvh, calc(100dvh - 150px), 560px);
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #020b08;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+.lado-short-modal-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.lado-short-modal-title {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: rgba(246, 239, 226, 0.92);
+}
+
 /* ---------------- Focus & Accessibility ---------------- */
 .lado-cine-home :where(a, button, input, select, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--cine-gold-light);
