@@ -127,7 +127,9 @@ export default function CartCheckoutDrawer() {
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-6 [-webkit-overflow-scrolling:touch]">
               {items.length === 0 ? (
                 <div className="py-20 text-center">
-                  <i className="fas fa-shopping-bag mb-4 text-4xl text-[var(--text-muted)] opacity-30" />
+                  <svg viewBox="0 0 24 24" className="mx-auto mb-4 h-10 w-10 stroke-[#b88937] fill-none opacity-75" strokeWidth="1.6" aria-hidden="true">
+                    <path d="M6 8h12l-1 12H7L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" />
+                  </svg>
                   <p className="text-sm text-[var(--text-muted)]">Your bag is currently empty.</p>
                   <button onClick={closeDrawer} className="mt-6 text-xs font-bold uppercase tracking-widest text-[var(--accent-forest)] hover:underline">Explore the Store</button>
                 </div>

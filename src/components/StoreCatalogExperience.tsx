@@ -44,21 +44,21 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
   const [sort, setSort] = useState("featured");
 
   const copy = locale === "hi" ? {
-    kicker: "मॉड्यूल D · देसी स्टोर", title: "खेत से सीधे, सोच-समझकर चुने उत्पाद", subtitle: "पिलानी से उपलब्ध मौजूदा उत्पाद और दर्ज पैक कीमतें।",
+    kicker: "पिलानी फ़ार्म संग्रह · शुद्ध देसी उत्पाद", title: "खेत से सीधे, सोच-समझकर चुने उत्पाद", subtitle: "पिलानी से उपलब्ध मौजूदा उत्पाद और दर्ज पैक कीमतें।",
     search: "उत्पाद खोजें", all: "सभी उत्पाद", dairy: "डेयरी", dhoop: "धूप", soil: "मिट्टी की देखभाल", kesar: "केसर", stays: "भुंगा स्टे",
     count: "उत्पाद", sort: "क्रम", featured: "विशेष", low: "कम कीमत पहले", high: "अधिक कीमत पहले", az: "नाम A–Z",
     direct: "पिलानी संग्रह", view: "उत्पाद देखें", noResults: "इस खोज से मिलता-जुलता कोई उत्पाद नहीं मिला।", clear: "फ़िल्टर हटाएँ",
     empty: "अभी लाइव कैटलॉग में कोई उत्पाद प्रकाशित नहीं है। सत्यापित उत्पाद रिकॉर्ड प्रकाशित होने पर वे यहाँ दिखाई देंगे।", unavailable: "लाइव कैटलॉग अभी लोड नहीं हो सका। मौजूदा उत्पाद और कीमत की पुष्टि के लिए टीम से संपर्क करें।", contact: "टीम से संपर्क करें",
     intro: "साफ़ जानकारी · मौजूदा पैक · लाइव कैटलॉग"
   } : locale === "ma" ? {
-    kicker: "मॉड्यूल D · देसी हाट", title: "खेत सूं सीधो, सोच-समझ कै चुन्यो सामान", subtitle: "पिलानी सूं चालू सामान अर लिख्या पैक भाव।",
+    kicker: "पिलानी खेत रो संग्रह · लाडो लव प्योर", title: "खेत सूं सीधो, सोच-समझ कै चुन्यो सामान", subtitle: "पिलानी सूं चालू सामान अर लिख्या पैक भाव।",
     search: "सामान खोजो", all: "सगळो सामान", dairy: "दूध-घी", dhoop: "धूप", soil: "माटी री देखभाल", kesar: "केसर", stays: "भुंगा ठहराव",
     count: "सामान", sort: "क्रम", featured: "खास", low: "कम भाव पैली", high: "ज्यादा भाव पैली", az: "नांव A–Z",
     direct: "पिलानी संग्रह", view: "सामान देखो", noResults: "थारी खोज सूं मेल खातो सामान कोनी मिल्यो।", clear: "छंटाई हटाओ",
     empty: "अभी लाइव सूची में कोई सामान प्रकाशित कोनी है। पक्के उत्पाद रिकॉर्ड प्रकाशित होवै पाछै इहाँ दिखाई देला।", unavailable: "लाइव सूची अभी लोड कोनी हो सकी। चालू सामान अर भाव पक्को करवा टीम सूं बात करो।", contact: "टीम नै खबर करो",
     intro: "साफ जानकारी · चालू पैक · लाइव सूची"
   } : {
-    kicker: "MODULE D · THE CIRCULAR STORE", title: "Thoughtful products, direct from Pilani", subtitle: "Explore the current collection and listed pack prices from the Pilani farm.",
+    kicker: "PILANI FARM COLLECTION · LADO LOVE PURE", title: "Thoughtful products, direct from Pilani", subtitle: "Explore the current collection and listed pack prices from the Pilani farm.",
     search: "Search the collection", all: "All products", dairy: "Dairy", dhoop: "Dhoop", soil: "Soil care", kesar: "Kesar", stays: "Farm stays",
     count: "products", sort: "Sort", featured: "Featured", low: "Price: low to high", high: "Price: high to low", az: "Name: A to Z",
     direct: "PILANI COLLECTION", view: "Discover product", noResults: "No products match your search and filters.", clear: "Clear filters",

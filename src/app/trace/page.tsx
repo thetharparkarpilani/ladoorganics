@@ -54,31 +54,33 @@ export default function TraceabilityEntryPage() {
   };
 
   return (
-    <main className="lado-trace-page min-h-screen bg-[var(--bg)] px-4 py-12 sm:px-6 lg:px-8">
+    <main className="lado-trace-page min-h-screen px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm font-bold text-[var(--terracotta)] hover:underline">{copy.back}</Link>
-        <section className="mt-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm sm:p-10">
-          <span className="inline-flex rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider">{copy.badge}</span>
-          <h1 className="mt-5 font-serif text-3xl font-bold sm:text-5xl">{copy.title}</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 opacity-80 sm:text-base">{copy.intro}</p>
-          <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <label htmlFor="batch-code" className="sr-only">{copy.placeholder}</label>
-            <input
-              id="batch-code"
-              type="text"
-              value={code}
-              onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }}
-              placeholder={copy.placeholder}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={64}
-              className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 font-mono text-sm uppercase"
-            />
-            <button type="submit" className="primary-btn rounded-xl px-6 py-3 text-sm font-bold">{copy.submit}</button>
-          </form>
-          {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
-          <p className="mt-5 text-xs leading-6 opacity-70">{copy.help}</p>
+        <Link href="/" className="text-xs font-bold uppercase tracking-widest text-[#123320] hover:text-[var(--terracotta)] hover:underline">{copy.back}</Link>
+        <section className="lado-heritage-hero mt-6 p-6 sm:p-11">
+          <div className="relative z-10">
+            <span className="lado-pilani-seal">{copy.badge}</span>
+            <h1 className="mt-5 font-serif text-3xl font-bold text-[#fffaf0] sm:text-5xl">{copy.title}</h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-[#faf4e6]/85 sm:text-base">{copy.intro}</p>
+            <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <label htmlFor="batch-code" className="sr-only">{copy.placeholder}</label>
+              <input
+                id="batch-code"
+                type="text"
+                value={code}
+                onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }}
+                placeholder={copy.placeholder}
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={64}
+                className="min-w-0 flex-1 rounded-full border border-[#e9c76b]/55 bg-[#fffdf7] px-5 py-3.5 font-mono text-sm uppercase text-[#123320]"
+              />
+              <button type="submit" className="lado-gold-btn cursor-pointer px-7 py-3.5 text-sm font-bold">{copy.submit}</button>
+            </form>
+            {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#f8d7da]">{error}</p>}
+            <p className="mt-5 text-xs leading-6 text-[#faf4e6]/70">{copy.help}</p>
+          </div>
         </section>
       </div>
     </main>

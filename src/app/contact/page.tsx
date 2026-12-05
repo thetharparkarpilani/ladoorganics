@@ -75,60 +75,66 @@ export default function ContactPage() {
     : "Hello Lado Organics, I need help.";
 
   return (
-    <main className="min-h-screen bg-[var(--bg)]">
-      <header className="border-b border-[var(--border)] px-4 py-4">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <Link href="/" className="font-serif text-xl font-bold">Lado Organics</Link>
-          <Link href="/" className="text-sm font-semibold underline">{copy.back}</Link>
+    <main className="lado-contact-page min-h-screen px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/" className="text-xs font-bold uppercase tracking-widest text-[#123320] hover:text-[var(--terracotta)] hover:underline">← {copy.back}</Link>
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8b6c30]">PILANI, JHUNJHUNU · 28.3670° N</span>
         </div>
-      </header>
-      <section className="px-4 py-14 sm:py-20">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--terracotta)]">{copy.kicker}</p>
-            <h1 className="mt-3 font-serif text-4xl font-bold sm:text-6xl">{copy.title}</h1>
-            <p className="mt-5 text-base leading-7 opacity-75">{copy.intro}</p>
+
+        <section className="lado-heritage-hero px-6 py-10 sm:px-12 sm:py-14">
+          <div className="relative z-10 max-w-3xl">
+            <span className="lado-pilani-seal">{copy.kicker}</span>
+            <h1 className="mt-5 font-serif text-4xl font-bold text-[#fffaf0] sm:text-6xl">{copy.title}</h1>
+            <p className="mt-4 text-base leading-7 text-[#faf4e6]/85">{copy.intro}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href={makeWhatsAppLink(greeting)} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full bg-[var(--terracotta)] px-6 py-3 font-bold text-white">{copy.chat}</a>
-              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] px-6 py-3 font-bold text-[var(--mud)] hover:border-[var(--terracotta)]">{copy.locationBtn}</a>
+              <a href={makeWhatsAppLink(greeting)} target="_blank" rel="noopener noreferrer" className="lado-gold-btn">{copy.chat}</a>
+              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-[#e9c76b]/55 bg-white/10 px-6 py-3 text-sm font-bold text-[#f8e296] transition hover:bg-white/20">{copy.locationBtn}</a>
             </div>
           </div>
-          <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:flex sm:items-center sm:justify-between sm:gap-4">
-            <div>
-              <h2 className="font-serif text-xl font-bold">{copy.locationTitle}</h2>
-              <p className="mt-1 text-sm opacity-75">{copy.locationBody}</p>
-            </div>
-            <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex shrink-0 rounded-full bg-[#244b35] px-5 py-2.5 text-sm font-bold text-white sm:mt-0">
-              {copy.locationBtn}
-            </a>
+        </section>
+
+        <div className="lado-heritage-card mt-8 p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--terracotta)]">PILANI HERITAGE FARM · RAJASTHAN</p>
+            <h2 className="mt-1 font-serif text-2xl font-bold text-[#123320]">{copy.locationTitle}</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">{copy.locationBody}</p>
           </div>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {copy.topics.map(([title, message]) => (
-              <article key={title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-                <h2 className="font-serif text-xl font-bold">{title}</h2>
-                <a href={makeWhatsAppLink(message)} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block text-sm font-bold underline underline-offset-4">{copy.start}</a>
-              </article>
+          <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="lado-emerald-btn mt-4 shrink-0 sm:mt-0">
+            {copy.locationBtn}
+          </a>
+        </div>
+
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {copy.topics.map(([title, message]) => (
+            <article key={title} className="lado-heritage-card flex flex-col justify-between p-6">
+              <h2 className="font-serif text-xl font-bold text-[#123320]">{title}</h2>
+              <a href={makeWhatsAppLink(message)} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-1 text-sm font-bold text-[#164028] underline underline-offset-4 hover:text-[var(--terracotta)]">{copy.start} ↗</a>
+            </article>
+          ))}
+        </div>
+
+        <section className="mt-14 max-w-4xl">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--terracotta)]">LADO HELP DESK</p>
+          <h2 className="mt-2 font-serif text-3xl font-bold text-[#123320]">{copy.faq}</h2>
+          <div className="lado-heritage-card mt-6 divide-y divide-[#c9a66b]/25 px-6">
+            {copy.faqs.map(([question, answer]) => (
+              <details key={question} className="py-5">
+                <summary className="cursor-pointer font-serif text-lg font-bold text-[#123320]">{question}</summary>
+                <p className="mt-3 text-sm leading-7 text-[var(--muted)]">{answer}</p>
+              </details>
             ))}
           </div>
-          <section className="mt-16 max-w-4xl">
-            <h2 className="font-serif text-3xl font-bold">{copy.faq}</h2>
-            <div className="mt-6 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5">
-              {copy.faqs.map(([question, answer]) => (
-                <details key={question} className="py-5">
-                  <summary className="cursor-pointer font-bold">{question}</summary>
-                  <p className="mt-3 text-sm leading-6 opacity-75">{answer}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-          <div className="mt-12 flex flex-wrap gap-4 text-sm">
-            <Link href="/dashboard" className="font-bold underline">{copy.links[0]}</Link>
-            <Link href="/login?next=/dashboard/support" className="font-bold underline">{copy.links[1]}</Link>
-            <Link href="/policies" className="font-bold underline">{copy.links[2]}</Link>
-            <Link href="/" className="font-bold underline">{copy.links[3]}</Link>
-          </div>
+        </section>
+
+        <div className="mt-12 flex flex-wrap gap-3 text-sm">
+          <Link href="/dashboard" className="rounded-full border border-[#c9a66b]/45 bg-[#fffdf7] px-4 py-2 font-bold text-[#123320] hover:border-[#123320]">{copy.links[0]}</Link>
+          <Link href="/login?next=/dashboard/support" className="rounded-full border border-[#c9a66b]/45 bg-[#fffdf7] px-4 py-2 font-bold text-[#123320] hover:border-[#123320]">{copy.links[1]}</Link>
+          <Link href="/policies" className="rounded-full border border-[#c9a66b]/45 bg-[#fffdf7] px-4 py-2 font-bold text-[#123320] hover:border-[#123320]">{copy.links[2]}</Link>
+          <Link href="/experience-3d" className="rounded-full border border-[#c9a66b]/45 bg-[#123320] px-4 py-2 font-bold text-[#f8e296]">Explore 3D Farm ↗</Link>
+          <Link href="/" className="rounded-full border border-[#c9a66b]/45 bg-[#fffdf7] px-4 py-2 font-bold text-[#123320] hover:border-[#123320]">{copy.links[3]}</Link>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

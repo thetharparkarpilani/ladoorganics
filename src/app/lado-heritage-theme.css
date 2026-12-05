@@ -1,0 +1,522 @@
+/* ==========================================================================
+   LADO ORGANICS — RAJASTHANI HERITAGE PILANI THEME
+   Unified aesthetic across all inner pages: deep Pilani forest emerald,
+   brushed Rajasthani sandstone gold, warm limestone parchment, and
+   heritage arch borders matching / and /experience-3d.
+   ========================================================================== */
+
+:root {
+  --heritage-forest: #123320;
+  --heritage-forest-deep: #0b2416;
+  --heritage-forest-mid: #1a472d;
+  --heritage-gold: #e9c76b;
+  --heritage-gold-deep: #b88937;
+  --heritage-cream: #faf4e6;
+  --heritage-ivory: #fffdf6;
+  --heritage-sand: #f2e8d4;
+  --heritage-border-gold: rgba(201, 166, 107, 0.42);
+  --heritage-border-dark: rgba(233, 199, 107, 0.34);
+  --heritage-terracotta: #a75334;
+}
+
+/* Base heading safety: bright cream inside any dark emerald or espresso container */
+.text-white :where(h1, h2, h3, h4),
+.text-\[\#fbf7ef\] :where(h1, h2, h3, h4),
+.text-\[\#fffaf0\] :where(h1, h2, h3, h4),
+.dashboard-welcome :where(h1, h2, h3, h4),
+.lado-heritage-hero :where(h1, h2, h3, h4),
+.lado-pol-banner :where(h1, h2, h3, h4) {
+  color: #fffaf0;
+}
+
+/* Global Inner Chrome Header — Pilani Forest & Gold Bar */
+.lado-global-header {
+  position: sticky;
+  top: 0;
+  z-index: 48;
+  background: rgba(11, 36, 22, 0.96);
+  border-bottom: 1px solid var(--heritage-border-dark);
+  box-shadow: 0 12px 34px rgba(5, 17, 10, 0.24);
+  backdrop-filter: blur(14px);
+}
+
+.lado-global-header-inner {
+  width: min(1380px, calc(100% - 2 * var(--lado-gutter)));
+  min-height: 76px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 1.8vw, 24px);
+}
+
+.lado-global-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 1px solid rgba(233, 199, 107, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lado-global-brand:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+}
+
+.lado-global-brand img {
+  display: block;
+  width: auto;
+  max-width: 118px;
+  height: 44px;
+  object-fit: contain;
+  filter: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.lado-global-nav a {
+  color: rgba(250, 244, 230, 0.86);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  padding: 6px 4px;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.lado-global-nav a:hover,
+.lado-global-nav a[aria-current="page"] {
+  color: var(--heritage-gold);
+  border-bottom-color: var(--heritage-gold);
+}
+
+.lado-global-nav .lado-3d-nav-link {
+  border: 1px solid rgba(233, 199, 107, 0.62) !important;
+  border-radius: 999px;
+  padding: 8px 14px !important;
+  background: rgba(233, 199, 107, 0.14) !important;
+  color: #f8e296 !important;
+}
+
+.lado-global-nav .lado-3d-nav-link:hover {
+  background: linear-gradient(135deg, #f8e296, #dfb150) !important;
+  color: var(--heritage-forest-deep) !important;
+  border-color: transparent !important;
+}
+
+.lado-global-actions select {
+  border: 1px solid rgba(233, 199, 107, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8e296;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 7px 11px;
+}
+
+.lado-global-actions select option {
+  color: var(--heritage-forest-deep);
+  background: #fffdf7;
+}
+
+.lado-global-account {
+  color: #f8e296;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 199, 107, 0.28);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.lado-global-account:hover {
+  background: rgba(233, 199, 107, 0.14);
+  border-color: var(--heritage-gold);
+}
+
+.lado-global-bag {
+  border: 1px solid rgba(233, 199, 107, 0.65);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #f8e296, #dfb150);
+  color: var(--heritage-forest-deep);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lado-global-bag:hover {
+  background: #fff3c4;
+  transform: translateY(-1px);
+}
+
+.lado-global-bag span {
+  display: inline-grid;
+  min-width: 19px;
+  height: 19px;
+  margin-left: 7px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--heritage-forest-deep);
+  color: #f8e296;
+  font-weight: 800;
+}
+
+.lado-global-menu-toggle {
+  border: 1px solid rgba(233, 199, 107, 0.5) !important;
+  color: #f8e296 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+}
+
+@media (max-width: 760px) {
+  .lado-global-brand {
+    padding: 4px 10px;
+  }
+  .lado-global-brand img {
+    width: 82px;
+    height: 38px;
+  }
+  .lado-global-nav.is-open {
+    border-top: 1px solid rgba(233, 199, 107, 0.25);
+    padding: 12px 0 16px;
+  }
+}
+
+/* Global Inner Footer — Pilani Emerald Sanctuary */
+.lado-global-footer {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(233, 199, 107, 0.09), transparent 56%),
+    linear-gradient(180deg, #0c2718 0%, #07190f 100%);
+  border-top: 2px solid rgba(233, 199, 107, 0.35);
+  padding: clamp(32px, 4.5vw, 56px) clamp(20px, 5vw, 72px) 22px;
+  color: #faf4e6;
+}
+
+.lado-global-footer-ornament {
+  width: min(1280px, 100%);
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lado-global-footer-ornament span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(233, 199, 107, 0.45), transparent);
+}
+
+.lado-global-footer-ornament small {
+  color: rgba(233, 199, 107, 0.84);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lado-global-footer-inner {
+  width: min(1280px, 100%);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(18px, 3vw, 42px);
+  padding-bottom: 26px;
+}
+
+.lado-global-footer-inner > a.lado-footer-logo-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #fffdf7;
+  border: 1px solid rgba(233, 199, 107, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.lado-global-footer-inner .lado-footer-logo-image {
+  width: 112px;
+  height: 58px;
+  object-fit: contain;
+  filter: none !important;
+}
+
+.lado-global-footer-inner p {
+  max-width: 320px;
+  color: rgba(250, 244, 230, 0.78);
+  font: italic 15px "Playfair Display", Georgia, serif;
+}
+
+.lado-global-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.lado-global-footer a:not(.lado-footer-logo-box) {
+  color: rgba(250, 244, 230, 0.88);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.lado-global-footer a:not(.lado-footer-logo-box):hover {
+  color: var(--heritage-gold);
+}
+
+.lado-global-footer-bottom {
+  width: min(1280px, 100%);
+  margin-inline: auto;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  border-top: 1px solid rgba(233, 199, 107, 0.2);
+  padding-top: 16px;
+  color: rgba(250, 244, 230, 0.58);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Warm Pilani Desert-Limestone Canvas & Reusable Heritage Components */
+.store-page,
+.lado-story-page,
+.lado-trace-page,
+.lado-library-page,
+.lado-corporate-page,
+.lado-essentials-page,
+.lado-contact-page,
+.lado-community-page,
+.lado-policies-page,
+.lado-search-page,
+.checkout-page,
+.lado-dashboard-layout {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(233, 199, 107, 0.14), transparent 44%),
+    radial-gradient(ellipse at 92% 16%, rgba(19, 52, 33, 0.06), transparent 40%),
+    linear-gradient(180deg, #faf4e6 0%, #fffdf6 56%, #f5ede0 100%);
+}
+
+/* Signature Rajasthani Pol Emerald Hero Card */
+.lado-heritage-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  border: 1px solid rgba(233, 199, 107, 0.44);
+  background:
+    radial-gradient(ellipse at 86% 14%, rgba(233, 199, 107, 0.18), transparent 46%),
+    linear-gradient(135deg, #0e2919 0%, #164028 60%, #102f1d 100%);
+  color: #faf4e6;
+  box-shadow: 0 24px 60px rgba(10, 30, 18, 0.18);
+}
+
+.lado-heritage-hero::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 22px;
+  border: 1px solid rgba(233, 199, 107, 0.2);
+  pointer-events: none;
+}
+
+.lado-pilani-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 199, 107, 0.55);
+  background: rgba(233, 199, 107, 0.12);
+  color: #f8e296;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.lado-heritage-card {
+  border: 1px solid rgba(186, 143, 62, 0.28);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffdf8 0%, #faf3e4 100%);
+  box-shadow: 0 14px 36px rgba(34, 42, 26, 0.06);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.lado-heritage-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(186, 143, 62, 0.62);
+  box-shadow: 0 22px 48px rgba(17, 46, 29, 0.1);
+}
+
+.lado-gold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 12px 22px;
+  background: linear-gradient(135deg, #f8e296, #dfb150);
+  color: var(--heritage-forest-deep);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.lado-gold-btn:hover {
+  transform: translateY(-2px);
+  background: #fff3c4;
+}
+
+.lado-emerald-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 12px 22px;
+  background: linear-gradient(135deg, #164028, #0f2c1b);
+  border: 1px solid rgba(233, 199, 107, 0.45);
+  color: #f8e296;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.lado-emerald-btn:hover {
+  transform: translateY(-2px);
+  background: #0d2617;
+  color: #fffaf0;
+}
+
+/* Store Showcase Hero — Rajasthani Emerald Banner */
+.store-editorial-hero {
+  border: 1px solid rgba(233, 199, 107, 0.46) !important;
+  background:
+    radial-gradient(circle at 86% 20%, rgba(233, 199, 107, 0.22), transparent 44%),
+    linear-gradient(135deg, #0d2617 0%, #174129 65%, #0f2d1b 100%) !important;
+  color: #faf4e6;
+  box-shadow: 0 24px 58px rgba(10, 30, 18, 0.2) !important;
+}
+
+.store-editorial-copy h1 {
+  color: #fffaf0 !important;
+}
+
+.store-editorial-copy p {
+  color: rgba(250, 244, 230, 0.84) !important;
+}
+
+.store-editorial-copy .store-eyebrow {
+  color: #e9c76b !important;
+}
+
+.store-editorial-note {
+  border-top-color: rgba(233, 199, 107, 0.34) !important;
+  color: rgba(233, 199, 107, 0.9) !important;
+}
+
+.store-editorial-mark {
+  background: #fffdf7 !important;
+  border: 1.5px solid rgba(233, 199, 107, 0.72) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.28) !important;
+}
+
+.store-product-card {
+  border: 1px solid rgba(186, 143, 62, 0.32) !important;
+  background: linear-gradient(180deg, #fffdf8 0%, #faf3e4 100%) !important;
+}
+
+.store-product-card:hover {
+  border-color: rgba(186, 143, 62, 0.72) !important;
+  box-shadow: 0 24px 50px rgba(17, 46, 29, 0.12) !important;
+}
+
+.store-product-ribbon {
+  border-color: rgba(233, 199, 107, 0.6) !important;
+  background: rgba(13, 38, 23, 0.88) !important;
+  color: #f8e296 !important;
+}
+
+.store-category-tabs button.is-active {
+  border-color: #164028 !important;
+  background: linear-gradient(135deg, #164028, #0e2b1b) !important;
+  color: #f8e296 !important;
+}
+
+/* Primary button consistency */
+.primary-btn,
+.btn-forest {
+  background: linear-gradient(135deg, #174129 0%, #0f2c1b 100%);
+  color: #faf4e6;
+  border: 1px solid rgba(233, 199, 107, 0.42);
+}
+
+.primary-btn:hover,
+.btn-forest:hover {
+  background: linear-gradient(135deg, #1f5436 0%, #143824 100%);
+  color: #fffaf0;
+}
+
+/* Dashboard Sidebar & Active Heritage States */
+.lado-dashboard-sidebar-card {
+  border-color: var(--heritage-border-gold) !important;
+  background: linear-gradient(180deg, #fffdf8 0%, #faf3e4 100%) !important;
+}
+
+.lado-dashboard-nav-link.is-active {
+  background: linear-gradient(135deg, #164028, #0e2b1b) !important;
+  color: #f8e296 !important;
+  border: 1px solid rgba(233, 199, 107, 0.45);
+}
+
+.dashboard-welcome {
+  border: 1px solid rgba(233, 199, 107, 0.44) !important;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(233, 199, 107, 0.22), transparent 36%),
+    linear-gradient(135deg, #0d2617 0%, #1a472d 62%, #133120 100%) !important;
+  color: #fffaf0 !important;
+}
+
+/* Product Detail Page Heritage Cohesion */
+.product-detail-page {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(233, 199, 107, 0.14), transparent 44%),
+    linear-gradient(180deg, #faf4e6 0%, #fffdf6 56%, #f5ede0 100%);
+}
+
+.product-detail-hero,
+.product-detail-buy,
+.product-detail-card {
+  border-color: rgba(186, 143, 62, 0.34) !important;
+}
+
+.product-detail-variant.is-active {
+  border-color: #164028 !important;
+  background: linear-gradient(135deg, #164028, #0f2c1b) !important;
+  color: #f8e296 !important;
+}
+
+.product-detail-variant.is-active :where(strong, span, small) {
+  color: inherit !important;
+}

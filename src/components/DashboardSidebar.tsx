@@ -44,7 +44,10 @@ export default function DashboardSidebar() {
         <div className="mt-8 pt-6 border-t border-[var(--border)]">
           <form action="/api/auth/logout" method="POST">
             <button type="submit" className="w-full text-left px-4 py-2 text-xs font-bold text-red-700 hover:text-red-900 transition flex items-center gap-2">
-              <i className="fas fa-sign-out-alt" aria-hidden="true" /> {labels.logout}
+              <svg viewBox="0 0 24 24" className="h-4 w-4 stroke-current fill-none" strokeWidth="2" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              {labels.logout}
             </button>
           </form>
         </div>

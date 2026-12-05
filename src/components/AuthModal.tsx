@@ -58,11 +58,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         <button onClick={onClose} className="absolute right-4 top-4 text-xs font-bold uppercase tracking-widest opacity-60 transition hover:opacity-100" aria-label="Close sign-in">Close</button>
 
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] bg-[#3b2314] text-xl text-[#fbbf24]">
-            <i className="fas fa-leaf" aria-hidden="true" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#e9c76b]/60 bg-[#123320] text-[#e9c76b]">
+            <svg viewBox="0 0 24 24" className="h-6 w-6 stroke-current fill-none" strokeWidth="1.8" aria-hidden="true">
+              <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75" />
+            </svg>
           </div>
-          <h2 className="mb-2 text-2xl font-serif font-bold">My Lado Journey</h2>
-          <p className="text-xs opacity-80">Sign in securely to access your Lado Organics customer account.</p>
+          <h2 className="mb-2 text-2xl font-serif font-bold text-[#123320]">My Lado Journey</h2>
+          <p className="text-xs opacity-80">Sign in securely to access your Pilani customer account.</p>
         </div>
 
         {message && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900">{message}</div>}

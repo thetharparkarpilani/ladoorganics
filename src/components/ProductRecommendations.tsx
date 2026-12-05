@@ -33,12 +33,17 @@ export default function ProductRecommendations({ currentSlug }: RecommendationsP
       
       <div className="grid sm:grid-cols-2 gap-6">
         {recommendations.map((rec) => (
-          <Link href={`/store/${rec.slug}`} key={rec.slug} className="block card-earthy p-6 group hover:border-[var(--terracotta)] transition">
+          <Link href={`/store/${rec.slug}`} key={rec.slug} className="block lado-heritage-card p-6 group transition">
             <div className="flex justify-between items-start mb-4">
-              <h4 className="font-serif font-bold text-lg text-[var(--mud)] group-hover:text-[var(--terracotta)] transition">{rec.title}</h4>
-              <span className="text-sm font-bold text-[var(--mud)] bg-[var(--bg)] px-3 py-1 rounded-lg border border-[var(--border)]">{rec.price}</span>
+              <h4 className="font-serif font-bold text-lg text-[#123320] group-hover:text-[var(--terracotta)] transition">{rec.title}</h4>
+              <span className="text-sm font-bold text-[#164028] bg-[#fffdf7] px-3 py-1 rounded-full border border-[#c9a66b]/45">{rec.price}</span>
             </div>
-            <p className="text-xs text-[var(--muted)] leading-relaxed"><i className="fas fa-sync-alt mr-2 text-[var(--earth)]"></i> {rec.reason}</p>
+            <p className="text-xs text-[var(--muted)] leading-relaxed flex items-start gap-2">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 mt-0.5 stroke-[#b88937] fill-none" strokeWidth="2" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              <span>{rec.reason}</span>
+            </p>
           </Link>
         ))}
       </div>

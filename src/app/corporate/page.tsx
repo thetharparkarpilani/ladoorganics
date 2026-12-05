@@ -35,42 +35,55 @@ export default function CorporateGiftingPage() {
   };
 
   return (
-    <div className="lado-corporate-page min-h-screen organic-gradient py-20 px-4 sm:px-6 lg:px-8">
-      <div className="lado-corporate-layout max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-start">
-        
+    <main className="lado-corporate-page min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+      <div className="lado-corporate-layout max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-start">
+
         {/* Editorial Value Proposition */}
-        <div className="lado-corporate-intro pt-8">
-          <Link href="/" className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--accent-terracotta)] transition mb-8 inline-block">← Back to Ecosystem</Link>
-          <span className="text-xs font-bold tracking-[0.2em] text-[var(--accent-forest)] mb-4 uppercase block">Module Q • B2B & Wholesale</span>
-          <h1 className="text-4xl md:text-5xl font-serif font-bold text-[var(--text-charcoal)] mb-6 leading-tight">
-            Corporate Gifting, <br/>Rooted in Heritage.
-          </h1>
-          <p className="text-[var(--text-muted)] text-lg leading-relaxed font-light mb-8">
-            Elevate your corporate milestones and festival gifting with authentic, MSME-certified (UDYAM-RJ-21-0104324) Gau Sanskriti products. We offer custom packaging and volume-based pricing for our pure A2 Bilona Ghee and Tharparkar Dhoop boxes.
-          </p>
-          
-          <ul className="space-y-6 mt-12 border-t border-[var(--border-light)] pt-10">
-            <li className="flex items-start gap-4">
-              <span className="w-10 h-10 rounded-full bg-[var(--accent-earth)]/20 text-[var(--text-mud)] flex items-center justify-center shrink-0"><i className="fas fa-box-open"></i></span>
+        <div className="lado-corporate-intro pt-2">
+          <Link href="/" className="text-xs font-bold uppercase tracking-widest text-[#123320] hover:text-[var(--accent-terracotta)] transition mb-6 inline-block">← Back to Lado Organics Home</Link>
+          <div className="lado-heritage-hero p-7 sm:p-10 mb-8">
+            <div className="relative z-10">
+              <span className="lado-pilani-seal mb-4">Pilani Artisanal Gifting · B2B &amp; Bulk</span>
+              <h1 className="text-3xl md:text-5xl font-serif font-bold text-[#fffaf0] mb-5 leading-tight">
+                Corporate Gifting, <em className="text-[#e9c76b] not-italic">Rooted in Heritage.</em>
+              </h1>
+              <p className="text-[#faf4e6]/85 text-base leading-relaxed font-light">
+                Elevate your corporate milestones and festival gifting with authentic, MSME-registered (UDYAM-RJ-21-0104324) Pilani farm products — custom hampers and volume pricing for pure A2 Bilona Ghee and Tharparkar Dhoop.
+              </p>
+            </div>
+          </div>
+
+          <ul className="space-y-5">
+            <li className="lado-heritage-card flex items-start gap-4 p-5">
+              <span className="w-10 h-10 rounded-full bg-[#123320] text-[#e9c76b] flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 stroke-current fill-none" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M21 8l-9-4-9 4v8l9 4 9-4V8z" /><path d="M3 8l9 4 9-4" /><path d="M12 12v8" />
+                </svg>
+              </span>
               <div>
-                <h4 className="font-bold text-[var(--text-charcoal)] mb-1">Custom Hampers</h4>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed">Tailored combinations of our zero-waste ecosystem products presented in premium, sustainable packaging.</p>
+                <h2 className="font-serif text-lg font-bold text-[#123320] mb-1">Custom Heritage Hampers</h2>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">Tailored combinations of our zero-waste Pilani ecosystem products presented in refined, eco-conscious packaging.</p>
               </div>
             </li>
-            <li className="flex items-start gap-4">
-              <span className="w-10 h-10 rounded-full bg-[var(--accent-forest)]/10 text-[var(--accent-forest)] flex items-center justify-center shrink-0"><i className="fas fa-file-invoice"></i></span>
+            <li className="lado-heritage-card flex items-start gap-4 p-5">
+              <span className="w-10 h-10 rounded-full bg-[#123320] text-[#e9c76b] flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 stroke-current fill-none" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M8 13h8" /><path d="M8 17h5" />
+                </svg>
+              </span>
               <div>
-                <h4 className="font-bold text-[var(--text-charcoal)] mb-1">GST Invoicing & Bulk Pricing</h4>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed">Fully compliant B2B invoicing with transparent, volume-based pricing structures for orders exceeding 50 units.</p>
+                <h2 className="font-serif text-lg font-bold text-[#123320] mb-1">GST Invoicing &amp; Bulk Pricing</h2>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">Transparent B2B invoicing and volume-tiered pricing proposals prepared directly by our Pilani team.</p>
               </div>
             </li>
           </ul>
         </div>
 
         {/* B2B Enquiry Form */}
-        <div className="lado-corporate-form card-earthy p-8 sm:p-12 shadow-xl">
-          <h3 className="text-2xl font-serif font-bold text-[var(--text-charcoal)] mb-6">Request a Corporate Proposal</h3>
-          
+        <div className="lado-corporate-form lado-heritage-card p-8 sm:p-11">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--terracotta)]">PILANI CONCIERGE PROPOSAL</span>
+          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#123320] mt-2 mb-6">Request a Corporate Proposal</h2>
+
           {message && (
             <div className={`p-4 rounded-xl text-sm font-bold mb-6 border ${message.type === "ok" ? "bg-green-50 text-green-900 border-green-200" : "bg-red-50 text-red-900 border-red-200"}`}>
               {message.text}
@@ -78,29 +91,29 @@ export default function CorporateGiftingPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Company Name *</label>
-                <input type="text" required value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition" />
+                <input type="text" required value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
               </div>
               <div>
                 <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Contact Person *</label>
-                <input type="text" required value={formData.contactName} onChange={e => setFormData({...formData, contactName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition" />
+                <input type="text" required value={formData.contactName} onChange={e => setFormData({...formData, contactName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Corporate Email *</label>
-                <input type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition" />
+                <input type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
               </div>
               <div>
                 <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Phone Number *</label>
-                <input type="tel" required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition" />
+                <input type="tel" required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Event / Occasion</label>
                 <select value={formData.eventType} onChange={e => setFormData({...formData, eventType: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition">
@@ -138,6 +151,6 @@ export default function CorporateGiftingPage() {
           </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
