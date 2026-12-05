@@ -17,46 +17,46 @@ export const AI_COPY: Record<LadoLocale, {
   orderIntro: string; noOrders: string;
 }> = {
   en: {
-    welcome: "Namaste! 🌿 I’m Lado AI. Ask me about our products, listed prices, farm practices, Bhunga stays, Gau Seva, orders, payments or any part of this website. I’ll be clear when something needs confirmation.",
+    welcome: "Namaste! 🌿 I’m Lado AI from Pilani, Rajasthan. I can help you explore our A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad, 3D farm tour, Bhunga stays, Gau Seva, orders, or farm location. What would you like to discover today?",
     launcher: "Ask Lado AI", close: "Close", subtitle: "Your Lado Organics guide · Pilani",
-    newChat: "New chat", startersTitle: "WHAT CAN I HELP YOU WITH?", orders: "Show my recent orders",
+    newChat: "New chat", startersTitle: "ASK ABOUT ANYTHING ON THE FARM OR STORE", orders: "Show my recent orders",
     orderStatus: "Status", payment: "Payment", total: "Total", addToBag: "ADD TO YOUR BAG",
-    add: "Add +", placeholder: "Ask me in any language…", send: "Send message",
+    add: "Add +", placeholder: "Say hi or ask anything in any language…", send: "Send message",
     footer: "AI can make mistakes. Never share OTPs, passwords or UPI PINs.", humanSupport: "Human support",
     whatsapp: "WhatsApp", thinking: "Lado AI is thinking",
-    added: (product, variant) => `Added ${product} (${variant}) to your bag. Open your bag to review it before checkout.`,
+    added: (product, variant) => `Added ${product} (${variant}) to your bag. Open your bag to review it before checkout. Would you like help with anything else?`,
     orderIntro: "Here are your latest orders from your signed-in Lado account. This information is private to your account.",
     noOrders: "I couldn't find orders linked to this Google account. Sign in with the same account used at checkout or contact our team.",
     connectionError: "Connection issue. Please try again.",
-    fallback: "I don't have a verified answer to that yet. I can still guide you to the right page or connect you with our Pilani team.",
+    fallback: "I don't have a verified exact answer for that specific question yet — could you rephrase it or pick one of the topics below? I can also connect you with our Pilani team anytime.",
   },
   hi: {
-    welcome: "नमस्ते! 🌿 मैं Lado AI हूँ। आप मुझसे उत्पादों, कीमतों, खेत की प्रक्रिया, भुंगा स्टे, गौ सेवा, ऑर्डर, भुगतान या वेबसाइट के किसी भी हिस्से के बारे में पूछ सकते हैं। जहाँ पुष्टि ज़रूरी होगी, मैं साफ़ बता दूँगा।",
+    welcome: "नमस्ते! 🌿 मैं पिलानी, राजस्थान से Lado AI हूँ। आप मुझसे A2 बिलोना घी, थारपारकर धूप, केंचुआ खाद, 3D फार्म टूर, भुंगा स्टे, गौ सेवा, ऑर्डर या खेत के पते के बारे में कुछ भी पूछ सकते हैं। बताइए, आज मैं आपकी क्या मदद करूँ?",
     launcher: "Lado AI से पूछें", close: "बंद करें", subtitle: "पिलानी से Lado Organics की मदद",
-    newChat: "नई बातचीत", startersTitle: "मैं आपकी क्या मदद करूँ?", orders: "मेरे हाल के ऑर्डर दिखाएँ",
+    newChat: "नई बातचीत", startersTitle: "खेत या स्टोर के बारे में कुछ भी पूछें", orders: "मेरे हाल के ऑर्डर दिखाएँ",
     orderStatus: "स्थिति", payment: "भुगतान", total: "कुल", addToBag: "अपने बैग में जोड़ें",
-    add: "जोड़ें +", placeholder: "किसी भी भाषा में पूछें…", send: "संदेश भेजें",
+    add: "जोड़ें +", placeholder: "नमस्ते कहें या किसी भी भाषा में पूछें…", send: "संदेश भेजें",
     footer: "AI से गलती हो सकती है। OTP, पासवर्ड या UPI PIN कभी साझा न करें।", humanSupport: "टीम से बात करें",
     whatsapp: "व्हाट्सऐप", thinking: "Lado AI जवाब तैयार कर रहा है",
-    added: (product, variant) => `${product} (${variant}) आपके बैग में जोड़ दिया गया है। चेकआउट से पहले बैग में जाँच लें।`,
+    added: (product, variant) => `${product} (${variant}) आपके बैग में जोड़ दिया गया है। चेकआउट से पहले बैग देख लें — क्या आप कुछ और जानना चाहेंगे?`,
     orderIntro: "आपके साइन-इन किए हुए Lado खाते के हाल के ऑर्डर नीचे हैं। यह जानकारी केवल आपके खाते की है।",
     noOrders: "इस Google खाते से जुड़े ऑर्डर नहीं मिले। चेकआउट में इस्तेमाल किए गए उसी खाते से साइन इन करें या हमारी टीम से संपर्क करें।",
     connectionError: "कनेक्शन में समस्या है। कृपया फिर कोशिश करें।",
-    fallback: "इस सवाल का पक्का जवाब अभी मेरे पास नहीं है। मैं आपको सही पेज तक पहुँचा सकता हूँ या पिलानी की टीम से जोड़ सकता हूँ।",
+    fallback: "इस सवाल का सटीक सत्यापित जवाब मेरे पास अभी नहीं है — कृपया थोड़ा अलग तरीके से पूछें या नीचे दिए विकल्पों में से चुनें, या पिलानी टीम से बात करें।",
   },
   ma: {
-    welcome: "खम्मा घणी! 🌿 म्हूं Lado AI हूँ। थां सामान, भाव, खेत री रीति, भुंगा रै ठहराव, गौ सेवा, ऑर्डर, भुगतान अर वेबसाइट रा बारे में पूछ सको हो। जठै पक्की जानकारी जरूरी होवै, म्हूं साफ-साफ बताऊँला।",
+    welcome: "खम्मा घणी! 🌿 म्हूं पिलानी, राजस्थान सूं Lado AI हूँ। थां A2 बिलोना घी, थारपारकर धूप, केंचुआ खाद, 3D खेत री सैर, भुंगा ठहराव, गौ सेवा, ऑर्डर या खेत रा रस्ता रै बारे में पूछ सको हो। बतावो, आज काई जाणणो चाहो हो?",
     launcher: "Lado AI सूं पूछो", close: "बंद करो", subtitle: "पिलानी सूं Lado Organics री मदद",
-    newChat: "नवीं बात", startersTitle: "म्हूं थारी काई मदद करूं?", orders: "म्हारा हाल रा ऑर्डर देखाओ",
+    newChat: "नवीं बात", startersTitle: "खेत या स्टोर रै बारे में काई पूछणो है?", orders: "म्हारा हाल रा ऑर्डर देखाओ",
     orderStatus: "हाल", payment: "भुगतान", total: "कुल", addToBag: "थैली में जोड़ो",
-    add: "जोड़ो +", placeholder: "किणी भी भाषा में पूछो…", send: "संदेश भेजो",
+    add: "जोड़ो +", placeholder: "खम्मा घणी कहो या किणी भी भाषा में पूछो…", send: "संदेश भेजो",
     footer: "AI सूं भूल हो सके। OTP, पासवर्ड अर UPI PIN कदी मत बतावो।", humanSupport: "टीम सूं बात करो",
     whatsapp: "व्हाट्सऐप", thinking: "Lado AI जवाब सोच रियो है",
-    added: (product, variant) => `${product} (${variant}) थारी थैली में जुड़ गयो। चेकआउट सूं पैली थैली देख ल्यो।`,
+    added: (product, variant) => `${product} (${variant}) थारी थैली में जुड़ गयो। चेकआउट सूं पैली थैली देख ल्यो — और काई मदद चाहिजै?`,
     orderIntro: "थारे साइन-इन Lado खाते रा हाल रा ऑर्डर ई है। ई जानकारी बस थारे खाते री है।",
     noOrders: "ई Google खाते सूं जुड़्या ऑर्डर कोनी मिल्या। जिण खाते सूं ऑर्डर कर्यो थो, उणै सूं साइन-इन करो या म्हारी टीम नै खबर करो।",
     connectionError: "कनेक्शन में दिक्कत है। फेर कोशिश करो।",
-    fallback: "ई सवाल रो पक्को जवाब म्हारे पास अभी कोनी है। म्हूं थाने सही पन्ने पर ले जासकूं हूँ या पिलानी री टीम सूं मिलवा सकूं हूँ।",
+    fallback: "ई सवाल रो सटीक पक्को जवाब म्हारे पास अभी कोनी है — कृपा कर थोड़ो अलग तरह सूं पूछो, नीचे रा विकल्प चुनो या पिलानी टीम सूं मिलो।",
   },
 };
 
@@ -162,6 +162,76 @@ const ANSWERS: Record<string, LocalizedAnswer> = {
     hi: "Lado AI में पासवर्ड, OTP, UPI PIN या कार्ड की जानकारी साझा न करें। जनरेटिव AI चालू होने पर संदेश बाहरी AI सेवा द्वारा प्रोसेस हो सकते हैं। मौजूदा जानकारी के लिए Privacy पेज देखें।",
     ma: "Lado AI में पासवर्ड, OTP, UPI PIN या कार्ड री जानकारी मत देवो। जनरेटिव AI चालू होवै तो संदेश बाहरी AI सेवा तक जा सके है। पूरी बात खातर Privacy पन्नो देखो।",
   },
+  "All Lado Organics products": {
+    en: "Lado Organics offers farm-rooted essentials from Pilani, Rajasthan: A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad (vermicompost), and Pilani Bhunga farm stays. Open the Store (/store) for live packs and prices, or tell me which one you would like to explore.",
+    hi: "Lado Organics पिलानी, राजस्थान से खेत से जुड़े शुद्ध उत्पाद लाता है: A2 बिलोना घी, थारपारकर धूप, शुद्ध केंचुआ खाद (वर्मी कम्पोस्ट) और पिलानी भुंगा फार्म स्टे। मौजूदा पैक और कीमतों के लिए स्टोर (/store) देखें या बताएं आप किसके बारे में जानना चाहते हैं।",
+    ma: "Lado Organics पिलानी, राजस्थान सूं शुद्ध देसी चीजां लावै है: A2 बिलोना घी, थारपारकर धूप, केंचुआ खाद अर पिलानी भुंगा ठहराव। चालू पैक अर भाव देखण खातर स्टोर (/store) खोलो या बतावो किण सामान रै बारे में पूछणो है।",
+  },
+  "What makes A2 Bilona Ghee special": {
+    en: "Lado Organics prepares A2 Bilona Ghee from indigenous Tharparkar cow milk using the slow wooden Bilona method: boiling milk, setting curd, churning curd with a wooden Bilona, separating makkhan, and simmering gently into aromatic golden ghee.",
+    hi: "Lado Organics का A2 बिलोना घी देसी थारपारकर गाय के दूध से पारंपरिक लकड़ी की बिलोना विधि से बनता है: दूध उबालकर दही जमाया जाता है, लकड़ी के बिलोना से मक्खन निकाला जाता है और धीमी आँच पर सुनहरा सुगंधित घी तैयार किया जाता है।",
+    ma: "Lado Organics रो A2 बिलोना घी देसी थारपारकर गाय रै दूध सूं लकड़ी री बिलोना विधि सूं बणै है: दूध गरम कर दही जमावै, लकड़ी सूं मथकर माखण काढ़ै अर धीमी आंच पर सुगंधित घी पकावै।",
+  },
+  "Tharparkar Dhoop craft and ingredients": {
+    en: "Tharparkar Dhoop connects Lado's zero-waste Pilani gaushala with peaceful puja and home spaces, crafted from indigenous Tharparkar cow dung and natural farm traditions. Burn it in a heat-resistant holder with ventilation and check packaging instructions.",
+    hi: "थारपारकर धूप पिलानी की जीरो-वेस्ट गौशाला से जुड़ी है, जिसे देसी गाय के गोबर और पारंपरिक फार्म विधि से घर व पूजा के लिए तैयार किया जाता है। इसे हवादार स्थान पर स्टैंड में रखें और पैकेट के निर्देश पढ़ें।",
+    ma: "थारपारकर धूप पिलानी री जीरो-वेस्ट गौशाला सूं जुड़ै है, जिणनै देसी गाय रै गोबर अर पारंपरिक तरीके सूं पूजा अर घर खातर बणाई जावै है। हवादार जगह पर स्टैंड में जलावो।",
+  },
+  "Biogas and circular Pilani farming": {
+    en: "On the Pilani farm, Tharparkar cow dung supports both clean biogas energy and earthworm-processed vermicompost (Kechua Khad), nourishing trees and living soil in a zero-waste circular ecosystem.",
+    hi: "पिलानी फार्म पर थारपारकर गाय के गोबर से स्वच्छ बायोगैस ऊर्जा और केंचुआ खाद (वर्मी कम्पोस्ट) दोनों बनते हैं, जो खेत के पेड़ों और जीवित मिट्टी को पोषण देते हैं।",
+    ma: "पिलानी खेत में थारपारकर गाय रै गोबर सूं साफ बायोगैस अर केंचुआ खाद दोनूं बणै है, जिण सूं खेत रा रूंख अर माटी पोषण पावै।",
+  },
+  "Soil trees and farm Kesar beds": {
+    en: "Lado Organics enriches Pilani's soil using farm-made vermicompost, native trees, and nurtured Kesar and herb beds — all featured inside the interactive 3D farm tour on the website.",
+    hi: "Lado Organics खेत की केंचुआ खाद, देसी पेड़ों और केसर व जड़ी-बूटी की क्यारियों से पिलानी की मिट्टी को उपजाऊ बनाए रखता है — जिन्हें आप वेबसाइट के 3D फार्म टूर में भी देख सकते हैं।",
+    ma: "Lado Organics खेत री केंचुआ खाद, देसी रूंखां अर केसर री क्यारियां सूं पिलानी री माटी नै उपजाऊ राखै है — जिणनै थां वेबसाइट रै 3D टूर में भी देख सको हो।",
+  },
+  "Pilani location and Google Maps": {
+    en: "Lado Organics is located in Pilani, Jhunjhunu district, Rajasthan, India. Open our Google Maps location link directly at https://maps.app.goo.gl/fpHNb4YwEyoT6Kru5 or use the Contact page (/contact) before visiting.",
+    hi: "Lado Organics राजस्थान के झुंझुनूं जिले के पिलानी में स्थित है। आप सीधे Google Maps लिंक https://maps.app.goo.gl/fpHNb4YwEyoT6Kru5 पर लोकेशन देख सकते हैं या आने से पहले Contact पेज (/contact) पर संपर्क कर सकते हैं।",
+    ma: "Lado Organics पिलानी, झुंझुनूं, राजस्थान में है। थां सीधो Google Maps लिंक https://maps.app.goo.gl/fpHNb4YwEyoT6Kru5 खोल सको हो या आवण सूं पैली Contact पन्नै (/contact) पर बात कर सको हो।",
+  },
+  "Interactive 3D Farm Tour": {
+    en: "Visit Explore in 3D (/experience-3d) to tour our carved Rajasthani Pol main gate, ring the welcome bell, meet our Rajasthani guide, and click live stations for the Tharparkar herd, Bilona churning pavilion, biogas plant, soil & kesar beds, and circular Bhunga.",
+    hi: "Explore in 3D (/experience-3d) पेज पर जाकर आप राजस्थानी मुख्य द्वार देख सकते हैं, स्वागत घंटी बजा सकते हैं, हमारे गाइड से मिल सकते हैं और थारपारकर गाय, बिलोना मंडप, बायोगैस, केसर क्यारी व भुंगा की जीवंत सैर कर सकते हैं।",
+    ma: "Explore in 3D (/experience-3d) पन्नै पर जाकै थां राजस्थानी मुख्य द्वार देख सको, घंटी बजा सको, गाइड सूं मिल सको अर थारपारकर गाय, बिलोना, बायोगैस, केसर अर भुंगा री सैर कर सको हो।",
+  },
+  "About Bhunga mud stays in Pilani": {
+    en: "A Bhunga is a traditional circular mud-and-lime cottage inspired by desert architecture, designed for peaceful stays in Pilani. The listed base rate is ₹4,000 per night; exact dates, meals, and farm activities are confirmed by the team.",
+    hi: "भुंगा मिट्टी और चूने से बनी पारंपरिक गोल कुटिया है, जो पिलानी में शांत ग्रामीण अनुभव के लिए बनाई गई है। शुरुआती किराया ₹4,000 प्रति रात है; तारीख, भोजन और गतिविधियों की पुष्टि टीम करती है।",
+    ma: "भुंगा माटी अर चूनै सूं बण्यो गोल देसी कमरो है, जो पिलानी में शांत देसी ठहराव देवै है। शुरुआती किरायो ₹4,000 एक रात रो है; तारीख अर भोजन री पुष्टि टीम करैला।",
+  },
+  "Meet Dholi Sheri Tara and Roshni": {
+    en: "In the Gau Seva section (/#adopt), you can submit a sponsorship enquiry for Dholi Sheri, Tara, or Roshni using one-time, monthly, or yearly options and an amount you choose.",
+    hi: "गौ सेवा अनुभाग (/#adopt) में आप ढोली शेरी, तारा या रोशनी के लिए एक बार, मासिक या वार्षिक सहयोग का अनुरोध भेज सकते हैं और अपनी पसंद की राशि दर्ज कर सकते हैं।",
+    ma: "गौ सेवा खंड (/#adopt) में थां ढोली शेरी, तारा या रोशनी खातर एक बार, महीनैवार या सालाना मदद री अरज भेज सको हो अर आपरी इच्छा सूं रकम भर सको हो।",
+  },
+  "Corporate gifting and bulk orders": {
+    en: "Lado Organics handles festive gift hampers, bulk orders, and B2B enquiries via the Corporate page (/corporate) and Contact page (/contact). Share your quantity and delivery city so our team can assist.",
+    hi: "त्योहारी गिफ्ट हैम्पर, थोक ऑर्डर और बिज़नेस/कॉर्पोरेट पूछताछ के लिए Corporate पेज (/corporate) या Contact पेज (/contact) पर जाएं। टीम आपकी मात्रा और शहर के अनुसार मदद करेगी।",
+    ma: "तिंहवार रा गिफ्ट पैक, थोक ऑर्डर अर B2B पूछताछ खातर Corporate पन्नो (/corporate) या Contact (/contact) देखो। टीम थारी जरूरत अनुसार मदद करैला।",
+  },
+  "Batch traceability and QR lookup": {
+    en: "Open Trace a Batch (/trace) and enter the batch code printed on your Lado pack to inspect batch records and any attached approved quality documents.",
+    hi: "अपने उत्पाद पैक पर लिखा बैच कोड जांचने के लिए Trace a Batch (/trace) पेज खोलें। वहाँ संबंधित बैच की जानकारी और संलग्न स्वीकृत रिपोर्ट दिखती है।",
+    ma: "आपरे पैकेट रो बैच कोड देखण खातर Trace a Batch (/trace) पन्नो खोलो। उठै जुड़्या बैच री जानकारी अर मंजूर कागद दिख जासी।",
+  },
+  "Farm story library and community": {
+    en: "Read our Pilani roots on Our Story (/our-story), explore detailed farm guides in the Learning Library (/library), and browse verified community notes at /community.",
+    hi: "पिलानी फार्म की शुरुआत जानने के लिए Our Story (/our-story), खेती व घी से जुड़े लेखों के लिए Learning Library (/library) और ग्राहकों के अनुभव के लिए /community देखें।",
+    ma: "पिलानी खेत री कहानी पढ़ण खातर Our Story (/our-story), लेख देखण खातर Learning Library (/library) अर अनुभवां खातर /community देखो।",
+  },
+  "Shopping bag and checkout help": {
+    en: "Open Bag at the top right to review items, update quantities, enter your delivery address, and submit an order request using Cash on Delivery or manual UPI. Our team confirms dispatch and payment verification.",
+    hi: "ऊपर दाईं ओर Bag खोलकर आइटम और मात्रा जांचें, पता भरें और Cash on Delivery या मैन्युअल UPI से ऑर्डर अनुरोध भेजें। आगे की पुष्टि और UPI सत्यापन हमारी टीम करती है।",
+    ma: "ऊपर दाईं ओर Bag खोलकै सामान अर मात्रा देखो, पतो भरो अर COD या हाथ सूं UPI सूं ऑर्डर अरज भेजो। टीम आगे पुष्टि अर भुगतान जांच करैला।",
+  },
+  "Shelf life and dietary sensitivity": {
+    en: "Please check the packaging date, best-before period, and storage instructions printed on your jar or pack. If you have allergies or medical/dietary conditions, consult a qualified healthcare professional.",
+    hi: "कृपया पैक या जार पर छपी पैकिंग तिथि, उपयोग अवधि और रखने के निर्देश देखें। एलर्जी, डाइट या स्वास्थ्य संबंधी सलाह के लिए कृपया योग्य डॉक्टर से परामर्श लें।",
+    ma: "कृपा कर पैकेट या डिब्बै पर छपी तारीख अर राखण रा नियम देखो। एलर्जी या स्वास्थ्य री सलाह खातर डॉक्टर सूं पूछो।",
+  },
 };
 
 export function localizedKnowledgeAnswer(title: string, fallback: string, locale: LadoLocale): string {
@@ -220,18 +290,24 @@ export function localizedActionLabels(locale: LadoLocale) {
     collection: "सभी उत्पाद देखें", ghee: "A2 बिलोना घी", dhoop: "थारपारकर धूप", compost: "केंचुआ खाद",
     stay: "भुंगा स्टे अनुरोध", experience: "फार्म अनुभव बनाएँ", gau: "गौ सेवा सहयोग",
     account: "मेरा Lado खाता", policies: "नीतियाँ और जानकारी", support: "सहायता से संपर्क करें",
-    contact: "हमारी टीम से बात करें", farm: "खेत की कहानी देखें",
+    contact: "टीम और पिलानी मैप", farm: "खेत की कहानी देखें",
+    farm3d: "3D में खेत देखें", store: "स्टोर खोलें", trace: "बैच जांचें",
+    corporate: "थोक व कॉर्पोरेट", story: "हमारी कहानी", library: "लर्निंग लाइब्रेरी", community: "समुदाय समीक्षाएँ",
   };
   if (locale === "ma") return {
     collection: "सगळो सामान देखो", ghee: "A2 बिलोना घी", dhoop: "थारपारकर धूप", compost: "केंचुआ खाद",
     stay: "भुंगा ठहराव री अरज", experience: "खेत रो अनुभव बनावो", gau: "गौ सेवा में सहयोग",
     account: "म्हारो Lado खातो", policies: "नियम अर जानकारी", support: "मदद खातर संपर्क",
-    contact: "म्हारी टीम सूं बात करो", farm: "खेत री कहानी देखो",
+    contact: "टीम अर पिलानी नक्शो", farm: "खेत री कहानी देखो",
+    farm3d: "3D में खेत देखो", store: "स्टोर खोलो", trace: "बैच देखो",
+    corporate: "थोक अर गिफ्टिंग", story: "म्हारी कहानी", library: "पढ़वा री लाइब्रेरी", community: "ग्राहक अनुभव",
   };
   return {
     collection: "Explore the collection", ghee: "A2 Bilona Ghee", dhoop: "Tharparkar Dhoop", compost: "Vermicompost",
     stay: "Bhunga stay request", experience: "Build a farm experience", gau: "Gau Seva sponsorship form",
     account: "My Lado Journey", policies: "Policies & Legal", support: "Submit a support request",
-    contact: "Contact our team", farm: "Discover our farm story",
+    contact: "Contact & Pilani Map", farm: "Discover our farm story",
+    farm3d: "Explore 3D Farm", store: "Browse Store", trace: "Trace a Batch",
+    corporate: "Corporate & Bulk", story: "Our Story", library: "Learning Library", community: "Community Stories",
   };
 }

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
-import { findLocalAnswer } from "../src/lib/lado-ai-retrieval.ts";
-import { detectLadoLocale } from "../src/lib/lado-language.ts";
+import { findKeywordTopic, findLocalAnswer } from "../src/lib/lado-ai-retrieval.ts";
+import { detectLadoLocale, localizedKnowledgeAnswer } from "../src/lib/lado-language.ts";
+import {
+  appendContinuationPrompt,
+  handleConversationalIntent,
+  splitGreetingPrefix,
+} from "../src/lib/lado-ai-conversation.ts";
 
 const topics = [
   ["About Lado Organics", ["lado brand story","lado company information","lado organics introduction","tell me about lado organics","lado kya hai organics"]],
@@ -94,4 +99,80 @@ for (const [expected, question] of devanagariQuestions) {
   assert.equal(actual, expected, `Expected ${expected} for: ${question}; got ${actual}`);
 }
 console.log(`Additional Hindi/Devanagari and natural phrasing checks passed: ${devanagariQuestions.length}/${devanagariQuestions.length}.`);
+
+// Extended domain training topics + single-keyword + conversation greeting/continuation checks
+const extendedTopics = [
+  ["All Lado Organics products", "what things do you sell"],
+  ["What makes A2 Bilona Ghee special", "why is lado ghee special"],
+  ["Tharparkar Dhoop craft and ingredients", "what is in your dhoop"],
+  ["Biogas and circular Pilani farming", "do you have a biogas plant"],
+  ["Soil trees and farm Kesar beds", "do you grow kesar"],
+  ["Pilani location and Google Maps", "where are you located"],
+  ["Interactive 3D Farm Tour", "how to explore farm in 3d"],
+  ["About Bhunga mud stays in Pilani", "what does bhunga mean"],
+  ["Meet Dholi Sheri Tara and Roshni", "which cows can i sponsor"],
+  ["Corporate gifting and bulk orders", "do you take bulk orders"],
+  ["Batch traceability and QR lookup", "how to trace batch code"],
+  ["Farm story library and community", "customer reviews on website"],
+  ["Shopping bag and checkout help", "how does shopping bag work"],
+  ["Shelf life and dietary sensitivity", "how long is ghee shelf life"],
+];
+const allEntries = [
+  ...entries,
+  ...extendedTopics.map(([title]) => ({ category: "test-ext", title, question_patterns: "", answer: title })),
+];
+for (const [expected, question] of extendedTopics) {
+  const actual = findLocalAnswer(question, allEntries)?.title ?? null;
+  assert.equal(actual, expected, `Expected ${expected} for extended query "${question}"; got ${actual}`);
+  assert.ok(!localizedKnowledgeAnswer(expected, "fallback", "hi").includes("सत्यापित हिंदी जानकारी नहीं है"), `Missing Hindi answer for ${expected}`);
+  assert.ok(!localizedKnowledgeAnswer(expected, "fallback", "ma").includes("मारवाड़ी जानकारी म्हारे पास अभी कोनी"), `Missing Marwari answer for ${expected}`);
+}
+
+assert.equal(findKeywordTopic("ghee", allEntries)?.title, "A2 Bilona Ghee process");
+assert.equal(findKeywordTopic("location", allEntries)?.title, "Pilani location and Google Maps");
+assert.equal(findKeywordTopic("3d", allEntries)?.title, "Interactive 3D Farm Tour");
+assert.equal(findKeywordTopic("bhunga", allEntries)?.title, "Bhunga stay price and booking");
+
+const greet = handleConversationalIntent("Namaste!", [], "en", "/experience-3d");
+assert.equal(greet?.kind, "greeting");
+assert.ok(greet?.reply.includes("Namaste") && greet.suggestedQuestions.length === 3);
+
+const greetHi = handleConversationalIntent("नमस्ते, कैसे हो?", [], "hi");
+assert.equal(greetHi?.kind, "greeting");
+assert.ok(greetHi?.reply.includes("नमस्ते"));
+
+const greetMa = handleConversationalIntent("खम्मा घणी", [], "ma");
+assert.equal(greetMa?.kind, "greeting");
+assert.ok(greetMa?.reply.includes("खम्मा घणी"));
+
+const combo = splitGreetingPrefix("Hi, how is Bilona ghee made?");
+assert.equal(combo.hadGreeting, true);
+assert.equal(combo.remainder, "how is Bilona ghee made?");
+
+const cont = handleConversationalIntent(
+  "tell me more",
+  [{ role: "assistant", content: "Our A2 Bilona Ghee is churned slowly with a wooden Bilona." }],
+  "en"
+);
+assert.equal(cont?.kind, "continuation");
+assert.ok(cont?.reply.toLowerCase().includes("ghee") && cont.suggestedQuestions.length === 3);
+
+const contCombo = handleConversationalIntent(
+  "yes, tell me more",
+  [{ role: "assistant", content: "Our A2 Bilona Ghee is churned slowly with a wooden Bilona." }],
+  "en"
+);
+assert.equal(contCombo?.kind, "continuation");
+assert.ok(contCombo?.reply.toLowerCase().includes("ghee"));
+
+const thanks = handleConversationalIntent("Thank you!", [], "en");
+assert.equal(thanks?.kind, "gratitude");
+
+const bye = handleConversationalIntent("Bye", [], "en");
+assert.equal(bye?.kind, "goodbye");
+
+const tailed = appendContinuationPrompt("Lado is in Pilani.", "Pilani location and Google Maps", "en");
+assert.ok(tailed.includes("Would you like"));
+
+console.log(`Extended topics, localization, keyword routing, and conversation checks passed (${extendedTopics.length} topics).`);
 
