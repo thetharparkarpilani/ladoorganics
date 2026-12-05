@@ -262,10 +262,13 @@ function buildStaticWorld(): Float32Array {
     }
   }
 
-  // Heritage Flagpole & Pathway Signposts with clean proud frames for Ladologo.png
-  const flagX = -3.25, flagZ = 6.75, flagY = terrainHeight(flagX, flagZ);
-  g.cylinder([flagX, flagY, flagZ], [flagX, flagY + 3.4, flagZ], 0.05, goldBrass, 8);
-  g.sphere([flagX, flagY + 3.46, flagZ], [0.09, 0.09, 0.09], goldBrass, 8, 6);
+  // Heritage Flagpole (placed cleanly outside perimeter wall, clear of left gate tower & lantern)
+  const flagX = -4.35, flagZ = 6.95, flagY = terrainHeight(flagX, flagZ);
+  g.box(flagX, flagY + 0.14, flagZ, 0.48, 0.28, 0.48, sandCarved);
+  g.cylinder([flagX, flagY + 0.28, flagZ], [flagX, flagY + 3.85, flagZ], 0.055, goldBrass, 10);
+  g.sphere([flagX, flagY + 3.92, flagZ], [0.09, 0.09, 0.09], goldBrass, 10, 6);
+  g.sphere([flagX, flagY + 3.09, flagZ], [0.075, 0.05, 0.075], goldBrass, 8, 6);
+  g.sphere([flagX, flagY + 3.75, flagZ], [0.075, 0.05, 0.075], goldBrass, 8, 6);
 
   const signpost = (sx: number, sz: number) => {
     const sy = terrainHeight(sx, sz);
@@ -580,6 +583,27 @@ function buildTexturedQuad(width: number, height: number): Float32Array {
   ]);
 }
 
+// Pole-anchored double-sided 3:2 flag quad (left edge attaches cleanly at x = 0.05 next to the pole)
+function buildPoleFlagQuad(width: number, height: number): Float32Array {
+  const hh = height / 2;
+  const x0 = 0.05;
+  const x1 = x0 + width;
+  return new Float32Array([
+    x0, -hh, 0, 0, 1,
+    x1, -hh, 0, 1, 1,
+    x1,  hh, 0, 1, 0,
+    x0, -hh, 0, 0, 1,
+    x1,  hh, 0, 1, 0,
+    x0,  hh, 0, 0, 0,
+    x1, -hh, -0.02, 0, 1,
+    x0, -hh, -0.02, 1, 1,
+    x0,  hh, -0.02, 1, 0,
+    x1, -hh, -0.02, 0, 1,
+    x0,  hh, -0.02, 1, 0,
+    x1,  hh, -0.02, 0, 0,
+  ]);
+}
+
 function createGateBannerCanvasTexture(gl: WebGLRenderingContext): WebGLTexture | null {
   const c = document.createElement("canvas");
   c.width = 512;
@@ -857,7 +881,7 @@ export function mountLadoWorld(
   const bannerQuad = createMesh(buildTexturedQuad(2.72, 0.78), 5);
   const logoBadgeQuad = createMesh(buildTexturedQuad(1.05, 0.7), 5); // exact 3:2
   const logoSmallQuad = createMesh(buildTexturedQuad(0.72, 0.48), 5); // exact 3:2
-  const logoFlagQuad = createMesh(buildTexturedQuad(0.96, 0.64), 5);
+  const logoFlagQuad = createMesh(buildPoleFlagQuad(0.99, 0.66), 5); // exact 3:2, pole-anchored
 
   const meshesToFree = [
     staticWorld, guideTorso, guideLeg, guideArmPlain, guideArmStaff,
@@ -1281,9 +1305,9 @@ export function mountLadoWorld(
     drawTextured(logoBadgeQuad, ladoLogoTex, translate(-2.25, gateY + 1.62, 6.79), texTint);
     drawTextured(logoBadgeQuad, ladoLogoTex, translate(2.25, gateY + 1.62, 6.79), texTint);
 
-    // 11c. Waving Lado Organics Heritage Flag beside Main Gate
-    const flagY = terrainHeight(-3.25, 6.75);
-    drawTextured(logoFlagQuad, ladoLogoTex, multiply(translate(-2.74, flagY + 3.05, 6.75), rotateY(Math.sin(t * 2.2) * 0.14)), texTint);
+    // 11c. Waving Lado Organics Heritage Flag anchored on outer brass flagpole (100% clear of gate)
+    const flagY = terrainHeight(-4.35, 6.95);
+    drawTextured(logoFlagQuad, ladoLogoTex, multiply(translate(-4.35, flagY + 3.42, 6.95), rotateY(Math.sin(t * 2.1) * 0.14)), texTint);
 
     // 11d. Bilona Churning Pavilion `Ladologo.png` Crest Headboard (front & back)
     const bilonaY = terrainHeight(-0.2, -2.1);

@@ -207,11 +207,53 @@ export default function Cinematic3DExperience() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<LadoWorldController | null>(null);
   const pinRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const dockTrackRef = useRef<HTMLDivElement>(null);
   const activeStationRef = useRef<FarmActivityId>("overview");
+  const [dockScrollState, setDockScrollState] = useState({ left: false, right: true });
 
   useEffect(() => {
     activeStationRef.current = activeStation;
   }, [activeStation]);
+
+  const syncDockScrollState = useCallback(() => {
+    const track = dockTrackRef.current;
+    if (!track) return;
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    setDockScrollState({
+      left: track.scrollLeft > 4,
+      right: maxScroll > 4 && track.scrollLeft < maxScroll - 4,
+    });
+  }, []);
+
+  useEffect(() => {
+    syncDockScrollState();
+    const track = dockTrackRef.current;
+    window.addEventListener("resize", syncDockScrollState);
+    const observer =
+      track && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => syncDockScrollState())
+        : null;
+    if (track && observer) observer.observe(track);
+    return () => {
+      window.removeEventListener("resize", syncDockScrollState);
+      observer?.disconnect();
+    };
+  }, [syncDockScrollState, locale]);
+
+  useEffect(() => {
+    const track = dockTrackRef.current;
+    if (!track) return;
+    const activeBtn = track.querySelector<HTMLButtonElement>(`[data-station-id="${activeStation}"]`);
+    activeBtn?.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    const timer = window.setTimeout(syncDockScrollState, 260);
+    return () => window.clearTimeout(timer);
+  }, [activeStation, syncDockScrollState]);
+
+  const scrollDock = (direction: -1 | 1) => {
+    const track = dockTrackRef.current;
+    if (!track) return;
+    track.scrollBy({ left: direction * 220, behavior: "smooth" });
+  };
 
   // Collapse the info panel by default on smaller/narrow viewports so the 3D farm stays wide open
   useEffect(() => {
@@ -562,33 +604,63 @@ export default function Cinematic3DExperience() {
             <span>DRAG TO ORBIT · SCROLL TO ZOOM · ARROW KEYS + HOME TO RESET</span>
           </div>
 
-          {/* Bottom Interactive Activity Tour Dock */}
+          {/* Bottom Interactive Activity Tour Dock — Left/Right controls + horizontal scroll */}
           <div className={styles.activityDock} role="toolbar" aria-label="Farm activity tour">
             <button
               type="button"
-              className={`${styles.dockBtn} ${activeStation === "overview" && !autoTour ? styles.dockBtnActive : ""}`}
-              onClick={() => selectActivity("overview")}
+              className={`${styles.dockArrowBtn} ${dockScrollState.left ? styles.dockArrowReady : ""}`}
+              onClick={() => scrollDock(-1)}
+              disabled={!dockScrollState.left}
+              aria-label="Scroll farm tabs left"
+              title="Scroll left"
             >
-              🗺 Overview
+              ‹
             </button>
-            {FARM_STATIONS.map((station) => (
+
+            <div
+              ref={dockTrackRef}
+              className={styles.activityTrack}
+              onScroll={syncDockScrollState}
+            >
               <button
-                key={station.id}
                 type="button"
-                className={`${styles.dockBtn} ${activeStation === station.id ? styles.dockBtnActive : ""}`}
-                onClick={() => selectActivity(station.id)}
+                data-station-id="overview"
+                className={`${styles.dockBtn} ${activeStation === "overview" && !autoTour ? styles.dockBtnActive : ""}`}
+                onClick={() => selectActivity("overview")}
               >
-                <span>{station.icon}</span>
-                <span>{station.label[locale]}</span>
+                🗺 Overview
               </button>
-            ))}
+              {FARM_STATIONS.map((station) => (
+                <button
+                  key={station.id}
+                  type="button"
+                  data-station-id={station.id}
+                  className={`${styles.dockBtn} ${activeStation === station.id ? styles.dockBtnActive : ""}`}
+                  onClick={() => selectActivity(station.id)}
+                >
+                  <span>{station.icon}</span>
+                  <span>{station.label[locale]}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`${styles.dockBtn} ${styles.dockTourBtn} ${autoTour ? styles.dockTourActive : ""}`}
+                onClick={toggleTour}
+                aria-pressed={autoTour}
+              >
+                {autoTour ? "⏸ Pause Tour" : "▶ Walkthrough"}
+              </button>
+            </div>
+
             <button
               type="button"
-              className={`${styles.dockBtn} ${styles.dockTourBtn} ${autoTour ? styles.dockTourActive : ""}`}
-              onClick={toggleTour}
-              aria-pressed={autoTour}
+              className={`${styles.dockArrowBtn} ${dockScrollState.right ? styles.dockArrowReady : ""}`}
+              onClick={() => scrollDock(1)}
+              disabled={!dockScrollState.right}
+              aria-label="Scroll farm tabs right"
+              title="Scroll right"
             >
-              {autoTour ? "⏸ Pause Tour" : "▶ Walkthrough"}
+              ›
             </button>
           </div>
         </section>
