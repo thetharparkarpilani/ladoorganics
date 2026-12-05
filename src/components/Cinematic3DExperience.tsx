@@ -23,6 +23,7 @@ type StationInfo = {
   label: Record<LocaleCode, string>;
   tag: Record<LocaleCode, string>;
   title: Record<LocaleCode, string>;
+  guideQuote: Record<LocaleCode, string>;
   description: Record<LocaleCode, string>;
   actionLabel: Record<LocaleCode, string>;
   ctaLabel: Record<LocaleCode, string>;
@@ -39,6 +40,11 @@ const FARM_STATIONS: StationInfo[] = [
       en: "Lado Organics Heritage Gate",
       hi: "Lado Organics राजस्थानी द्वार",
       ma: "Lado Organics राजस्थानी पोळ",
+    },
+    guideQuote: {
+      en: "“Khamma Ghani! Ring our brass bell and step through the Pilani Pol gate.”",
+      hi: "“खम्मा घणी! हमारे पिलानी द्वार पर पीतल की घंटी बजाएँ और अंदर पधारें।”",
+      ma: "“खम्मा घणी! म्हारी पिलानी पोळ री घंटी बजावो अर खेत में पधारो।”",
     },
     description: {
       en: "Carved sandstone towers, twin chhatri domes, marigold toran, brass welcome bell, and Lado Organics crests welcoming visitors into Pilani.",
@@ -59,6 +65,11 @@ const FARM_STATIONS: StationInfo[] = [
       hi: "देसी थारपारकर गौवंश",
       ma: "देसी थारपारकर गायां",
     },
+    guideQuote: {
+      en: "“Meet our Tharparkar cows & calves—their care and comfort always come first.”",
+      hi: "“हमारी देसी थारपारकर गायों और बछड़ों से मिलें—इनकी देखभाल सबसे पहले है।”",
+      ma: "“म्हारी थारपारकर गायां अर बाछड़ां सूं मिलो—उण री देखभाल पैली आवै।”",
+    },
     description: {
       en: "Adult cows and calves graze freely around the Pilani courtyard beside clean water kunds, neem shade, and open pasture.",
       hi: "पिलानी आँगन में देसी गायें और बछड़े छायादार पेड़ों और ताजे पानी की कुंडियों के बीच खुले वातावरण में रहते हैं।",
@@ -77,6 +88,11 @@ const FARM_STATIONS: StationInfo[] = [
       en: "Wooden Mathani & Slow Hearth",
       hi: "लकड़ी की मथनी और धीमी आँच",
       ma: "लकड़ी री मथणी अर धीमी आंच",
+    },
+    guideQuote: {
+      en: "“Watch the wooden mathani churn clay-pot curd before slow hearth clarifying!”",
+      hi: "“देखिए कैसे मिट्टी के मटके में लकड़ी की मथनी से दही मथकर बिलोना घी बनता है!”",
+      ma: "“देखो माटी रै मटके में लकड़ी री मथणी सूं बिलोना घी कियां तैयार होवै!”",
     },
     description: {
       en: "Whole curd in clay matka pots is churned back-and-forth with a wooden Bilona, then butter is gently simmered into A2 Bilona Ghee.",
@@ -97,6 +113,11 @@ const FARM_STATIONS: StationInfo[] = [
       hi: "बायोगैस डोम और थारपारकर धूप",
       ma: "बायोगैस अर थारपारकर धूप",
     },
+    guideQuote: {
+      en: "“Nothing goes to waste here—clean biogas and zero-charcoal Tharparkar Dhoop.”",
+      hi: "“यहाँ कुछ भी व्यर्थ नहीं जाता—स्वच्छ बायोगैस और प्राकृतिक थारपारकर धूप!”",
+      ma: "“अठै काई बेकार कोनी जावै—साफ बायोगैस अर बिना कोयला थारपारकर धूप!”",
+    },
     description: {
       en: "Cow dung powers clean biogas energy and is sun-dried with natural botanicals to roll zero-charcoal Tharparkar Dhoop.",
       hi: "गाय के गोबर से बायोगैस ऊर्जा बनती है और प्राकृतिक जड़ी-बूटियों के साथ चारकोल-रहित थारपारकर धूप तैयार की जाती है।",
@@ -116,6 +137,11 @@ const FARM_STATIONS: StationInfo[] = [
       hi: "शुद्ध केंचुआ खाद और केसर क्यारी",
       ma: "चोखी केंचुआ खाद अर केसर",
     },
+    guideQuote: {
+      en: "“Our biogas slurry feeds earthworms to create living Kechua Khad for our beds.”",
+      hi: "“बायोगैस स्लरी से केंचुआ खाद बनती है जो हमारी मिट्टी और केसर को पोषण देती है।”",
+      ma: "“बायोगैस स्लरी सूं बणी केंचुआ खाद म्हारी माटी अर केसर नै जीवती ताकत देवै।”",
+    },
     description: {
       en: "Biogas slurry enriches raised vermicompost beds beside our saffron crocus patch, nourishing living desert soil naturally.",
       hi: "बायोगैस स्लरी से समृद्ध वर्मी कम्पोस्ट क्यारियाँ और केसर की फसल मिट्टी को जीवंत पोषण देती हैं।",
@@ -134,6 +160,11 @@ const FARM_STATIONS: StationInfo[] = [
       en: "Circular Mud Bhunga & Courtyard",
       hi: "पारंपरिक मिट्टी भुंगा व तुलसी आँगन",
       ma: "राजस्थानी माटी रो भुंगा",
+    },
+    guideQuote: {
+      en: "“Light the evening diyas around the mud Bhunga and watch our peacock by Tulsi!”",
+      hi: "“मिट्टी के भुंगा और तुलसी आँगन में शाम के दीये जलाएँ और मोर को निहारें!”",
+      ma: "“माटी रै भुंगा अर तुलसी चौरे रा शाम रा दीया जलावो अर मोर नै देखो!”",
     },
     description: {
       en: "Climate-responsive circular mud walls, Tulsi Vrindavan, matka stand, and a desert peacock beneath Pilani's starlit sky.",
@@ -459,19 +490,23 @@ export default function Cinematic3DExperience() {
               </button>
             </div>
             <div className={styles.zoomRow} role="group" aria-label="Camera zoom and reset">
+              <button type="button" onClick={() => controllerRef.current?.enterThroughGate()}>🚪 Enter Gate</button>
               <button type="button" onClick={() => controllerRef.current?.zoomBy(-1.6)} aria-label="Zoom in">＋</button>
               <button type="button" onClick={() => controllerRef.current?.zoomBy(1.6)} aria-label="Zoom out">－</button>
               <button type="button" onClick={() => selectActivity("overview")}>Reset</button>
             </div>
           </div>
 
-          {/* Active Station Detail Card with Interactive Trigger */}
+          {/* Active Station Detail Card with Rajasthani Tour Guide Quote & Trigger */}
           <aside className={styles.activityCard} aria-live="polite">
             <div className={styles.activityCardHead}>
               <span className={styles.activityTag}>{activeStationInfo.tag[locale]}</span>
               <span className="text-base" aria-hidden="true">{activeStationInfo.icon}</span>
             </div>
             <h2>{activeStationInfo.title[locale]}</h2>
+            <p className={styles.guideQuote}>
+              <span aria-hidden="true">👳🏽‍♂️</span> {activeStationInfo.guideQuote[locale]}
+            </p>
             <p>{activeStationInfo.description[locale]}</p>
             {actionFeedback && <p className={styles.actionFeedback}>{actionFeedback}</p>}
             <div className={styles.activityActions}>

@@ -15,6 +15,7 @@ export interface LadoWorldController {
   setActivity: (id: FarmActivityId) => void;
   setAtmosphere: (mode: FarmAtmosphere) => void;
   setAutoTour: (enabled: boolean) => void;
+  enterThroughGate: () => void;
   triggerAction: (id: Exclude<FarmActivityId, "overview">) => void;
   zoomBy: (delta: number) => void;
   resetView: () => void;
@@ -114,25 +115,35 @@ const terrainHeight = (x: number, z: number): number =>
 
 // Camera presets for every Pilani farm zone including the Grand Rajasthani Main Gate
 const ACTIVITY_CAMERAS: Record<FarmActivityId, { target: V3; yaw: number; pitch: number; radius: number }> = {
-  overview: { target: [0.0, 1.5, 1.2], yaw: -0.14, pitch: 0.35, radius: 17.4 },
-  gate: { target: [0.0, 2.05, 6.2], yaw: 0.0, pitch: 0.16, radius: 6.4 },
-  herd: { target: [-3.3, 0.95, 1.1], yaw: -0.52, pitch: 0.19, radius: 6.2 },
-  bilona: { target: [-0.2, 1.05, -2.1], yaw: 0.18, pitch: 0.22, radius: 5.4 },
-  biogas: { target: [4.8, 1.0, -2.5], yaw: 0.48, pitch: 0.24, radius: 6.2 },
-  soil: { target: [4.4, 0.75, 2.8], yaw: 0.65, pitch: 0.26, radius: 6.0 },
-  bhunga: { target: [-5.6, 1.35, -3.6], yaw: -0.45, pitch: 0.2, radius: 6.8 },
+  overview: { target: [0.0, 1.55, 1.4], yaw: -0.14, pitch: 0.36, radius: 17.6 },
+  gate: { target: [0.0, 2.05, 6.4], yaw: 0.04, pitch: 0.14, radius: 6.8 },
+  herd: { target: [-3.0, 0.95, 1.1], yaw: -0.45, pitch: 0.18, radius: 6.5 },
+  bilona: { target: [0.1, 1.05, -1.6], yaw: 0.18, pitch: 0.2, radius: 5.8 },
+  biogas: { target: [4.5, 1.0, -2.3], yaw: 0.45, pitch: 0.22, radius: 6.4 },
+  soil: { target: [4.1, 0.75, 2.7], yaw: 0.58, pitch: 0.24, radius: 6.2 },
+  bhunga: { target: [-5.1, 1.35, -3.2], yaw: -0.4, pitch: 0.18, radius: 7.1 },
+};
+
+// Where our Rajasthani Tour Guide stands & faces at each station
+const GUIDE_SPOTS: Record<FarmActivityId, { x: number; z: number; faceYaw: number }> = {
+  overview: { x: 0.88, z: 5.2, faceYaw: 0.15 },
+  gate: { x: 0.85, z: 7.45, faceYaw: 0.0 },
+  herd: { x: -1.55, z: 1.45, faceYaw: -0.95 },
+  bilona: { x: 1.05, z: -0.55, faceYaw: 2.35 },
+  biogas: { x: 3.15, z: -1.45, faceYaw: 1.95 },
+  soil: { x: 2.45, z: 2.45, faceYaw: 1.35 },
+  bhunga: { x: -3.15, z: -2.05, faceYaw: -1.15 },
 };
 
 export const ACTIVITY_ANCHORS: Array<{ id: Exclude<FarmActivityId, "overview">; pos: V3 }> = [
-  { id: "gate", pos: [0.0, 4.95, 6.2] },
-  { id: "herd", pos: [-3.3, 2.15, 1.1] },
-  { id: "bilona", pos: [-0.2, 2.25, -2.1] },
-  { id: "biogas", pos: [4.9, 2.2, -2.5] },
-  { id: "soil", pos: [4.4, 1.65, 2.8] },
-  { id: "bhunga", pos: [-5.7, 3.15, -3.6] },
+  { id: "gate", pos: [0.0, 5.25, 6.2] },
+  { id: "herd", pos: [-3.3, 2.25, 1.1] },
+  { id: "bilona", pos: [-0.2, 2.7, -2.1] },
+  { id: "biogas", pos: [4.9, 2.35, -2.5] },
+  { id: "soil", pos: [4.4, 1.7, 2.8] },
+  { id: "bhunga", pos: [-5.7, 3.25, -3.6] },
 ];
 
-// Terracotta Diya positions lining the Rajasthani main path & gate
 const DIYA_POSITIONS: Array<[number, number]> = [
   [-1.35, 5.1], [1.35, 5.1],
   [-1.05, 3.6], [1.05, 3.6],
@@ -158,7 +169,7 @@ function buildStaticWorld(): Float32Array {
       const c: V3 = [x1, terrainHeight(x1, z1), z1];
       const d: V3 = [x0, terrainHeight(x0, z1), z1];
       const distPath = Math.abs(xm - Math.sin(zm * 0.2) * 0.35);
-      const isSandy = distPath < 1.25 && zm > -4 && zm < 10.5;
+      const isSandy = distPath < 1.25 && zm > -4 && zm < 11.5;
       const tint = ((ix * 17 + iz * 11) % 13) / 150;
       const col: C3 = isSandy
         ? [0.64 + tint, 0.53 + tint * 0.8, 0.36 + tint * 0.5]
@@ -182,31 +193,33 @@ function buildStaticWorld(): Float32Array {
   const limeTrim: C3 = [0.95, 0.91, 0.82];
   const goldBrass: C3 = [0.89, 0.71, 0.3];
 
-  // Stone approach apron under gate
   g.box(0, gY + 0.04, gzGate, 6.2, 0.12, 2.4, [0.67, 0.54, 0.37]);
 
-  // Twin carved sandstone Gate Towers (left & right) + Chhatri domes
+  // Twin carved sandstone Gate Towers + Chhatris + Unobstructed Framed Logo Plaques
   for (const side of [-1, 1]) {
     const px = side * 2.25;
-    // Stepped plinth & main tower pillar
     g.box(px, gY + 0.35, gzGate, 1.18, 0.65, 1.18, sandCarved);
     g.box(px, gY + 1.8, gzGate, 0.96, 2.4, 0.96, sandStone);
-    // Decorative jharokha ledge & white lime trim
     g.box(px, gY + 2.98, gzGate, 1.16, 0.16, 1.16, limeTrim);
     g.box(px, gY + 3.16, gzGate, 1.24, 0.18, 1.24, sandCarved);
+
+    // Gold-trimmed ivory backing frame specifically for Ladologo.png (front face proud of pillar!)
+    g.box(px, gY + 1.62, gzGate + 0.51, 1.18, 0.82, 0.07, goldBrass);
+    g.box(px, gY + 1.62, gzGate + 0.53, 1.1, 0.74, 0.06, [0.99, 0.97, 0.91]);
+
     // 4 slender chhatri cupola columns
     for (const [cxOff, czOff] of [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]]) {
       g.cylinder([px + cxOff, gY + 3.24, gzGate + czOff], [px + cxOff, gY + 3.92, gzGate + czOff], 0.055, sandStone, 8);
     }
-    // Chhatri eaves, ribbed dome & brass kalash finial
     g.cylinder([px, gY + 3.9, gzGate], [px, gY + 4.02, gzGate], 0.68, sandCarved, 16, 0.58);
     g.sphere([px, gY + 4.18, gzGate], [0.46, 0.38, 0.46], limeTrim, 16, 10);
     g.cylinder([px, gY + 4.54, gzGate], [px, gY + 4.86, gzGate], 0.06, goldBrass, 10, 0.015);
     g.sphere([px, gY + 4.65, gzGate], [0.09, 0.1, 0.09], goldBrass, 10, 8);
 
-    // Warm hanging brass lantern on outer pillar face (above logo plaque)
-    g.box(px, gY + 2.74, gzGate + 0.62, 0.18, 0.1, 0.26, sandCarved);
-    g.sphere([px, gY + 2.54, gzGate + 0.72], [0.11, 0.16, 0.11], [0.99, 0.82, 0.38], 10, 8);
+    // Warm hanging brass lantern mounted on OUTER side bracket (keeps front logo 100% clear!)
+    const lx = px + side * 0.66;
+    g.box(px + side * 0.56, gY + 2.52, gzGate, 0.28, 0.09, 0.14, sandCarved);
+    g.sphere([lx, gY + 2.32, gzGate], [0.12, 0.17, 0.12], [0.99, 0.82, 0.38], 10, 8);
 
     // Invitingly open carved teakwood double door wings angled inward
     const doorBaseX = side * 1.62;
@@ -219,13 +232,12 @@ function buildStaticWorld(): Float32Array {
   // Grand Cusped Mehrab Archway & Carved Lintel spanning between pillars
   g.box(0, gY + 3.1, gzGate, 3.8, 0.62, 0.78, sandStone);
   g.box(0, gY + 3.45, gzGate, 4.1, 0.16, 0.9, sandCarved);
-  g.box(0, gY + 3.92, gzGate, 2.9, 0.85, 0.55, limeTrim); // Grand Torana Signboard Frame
+  g.box(0, gY + 3.92, gzGate, 2.9, 0.85, 0.55, limeTrim);
   g.box(0, gY + 4.42, gzGate, 3.15, 0.16, 0.64, sandCarved);
-  // Central Royal Crown & Kalash Finial atop the Gate Signboard
   g.sphere([0, gY + 4.68, gzGate], [0.34, 0.24, 0.34], goldBrass, 14, 10);
   g.cylinder([0, gY + 4.9, gzGate], [0, gY + 5.22, gzGate], 0.06, goldBrass, 10, 0.01);
 
-  // Cusped Rajasthani arch corbels on left & right inner corners
+  // Cusped Rajasthani arch corbels
   g.box(-1.35, gY + 2.55, gzGate, 0.78, 0.52, 0.66, sandCarved);
   g.box(1.35, gY + 2.55, gzGate, 0.78, 0.52, 0.66, sandCarved);
   g.sphere([-1.45, gY + 2.25, gzGate], [0.36, 0.28, 0.34], sandStone, 10, 8);
@@ -246,23 +258,24 @@ function buildStaticWorld(): Float32Array {
       const wy = terrainHeight(wx, gzGate);
       g.box(wx, wy + 0.62, gzGate, 2.05, 1.25, 0.38, sandStone);
       g.box(wx, wy + 1.28, gzGate, 2.15, 0.14, 0.46, sandCarved);
-      // Small decorative sandstone post finial
       g.sphere([wx + side * 0.98, wy + 1.44, gzGate], [0.16, 0.16, 0.16], limeTrim, 10, 8);
     }
   }
 
-  // =========================================================================
-  // Heritage Signposts with Logo Framing around the Courtyard
-  // =========================================================================
-  const signpost = (sx: number, sz: number, yawSign: number) => {
+  // Heritage Flagpole & Pathway Signposts with clean proud frames for Ladologo.png
+  const flagX = -3.25, flagZ = 6.75, flagY = terrainHeight(flagX, flagZ);
+  g.cylinder([flagX, flagY, flagZ], [flagX, flagY + 3.4, flagZ], 0.05, goldBrass, 8);
+  g.sphere([flagX, flagY + 3.46, flagZ], [0.09, 0.09, 0.09], goldBrass, 8, 6);
+
+  const signpost = (sx: number, sz: number) => {
     const sy = terrainHeight(sx, sz);
-    g.cylinder([sx, sy, sz], [sx, sy + 1.55, sz], 0.055, [0.35, 0.22, 0.12], 8);
-    const dx = Math.cos(yawSign) * 0.52, dz = Math.sin(yawSign) * 0.52;
-    g.box(sx, sy + 1.38, sz, Math.abs(dx) + 0.72, 0.42, Math.abs(dz) + 0.14, limeTrim);
-    g.sphere([sx, sy + 1.65, sz], [0.09, 0.09, 0.09], goldBrass, 8, 6);
+    g.cylinder([sx, sy, sz], [sx, sy + 1.62, sz], 0.055, [0.35, 0.22, 0.12], 8);
+    g.box(sx, sy + 1.42, sz, 0.84, 0.58, 0.12, goldBrass);
+    g.box(sx, sy + 1.42, sz, 0.78, 0.52, 0.14, [0.99, 0.97, 0.91]);
+    g.sphere([sx, sy + 1.76, sz], [0.09, 0.09, 0.09], goldBrass, 8, 6);
   };
-  signpost(-1.6, 3.1, 0.2);
-  signpost(1.7, 0.4, -0.2);
+  signpost(-1.6, 3.1);
+  signpost(1.7, 0.4);
 
   // =========================================================================
   // 1) BHUNGA SANCTUARY (left-back circular Rajasthani mud architecture)
@@ -275,10 +288,9 @@ function buildStaticWorld(): Float32Array {
   g.sphere([bx, by + 3.3, bz], [0.22, 0.16, 0.22], goldBrass, 12, 8);
   g.box(bx + 1.15, by + 0.85, bz + 1.45, 0.64, 1.15, 0.14, [0.23, 0.16, 0.11]);
   g.sphere([bx + 1.38, by + 1.25, bz + 1.65], [0.12, 0.16, 0.12], [0.98, 0.78, 0.36], 10, 8);
-  // Traditional earthen matka pots & Tulsi Vrindavan planter beside Bhunga
   g.sphere([bx + 2.1, by + 0.32, bz + 1.3], [0.24, 0.22, 0.24], [0.65, 0.36, 0.22], 12, 8);
   g.sphere([bx + 2.1, by + 0.66, bz + 1.3], [0.16, 0.15, 0.16], [0.72, 0.42, 0.26], 12, 8);
-  g.box(bx + 2.4, by + 0.32, bz + 2.3, 0.54, 0.56, 0.54, sandStone); // Tulsi planter
+  g.box(bx + 2.4, by + 0.32, bz + 2.3, 0.54, 0.56, 0.54, sandStone);
   g.sphere([bx + 2.4, by + 0.76, bz + 2.3], [0.28, 0.24, 0.28], [0.22, 0.55, 0.24], 10, 8);
 
   // =========================================================================
@@ -290,7 +302,8 @@ function buildStaticWorld(): Float32Array {
     g.cylinder([cx + px, cy + 0.15, cz + pz], [cx + px, cy + 1.98, cz + pz], 0.08, [0.35, 0.23, 0.13], 10);
   }
   g.box(cx, cy + 2.04, cz, 3.35, 0.12, 2.95, [0.54, 0.38, 0.22]);
-  g.box(cx, cy + 2.16, cz + 1.48, 1.45, 0.48, 0.12, limeTrim); // Pavilion Lado crest headboard
+  g.box(cx, cy + 2.26, cz + 1.48, 1.18, 0.78, 0.12, goldBrass);
+  g.box(cx, cy + 2.26, cz + 1.5, 1.1, 0.72, 0.12, [0.99, 0.97, 0.91]);
   g.sphere([cx - 0.45, cy + 0.52, cz + 0.1], [0.46, 0.42, 0.46], [0.58, 0.32, 0.2], 18, 12);
   g.cylinder([cx - 0.45, cy + 0.84, cz + 0.1], [cx - 0.45, cy + 0.96, cz + 0.1], 0.28, [0.62, 0.36, 0.22], 16, 0.33);
   g.cylinder([cx + 0.75, cy + 0.16, cz + 0.15], [cx + 0.75, cy + 0.52, cz + 0.15], 0.42, [0.48, 0.33, 0.24], 16, 0.36);
@@ -324,7 +337,6 @@ function buildStaticWorld(): Float32Array {
       g.sphere([sx + k * 0.42, sy + 0.76, sz + bzOff], [0.14, 0.08, 0.11], [0.34, 0.63, 0.28], 8, 6);
     }
   }
-  // Kesar Saffron crocus bloom bed beside vermicompost
   g.box(sx + 2.1, sy + 0.14, sz + 0.2, 1.15, 0.28, 1.85, [0.49, 0.37, 0.24]);
   for (let k = -2; k <= 2; k++) {
     g.sphere([sx + 2.1, sy + 0.36, sz + 0.2 + k * 0.35], [0.12, 0.12, 0.12], [0.58, 0.26, 0.74], 8, 6);
@@ -339,20 +351,17 @@ function buildStaticWorld(): Float32Array {
   g.box(hx + 1.35, hy + 0.45, hz + 0.75, 1.26, 0.06, 0.54, [0.25, 0.57, 0.72]);
   g.cylinder([hx - 1.65, hy, hz - 0.8], [hx - 1.65, hy + 0.6, hz - 0.8], 0.55, [0.85, 0.72, 0.35], 14, 0.42);
 
-  // Stone pathway stepping stones from outside the Main Gate straight into the courtyard
   for (let i = 0; i < 18; i++) {
     const z = -2.2 + i * 0.68;
     const x = Math.sin(z * 0.2) * 0.35;
     g.sphere([x, terrainHeight(x, z) + 0.03, z], [0.36, 0.05, 0.4], [0.68, 0.59, 0.45], 8, 5);
   }
 
-  // Terracotta Diya bowls along the walkway
   for (const [dx, dz] of DIYA_POSITIONS) {
     const dy = terrainHeight(dx, dz);
     g.cylinder([dx, dy, dz], [dx, dy + 0.14, dz], 0.16, [0.68, 0.35, 0.2], 10, 0.2);
   }
 
-  // Neem & Khejri shade trees
   const tree = (x: number, z: number, s = 1) => {
     const y = terrainHeight(x, z);
     g.cylinder([x, y, z], [x, y + 1.25 * s, z], 0.13 * s, [0.32, 0.21, 0.12], 10, 0.09 * s);
@@ -369,7 +378,6 @@ function buildStaticWorld(): Float32Array {
   tree(-6.4, 8.2, 1.15);
   tree(6.4, 8.2, 1.12);
 
-  // Lush desert grass tufts
   for (let i = 0; i < 230; i++) {
     const x = -16 + ((i * 37) % 320) / 10;
     const z = -9 + ((i * 53) % 210) / 10;
@@ -378,6 +386,69 @@ function buildStaticWorld(): Float32Array {
     g.cylinder([x, y, z], [x + Math.sin(i) * 0.08, y + h, z + Math.cos(i) * 0.08], 0.02, [0.34, 0.48, 0.22], 5, 0.004);
   }
 
+  return new Float32Array(g.data);
+}
+
+// =========================================================================
+// ARTICULATED 3D RAJASTHANI FARM TOUR GUIDE ("KAKA JI OF PILANI")
+// =========================================================================
+function buildGuideTorso(): Float32Array {
+  const g = new Geometry();
+  const kurta: C3 = [0.97, 0.95, 0.89];
+  const sash: C3 = [0.78, 0.22, 0.18];
+  const gold: C3 = [0.91, 0.72, 0.26];
+  const skin: C3 = [0.76, 0.55, 0.41];
+  const safa: C3 = [0.95, 0.46, 0.12];
+
+  // Angarkha / Kurta torso & flared skirt
+  g.cylinder([0, 0.56, 0], [0, 0.88, 0], 0.24, kurta, 14, 0.18);
+  g.cylinder([0, 0.88, 0], [0, 1.34, 0], 0.18, kurta, 14, 0.21);
+  // Bandhani waist kamarbandh & shoulder shawl
+  g.cylinder([0, 0.83, 0], [0, 0.93, 0], 0.195, sash, 14, 0.195);
+  g.cylinder([0, 0.86, 0], [0, 0.89, 0], 0.205, gold, 14, 0.205);
+  g.box(0.11, 1.15, 0.02, 0.1, 0.42, 0.36, sash); // shawl draped over left shoulder
+
+  // Neck, Head, Rajasthani Handlebar Moustache & Eyes
+  g.cylinder([0, 1.34, 0], [0, 1.44, 0], 0.07, skin, 10);
+  g.sphere([0, 1.56, 0], [0.15, 0.17, 0.15], skin, 14, 10);
+  // Classic curled handlebar moustache
+  g.cylinder([-0.06, 1.49, 0.14], [0.06, 1.49, 0.14], 0.024, [0.18, 0.15, 0.13], 8);
+  g.sphere([-0.08, 1.5, 0.13], [0.032, 0.022, 0.02], [0.18, 0.15, 0.13], 8, 6);
+  g.sphere([0.08, 1.5, 0.13], [0.032, 0.022, 0.02], [0.18, 0.15, 0.13], 8, 6);
+  // Eyes
+  g.sphere([-0.055, 1.57, 0.135], [0.02, 0.02, 0.015], [0.08, 0.08, 0.07], 6, 5);
+  g.sphere([0.055, 1.57, 0.135], [0.02, 0.02, 0.015], [0.08, 0.08, 0.07], 6, 5);
+
+  // Saffron & Gold Rajasthani Safa (Pagri Turban) + Fan Crest + Back Tail
+  g.cylinder([0, 1.64, -0.01], [0, 1.79, -0.01], 0.21, safa, 16, 0.19);
+  g.cylinder([0, 1.72, -0.01], [0, 1.76, -0.01], 0.22, gold, 16, 0.22); // golden patti wrap
+  g.sphere([0.08, 1.84, 0.03], [0.08, 0.12, 0.05], gold, 10, 8); // ornamental kalgi fan
+  g.box(-0.06, 1.44, -0.18, 0.11, 0.42, 0.04, safa); // flowing back turra tail
+
+  return new Float32Array(g.data);
+}
+
+function buildGuideLeg(): Float32Array {
+  const g = new Geometry();
+  const dhoti: C3 = [0.96, 0.94, 0.88];
+  const mojari: C3 = [0.58, 0.24, 0.14];
+  g.cylinder([0, 0, 0], [0, -0.52, 0], 0.075, dhoti, 10, 0.058);
+  g.box(0, -0.55, 0.05, 0.1, 0.07, 0.19, mojari);
+  g.sphere([0, -0.53, 0.15], [0.035, 0.04, 0.04], [0.9, 0.72, 0.28], 6, 5); // upturned mojari tip
+  return new Float32Array(g.data);
+}
+
+function buildGuideArm(withStaff = false): Float32Array {
+  const g = new Geometry();
+  const kurta: C3 = [0.97, 0.95, 0.89];
+  const skin: C3 = [0.76, 0.55, 0.41];
+  g.cylinder([0, 0, 0], [0, -0.34, 0.04], 0.058, kurta, 10, 0.048);
+  g.sphere([0, -0.37, 0.05], [0.052, 0.055, 0.05], skin, 8, 6);
+  if (withStaff) {
+    // Traditional wooden lathi walking staff with brass tip
+    g.cylinder([0, -0.82, 0.08], [0, 0.12, 0.08], 0.024, [0.46, 0.28, 0.13], 8);
+    g.sphere([0, 0.14, 0.08], [0.035, 0.04, 0.035], [0.9, 0.72, 0.28], 8, 6);
+  }
   return new Float32Array(g.data);
 }
 
@@ -416,18 +487,16 @@ function buildCowTail(scale = 1): Float32Array {
   return new Float32Array(g.data);
 }
 
-// Rajasthani Peacock ("Mor") perched proudly by the courtyard
 function buildPeacock(): Float32Array {
   const g = new Geometry();
   const royalBlue: C3 = [0.11, 0.34, 0.66];
   const emerald: C3 = [0.12, 0.55, 0.35];
-  g.sphere([0, 0.38, 0], [0.18, 0.14, 0.14], royalBlue, 12, 8); // body
-  g.cylinder([0.1, 0.44, 0], [0.22, 0.72, 0], 0.05, royalBlue, 8, 0.04); // neck
-  g.sphere([0.24, 0.75, 0], [0.065, 0.065, 0.06], royalBlue, 8, 6); // head
-  g.cylinder([0.29, 0.74, 0], [0.38, 0.72, 0], 0.02, [0.85, 0.68, 0.26], 6, 0.004); // beak
-  g.cylinder([0, 0.26, -0.05], [0, 0.0, -0.05], 0.02, [0.72, 0.56, 0.28], 6); // leg L
-  g.cylinder([0, 0.26, 0.05], [0, 0.0, 0.05], 0.02, [0.72, 0.56, 0.28], 6); // leg R
-  // Fanned ornamental tail plumes
+  g.sphere([0, 0.38, 0], [0.18, 0.14, 0.14], royalBlue, 12, 8);
+  g.cylinder([0.1, 0.44, 0], [0.22, 0.72, 0], 0.05, royalBlue, 8, 0.04);
+  g.sphere([0.24, 0.75, 0], [0.065, 0.065, 0.06], royalBlue, 8, 6);
+  g.cylinder([0.29, 0.74, 0], [0.38, 0.72, 0], 0.02, [0.85, 0.68, 0.26], 6, 0.004);
+  g.cylinder([0, 0.26, -0.05], [0, 0.0, -0.05], 0.02, [0.72, 0.56, 0.28], 6);
+  g.cylinder([0, 0.26, 0.05], [0, 0.0, 0.05], 0.02, [0.72, 0.56, 0.28], 6);
   for (let i = -3; i <= 3; i++) {
     const zOff = i * 0.11;
     const yOff = 0.55 - Math.abs(i) * 0.05;
@@ -437,7 +506,6 @@ function buildPeacock(): Float32Array {
   return new Float32Array(g.data);
 }
 
-// Swinging Brass Gate Bell ("Ghanta")
 function buildBrassBell(): Float32Array {
   const g = new Geometry();
   g.cylinder([0, 0, 0], [0, -0.22, 0], 0.015, [0.75, 0.6, 0.24], 6);
@@ -493,18 +561,16 @@ function buildProductPlinth(kind: LadoProductKind): Float32Array {
   return new Float32Array(g.data);
 }
 
-// Double-sided textured quad for Lado Organics 3D Logo Plaques & Heritage Banners
+// Double-sided textured quad matching Ladologo.png 3:2 aspect ratio
 function buildTexturedQuad(width: number, height: number): Float32Array {
   const hw = width / 2, hh = height / 2;
   return new Float32Array([
-    // Front (+Z)
     -hw, -hh, 0, 0, 1,
      hw, -hh, 0, 1, 1,
      hw,  hh, 0, 1, 0,
     -hw, -hh, 0, 0, 1,
      hw,  hh, 0, 1, 0,
     -hw,  hh, 0, 0, 0,
-    // Back (-Z)
      hw, -hh, -0.02, 0, 1,
     -hw, -hh, -0.02, 1, 1,
     -hw,  hh, -0.02, 1, 0,
@@ -558,7 +624,6 @@ function loadImageTexture(gl: WebGLRenderingContext, src: string, onLoaded: () =
   const tex = gl.createTexture();
   if (!tex) return null;
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  // 1x1 warm ivory pixel placeholder until image loads
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([252, 247, 232, 255]));
   const img = new window.Image();
   img.crossOrigin = "anonymous";
@@ -583,6 +648,10 @@ function translate(x: number, y: number, z: number): Float32Array {
   const m = identity();
   m[12] = x; m[13] = y; m[14] = z;
   return m;
+}
+function rotateX(a: number): Float32Array {
+  const c = Math.cos(a), s = Math.sin(a);
+  return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
 }
 function rotateY(a: number): Float32Array {
   const c = Math.cos(a), s = Math.sin(a);
@@ -673,7 +742,6 @@ export function mountLadoWorld(
     return { prog, vs, fs };
   };
 
-  // Program 1: Lit vertex-colored 3D farm architecture & wildlife
   const lit = linkProg(
     `
     attribute vec3 aPosition;
@@ -719,8 +787,8 @@ export function mountLadoWorld(
       float rim = pow(1.0 - max(dot(n, normalize(vec3(0.08, 0.45, 1.0))), 0.0), 2.2);
       float dHearth = length(vWorldPos - vec3(0.55, 0.55, -1.95));
       float dBhunga = length(vWorldPos - vec3(-4.35, 1.15, -1.95));
-      float dGateL = length(vWorldPos - vec3(-2.25, 2.0, 6.8));
-      float dGateR = length(vWorldPos - vec3(2.25, 2.0, 6.8));
+      float dGateL = length(vWorldPos - vec3(-2.9, 2.2, 6.2));
+      float dGateR = length(vWorldPos - vec3(2.9, 2.2, 6.2));
       float warmGlow =
         exp(-dHearth * 0.68) * (0.45 + 0.55 * uLantern) +
         exp(-dBhunga * 0.55) * uLantern +
@@ -732,7 +800,6 @@ export function mountLadoWorld(
     }`
   );
 
-  // Program 2: Textured 3D Logo Plaques & Heritage Gate Banners
   const texProg = linkProg(
     `
     attribute vec3 aPosition;
@@ -765,6 +832,10 @@ export function mountLadoWorld(
   };
 
   const staticWorld = createMesh(buildStaticWorld());
+  const guideTorso = createMesh(buildGuideTorso());
+  const guideLeg = createMesh(buildGuideLeg());
+  const guideArmPlain = createMesh(buildGuideArm(false));
+  const guideArmStaff = createMesh(buildGuideArm(true));
   const cowBodyBig = createMesh(buildCowBody(1.0));
   const cowHeadBig = createMesh(buildCowHead(1.0));
   const cowTailBig = createMesh(buildCowTail(1.0));
@@ -784,17 +855,18 @@ export function mountLadoWorld(
   const plinthMesh = createMesh(buildProductPlinth(kind));
 
   const bannerQuad = createMesh(buildTexturedQuad(2.72, 0.78), 5);
-  const logoBadgeQuad = createMesh(buildTexturedQuad(1.05, 0.68), 5);
-  const logoSmallQuad = createMesh(buildTexturedQuad(0.66, 0.44), 5);
+  const logoBadgeQuad = createMesh(buildTexturedQuad(1.05, 0.7), 5); // exact 3:2
+  const logoSmallQuad = createMesh(buildTexturedQuad(0.72, 0.48), 5); // exact 3:2
+  const logoFlagQuad = createMesh(buildTexturedQuad(0.96, 0.64), 5);
 
   const meshesToFree = [
-    staticWorld, cowBodyBig, cowHeadBig, cowTailBig,
+    staticWorld, guideTorso, guideLeg, guideArmPlain, guideArmStaff,
+    cowBodyBig, cowHeadBig, cowTailBig,
     cowBodyCalf, cowHeadCalf, cowTailCalf, peacockMesh, bellMesh,
     churnerMesh, smokeMesh, flameMesh, fireflyMesh, sunOrbMesh, moonOrbMesh,
-    butterflyMesh, birdMesh, plinthMesh, bannerQuad, logoBadgeQuad, logoSmallQuad,
+    butterflyMesh, birdMesh, plinthMesh, bannerQuad, logoBadgeQuad, logoSmallQuad, logoFlagQuad,
   ];
 
-  // Uniform & attribute locations
   const aPos = gl.getAttribLocation(lit.prog, "aPosition");
   const aNorm = gl.getAttribLocation(lit.prog, "aNormal");
   const aCol = gl.getAttribLocation(lit.prog, "aColor");
@@ -883,12 +955,20 @@ export function mountLadoWorld(
   let tourElapsed = 0;
   const tourOrder: FarmActivityId[] = ["gate", "herd", "bilona", "biogas", "soil", "bhunga", "overview"];
 
-  // Interactive fun timers (bell swing, fast churn, herd excitement, dhoop boost, diyas toggle)
+  // Rajasthani Tour Guide state (walks smoothly between stations!)
+  let guideX = GUIDE_SPOTS.overview.x;
+  let guideZ = GUIDE_SPOTS.overview.z;
+  let guideYaw = GUIDE_SPOTS.overview.faceYaw;
+  let guideGoalX = guideX;
+  let guideGoalZ = guideZ;
+  let guideGoalYaw = guideYaw;
+
   let bellPulseEnd = 0;
   let fastChurnEnd = 0;
   let herdCallEnd = 0;
   let dhoopBoostEnd = 0;
   let diyasForceOn = false;
+  let gateWalkEnd = 0;
 
   const applyPreset = (id: FarmActivityId) => {
     const preset = ACTIVITY_CAMERAS[id] || ACTIVITY_CAMERAS.overview;
@@ -898,6 +978,11 @@ export function mountLadoWorld(
     targetYaw = preset.yaw;
     targetPitch = preset.pitch;
     targetRadius = preset.radius;
+
+    const spot = GUIDE_SPOTS[id] || GUIDE_SPOTS.overview;
+    guideGoalX = spot.x;
+    guideGoalZ = spot.z;
+    guideGoalYaw = spot.faceYaw;
     schedule();
   };
 
@@ -915,6 +1000,7 @@ export function mountLadoWorld(
   const down = (e: PointerEvent) => {
     dragging = true;
     autoTour = false;
+    gateWalkEnd = 0;
     lastX = e.clientX;
     lastY = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* Optional */ }
@@ -948,6 +1034,7 @@ export function mountLadoWorld(
     else if (event.key === "Home") applyPreset("overview");
     else return;
     autoTour = false;
+    gateWalkEnd = 0;
     event.preventDefault();
     schedule();
   };
@@ -994,7 +1081,16 @@ export function mountLadoWorld(
     lastTime = now;
     const t = reduced ? 0 : now * 0.001;
 
-    if (autoTour && !reduced) {
+    // Gate walk-through glide (starts outside Main Gate and glides inside behind guide!)
+    if (now < gateWalkEnd && !reduced) {
+      const p = 1 - (gateWalkEnd - now) / 3600;
+      targetFocus[0] = 0;
+      targetFocus[1] = 1.45;
+      targetFocus[2] = 9.0 - p * 8.2;
+      targetYaw = Math.sin(p * Math.PI) * 0.08;
+      targetPitch = 0.14 + p * 0.06;
+      targetRadius = 5.4;
+    } else if (autoTour && !reduced) {
       tourElapsed += elapsed;
       if (tourElapsed > 5.2) {
         tourElapsed = 0;
@@ -1013,6 +1109,21 @@ export function mountLadoWorld(
     focus[0] += (targetFocus[0] - focus[0]) * damp;
     focus[1] += (targetFocus[1] - focus[1]) * damp;
     focus[2] += (targetFocus[2] - focus[2]) * damp;
+
+    // Move Rajasthani Tour Guide smoothly toward target station spot
+    const dxG = guideGoalX - guideX;
+    const dzG = guideGoalZ - guideZ;
+    const distG = Math.hypot(dxG, dzG);
+    const isGuideWalking = distG > 0.08;
+    if (isGuideWalking) {
+      const stepDist = Math.min(distG, elapsed * 2.3);
+      guideX += (dxG / distG) * stepDist;
+      guideZ += (dzG / distG) * stepDist;
+      const walkAngle = Math.atan2(dxG, dzG);
+      guideYaw += (walkAngle - guideYaw) * Math.min(1, elapsed * 6);
+    } else {
+      guideYaw += (guideGoalYaw - guideYaw) * Math.min(1, elapsed * 4.5);
+    }
 
     const eye: V3 = [
       focus[0] + Math.sin(yaw) * Math.cos(pitch) * radius,
@@ -1060,15 +1171,28 @@ export function mountLadoWorld(
     else bindAndDraw(sunOrbMesh, translate(-7.5, 8.8, -15.0));
     bindAndDraw(staticWorld, identity(), true);
 
-    // Swinging Brass Bell in the Rajasthani Gate Archway
+    // 2. Articulated Rajasthani Farm Tour Guide ("Kaka Ji") walking & waving warmly!
+    const gy = terrainHeight(guideX, guideZ);
+    const stride = isGuideWalking ? Math.sin(t * 9.0) * 0.45 : 0;
+    const bounceY = isGuideWalking ? Math.abs(Math.sin(t * 9.0)) * 0.035 : Math.sin(t * 2.0) * 0.008;
+    const guideBase = multiply(translate(guideX, gy + bounceY, guideZ), rotateY(guideYaw));
+    bindAndDraw(guideTorso, guideBase);
+    bindAndDraw(guideLeg, multiply(guideBase, multiply(translate(-0.08, 0.58, 0), rotateX(stride))));
+    bindAndDraw(guideLeg, multiply(guideBase, multiply(translate(0.08, 0.58, 0), rotateX(-stride))));
+    // Right arm with wooden lathi staff
+    bindAndDraw(guideArmStaff, multiply(guideBase, multiply(translate(0.24, 1.25, 0), rotateX(isGuideWalking ? -stride * 0.7 : 0.08))));
+    // Left arm waving or gesturing warmly toward the active station!
+    const waveZ = isGuideWalking ? 0.08 : -2.25 + Math.sin(t * 4.5) * 0.28;
+    const waveX = isGuideWalking ? stride * 0.7 : -0.35;
+    bindAndDraw(guideArmPlain, multiply(guideBase, multiply(translate(-0.24, 1.25, 0), multiply(rotateZ(waveZ), rotateX(waveX)))));
+
+    // 3. Swinging Brass Bell in the Rajasthani Gate Archway
     const gateY = terrainHeight(0, 6.2);
     const bellActive = now < bellPulseEnd;
-    const bellSwing = bellActive
-      ? Math.sin(t * 14) * 0.42
-      : Math.sin(t * 1.4) * 0.06;
+    const bellSwing = bellActive ? Math.sin(t * 14) * 0.42 : Math.sin(t * 1.4) * 0.06;
     bindAndDraw(bellMesh, multiply(translate(0, gateY + 2.75, 6.2), rotateZ(bellSwing)));
 
-    // Flickering Diya Flames along the Main Gate & Walkway (evening/night or user toggled)
+    // 4. Flickering Diya Flames
     if (isNight || isGolden || diyasForceOn) {
       for (let i = 0; i < DIYA_POSITIONS.length; i++) {
         const [dx, dz] = DIYA_POSITIONS[i];
@@ -1077,11 +1201,11 @@ export function mountLadoWorld(
       }
     }
 
-    // 2. Product Showcase Plinth (rotating)
+    // 5. Product Showcase Plinth
     const plinthX = 1.9, plinthZ = 2.0, plinthY = terrainHeight(plinthX, plinthZ);
     bindAndDraw(plinthMesh, multiply(translate(plinthX, plinthY, plinthZ), rotateY(t * 0.45)));
 
-    // 3. Articulated Grazing Tharparkar Cows (with interactive call-herd reaction!)
+    // 6. Articulated Grazing Tharparkar Cows
     const herdExcited = now < herdCallEnd;
     const cows: Array<{ x: number; z: number; yaw: number; phase: number; calf?: boolean }> = [
       { x: -3.8, z: 1.4, yaw: 0.42, phase: 0 },
@@ -1100,18 +1224,18 @@ export function mountLadoWorld(
       bindAndDraw(c.calf ? cowTailCalf : cowTailBig, tailMat);
     }
 
-    // 4. Rajasthani Peacock ("Mor") nodding near the Bhunga & courtyard
+    // 7. Rajasthani Peacock ("Mor")
     const px = -3.8, pz = -3.2, py = terrainHeight(px, pz);
     bindAndDraw(peacockMesh, multiply(translate(px, py, pz), rotateY(0.55 + Math.sin(t * 0.9) * 0.14)));
 
-    // 5. Live Bilona Wooden Mathani Churner (speeds up when user triggers churn!)
+    // 8. Live Bilona Wooden Mathani Churner
     const churnSpeed = now < fastChurnEnd ? 7.2 : 3.2;
     const bx = -0.65, bz = -2.0, by = terrainHeight(bx, bz);
     const churnSpin = Math.sin(t * churnSpeed) * 1.45;
     const churnBob = Math.sin(t * churnSpeed * 2) * 0.045;
     bindAndDraw(churnerMesh, multiply(translate(bx, by + 1.06 + churnBob, bz), rotateY(churnSpin)));
 
-    // 6. Rising Dhoop Smoke & Bilona Hearth Steam
+    // 9. Rising Dhoop Smoke & Bilona Hearth Steam
     const smokeCount = now < dhoopBoostEnd ? 10 : 6;
     for (let i = 0; i < smokeCount; i++) {
       const cycle = ((t * 0.45 + i * (1 / smokeCount)) % 1);
@@ -1128,7 +1252,7 @@ export function mountLadoWorld(
       }
     }
 
-    // 7. Butterflies / Fireflies & Soaring Farm Doves overhead
+    // 10. Butterflies / Fireflies & Soaring Farm Doves overhead
     for (let i = 0; i < 7; i++) {
       const ang = t * (0.42 + (i % 3) * 0.12) + i * 0.9;
       const fx = 2.0 + Math.cos(ang) * (2.6 + (i % 2) * 1.4);
@@ -1140,32 +1264,37 @@ export function mountLadoWorld(
       const ang = t * 0.28 + b * 1.57;
       const bx2 = Math.cos(ang) * 6.2;
       const bz2 = Math.sin(ang) * 4.8 - 1.0;
-      const by2 = 4.6 + Math.sin(t * 2.2 + b) * 0.28;
+      const by2 = 4.8 + Math.sin(t * 2.2 + b) * 0.28;
       bindAndDraw(birdMesh, multiply(translate(bx2, by2, bz2), rotateY(-ang)));
     }
 
-    // 8. TEXTURED 3D LADO ORGANICS LOGOS & GATE HERITAGE SIGNAGE ALL AROUND!
+    // 11. CRYSTAL-CLEAR 3D LADO ORGANICS LOGOS & GATE HERITAGE SIGNAGE ALL AROUND!
     gl.useProgram(texProg.prog);
     gl.uniformMatrix4fv(tViewProj, false, vp);
-    const texTint = isNight ? 0.85 : isGolden ? 1.02 : 1.0;
+    const texTint = isNight ? 0.88 : isGolden ? 1.02 : 1.0;
 
-    // 8a. Main Gate "LADO ORGANICS · LADO LOVE PURE · PILANI" Carved Banner (front & back!)
+    // 11a. Main Gate "LADO ORGANICS · LADO LOVE PURE · PILANI" Carved Banner (front & back)
     drawTextured(bannerQuad, gateBannerTex, translate(0, gateY + 3.92, 6.49), texTint);
     drawTextured(bannerQuad, gateBannerTex, multiply(translate(0, gateY + 3.92, 5.91), rotateY(Math.PI)), texTint);
 
-    // 8b. Twin Real `Ladologo.png` Crest Medallions on the Main Gate Towers!
-    drawTextured(logoBadgeQuad, ladoLogoTex, translate(-2.25, gateY + 1.48, 6.72), texTint);
-    drawTextured(logoBadgeQuad, ladoLogoTex, translate(2.25, gateY + 1.48, 6.72), texTint);
+    // 11b. Twin Unobstructed Real `Ladologo.png` Crest Plaques on Gate Towers (3:2 ratio, proud of ivory backing!)
+    drawTextured(logoBadgeQuad, ladoLogoTex, translate(-2.25, gateY + 1.62, 6.79), texTint);
+    drawTextured(logoBadgeQuad, ladoLogoTex, translate(2.25, gateY + 1.62, 6.79), texTint);
 
-    // 8c. Bilona Churning Pavilion `Ladologo.png` Crest Headboard
-    drawTextured(logoBadgeQuad, ladoLogoTex, translate(-0.2, terrainHeight(-0.2, -2.1) + 2.16, -0.55), texTint);
+    // 11c. Waving Lado Organics Heritage Flag beside Main Gate
+    const flagY = terrainHeight(-3.25, 6.75);
+    drawTextured(logoFlagQuad, ladoLogoTex, multiply(translate(-2.74, flagY + 3.05, 6.75), rotateY(Math.sin(t * 2.2) * 0.14)), texTint);
 
-    // 8d. Rotating Courtyard Plinth floating `Ladologo.png` Badge
-    drawTextured(logoSmallQuad, ladoLogoTex, multiply(translate(plinthX, plinthY + 2.05, plinthZ), rotateY(t * 0.45)), texTint);
+    // 11d. Bilona Churning Pavilion `Ladologo.png` Crest Headboard (front & back)
+    const bilonaY = terrainHeight(-0.2, -2.1);
+    drawTextured(logoBadgeQuad, ladoLogoTex, translate(-0.2, bilonaY + 2.26, -0.52), texTint);
 
-    // 8e. Heritage Signpost `Ladologo.png` plaques along the pathway
-    drawTextured(logoSmallQuad, ladoLogoTex, multiply(translate(-1.6, terrainHeight(-1.6, 3.1) + 1.38, 3.2), rotateY(0.2)), texTint);
-    drawTextured(logoSmallQuad, ladoLogoTex, multiply(translate(1.7, terrainHeight(1.7, 0.4) + 1.38, 0.5), rotateY(-0.2)), texTint);
+    // 11e. Rotating Courtyard Plinth floating `Ladologo.png` Badge
+    drawTextured(logoSmallQuad, ladoLogoTex, multiply(translate(plinthX, plinthY + 2.08, plinthZ), rotateY(t * 0.45)), texTint);
+
+    // 11f. Pathway Heritage Signpost `Ladologo.png` plaques (front & back, 0 clipping!)
+    drawTextured(logoSmallQuad, ladoLogoTex, translate(-1.6, terrainHeight(-1.6, 3.1) + 1.42, 3.22), texTint);
+    drawTextured(logoSmallQuad, ladoLogoTex, translate(1.7, terrainHeight(1.7, 0.4) + 1.42, 0.52), texTint);
 
     if (onHotspotsFrame) {
       const projected: ProjectedHotspot[] = ACTIVITY_ANCHORS.map((anchor) => {
@@ -1185,6 +1314,7 @@ export function mountLadoWorld(
   return {
     setActivity: (id) => {
       autoTour = false;
+      gateWalkEnd = 0;
       applyPreset(id);
     },
     setAtmosphere: (mode) => {
@@ -1193,10 +1323,19 @@ export function mountLadoWorld(
     },
     setAutoTour: (enabled) => {
       autoTour = enabled;
+      gateWalkEnd = 0;
       if (enabled) {
         tourElapsed = 0;
         applyPreset(tourOrder[tourIndex]);
       }
+      schedule();
+    },
+    enterThroughGate: () => {
+      autoTour = false;
+      gateWalkEnd = performance.now() + 3600;
+      guideGoalX = GUIDE_SPOTS.overview.x;
+      guideGoalZ = GUIDE_SPOTS.overview.z;
+      guideGoalYaw = 0.0;
       schedule();
     },
     triggerAction: (id) => {
@@ -1215,6 +1354,7 @@ export function mountLadoWorld(
     },
     resetView: () => {
       autoTour = false;
+      gateWalkEnd = 0;
       applyPreset("overview");
     },
     dispose: () => {
