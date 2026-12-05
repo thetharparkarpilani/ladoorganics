@@ -33,6 +33,16 @@ const TOKEN_CANONICAL: Record<string, string> = {
   farm: "farm", farming: "farm", खेत: "farm", खेतरी: "farm",
   sponsor: "sponsorship", sponsorship: "sponsorship", adopt: "sponsorship", seva: "sponsorship", सेवा: "sponsorship",
   privacy: "privacy", सुरक्षित: "privacy", सुरक्षा: "privacy",
+  location: "location", address: "location", map: "location", maps: "location", directions: "location", pilani: "location", reach: "location", पता: "location", पिलानी: "location", लोकेशन: "location", नक्शा: "location", नक्शो: "location",
+  virtual: "3d", "3d": "3d", tour: "3d", gate: "3d", kaka: "3d", guide: "3d", peacock: "3d", सैर: "3d", द्वार: "3d",
+  biogas: "biogas", gobargas: "biogas", bio: "biogas", बायोगैस: "biogas",
+  kesar: "kesar", saffron: "kesar", trees: "kesar", plants: "kesar", soil: "kesar", केसर: "kesar", मिट्टी: "kesar", पेड़: "kesar", रूंख: "kesar",
+  corporate: "corporate", bulk: "corporate", wholesale: "corporate", b2b: "corporate", hamper: "corporate", hampers: "corporate", gift: "corporate", gifting: "corporate", थोक: "corporate", कॉर्पोरेट: "corporate", गिफ्ट: "corporate",
+  trace: "trace", batch: "trace", traceability: "trace", qr: "trace", बैच: "trace", कोड: "trace",
+  story: "story", heritage: "story", library: "story", journal: "story", community: "story", reviews: "story", review: "story", कहानी: "story", लेख: "story", समीक्षा: "story",
+  bag: "bag", cart: "bag", थैली: "bag", बैग: "bag",
+  expiry: "expiry", shelf: "expiry", fresh: "expiry", freshness: "expiry", allergy: "expiry", allergies: "expiry", एक्सपायरी: "expiry",
+  dholi: "dholisheri", sheri: "dholisheri", tara: "dholisheri", roshni: "dholisheri", ढोली: "dholisheri", तारा: "dholisheri", रोशनी: "dholisheri",
 };
 
 function normalize(value: string): string {
@@ -152,12 +162,106 @@ const EXPANDED_QUESTION_PATTERNS: Record<string, string[]> = {
     "is my chat private", "does lado ai save my information", "can i share my otp", "is it safe to tell upi pin",
     "otp devu ke", "upi pin batavu ke", "lado ai surakshit hai ke", "क्या ओटीपी बताना सुरक्षित है", "चैट की गोपनीयता",
   ],
+  "All Lado Organics products": [
+    "what products do you offer", "list all products", "what things do you sell", "show me all items",
+    "kya kya saman hai", "kya bechte ho", "store me kya milta hai", "थांरे कठै सामान मिलै", "आप क्या क्या बेचते हैं",
+  ],
+  "What makes A2 Bilona Ghee special": [
+    "why choose bilona ghee", "how is a2 ghee different from normal ghee", "why is lado ghee special", "what makes a2 ghee pure",
+    "a2 ghee kyu accha hai", "asli desi ghee", "a2 बिलोना घी क्यों खास है", "सामान्य घी से कैसे अलग",
+  ],
+  "Tharparkar Dhoop craft and ingredients": [
+    "what is in your dhoop", "ingredients of tharparkar dhoop", "is dhoop made from cow dung", "natural puja dhoop",
+    "dhoop kis chiz se banti hai", "dhoop me kya hai", "धूप किससे बनती है", "थारपारकर धूप की सामग्री",
+  ],
+  "Biogas and circular Pilani farming": [
+    "do you have a biogas plant", "how does biogas work on farm", "zero waste pilani farm", "sustainable energy on farm",
+    "biogas kaise kaam karta hai", "gobar gas plant", "खेत में बायोगैस कैसे काम करता है",
+  ],
+  "Soil trees and farm Kesar beds": [
+    "do you grow kesar", "tell me about saffron on farm", "what trees and crops are grown", "living soil care",
+    "kesar ki kheti", "khet me ped paudhe", "खेत में केसर और पेड़",
+  ],
+  "Pilani location and Google Maps": [
+    "where are you located", "pilani farm address", "share google maps link", "how to reach your farm", "farm direction map",
+    "farm kahan hai", "pilani ka pata", "google map link bhejo", "खेत का पता और मैप लिंक", "पिलानी कैसे आएं",
+  ],
+  "Interactive 3D Farm Tour": [
+    "tell me about 3d experience", "how to explore farm in 3d", "can i take a virtual tour", "rajasthani main gate 3d",
+    "3d farm kaise dekhu", "virtual tour kahan hai", "3डी फार्म टूर कैसे देखें",
+  ],
+  "About Bhunga mud stays in Pilani": [
+    "what does bhunga mean", "describe bhunga stay rooms", "what facilities in bhunga mud cottage", "overnight stay pilani",
+    "bhunga kaisa hota hai", "bhunga me kya suvidha hai", "भुंगा कुटिया कैसी होती है",
+  ],
+  "Meet Dholi Sheri Tara and Roshni": [
+    "tell me about dholi sheri", "which cows can i sponsor", "names of cows in gau seva", "tara and roshni",
+    "kin gayon ki seva kar sakte hain", "गायों के नाम बताओ",
+  ],
+  "Corporate gifting and bulk orders": [
+    "do you take bulk orders", "festival corporate gifts", "wholesale rates b2b", "wedding gifting hampers",
+    "thok me saman milega kya", "diwali gift hamper", "कॉर्पोरेट गिफ्टिंग और थोक ऑर्डर",
+  ],
+  "Batch traceability and QR lookup": [
+    "how to trace batch code", "where do i check qr code", "verify authenticity of jar", "check my batch number",
+    "batch number kaise check kare", "qr scan kaise kare", "बैच कोड कैसे जांचें",
+  ],
+  "Farm story library and community": [
+    "where can i read articles", "customer reviews on website", "lado learning library", "founders farm journey",
+    "kahan padhe kahani", "grahako ke review", "खेत की कहानी और लेख कहाँ पढ़ें",
+  ],
+  "Shopping bag and checkout help": [
+    "how do i checkout my bag", "remove or edit item in cart", "checkout process help", "how does shopping bag work",
+    "bag me saman kaise badle", "चेकआउट और बैग की मदद",
+  ],
+  "Shelf life and dietary sensitivity": [
+    "how long is ghee shelf life", "when does product expire", "allergy safe dietary note", "expiry date check",
+    "kitne din chalta hai ghee", "एक्सपायरी और एलर्जी जानकारी",
+  ],
 };
+
+const SINGLE_KEYWORD_TOPICS: Record<string, string> = {
+  ghee: "A2 Bilona Ghee process",
+  bilona: "A2 Bilona Ghee process",
+  dhoop: "Dhoop usage",
+  khad: "Vermicompost information",
+  price: "Current product prices and stock",
+  order: "How to place an order",
+  delivery: "Shipping and delivery",
+  payment: "Payment methods",
+  stay: "Bhunga stay price and booking",
+  cow: "Farm and Tharparkar cattle",
+  sponsorship: "Gau Seva sponsorship",
+  contact: "Contact Lado Organics",
+  location: "Pilani location and Google Maps",
+  "3d": "Interactive 3D Farm Tour",
+  biogas: "Biogas and circular Pilani farming",
+  kesar: "Soil trees and farm Kesar beds",
+  corporate: "Corporate gifting and bulk orders",
+  trace: "Batch traceability and QR lookup",
+  story: "Farm story library and community",
+  bag: "Shopping bag and checkout help",
+  expiry: "Shelf life and dietary sensitivity",
+  dholisheri: "Meet Dholi Sheri Tara and Roshni",
+  farm: "About Lado Organics",
+  privacy: "AI privacy and safe information",
+};
+
+export function findKeywordTopic(question: string, entries: RetrievalEntry[]): RetrievalEntry | null {
+  const tokens = meaningfulTokens(question);
+  for (const token of tokens) {
+    const targetTitle = SINGLE_KEYWORD_TOPICS[token];
+    if (!targetTitle) continue;
+    const match = entries.find((entry) => entry.title.toLowerCase() === targetTitle.toLowerCase());
+    if (match) return match;
+  }
+  return null;
+}
 
 export function findLocalAnswer(question: string, entries: RetrievalEntry[]): RetrievalEntry | null {
   const query = normalize(question);
   const queryTokens = meaningfulTokens(question);
-  if (query.length < 3 || queryTokens.length < 2) return null;
+  if (query.length < 3 || queryTokens.length === 0) return null;
 
   const ranked = entries.map((entry) => {
     const patterns = [
@@ -176,6 +280,7 @@ export function findLocalAnswer(question: string, entries: RetrievalEntry[]): Re
         score = Math.max(score, 0.92);
         continue;
       }
+      if (queryTokens.length < 2) continue;
       const patternTokens = meaningfulTokens(pattern);
       if (patternTokens.length < 2) continue;
       const querySet = new Set(queryTokens);

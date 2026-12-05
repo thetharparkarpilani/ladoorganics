@@ -8,6 +8,7 @@ import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
 import type { LocaleCode } from "@/types/domain";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
+import { FARM_MAPS_URL } from "@/lib/farm-location";
 
 export default function GlobalSiteChrome() {
   const pathname = usePathname();
@@ -28,8 +29,8 @@ export default function GlobalSiteChrome() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [menuOpen]);
 
-  // The homepage owns its editorial header and footer; admin has a separate workspace shell.
-  if (pathname === "/" || pathname.startsWith("/admin")) return null;
+  // The homepage and 3D farm experience own their editorial header and footer; admin has a separate workspace shell.
+  if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) return null;
 
   const labels = locale === "hi"
     ? { shop: "उत्पाद", farm: "हमारा खेत", story: "हमारी कहानी", trace: "बैच ट्रेस", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
@@ -77,7 +78,7 @@ export default function GlobalSiteChrome() {
           <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">{footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="flex flex-col items-center justify-center leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={180} height={100} unoptimized className="lado-footer-logo-image" loading="eager" onError={() => setFooterLogoLoadFailed(true)} />}</Link>
           <p>Lado Love Pure · Rooted in tradition. Close to nature.</p>
           <nav aria-label="Footer navigation">
-            <Link href="/store">Shop</Link><Link href="/our-story">Our story</Link><Link href="/search">Search</Link><Link href="/trace">Batch traceability</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><Link href="/policies">Policies</Link>
+            <Link href="/store">Shop</Link><Link href="/our-story">Our story</Link><Link href="/search">Search</Link><Link href="/trace">Batch traceability</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link>
           </nav>
         </div>
         <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics</span><span>Pilani, Rajasthan, India</span></div>

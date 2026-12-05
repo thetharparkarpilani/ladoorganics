@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useLocale } from "@/context/LocaleContext";
+import { FARM_MAPS_URL } from "@/lib/farm-location";
 
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919636100337";
 
@@ -12,6 +13,7 @@ export default function ContactPage() {
     back: "होम पेज पर लौटें", kicker: "हम आपकी मदद के लिए हैं", title: "ग्राहक सहायता",
     intro: "ऑर्डर, भुंगा स्टे या गौ सेवा के बारे में सवाल हैं? नीचे विषय चुनें और हमारी टीम के लिए तैयार WhatsApp संदेश खोलें।",
     chat: "Lado Organics से WhatsApp पर बात करें", start: "WhatsApp संदेश शुरू करें",
+    locationTitle: "पिलानी फ़ार्म का स्थान", locationBody: "पिलानी, राजस्थान स्थित हमारे फ़ार्म का नक्शा Google Maps पर देखें।", locationBtn: "📍 Google Maps पर स्थान खोलें ↗",
     faq: "अक्सर पूछे जाने वाले सवाल", links: ["मेरा Lado खाता", "निजी सहायता अनुरोध भेजें", "नीतियाँ और कानूनी जानकारी", "खरीदारी जारी रखें"],
     topics: [
       ["ऑर्डर या भुगतान में मदद", "नमस्ते Lado Organics, मुझे ऑर्डर या भुगतान में मदद चाहिए। मेरा ऑर्डर नंबर: "],
@@ -30,6 +32,7 @@ export default function ContactPage() {
     back: "घर रै पन्ने पर लौटो", kicker: "म्हूं थारी मदद खातर हां", title: "ग्राहक मदद",
     intro: "ऑर्डर, भुंगा ठहराव या गौ सेवा री बात पूछणी है? नीचे विषय चुनो अर टीम खातर WhatsApp संदेश खोलो।",
     chat: "Lado Organics सूं WhatsApp पर बात करो", start: "WhatsApp संदेश चालू करो",
+    locationTitle: "पिलानी खेत रो ठिकाणो", locationBody: "पिलानी, राजस्थान में म्हारे खेत रो नक्शो Google Maps पर देखो।", locationBtn: "📍 Google Maps पर ठिकाणो देखो ↗",
     faq: "आम पूछताछ", links: ["म्हारो Lado खातो", "निजी मदद री अरज भेजो", "नियम अर कानूनी जानकारी", "खरीदारी जारी राखो"],
     topics: [
       ["ऑर्डर या भुगतान री मदद", "खम्मा घणी Lado Organics, म्हाने ऑर्डर या भुगतान में मदद चाहिजै। म्हारो ऑर्डर नंबर: "],
@@ -48,6 +51,7 @@ export default function ContactPage() {
     back: "Back to home", kicker: "WE'RE HERE TO HELP", title: "Customer Support",
     intro: "Questions about an order, a Bhunga stay or Gau Seva? Choose a topic below to open WhatsApp with a message ready for our team.",
     chat: "Chat with Lado Organics on WhatsApp", start: "Start WhatsApp message",
+    locationTitle: "Pilani Farm Location", locationBody: "View our farm location in Pilani, Rajasthan directly on Google Maps.", locationBtn: "📍 Open Farm Location in Google Maps ↗",
     faq: "Frequently asked questions", links: ["My Lado Journey", "Submit a private support request", "Policies & Legal", "Continue shopping"],
     topics: [
       ["Order or payment help", "Hello Lado Organics, I need help with an order or payment. My order number is: "],
@@ -84,7 +88,19 @@ export default function ContactPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--terracotta)]">{copy.kicker}</p>
             <h1 className="mt-3 font-serif text-4xl font-bold sm:text-6xl">{copy.title}</h1>
             <p className="mt-5 text-base leading-7 opacity-75">{copy.intro}</p>
-            <a href={makeWhatsAppLink(greeting)} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex rounded-full bg-[var(--terracotta)] px-6 py-3 font-bold text-white">{copy.chat}</a>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href={makeWhatsAppLink(greeting)} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full bg-[var(--terracotta)] px-6 py-3 font-bold text-white">{copy.chat}</a>
+              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] px-6 py-3 font-bold text-[var(--mud)] hover:border-[var(--terracotta)]">{copy.locationBtn}</a>
+            </div>
+          </div>
+          <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:flex sm:items-center sm:justify-between sm:gap-4">
+            <div>
+              <h2 className="font-serif text-xl font-bold">{copy.locationTitle}</h2>
+              <p className="mt-1 text-sm opacity-75">{copy.locationBody}</p>
+            </div>
+            <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex shrink-0 rounded-full bg-[#244b35] px-5 py-2.5 text-sm font-bold text-white sm:mt-0">
+              {copy.locationBtn}
+            </a>
           </div>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {copy.topics.map(([title, message]) => (
