@@ -8,6 +8,11 @@ const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919636100337
 
 export default function ContactPage() {
   const { locale } = useLocale();
+  const [requestedTopic, setRequestedTopic] = React.useState<"milk" | "kesar" | null>(null);
+  React.useEffect(() => {
+    const topic = new URLSearchParams(window.location.search).get("topic");
+    if (topic === "milk" || topic === "kesar") setRequestedTopic(topic);
+  }, []);
   const copy = locale === "hi" ? {
     back: "होम पेज पर लौटें", kicker: "हम आपकी मदद के लिए हैं", title: "ग्राहक सहायता",
     intro: "ऑर्डर, भुंगा स्टे या गौ सेवा के बारे में सवाल हैं? नीचे विषय चुनें और हमारी टीम के लिए तैयार WhatsApp संदेश खोलें।",
@@ -64,6 +69,24 @@ export default function ContactPage() {
     ],
   };
 
+  const requestedTopicCopy = {
+    en: {
+      milk: ["Milk availability enquiry", "Hello Lado Organics, I would like to enquire about milk availability, pack options and delivery."],
+      kesar: ["Kesar availability enquiry", "Hello Lado Organics, I would like to enquire about Kesar availability, pack options and delivery."]
+    },
+    hi: {
+      milk: ["दूध की उपलब्धता के बारे में पूछताछ", "नमस्ते Lado Organics, मुझे दूध की उपलब्धता, पैक विकल्प और डिलीवरी के बारे में पूछना है।"],
+      kesar: ["केसर की उपलब्धता के बारे में पूछताछ", "नमस्ते Lado Organics, मुझे केसर की उपलब्धता, पैक विकल्प और डिलीवरी के बारे में पूछना है।"]
+    },
+    ma: {
+      milk: ["दूध री उपलब्धता री पूछताछ", "खम्मा घणी Lado Organics, म्हाने दूध री उपलब्धता, पैक अर भेजण री जानकारी चाहिजै।"],
+      kesar: ["केसर री उपलब्धता री पूछताछ", "खम्मा घणी Lado Organics, म्हाने केसर री उपलब्धता, पैक अर भेजण री जानकारी चाहिजै।"]
+    }
+  } as const;
+  const topics = requestedTopic
+    ? [...copy.topics.slice(0, 3), requestedTopicCopy[locale][requestedTopic]]
+    : copy.topics;
+
   const makeWhatsAppLink = (message: string) =>
     `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
   const greeting = locale === "hi" ? "नमस्ते Lado Organics, मुझे मदद चाहिए।"
@@ -87,7 +110,7 @@ export default function ContactPage() {
             <a href={makeWhatsAppLink(greeting)} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex rounded-full bg-[var(--terracotta)] px-6 py-3 font-bold text-white">{copy.chat}</a>
           </div>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {copy.topics.map(([title, message]) => (
+            {topics.map(([title, message]) => (
               <article key={title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
                 <h2 className="font-serif text-xl font-bold">{title}</h2>
                 <a href={makeWhatsAppLink(message)} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block text-sm font-bold underline underline-offset-4">{copy.start}</a>
