@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "@/context/CartContext";
@@ -24,11 +24,31 @@ type StationInfo = {
   tag: Record<LocaleCode, string>;
   title: Record<LocaleCode, string>;
   description: Record<LocaleCode, string>;
+  actionLabel: Record<LocaleCode, string>;
   ctaLabel: Record<LocaleCode, string>;
   href: string;
 };
 
 const FARM_STATIONS: StationInfo[] = [
+  {
+    id: "gate",
+    icon: "⛩",
+    label: { en: "Main Gate", hi: "मुख्य द्वार", ma: "मुख्य द्वार" },
+    tag: { en: "00 · RAJASTHANI POL", hi: "00 · राजस्थानी द्वार", ma: "00 · राजस्थानी पोळ" },
+    title: {
+      en: "Lado Organics Heritage Gate",
+      hi: "Lado Organics राजस्थानी द्वार",
+      ma: "Lado Organics राजस्थानी पोळ",
+    },
+    description: {
+      en: "Carved sandstone towers, twin chhatri domes, marigold toran, brass welcome bell, and Lado Organics crests welcoming visitors into Pilani.",
+      hi: "नक्काशीदार बलुआ पत्थर के स्तंभ, दो छतरियाँ, गेंदे का तोरण, पीतल की घंटी और Lado Organics का स्वागत चिन्ह।",
+      ma: "बलुआ पाथर रा खंभा, दो छतरियां, गेंदे रो तोरण, पीतल री घंटी अर Lado Organics रो निशान।",
+    },
+    actionLabel: { en: "🔔 Ring Gate Bell", hi: "🔔 द्वार घंटी बजाएँ", ma: "🔔 घंटी बजाओ" },
+    ctaLabel: { en: "Visit & Contact", hi: "पिलानी भ्रमण", ma: "पिलानी संपर्क" },
+    href: "/contact",
+  },
   {
     id: "herd",
     icon: "🐄",
@@ -40,10 +60,11 @@ const FARM_STATIONS: StationInfo[] = [
       ma: "देसी थारपारकर गायां",
     },
     description: {
-      en: "Adult cows and calves graze freely around the Pilani courtyard with clean water troughs, shade trees, and open movement.",
+      en: "Adult cows and calves graze freely around the Pilani courtyard beside clean water kunds, neem shade, and open pasture.",
       hi: "पिलानी आँगन में देसी गायें और बछड़े छायादार पेड़ों और ताजे पानी की कुंडियों के बीच खुले वातावरण में रहते हैं।",
       ma: "पिलानी रै बाड़े में देसी गायां अर बाछड़ा छांवदार रूंखां अर साफ पानी संग खुल्ला फिरै है।",
     },
+    actionLabel: { en: "🌾 Call Herd", hi: "🌾 गायों को बुलाएँ", ma: "🌾 गायां नै बुलाओ" },
     ctaLabel: { en: "Read farm story", hi: "खेत की कहानी पढ़ें", ma: "खेत री कहाणी पढ़ो" },
     href: "/our-story",
   },
@@ -62,6 +83,7 @@ const FARM_STATIONS: StationInfo[] = [
       hi: "मिट्टी के मटके में जमे दही को लकड़ी की मथनी से मथा जाता है, फिर मक्खन को धीमी आँच पर पकाकर A2 बिलोना घी बनता है।",
       ma: "माटी रै मटके में दही नै लकड़ी री मथणी सूं मथ मक्खण काढै अर धीमी आंच पर A2 बिलोना घी बणावै।",
     },
+    actionLabel: { en: "🪵 Churn Faster", hi: "🪵 तेज़ मथें", ma: "🪵 झट मथो" },
     ctaLabel: { en: "Explore A2 Ghee", hi: "A2 घी देखें", ma: "A2 घी देखो" },
     href: "/store/a2-bilona-ghee",
   },
@@ -80,42 +102,45 @@ const FARM_STATIONS: StationInfo[] = [
       hi: "गाय के गोबर से बायोगैस ऊर्जा बनती है और प्राकृतिक जड़ी-बूटियों के साथ चारकोल-रहित थारपारकर धूप तैयार की जाती है।",
       ma: "गाय रै गोबर सूं बायोगैस बणै अर कुदरती जड़ी-बूटियां संग बिना कोयला थारपारकर धूप तैयार होवै।",
     },
+    actionLabel: { en: "🪔 Light Dhoop", hi: "🪔 धूप जलाएँ", ma: "🪔 धूप जलावो" },
     ctaLabel: { en: "Explore Dhoop", hi: "धूप देखें", ma: "धूप देखो" },
     href: "/store/tharparkar-dhoop",
   },
   {
     id: "soil",
     icon: "🌱",
-    label: { en: "Living Soil Beds", hi: "केंचुआ खाद क्यारियाँ", ma: "माटी अर खाद" },
+    label: { en: "Soil & Kesar", hi: "मिट्टी व केसर", ma: "माटी अर केसर" },
     tag: { en: "04 · VERMICOMPOST", hi: "04 · जैविक मिट्टी", ma: "04 · जैविक खाद" },
     title: {
-      en: "Pure Kechua Khad & Crops",
-      hi: "शुद्ध केंचुआ खाद और फसलें",
-      ma: "चोखी केंचुआ खाद अर फसल",
+      en: "Pure Kechua Khad & Kesar Beds",
+      hi: "शुद्ध केंचुआ खाद और केसर क्यारी",
+      ma: "चोखी केंचुआ खाद अर केसर",
     },
     description: {
-      en: "Biogas slurry enriches raised vermicompost beds, nourishing young saplings and kitchen-garden soil naturally.",
-      hi: "बायोगैस स्लरी से समृद्ध वर्मी कम्पोस्ट क्यारियाँ पौधों और बगीचों की मिट्टी को जीवंत पोषण देती हैं।",
-      ma: "बायोगैस स्लरी सूं बणी केंचुआ खाद बगीचे अर खेत री माटी नै कुदरती ताकत देवै है।",
+      en: "Biogas slurry enriches raised vermicompost beds beside our saffron crocus patch, nourishing living desert soil naturally.",
+      hi: "बायोगैस स्लरी से समृद्ध वर्मी कम्पोस्ट क्यारियाँ और केसर की फसल मिट्टी को जीवंत पोषण देती हैं।",
+      ma: "बायोगैस स्लरी सूं बणी केंचुआ खाद अर केसर री क्यारी माटी नै कुदरती ताकत देवै है।",
     },
+    actionLabel: { en: "🌱 Nurture Beds", hi: "🌱 क्यारी सँवारें", ma: "🌱 क्यारी देखभाल" },
     ctaLabel: { en: "Explore Kechua Khad", hi: "केंचुआ खाद देखें", ma: "केंचुआ खाद देखो" },
     href: "/store/pure-kechua-khad",
   },
   {
     id: "bhunga",
     icon: "🏡",
-    label: { en: "Bhunga Stay", hi: "भुंगा ठहराव", ma: "भुंगा ठहराव" },
-    tag: { en: "05 · DESERT ARCHITECTURE", hi: "05 · राजस्थानी वास्तुकला", ma: "05 · माटी रो घर" },
+    label: { en: "Bhunga & Peacock", hi: "भुंगा और मोर", ma: "भुंगा अर मोर" },
+    tag: { en: "05 · DESERT SANCTUARY", hi: "05 · राजस्थानी वास्तुकला", ma: "05 · माटी रो घर" },
     title: {
-      en: "Circular Mud Bhunga Retreat",
-      hi: "पारंपरिक मिट्टी भुंगा विश्राम",
+      en: "Circular Mud Bhunga & Courtyard",
+      hi: "पारंपरिक मिट्टी भुंगा व तुलसी आँगन",
       ma: "राजस्थानी माटी रो भुंगा",
     },
     description: {
-      en: "Climate-responsive circular mud walls and conical thatch roofs keep guests cool by day and calm under Pilani's night sky.",
-      hi: "मिट्टी की गोलाकार दीवारें और फूस की छत दिन में शीतलता और पिलानी की तारों भरी रातों में शांति प्रदान करती हैं।",
-      ma: "माटी री गोळ भींत अर छान दिन में ठंडक अर पिलानी री रात में तारों री छांव देवै है।",
+      en: "Climate-responsive circular mud walls, Tulsi Vrindavan, matka stand, and a desert peacock beneath Pilani's starlit sky.",
+      hi: "मिट्टी की गोलाकार दीवारें, तुलसी वृंदावन, मटका स्टैंड और पिलानी की रातों में चमकते दीयों का शांत आँगन।",
+      ma: "माटी री गोळ भींत, तुलसी चौरो, मटका अर पिलानी री रात में दीयां री रोशनी।",
     },
+    actionLabel: { en: "🪔 Toggle Diyas", hi: "🪔 दीये जलाएँ", ma: "🪔 दीया जलावो" },
     ctaLabel: { en: "Explore Bhunga Stay", hi: "भुंगा स्टे देखें", ma: "भुंगा ठहराव देखो" },
     href: "/store/deep-work-bhunga-stay",
   },
@@ -142,12 +167,18 @@ export default function Cinematic3DExperience() {
   const [activeStation, setActiveStation] = useState<FarmActivityId>("overview");
   const [atmosphere, setAtmosphere] = useState<FarmAtmosphere>("morning");
   const [autoTour, setAutoTour] = useState(false);
+  const [actionFeedback, setActionFeedback] = useState("");
   const [fallback, setFallback] = useState(false);
   const [fallbackMessage, setFallbackMessage] = useState("");
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<LadoWorldController | null>(null);
   const pinRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const activeStationRef = useRef<FarmActivityId>("overview");
+
+  useEffect(() => {
+    activeStationRef.current = activeStation;
+  }, [activeStation]);
 
   const selectedProduct = useMemo(
     () => products.find((p) => p.slug === selectedSlug) || products[0] || null,
@@ -155,9 +186,30 @@ export default function Cinematic3DExperience() {
   );
   const selectedKind = productKind(selectedProduct?.slug || "");
   const activeStationInfo = useMemo(
-    () => FARM_STATIONS.find((s) => s.id === activeStation) || FARM_STATIONS[1],
+    () => FARM_STATIONS.find((s) => s.id === activeStation) || FARM_STATIONS[0],
     [activeStation]
   );
+
+  const playBellTone = useCallback(() => {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(784, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(523.25, ctx.currentTime + 0.65);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.85);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.88);
+    } catch {
+      // Audio optional
+    }
+  }, []);
 
   // Mount WebGL 3D Farm Engine
   useEffect(() => {
@@ -175,10 +227,13 @@ export default function Cinematic3DExperience() {
     setFallbackMessage("");
 
     const handleHotspots = (projected: ProjectedHotspot[]) => {
+      const current = activeStationRef.current;
       for (const item of projected) {
         const el = pinRefs.current[item.id];
         if (!el) continue;
-        if (!item.visible) {
+        const underTitleCard = item.x < 28 && item.y < 36;
+        const suppressedInZoom = current !== "overview" && current !== item.id;
+        if (!item.visible || underTitleCard || suppressedInZoom) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
         } else {
@@ -230,8 +285,28 @@ export default function Cinematic3DExperience() {
 
   const selectActivity = (id: FarmActivityId) => {
     setAutoTour(false);
+    setActionFeedback("");
     setActiveStation(id);
     controllerRef.current?.setActivity(id);
+  };
+
+  const handleStationAction = () => {
+    const id = activeStationInfo.id;
+    controllerRef.current?.triggerAction(id);
+    if (id === "gate") {
+      playBellTone();
+      setActionFeedback("Brass welcome bell ringing at the Rajasthani Main Gate!");
+    } else if (id === "bilona") {
+      setActionFeedback("Wooden mathani churning faster in the clay matka!");
+    } else if (id === "herd") {
+      setActionFeedback("Tharparkar cows & calf looking up happily!");
+    } else if (id === "biogas") {
+      setActionFeedback("Tharparkar Dhoop incense smoke rising!");
+    } else if (id === "bhunga") {
+      setActionFeedback("Toggled terracotta walkway diyas & lanterns!");
+    } else {
+      setActionFeedback("Nurturing the living soil & saffron beds!");
+    }
   };
 
   const cycleNextStation = () => {
@@ -311,7 +386,7 @@ export default function Cinematic3DExperience() {
               <canvas
                 ref={canvasRef}
                 className={styles.canvas}
-                aria-label="Interactive three-dimensional Lado farm landscape. Drag to orbit, scroll to zoom, or focus this scene and use the arrow keys. Press Home to reset the view."
+                aria-label="Interactive three-dimensional Lado farm landscape with Rajasthani main gate, logos, and live farm activities. Drag to orbit, scroll to zoom, or focus this scene and use the arrow keys. Press Home to reset the view."
                 tabIndex={0}
               />
             ) : (
@@ -349,12 +424,12 @@ export default function Cinematic3DExperience() {
           </div>
 
           <div className={styles.heroTitleCard}>
-            <p className={styles.eyebrow}>LIVING PILANI FARM · 28.3670° N</p>
+            <p className={styles.eyebrow}>PILANI HERITAGE · 28.3670° N</p>
             <h1>
-              Explore the <em>living farm</em> in 3D.
+              Welcome to <em>Lado Farm</em> in 3D.
             </h1>
             <p className={styles.intro}>
-              Drag to orbit 360°, scroll to zoom, or click any glowing pin to explore our herd, Bilona churning, biogas, compost &amp; Bhunga stay.
+              Enter through our carved Rajasthani Pol gate, ring the brass bell, and explore every living farm craft.
             </p>
           </div>
 
@@ -390,7 +465,7 @@ export default function Cinematic3DExperience() {
             </div>
           </div>
 
-          {/* Active Station Detail Card */}
+          {/* Active Station Detail Card with Interactive Trigger */}
           <aside className={styles.activityCard} aria-live="polite">
             <div className={styles.activityCardHead}>
               <span className={styles.activityTag}>{activeStationInfo.tag[locale]}</span>
@@ -398,12 +473,16 @@ export default function Cinematic3DExperience() {
             </div>
             <h2>{activeStationInfo.title[locale]}</h2>
             <p>{activeStationInfo.description[locale]}</p>
+            {actionFeedback && <p className={styles.actionFeedback}>{actionFeedback}</p>}
             <div className={styles.activityActions}>
+              <button type="button" className={styles.activityActionBtn} onClick={handleStationAction}>
+                {activeStationInfo.actionLabel[locale]}
+              </button>
               <Link href={activeStationInfo.href} className={styles.activityLink}>
                 {activeStationInfo.ctaLabel[locale]} ↗
               </Link>
               <button type="button" className={styles.nextStationBtn} onClick={cycleNextStation}>
-                Next Activity →
+                Next →
               </button>
             </div>
           </aside>
@@ -438,7 +517,7 @@ export default function Cinematic3DExperience() {
               onClick={toggleTour}
               aria-pressed={autoTour}
             >
-              {autoTour ? "⏸ Pause Tour" : "▶ Guided Tour"}
+              {autoTour ? "⏸ Pause Tour" : "▶ Walkthrough"}
             </button>
           </div>
         </section>

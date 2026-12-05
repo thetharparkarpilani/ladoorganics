@@ -376,30 +376,50 @@
 .activityActions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 14px;
+}
+
+.actionFeedback {
+  margin-top: 8px !important;
+  color: var(--gold-light) !important;
+  font-size: 11.5px !important;
+  font-weight: 700;
+}
+
+.activityActionBtn {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 243, 192, 0.58);
+  background: linear-gradient(135deg, #f8e296, #dfb150);
+  color: var(--forest-deep);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 .activityLink {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: 5px;
+  padding: 8px 12px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #f8e296, #dfb150);
-  color: var(--forest-deep);
+  border: 1px solid rgba(233, 199, 107, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gold-light);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .nextStationBtn {
-  padding: 8px 12px;
+  margin-left: auto;
+  padding: 8px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(233, 199, 107, 0.4);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--gold-light);
+  border: 1px solid rgba(233, 199, 107, 0.35);
+  background: transparent;
+  color: rgba(250, 244, 230, 0.85);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
