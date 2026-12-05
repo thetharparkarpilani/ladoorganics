@@ -28,8 +28,8 @@ export default function GlobalSiteChrome() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [menuOpen]);
 
-  // The homepage owns its editorial header and footer; admin has a separate workspace shell.
-  if (pathname === "/" || pathname.startsWith("/admin")) return null;
+  // The homepage and 3D farm experience own their editorial header and footer; admin has a separate workspace shell.
+  if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) return null;
 
   const labels = locale === "hi"
     ? { shop: "उत्पाद", farm: "हमारा खेत", story: "हमारी कहानी", trace: "बैच ट्रेस", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
