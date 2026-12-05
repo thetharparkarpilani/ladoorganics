@@ -122,3 +122,10 @@ The main opportunity is therefore **not to add more homepage sections**. It is t
 - [Public interaction utilities](https://amritdairy.in/cdn/shop/t/10/assets/v9.js?v=183210189716006342461792542904)
 
 These links are public assets and may change when the store publishes a new theme version.
+
+## 9. Lado deployment observation during this study
+
+- `https://ladoorganics.vercel.app/` returned HTTP 200 and served Lado Organics page metadata during the live check on 5 December 2026.
+- The older deployment URL `https://ladoorganics-g6m6d3awo-tharparkar.vercel.app/` returned HTTP 410 (Gone); it should not be used as the current preview link.
+- A live fetch of `https://ladoorganics.in/` failed DNS resolution from the inspection service. This does not prove a global DNS outage, but the custom domain should be checked separately with authoritative DNS and Vercel domain verification before any production release.
+- A screenshot artifact was returned for the current Vercel domain, but the inspection service's signed screenshot URL could not be retrieved in this environment. Therefore no claim is made that desktop/mobile visual browser verification has been completed.
