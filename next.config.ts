@@ -16,6 +16,7 @@ const securityHeaders = [
       "frame-ancestors 'none'",
       "form-action 'self'",
       "img-src 'self' data: blob: https:",
+      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net",
