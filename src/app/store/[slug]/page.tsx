@@ -25,6 +25,7 @@ function productPresentation(slug: string) {
 export default function ProductDetailPage(props: PageProps) {
   const params = use(props.params);
   const slug = params.slug || "";
+  const isStay = slug.includes("stay");
   const { addToCart } = useCart();
   const { locale } = useLocale();
   const [product, setProduct] = useState<ProductDTO | null>(null);
@@ -85,27 +86,58 @@ export default function ProductDetailPage(props: PageProps) {
     : locale === "ma"
       ? ({ "a2-bilona-ghee": "पिलानी में देसी थारपारकर गाय रै दही नै पुराणी बिलोना सूं मथकै बणायो घी।", "tharparkar-dhoop": "देसी थारपारकर गाय रै गोबर अर कुदरती वनस्पति सूं बणाई धूप।", "pure-kechua-khad": "केंचुआ री मदद सूं बणाई खाद। सही उपयोग खातर पैकेट रो लेबल देखो।", "deep-work-bhunga-stay": "पिलानी में राजस्थानी माटी री पुराणी बनावट वालो भुंगा ठहराव। तारीख टीम सूं पक्की करो।" } as Record<string,string>)[slug] || product?.descriptionEn || ""
       : product?.descriptionEn || "";
-  const labels = locale === "hi" ? { back: "← उत्पाद संग्रह पर लौटें", trace: "बैच जानकारी पूछें ↗", choose: "अपना पैक चुनें", bring: "खेत की अच्छाई अपने घर लाएँ।", selected: "चुना गया पैक", add: "बैग में जोड़ें", order: "व्हाट्सऐप पर पूछें", unavailable: "यह उत्पाद अभी उपलब्ध नहीं है।", note: "ऑर्डर पक्का होने से पहले टीम बैच, डिलीवरी और भुगतान की पुष्टि करेगी।", know: "आप क्या घर ला रहे हैं, जानें", origin: "खेत से आपकी रोज़मर्रा तक।", sourcing: "हमारी सोर्सिंग", method: "इसे कैसे बनाया जाता है", storage: "देखभाल और भंडारण", loading: "लाइव उत्पाद जानकारी लोड हो रही है…", failed: "उत्पाद की जानकारी अभी उपलब्ध नहीं है", retry: "फिर कोशिश करें", collection: "संग्रह पर लौटें", notFound: "उत्पाद नहीं मिला", missing: "यह उत्पाद अभी लाइव कैटलॉग में सूचीबद्ध नहीं है।", explore: "उत्पाद देखें" }
+  const baseLabels = locale === "hi" ? { back: "← उत्पाद संग्रह पर लौटें", trace: "बैच जानकारी पूछें ↗", choose: "अपना पैक चुनें", bring: "खेत की अच्छाई अपने घर लाएँ।", selected: "चुना गया पैक", add: "बैग में जोड़ें", order: "व्हाट्सऐप पर पूछें", unavailable: "यह उत्पाद अभी उपलब्ध नहीं है।", note: "ऑर्डर पक्का होने से पहले टीम बैच, डिलीवरी और भुगतान की पुष्टि करेगी।", know: "आप क्या घर ला रहे हैं, जानें", origin: "खेत से आपकी रोज़मर्रा तक।", sourcing: "हमारी सोर्सिंग", method: "इसे कैसे बनाया जाता है", storage: "देखभाल और भंडारण", loading: "लाइव उत्पाद जानकारी लोड हो रही है…", failed: "उत्पाद की जानकारी अभी उपलब्ध नहीं है", retry: "फिर कोशिश करें", collection: "संग्रह पर लौटें", notFound: "उत्पाद नहीं मिला", missing: "यह उत्पाद अभी लाइव कैटलॉग में सूचीबद्ध नहीं है।", explore: "उत्पाद देखें" }
     : locale === "ma" ? { back: "← सामान री सूची पर लौटो", trace: "बैच री जानकारी पूछो ↗", choose: "आपरो पैक चुनो", bring: "खेत री अच्छाई घर लावो।", selected: "चुन्यो पैक", add: "थैली में जोड़ो", order: "व्हाट्सऐप पर पूछो", unavailable: "ई सामान अभी उपलब्ध कोनी।", note: "ऑर्डर पक्को होण सूं पैली टीम बैच, भेजण अर भुगतान पक्को करैला।", know: "जाणो थां घर काई लावो हो", origin: "खेत री बात सूं रोज रै काम तक।", sourcing: "म्हारी सोर्सिंग", method: "ई कियां बणै", storage: "रखरखाव अर भंडारण", loading: "चालू सामान री जानकारी खुलै है…", failed: "सामान री जानकारी अभी उपलब्ध कोनी", retry: "फेर कोशिश करो", collection: "सामान री सूची पर लौटो", notFound: "सामान कोनी मिल्यो", missing: "ई सामान अभी चालू सूची में कोनी।", explore: "सामान देखो" }
     : { back: "← Back to the collection", trace: "Ask about batch records ↗", choose: "CHOOSE YOUR PACK", bring: "Bring a little farm goodness home.", selected: "Selected pack", add: "Add to bag", order: "Enquire on WhatsApp", unavailable: "This product is currently out of stock.", note: "The Lado team confirms batch availability, delivery and payment before an order is finalised.", know: "KNOW WHAT YOU BRING HOME", origin: "From our farm story to your everyday rituals.", sourcing: "Our sourcing", method: "How it is made", storage: "Care & storage", loading: "Loading live product details…", failed: "Product information is temporarily unavailable.", retry: "Try again", collection: "Back to collection", notFound: "Product not found", missing: "This product is not currently listed in the live catalogue.", explore: "Explore the collection" };
-  const fallbackNotice = locale === "hi"
-    ? "लाइव कैटलॉग अभी उपलब्ध नहीं है। यह उत्पाद जानकारी आख़िरी सत्यापित सूची से दिखाई जा रही है। मौजूदा पैक, कीमत और उपलब्धता टीम से पक्की करें।"
-    : locale === "ma"
-      ? "चालू सूची अभी उपलब्ध कोनी। ई सामान री जानकारी आख़िरी पक्की सूची सूं दिखावै है। चालू पैक, भाव अर उपलब्धता टीम सूं पक्की करो।"
-      : "The live catalogue is temporarily unavailable. This product information is from the last verified snapshot; please confirm current pack options, price and availability with the team."
+  const labels = isStay ? {
+    ...baseLabels,
+    choose: locale === "hi" ? "अपना ठहराव विकल्प चुनें" : locale === "ma" ? "ठहराव रो विकल्प चुनो" : "CHOOSE YOUR STAY OPTION",
+    bring: locale === "hi" ? "पिलानी में अपने ठहराव की योजना बनाएं।" : locale === "ma" ? "पिलानी में आपरो ठहराव सोचो।" : "Plan your stay in Pilani.",
+    selected: locale === "hi" ? "चुना गया विकल्प" : locale === "ma" ? "चुन्यो विकल्प" : "Selected stay option",
+    order: locale === "hi" ? "तारीख पूछें" : locale === "ma" ? "तारीख पूछो" : "Enquire about dates",
+    note: locale === "hi" ? "ठहराव का अनुरोध तारीख और उपलब्धता की टीम से पुष्टि के बाद ही पक्का होगा।" : locale === "ma" ? "ठहराव री अरजी तारीख अर उपलब्धता टीम सूं पक्की होण पाछै ही पक्की होवैला।" : "A stay request is not confirmed until the team verifies dates and availability.",
+    know: locale === "hi" ? "अपने ठहराव की योजना बनाएं" : locale === "ma" ? "आपरो ठहराव सोचो" : "PLAN YOUR STAY",
+    origin: locale === "hi" ? "पिलानी को सुकून से अनुभव करें।" : locale === "ma" ? "पिलानी नै सुकून सूं जाणो।" : "A quieter way to experience Pilani.",
+    sourcing: locale === "hi" ? "स्थान" : locale === "ma" ? "ठिकाणो" : "Location",
+    method: locale === "hi" ? "ठहराव की जानकारी" : locale === "ma" ? "ठहराव री जानकारी" : "Stay details",
+    storage: locale === "hi" ? "आने से पहले" : locale === "ma" ? "आवण सूं पैली" : "Before you arrive"
+  } : baseLabels;
+  const fallbackNotice = isStay
+    ? locale === "hi"
+      ? "लाइव कैटलॉग अभी उपलब्ध नहीं है। इस ठहराव की जानकारी आख़िरी सत्यापित सूची से दिखाई जा रही है। तारीख, प्रति रात दर और उपलब्धता टीम से पक्की करें।"
+      : locale === "ma"
+        ? "चालू सूची अभी उपलब्ध कोनी। ई ठहराव री जानकारी आख़िरी पक्की सूची सूं दिखावै है। तारीख, रात रो भाव अर उपलब्धता टीम सूं पक्की करो।"
+        : "The live catalogue is temporarily unavailable. This stay information is from the last verified snapshot; please confirm dates, nightly rate and availability with the team."
+    : locale === "hi"
+      ? "लाइव कैटलॉग अभी उपलब्ध नहीं है। यह उत्पाद जानकारी आख़िरी सत्यापित सूची से दिखाई जा रही है। मौजूदा पैक, कीमत और उपलब्धता टीम से पक्की करें।"
+      : locale === "ma"
+        ? "चालू सूची अभी उपलब्ध कोनी। ई सामान री जानकारी आख़िरी पक्की सूची सूं दिखावै है। चालू पैक, भाव अर उपलब्धता टीम सूं पक्की करो।"
+        : "The live catalogue is temporarily unavailable. This product information is from the last verified snapshot; please confirm current pack options, price and availability with the team.";
   const fallbackProductTag = locale === "hi" ? "आख़िरी सत्यापित उत्पाद जानकारी" : locale === "ma" ? "आख़िरी पक्की सामान जानकारी" : "LAST VERIFIED PRODUCT INFORMATION";
-  const fallbackPackLabel = locale === "hi" ? "पैक विकल्प पूछें" : locale === "ma" ? "पैक री जानकारी पूछो" : "ENQUIRE ABOUT PACK OPTIONS";
-  const fallbackPackTitle = locale === "hi" ? "मौजूदा कीमत और उपलब्धता टीम से पक्की करें।" : locale === "ma" ? "चालू भाव अर उपलब्धता टीम सूं पक्की करो।" : "Confirm the right pack with our team.";
-  const fallbackPackNote = locale === "hi" ? "पैक विकल्प, मौजूदा कीमत और उपलब्धता टीम सीधे बताएगी।" : locale === "ma" ? "पैक, चालू भाव अर उपलब्धता टीम सीधी बतावैला।" : "Pack options, current price and availability are confirmed directly with our team.";
+  const fallbackPackLabel = isStay
+    ? locale === "hi" ? "तारीख और उपलब्धता पूछें" : locale === "ma" ? "तारीख अर उपलब्धता पूछो" : "ENQUIRE ABOUT DATES"
+    : locale === "hi" ? "पैक विकल्प पूछें" : locale === "ma" ? "पैक री जानकारी पूछो" : "ENQUIRE ABOUT PACK OPTIONS";
+  const fallbackPackTitle = isStay
+    ? locale === "hi" ? "अपनी तारीखें हमारी टीम से पक्की करें।" : locale === "ma" ? "अपणी तारीख टीम सूं पक्की करो।" : "Confirm your dates with our team."
+    : locale === "hi" ? "मौजूदा कीमत और उपलब्धता टीम से पक्की करें।" : locale === "ma" ? "चालू भाव अर उपलब्धता टीम सूं पक्की करो।" : "Confirm the right pack with our team.";
+  const fallbackPackNote = isStay
+    ? locale === "hi" ? "तारीख, प्रति रात दर और उपलब्धता टीम सीधे बताएगी।" : locale === "ma" ? "तारीख, रात रो भाव अर उपलब्धता टीम सीधी बतावैला।" : "Dates, nightly rate and availability are confirmed directly with our team."
+    : locale === "hi" ? "पैक विकल्प, मौजूदा कीमत और उपलब्धता टीम सीधे बताएगी।" : locale === "ma" ? "पैक, चालू भाव अर उपलब्धता टीम सीधी बतावैला।" : "Pack options, current price and availability are confirmed directly with our team.";
   const fallbackOrderLabel = locale === "hi" ? "व्हाट्सऐप पर पूछें" : locale === "ma" ? "व्हाट्सऐप पर पूछो" : "Enquire on WhatsApp";
   const visual = productPresentation(slug);
   const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919636100337").replace(/\D/g, "");
   const whatsappUrl = product && activeVariant
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-        `Namaste Lado Organics!\nProduct: ${displayName} (${activeVariant.label})\nCurrent listed price: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\nPlease confirm batch availability, delivery and payment details.`
+        isStay
+          ? `Namaste Lado Organics!\\nStay: ${displayName} (${activeVariant.label})\\nListed nightly rate: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\\nPlease confirm available dates, stay details and booking process.`
+          : `Namaste Lado Organics!\\nProduct: ${displayName} (${activeVariant.label})\\nCurrent listed price: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\\nPlease confirm batch availability, delivery and payment details.`
       )}`
     : product
-      ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Namaste Lado Organics!\nProduct: ${displayName}\nPlease confirm current pack options, price, availability and delivery.`)}`
+      ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+          isStay
+            ? `Namaste Lado Organics!\\nStay: ${displayName}\\nPlease confirm available dates, nightly rate, stay details and booking process.`
+            : `Namaste Lado Organics!\\nProduct: ${displayName}\\nPlease confirm current pack options, price, availability and delivery.`
+        )}`
       : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Namaste Lado Organics, please help me with your product collection.")}`;
 
   if (loadState === "loading") {
@@ -256,9 +288,9 @@ export default function ProductDetailPage(props: PageProps) {
           <h2>{labels.origin}</h2>
         </div>
         <div className="product-detail-origin-grid">
-          <article><span>01</span><h3>{labels.sourcing}</h3><p>{product.sourcingInfo || "Please contact the Lado team for current sourcing details."}</p></article>
-          <article><span>02</span><h3>{labels.method}</h3><p>{product.productionMethod || "Please contact the Lado team for verified production details."}</p></article>
-          <article><span>03</span><h3>{labels.storage}</h3><p>{product.storageInstructions || "Follow the instructions on the current product label."}</p></article>
+          <article><span>01</span><h3>{labels.sourcing}</h3><p>{product.sourcingInfo || (isStay ? locale === "hi" ? "टीम आपके ठहराव की पूछताछ की पुष्टि के बाद स्थान और रास्ते की जानकारी साझा करेगी।" : locale === "ma" ? "टीम थारी पूछताछ पक्की होण पाछै ठिकाणे अर रास्ते री जानकारी देसी।" : "The team will share location and directions after confirming your stay enquiry." : "Please contact the Lado team for current sourcing details.")}</p></article>
+          <article><span>02</span><h3>{labels.method}</h3><p>{product.productionMethod || (isStay ? locale === "hi" ? "उपलब्ध तारीखों, सुविधाओं और ठहराव की व्यवस्था के बारे में टीम से पूछें।" : locale === "ma" ? "चालू तारीख, सुविधा अर ठहराव री व्यवस्था खातर टीम सूं पूछो।" : "Ask the team about available dates, amenities and stay arrangements." : "Please contact the Lado team for verified production details.")}</p></article>
+          <article><span>03</span><h3>{labels.storage}</h3><p>{product.storageInstructions || (isStay ? locale === "hi" ? "कृपया आने से पहले चेक-इन, चेक-आउट और पहुंचने की जानकारी पक्की करें।" : locale === "ma" ? "आवण सूं पैली चेक-इन, चेक-आउट अर पहुंचण री बात पक्की करो।" : "Please confirm check-in, check-out and arrival details with the team." : "Follow the instructions on the current product label.")}</p></article>
         </div>
       </section>
 
