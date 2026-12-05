@@ -7,6 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { useLocale } from "@/context/LocaleContext";
 import type { LocaleCode, ProductDTO } from "@/types/domain";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
+import { FARM_MAPS_URL } from "@/lib/farm-location";
 import styles from "./Cinematic3DExperience.module.css";
 import {
   mountLadoWorld,
@@ -536,6 +537,11 @@ export default function Cinematic3DExperience() {
                 <Link href={activeStationInfo.href} className={styles.activityLink}>
                   {activeStationInfo.ctaLabel[locale]} ↗
                 </Link>
+                {activeStationInfo.id === "gate" && (
+                  <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className={styles.activityLink}>
+                    📍 Map ↗
+                  </a>
+                )}
                 <button type="button" className={styles.nextStationBtn} onClick={cycleNextStation}>
                   Next →
                 </button>
@@ -685,7 +691,12 @@ export default function Cinematic3DExperience() {
         <Link href="/" aria-label="Back to Lado Organics home">
           <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={110} height={54} unoptimized />
         </Link>
-        <span>© {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan</span>
+        <span>
+          © {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan ·{" "}
+          <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="underline">
+            📍 Farm Location ↗
+          </a>
+        </span>
         <Link href="/">Switch to homepage ↗</Link>
       </footer>
       <CartCheckoutDrawer />

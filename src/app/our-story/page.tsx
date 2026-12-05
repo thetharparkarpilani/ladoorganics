@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FARM_MAPS_URL } from "@/lib/farm-location";
 
 export const metadata: Metadata = {
   title: "Our Story | Lado Organics",
@@ -95,6 +96,7 @@ export default function OurStoryPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/store" className="inline-flex rounded-full bg-[#fbf7ef] px-6 py-3 text-sm font-bold text-[#244b35]">Visit the store</Link>
             <Link href="/contact" className="inline-flex rounded-full border border-white/40 px-6 py-3 text-sm font-bold text-white">Contact Lado Organics</Link>
+            <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full border border-white/40 px-6 py-3 text-sm font-bold text-white">📍 Pilani Farm Location (Maps) ↗</a>
           </div>
         </div>
       </section>

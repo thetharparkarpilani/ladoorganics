@@ -18,6 +18,7 @@ import BuildYourOwnExperience from "@/components/BuildYourOwnExperience";
 import FarmCalculatorsSuite from "@/components/FarmCalculatorsSuite";
 import GauSevaTransparencySection from "@/components/GauSevaTransparencySection";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
+import { FARM_MAPS_URL } from "@/lib/farm-location";
 import CinematicHeroStage from "@/components/CinematicHeroStage";
 import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
 import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
@@ -842,7 +843,14 @@ export default function HomePage() {
               ))}
             </div>
 
-            <span className="lado-cine-hero-coord">28.3670° N · LADO LOVE PURE</span>
+            <a
+              href={FARM_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lado-cine-hero-coord underline-offset-4 hover:underline"
+            >
+              📍 28.3670° N · PILANI FARM MAP ↗
+            </a>
           </div>
         </section>
 
@@ -1051,6 +1059,14 @@ export default function HomePage() {
                 <Link href="/experience-3d" className="lado-cine-btn-forest-outline">
                   {copy.explore3d} ✦
                 </Link>
+                <a
+                  href={FARM_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lado-cine-btn-forest-outline"
+                >
+                  📍 Google Maps ↗
+                </a>
               </div>
             </div>
           </div>
@@ -1163,6 +1179,7 @@ export default function HomePage() {
               <Link href="/our-story">{copy.story}</Link>
               <Link href="/trace">{copy.trace}</Link>
               <Link href="/contact">{copy.contact}</Link>
+              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm Location (Maps) ↗</a>
               <Link href="/dashboard">{copy.account}</Link>
               <Link href="/policies">{copy.policies}</Link>
             </nav>
