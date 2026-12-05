@@ -49,9 +49,16 @@ export default function LadoReimaginedHome() {
           ))}
         </div>
         <div className="lado-shop-all"><Link href="/store" className="lado-welcome-primary">Visit the Lado shop <span aria-hidden="true">↗</span></Link></div>
+        <div className="lado-shop-enquiry">
+          <p>Looking for Milk or Kesar? Ask our team about current availability.</p>
+          <div className="lado-shop-enquiry-links">
+            <Link href="/contact?topic=milk">Milk enquiries ↗</Link>
+            <Link href="/contact?topic=kesar">Kesar enquiries ↗</Link>
+          </div>
+        </div>
       </section>
 
-      <section className="lado-heart-story" aria-labelledby="lado-heart-title">
+      <section className="lado-heart-story" id="farm" aria-labelledby="lado-heart-title">
         <div className="lado-heart-story-copy">
           <p className="lado-welcome-kicker">A STORY THAT STARTS AT HOME</p>
           <h2 id="lado-heart-title">Made with roots.<br /><em>Shared with love.</em></h2>
