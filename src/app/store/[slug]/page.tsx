@@ -129,14 +129,14 @@ export default function ProductDetailPage(props: PageProps) {
   const whatsappUrl = product && activeVariant
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
         isStay
-          ? `Namaste Lado Organics!\\nStay: ${displayName} (${activeVariant.label})\\nListed nightly rate: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\\nPlease confirm available dates, stay details and booking process.`
-          : `Namaste Lado Organics!\\nProduct: ${displayName} (${activeVariant.label})\\nCurrent listed price: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\\nPlease confirm batch availability, delivery and payment details.`
+          ? `Namaste Lado Organics!\nStay: ${displayName} (${activeVariant.label})\nListed nightly rate: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\nPlease confirm available dates, stay details and booking process.`
+          : `Namaste Lado Organics!\nProduct: ${displayName} (${activeVariant.label})\nCurrent listed price: ₹${activeVariant.priceInr.toLocaleString("en-IN")}\nPlease confirm batch availability, delivery and payment details.`
       )}`
     : product
       ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
           isStay
-            ? `Namaste Lado Organics!\\nStay: ${displayName}\\nPlease confirm available dates, nightly rate, stay details and booking process.`
-            : `Namaste Lado Organics!\\nProduct: ${displayName}\\nPlease confirm current pack options, price, availability and delivery.`
+            ? `Namaste Lado Organics!\nStay: ${displayName}\nPlease confirm available dates, nightly rate, stay details and booking process.`
+            : `Namaste Lado Organics!\nProduct: ${displayName}\nPlease confirm current pack options, price, availability and delivery.`
         )}`
       : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Namaste Lado Organics, please help me with your product collection.")}`;
 
