@@ -198,6 +198,7 @@ export default function Cinematic3DExperience() {
   const [activeStation, setActiveStation] = useState<FarmActivityId>("overview");
   const [atmosphere, setAtmosphere] = useState<FarmAtmosphere>("morning");
   const [autoTour, setAutoTour] = useState(false);
+  const [infoExpanded, setInfoExpanded] = useState(true);
   const [actionFeedback, setActionFeedback] = useState("");
   const [fallback, setFallback] = useState(false);
   const [fallbackMessage, setFallbackMessage] = useState("");
@@ -210,6 +211,13 @@ export default function Cinematic3DExperience() {
   useEffect(() => {
     activeStationRef.current = activeStation;
   }, [activeStation]);
+
+  // Collapse the info panel by default on smaller/narrow viewports so the 3D farm stays wide open
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 1100) {
+      setInfoExpanded(false);
+    }
+  }, []);
 
   const selectedProduct = useMemo(
     () => products.find((p) => p.slug === selectedSlug) || products[0] || null,
@@ -433,7 +441,7 @@ export default function Cinematic3DExperience() {
               </div>
             )}
 
-            {/* Live Screen-Projected 3D Activity Hotspots */}
+            {/* Live Screen-Projected 3D Activity Hotspots (compact icon beacons; label reveals on hover/active) */}
             {!fallback && (
               <div className={styles.hotspotLayer} aria-label="Interactive 3D farm stations">
                 {FARM_STATIONS.map((station) => (
@@ -443,11 +451,14 @@ export default function Cinematic3DExperience() {
                       pinRefs.current[station.id] = el;
                     }}
                     type="button"
+                    aria-label={station.label[locale]}
+                    title={station.label[locale]}
                     className={`${styles.hotspotPin} ${activeStation === station.id ? styles.hotspotActive : ""}`}
                     onClick={() => selectActivity(station.id)}
                   >
                     <span className={styles.hotspotPulse} aria-hidden="true" />
-                    <span>{station.icon} {station.label[locale]}</span>
+                    <span className={styles.hotspotIcon} aria-hidden="true">{station.icon}</span>
+                    <span className={styles.hotspotLabel}>{station.label[locale]}</span>
                   </button>
                 ))}
               </div>
@@ -497,30 +508,49 @@ export default function Cinematic3DExperience() {
             </div>
           </div>
 
-          {/* Active Station Detail Card with Rajasthani Tour Guide Quote & Trigger */}
-          <aside className={styles.activityCard} aria-live="polite">
-            <div className={styles.activityCardHead}>
-              <span className={styles.activityTag}>{activeStationInfo.tag[locale]}</span>
-              <span className="text-base" aria-hidden="true">{activeStationInfo.icon}</span>
-            </div>
-            <h2>{activeStationInfo.title[locale]}</h2>
-            <p className={styles.guideQuote}>
-              <span aria-hidden="true">👳🏽‍♂️</span> {activeStationInfo.guideQuote[locale]}
-            </p>
-            <p>{activeStationInfo.description[locale]}</p>
-            {actionFeedback && <p className={styles.actionFeedback}>{actionFeedback}</p>}
-            <div className={styles.activityActions}>
+          {/* Compact Collapsible Station Card (keeps 3D farm unobstructed) */}
+          {infoExpanded ? (
+            <aside className={styles.activityCard} aria-live="polite">
+              <div className={styles.activityCardHead}>
+                <span className={styles.activityTag}>{activeStationInfo.tag[locale]}</span>
+                <button
+                  type="button"
+                  className={styles.collapseCardBtn}
+                  onClick={() => setInfoExpanded(false)}
+                  aria-label="Minimize station details"
+                  title="Minimize"
+                >
+                  ✕
+                </button>
+              </div>
+              <h2>{activeStationInfo.title[locale]}</h2>
+              <p className={styles.guideQuote}>
+                <span aria-hidden="true">👳🏽‍♂️</span> {activeStationInfo.guideQuote[locale]}
+              </p>
+              <p>{activeStationInfo.description[locale]}</p>
+              {actionFeedback && <p className={styles.actionFeedback}>{actionFeedback}</p>}
+              <div className={styles.activityActions}>
+                <button type="button" className={styles.activityActionBtn} onClick={handleStationAction}>
+                  {activeStationInfo.actionLabel[locale]}
+                </button>
+                <Link href={activeStationInfo.href} className={styles.activityLink}>
+                  {activeStationInfo.ctaLabel[locale]} ↗
+                </Link>
+                <button type="button" className={styles.nextStationBtn} onClick={cycleNextStation}>
+                  Next →
+                </button>
+              </div>
+            </aside>
+          ) : (
+            <div className={styles.compactActionBar} aria-live="polite">
               <button type="button" className={styles.activityActionBtn} onClick={handleStationAction}>
                 {activeStationInfo.actionLabel[locale]}
               </button>
-              <Link href={activeStationInfo.href} className={styles.activityLink}>
-                {activeStationInfo.ctaLabel[locale]} ↗
-              </Link>
-              <button type="button" className={styles.nextStationBtn} onClick={cycleNextStation}>
-                Next →
+              <button type="button" className={styles.expandCardBtn} onClick={() => setInfoExpanded(true)}>
+                {activeStationInfo.icon} {activeStationInfo.label[locale]} · Info ▴
               </button>
             </div>
-          </aside>
+          )}
 
           <div className={styles.sceneCaption}>
             <span>DRAG TO ORBIT · SCROLL TO ZOOM · ARROW KEYS + HOME TO RESET</span>
