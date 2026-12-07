@@ -1,7 +1,7 @@
 const CACHE_PREFIX = "lado-organics-";
-const STATIC_CACHE = "lado-organics-static-v5";
+const STATIC_CACHE = "lado-organics-static-v6";
 const OFFLINE_URL = "/offline.html";
-const CORE_ASSETS = [OFFLINE_URL, "/lado-organics-logo.svg?v=2", "/manifest.json"];
+const CORE_ASSETS = [OFFLINE_URL, "/app-icon-192.png?v=4", "/app-icon-512.png?v=4", "/apple-touch-icon.png?v=4", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
