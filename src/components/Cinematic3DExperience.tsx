@@ -8,6 +8,7 @@ import { useLocale } from "@/context/LocaleContext";
 import type { LocaleCode, ProductDTO } from "@/types/domain";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
+import ShareButton from "@/components/ShareButton";
 import styles from "./Cinematic3DExperience.module.css";
 import {
   mountLadoWorld,
@@ -734,6 +735,14 @@ export default function Cinematic3DExperience() {
                     <Link href={`/store/${selectedProduct.slug}`} className={styles.textButton}>
                       Product details ↗
                     </Link>
+                    <ShareButton
+                      title="Explore Lado Organics 3D Heritage Farm"
+                      text="Take an interactive 3D tour of our Pilani organic farm homestead:"
+                      path="/experience-3d"
+                      label="Share Farm Tour"
+                      variant="dark"
+                      compact
+                    />
                   </div>
                 </div>
               )}

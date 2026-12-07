@@ -2158,6 +2158,173 @@
   color: rgba(246, 239, 226, 0.92);
 }
 
+/* ---------------- Share & Referral Section ---------------- */
+.lado-cine-share-refer {
+  position: relative;
+  padding: 68px 24px;
+  background:
+    radial-gradient(circle at 86% 18%, rgba(212, 175, 55, 0.14), transparent 36%),
+    linear-gradient(180deg, #071e16 0%, #0b2a1f 55%, #082018 100%);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+  color: #f6efe2;
+}
+
+.lado-cine-share-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.lado-cine-share-head {
+  max-width: 720px;
+  margin-bottom: 30px;
+}
+
+.lado-cine-share-sub {
+  margin-top: 10px;
+  color: rgba(246, 239, 226, 0.8);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.lado-cine-applied-ref {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid rgba(212, 175, 55, 0.52);
+  color: #f4dfa2;
+  font-size: 0.82rem;
+}
+
+.lado-cine-share-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.lado-cine-share-card {
+  border-radius: 26px;
+  padding: 28px;
+  background: linear-gradient(160deg, rgba(14, 46, 34, 0.94) 0%, rgba(7, 24, 18, 0.98) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow: 0 20px 44px rgba(2, 12, 8, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lado-cine-share-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  color: #fffaf0;
+}
+
+.lado-cine-share-card > p {
+  margin: 0;
+  color: rgba(246, 239, 226, 0.82);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.lado-cine-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.lado-cine-ref-box {
+  border-radius: 18px;
+  padding: 16px 18px;
+  background: rgba(4, 15, 11, 0.62);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lado-cine-ref-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lado-cine-ref-label {
+  display: block;
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e7c56b;
+}
+
+.lado-cine-ref-code {
+  display: block;
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.45rem;
+  letter-spacing: 0.08em;
+  color: #fff6d9;
+}
+
+.lado-cine-ref-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lado-cine-ref-stats span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  font-size: 11px;
+  font-weight: 700;
+  color: #f4dfa2;
+}
+
+.lado-cine-ref-url {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(246, 239, 226, 0.84);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lado-cine-ref-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgba(246, 239, 226, 0.85);
+}
+
+.lado-cine-ref-footnote {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(244, 223, 162, 0.72);
+}
+
+@media (max-width: 820px) {
+  .lado-cine-share-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------------- Focus & Accessibility ---------------- */
 .lado-cine-home :where(a, button, input, select, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--cine-gold-light);

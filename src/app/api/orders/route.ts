@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { enqueueOrderNotifications } from "@/lib/notification-outbox";
 import { getCustomerIdentity } from "@/lib/customer-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { normalizeReferralCode } from "@/lib/referrals";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,7 @@ type Body = {
   city?: string;
   state?: string;
   postalCode?: string;
+  referralCode?: string;
 };
 
 const clean = (value: unknown, max: number) =>
@@ -80,6 +82,7 @@ export async function POST(req: NextRequest) {
   const city = clean(body.city, 80);
   const state = clean(body.state, 80);
   const postal = clean(body.postalCode, 20);
+  const referralCode = normalizeReferralCode(body.referralCode);
   const address = [address1, address2, city, state, postal, "India"].filter(Boolean).join(", ");
 
   if (!customerName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -202,6 +205,39 @@ export async function POST(req: NextRequest) {
        VALUES ($1,$2,$3,$4,'created')`,
       [orderId, method, randomUUID(), total]
     );
+
+    if (referralCode) {
+      await client.query("SAVEPOINT referral_apply");
+      try {
+        const referrerRes = await client.query(
+          `SELECT id, email, referral_code
+             FROM users
+            WHERE upper(referral_code) = $1
+            LIMIT 1`,
+          [referralCode]
+        );
+        const referrer = referrerRes.rows[0] as { id: string; email?: string; referral_code?: string } | undefined;
+        const isSelfReferral =
+          !!referrer &&
+          ((userId && referrer.id === userId) ||
+            (referrer.email && referrer.email.toLowerCase() === email.toLowerCase()));
+        if (referrer && !isSelfReferral) {
+          await client.query("UPDATE orders SET referral_code = $2 WHERE id = $1", [
+            orderId,
+            referrer.referral_code || referralCode,
+          ]);
+          await client.query(
+            `INSERT INTO referrals (referrer_user_id, referral_code, referred_email, referred_user_id, order_id, status)
+             VALUES ($1, $2, $3, $4, $5, 'pending')
+             ON CONFLICT DO NOTHING`,
+            [referrer.id, referrer.referral_code || referralCode, email, userId, orderId]
+          );
+        }
+        await client.query("RELEASE SAVEPOINT referral_apply");
+      } catch {
+        await client.query("ROLLBACK TO SAVEPOINT referral_apply").catch(() => undefined);
+      }
+    }
 
     await enqueueOrderNotifications(client, { orderId, orderNumber, customerName, customerEmail: email, customerPhone: phone, totalInr: total, paymentMethod: method === "cash_on_delivery" ? "Cash on Delivery" : "Manual UPI", paymentStatus });
     await client.query("COMMIT");

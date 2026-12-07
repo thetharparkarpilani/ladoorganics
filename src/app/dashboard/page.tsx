@@ -29,10 +29,10 @@ const dashboardLinks = [
     label: "View reviews",
   },
   {
-    title: "Lado Rewards",
-    description: "Check your loyalty points and activity.",
+    title: "Lado Rewards & Referrals",
+    description: "Share your referral code, earn points, and check activity.",
     href: "/dashboard/rewards",
-    label: "View rewards",
+    label: "View rewards & code",
   },
   {
     title: "Essentials Club",

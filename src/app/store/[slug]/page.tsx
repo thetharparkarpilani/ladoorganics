@@ -7,6 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { useLocale } from "@/context/LocaleContext";
 import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
 import ResilientProductImage from "@/components/ResilientProductImage";
+import ShareButton from "@/components/ShareButton";
 
 type PageProps = { params: Promise<{ slug: string }> };
 type LoadState = "loading" | "ready" | "not-found" | "error";
@@ -206,6 +207,12 @@ export default function ProductDetailPage(props: PageProps) {
                   <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="product-detail-order">
                     {labels.order} <span aria-hidden="true">↗</span>
                   </a>
+                  <ShareButton
+                    title={`${displayName} — Lado Organics Pilani`}
+                    text={`Check out ${displayName} from Lado Organics, Pilani:`}
+                    path={`/store/${slug}`}
+                    variant="light"
+                  />
                 </div>
               </div>
             )}

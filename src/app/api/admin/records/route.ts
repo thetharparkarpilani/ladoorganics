@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { REFERRAL_REWARD_POINTS } from "@/lib/referrals";
 
 const ORDER_STATUSES = new Set([
   "pending_confirmation",
@@ -11,6 +12,56 @@ const ORDER_STATUSES = new Set([
   "cancelled",
   "refunded"
 ]);
+
+async function creditPendingReferralIfEligible(
+  client: { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> },
+  orderId: string,
+  orderNumber?: string
+) {
+  await client.query("SAVEPOINT referral_credit");
+  try {
+    const refRes = await client.query(
+      `UPDATE referrals
+          SET status = 'credited',
+              points_awarded = $2,
+              credited_at = NOW()
+        WHERE order_id = $1 AND status = 'pending'
+      RETURNING referrer_user_id, referral_code`,
+      [orderId, REFERRAL_REWARD_POINTS]
+    );
+    const refRow = refRes.rows[0];
+    if (refRow?.referrer_user_id) {
+      await client.query(
+        `INSERT INTO loyalty_ledgers (user_id, points, transaction_type, description)
+         VALUES ($1, $2, 'earned_referral', $3)`,
+        [
+          refRow.referrer_user_id,
+          REFERRAL_REWARD_POINTS,
+          `Referral reward (${String(refRow.referral_code || "CODE")}) for order ${orderNumber || orderId}`,
+        ]
+      );
+    }
+    await client.query("RELEASE SAVEPOINT referral_credit");
+  } catch {
+    await client.query("ROLLBACK TO SAVEPOINT referral_credit").catch(() => undefined);
+  }
+}
+
+async function cancelPendingReferral(
+  client: { query: (sql: string, params?: unknown[]) => Promise<unknown> },
+  orderId: string
+) {
+  await client.query("SAVEPOINT referral_cancel");
+  try {
+    await client.query(
+      "UPDATE referrals SET status = 'cancelled' WHERE order_id = $1 AND status = 'pending'",
+      [orderId]
+    );
+    await client.query("RELEASE SAVEPOINT referral_cancel");
+  } catch {
+    await client.query("ROLLBACK TO SAVEPOINT referral_cancel").catch(() => undefined);
+  }
+}
 
 const BOOKING_STATUSES = new Set(["pending", "confirmed", "cancelled", "completed"]);
 const SPONSORSHIP_STATUSES = new Set(["pending", "active", "paused", "cancelled"]);
@@ -174,8 +225,12 @@ export async function POST(req: NextRequest) {
           } else {
             await client.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [id]);
           }
+          await cancelPendingReferral(client, id);
         } else {
           await client.query("UPDATE orders SET status = $2 WHERE id = $1", [id, status]);
+          if (status === "delivered" || status === "paid") {
+            await creditPendingReferralIfEligible(client, id);
+          }
         }
         await client.query(
           `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
@@ -306,6 +361,7 @@ export async function POST(req: NextRequest) {
           "UPDATE payments SET status = 'captured', event_type = 'cod_collected' WHERE order_id = $1 AND provider = 'cash_on_delivery' AND status = 'created'",
           [id]
         );
+        await creditPendingReferralIfEligible(client, id, String(updated.rows[0].order_number || ""));
         await client.query(
           `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
            VALUES ('COD_PAYMENT_COLLECTED', 'order', $1, $2::jsonb)`,
@@ -379,6 +435,7 @@ export async function POST(req: NextRequest) {
             WHERE id = $1 RETURNING id, order_number, status, payment_status`,
           [id]
         );
+        await creditPendingReferralIfEligible(client, id, String(updated.rows[0]?.order_number || ""));
         await client.query(
           `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
            VALUES ('MANUAL_UPI_PAYMENT_VERIFIED', 'order', $1, $2::jsonb)`,

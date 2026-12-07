@@ -43,6 +43,7 @@ const TOKEN_CANONICAL: Record<string, string> = {
   bag: "bag", cart: "bag", थैली: "bag", बैग: "bag",
   expiry: "expiry", shelf: "expiry", fresh: "expiry", freshness: "expiry", allergy: "expiry", allergies: "expiry", एक्सपायरी: "expiry",
   dholi: "dholisheri", sheri: "dholisheri", tara: "dholisheri", roshni: "dholisheri", ढोली: "dholisheri", तारा: "dholisheri", रोशनी: "dholisheri",
+  refer: "referral", referral: "referral", referrals: "referral", share: "referral", reward: "referral", rewards: "referral", invite: "referral", रेफरल: "referral", रेफ़रल: "referral", शेयर: "referral",
 };
 
 function normalize(value: string): string {
@@ -218,6 +219,10 @@ const EXPANDED_QUESTION_PATTERNS: Record<string, string[]> = {
     "how long is ghee shelf life", "when does product expire", "allergy safe dietary note", "expiry date check",
     "kitne din chalta hai ghee", "एक्सपायरी और एलर्जी जानकारी",
   ],
+  "Share website and Referral program": [
+    "how do i refer a friend", "where is my referral code", "how to share lado organics", "refer and earn points",
+    "share link with friends", "referral kaise kare", "दोस्त को रेफर कैसे करें",
+  ],
 };
 
 const SINGLE_KEYWORD_TOPICS: Record<string, string> = {
@@ -245,6 +250,7 @@ const SINGLE_KEYWORD_TOPICS: Record<string, string> = {
   dholisheri: "Meet Dholi Sheri Tara and Roshni",
   farm: "About Lado Organics",
   privacy: "AI privacy and safe information",
+  referral: "Share website and Referral program",
 };
 
 export function findKeywordTopic(question: string, entries: RetrievalEntry[]): RetrievalEntry | null {

@@ -23,6 +23,7 @@ import CinematicHeroStage from "@/components/CinematicHeroStage";
 import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
 import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
 import FarmShortsSection from "@/components/FarmShortsSection";
+import ShareAndReferSection from "@/components/ShareAndReferSection";
 import {
   BilonaChurnAnimatedIcon,
   CinematicSvgDefs,
@@ -1129,6 +1130,9 @@ export default function HomePage() {
         {/* YouTube Shorts from @TheTharparkar */}
         <FarmShortsSection locale={locale} onInteractSound={playChime} />
 
+        {/* Share & Referral Rewards Section */}
+        <ShareAndReferSection locale={locale} onInteractSound={playChime} />
+
         {/* Interactive Living Farm Animation Strip */}
         <InteractiveLivingFarm locale={locale} onInteractSound={playChime} />
       </main>
@@ -1185,6 +1189,8 @@ export default function HomePage() {
               <Link href="/contact">{copy.contact}</Link>
               <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm Location (Maps) ↗</a>
               <Link href="/dashboard">{copy.account}</Link>
+              <Link href="/dashboard/rewards">Rewards &amp; Refer</Link>
+              <a href="#share-and-refer">Share Lado</a>
               <Link href="/policies">{copy.policies}</Link>
             </nav>
           </div>
