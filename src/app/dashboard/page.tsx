@@ -70,8 +70,12 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isRestrictedNotice, setIsRestrictedNotice] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setIsRestrictedNotice(params.get("restricted") === "true");
+
     fetch("/api/dashboard/customer", { cache: "no-store" })
       .then(async (res) => {
         const json = await res.json();
@@ -96,12 +100,29 @@ export default function DashboardPage() {
 
   if (error) {
     return (
-      <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-900">
-        <h2 className="mb-2 text-xl font-bold">Sign in required</h2>
-        <p className="text-sm">{error}</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/login" className="primary-btn rounded-full px-6 py-2 text-sm">Sign in with Google</Link>
-          <Link href="/" className="rounded-full border border-red-200 px-6 py-2 text-sm">Return Home</Link>
+      <div className="space-y-4">
+        {isRestrictedNotice && (
+          <div className="rounded-3xl border border-[#e3c168] bg-[#fffbeb] p-6 text-[#5f3e0d] shadow-sm">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#9b6a16]">
+              Members-Only Community Garden
+            </p>
+            <h2 className="mt-2 font-serif text-2xl font-bold text-[#102a1b]">
+              Sign in required to enter Lado Community
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#515e52]">
+              The Pilani Walled Garden Community requires an active verified customer session
+              (<code className="rounded bg-[#f6ecd2] px-1.5 py-0.5 text-xs">lado_secure_session</code>).
+              Sign in with Google to share farm stories, photos, and discussions.
+            </p>
+          </div>
+        )}
+        <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-900">
+          <h2 className="mb-2 text-xl font-bold">Sign in required</h2>
+          <p className="text-sm">{error}</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/login" className="primary-btn rounded-full px-6 py-2 text-sm">Sign in with Google</Link>
+            <Link href="/" className="rounded-full border border-red-200 px-6 py-2 text-sm">Return Home</Link>
+          </div>
         </div>
       </div>
     );
@@ -111,6 +132,13 @@ export default function DashboardPage() {
 
   return (
     <div className="dashboard-page space-y-8">
+      {isRestrictedNotice && (
+        <div className="rounded-3xl border border-[#e3c168] bg-[#fffbeb] p-5 text-sm text-[#5f3e0d] shadow-sm">
+          <strong className="font-bold">Community Session Required:</strong> Please sign out and sign back in if your{" "}
+          <code className="rounded bg-[#f6ecd2] px-1.5 py-0.5 text-xs">lado_secure_session</code> cookie expired before opening{" "}
+          <Link href="/community" className="font-bold underline">/community</Link>.
+        </div>
+      )}
       <section className="dashboard-welcome relative overflow-hidden rounded-3xl bg-[#2b180c] p-8 text-[#fef3c7] shadow-xl sm:p-10">
         <div className="relative z-10">
           <span className="mb-2 block text-xs uppercase tracking-widest text-[#fbbf24]">

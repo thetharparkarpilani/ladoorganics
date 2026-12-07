@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { stripExternalUrls } from "@/lib/community-sanitize";
+import { isMissingCommunitySchemaError, isValidUuid, requireCommunityMember } from "@/lib/community-server";
+
+export const runtime = "nodejs";
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireCommunityMember(req);
+  if ("error" in auth) return auth.error;
+
+  const rateLimited = await enforceRateLimit(req, "community_comment", 25, 3600);
+  if (rateLimited) return rateLimited;
+
+  const { id: postId } = await context.params;
+  if (!isValidUuid(postId)) {
+    return NextResponse.json({ error: "Invalid post identifier." }, { status: 400 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+  }
+
+  const rawContent = typeof body.content === "string" ? body.content.trim() : "";
+  const sanitizedContent = stripExternalUrls(rawContent);
+
+  if (!sanitizedContent || sanitizedContent.length > 600) {
+    return NextResponse.json(
+      { error: "Comment must be between 1 and 600 characters." },
+      { status: 400 }
+    );
+  }
+
+  let client;
+  try {
+    client = await db.getClient();
+    await client.query("BEGIN");
+
+    const exists = await client.query(
+      "SELECT id FROM community_posts WHERE id = $1::uuid LIMIT 1",
+      [postId]
+    );
+    if (!exists.rows[0]?.id) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "Community post not found." }, { status: 404 });
+    }
+
+    const inserted = await client.query(
+      `INSERT INTO community_post_comments (post_id, user_id, author_name, content)
+       VALUES ($1::uuid, $2::uuid, $3, $4)
+       RETURNING id, post_id, author_name, content, created_at`,
+      [postId, auth.identity.databaseUserId, auth.identity.fullName, sanitizedContent]
+    );
+
+    const updated = await client.query(
+      `UPDATE community_posts
+       SET comments_count = (SELECT COUNT(*)::int FROM community_post_comments WHERE post_id = $1::uuid)
+       WHERE id = $1::uuid
+       RETURNING comments_count`,
+      [postId]
+    );
+
+    await client.query("COMMIT");
+
+    const row = inserted.rows[0];
+    return NextResponse.json(
+      {
+        ok: true,
+        linksStripped: sanitizedContent !== rawContent,
+        commentsCount: Number(updated.rows[0]?.comments_count || 0),
+        comment: {
+          id: row.id,
+          authorName: row.author_name,
+          content: row.content,
+          createdAt: row.created_at,
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    if (client) {
+      await client.query("ROLLBACK").catch(() => undefined);
+    }
+    if (isMissingCommunitySchemaError(error)) {
+      return NextResponse.json(
+        { error: "Community comments table is unavailable right now." },
+        { status: 503 }
+      );
+    }
+    console.error("Failed to publish community comment:", error);
+    return NextResponse.json({ error: "Could not publish your comment." }, { status: 500 });
+  } finally {
+    client?.release();
+  }
+}

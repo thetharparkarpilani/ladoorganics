@@ -50,7 +50,9 @@ export async function POST(req: NextRequest) {
     response.cookies.set("lado_sb_refresh", tokens.refresh_token, {
       httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30,
     });
-    response.cookies.delete("lado_secure_session");
+    response.cookies.set("lado_secure_session", "1", {
+      httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: Math.max(60, Number(tokens.expires_in) || 3600),
+    });
     return response;
   } catch {
     return NextResponse.json({ error: "Unable to contact the authentication service. Please try again." }, { status: 502 });

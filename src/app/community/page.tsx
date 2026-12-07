@@ -1,140 +1,646 @@
 ﻿"use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { isExternalAnchor, stripExternalUrls } from "@/lib/community-sanitize";
+import {
+  COMMUNITY_IMAGE_MAX_BYTES,
+  COMMUNITY_IMAGE_MAX_WIDTH,
+  compressImageToWebP,
+} from "@/lib/image-compression";
 
-interface Review {
+type FeedComment = {
   id: string;
+  authorName: string;
+  content: string;
+  createdAt: string;
+};
+
+type FeedPost = {
+  id: string;
+  authorName: string;
+  content: string;
+  imageUrl: string | null;
+  likesCount: number;
+  commentsCount: number;
+  viewerHasLiked: boolean;
+  createdAt: string;
+  comments: FeedComment[];
+};
+
+type VerifiedReview = {
+  id: string | number;
+  author_name: string;
   rating: number;
-  title: string;
+  product_name?: string | null;
   comment: string;
-  is_verified_purchase: boolean;
-  created_at: string;
-  full_name: string;
+};
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+function formatDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return "Just now";
+  }
 }
 
 export default function CommunityPage() {
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pointsBalance] = useState<number | null>(null);
+  const feedContainerRef = useRef<HTMLDivElement | null>(null);
 
+  const [activeTab, setActiveTab] = useState<"feed" | "reviews">("feed");
+  const [viewerName, setViewerName] = useState<string>("Lado Member");
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
+  const [migrationPending, setMigrationPending] = useState(false);
+
+  const [reviews, setReviews] = useState<VerifiedReview[]>([]);
+  const [loadingReviews, setLoadingReviews] = useState(true);
+
+  const [postText, setPostText] = useState("");
+  const [compressedFile, setCompressedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>("");
+  const [compressionStats, setCompressionStats] = useState<string>("");
+  const [compressing, setCompressing] = useState(false);
+  const [submittingPost, setSubmittingPost] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [blockedLinkNotice, setBlockedLinkNotice] = useState("");
+
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [submittingCommentId, setSubmittingCommentId] = useState<string | null>(null);
+  const [togglingLikeId, setTogglingLikeId] = useState<string | null>(null);
+
+  // Walled Garden: Global click listener blocking external links inside the community feed container
   useEffect(() => {
-    // Fetch approved community reviews
-    fetch("/api/community/reviews")
-      .then(res => res.ok ? res.json() : { reviews: [] })
-      .then(data => {
-        setReviews(data.reviews || []);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-      
-    // In production, fetch specific loyalty balance from /api/community/loyalty using secure session
+    const container = feedContainerRef.current;
+    if (!container) return;
+
+    const handleFeedClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest?.("a");
+      if (!anchor) return;
+
+      if (isExternalAnchor(anchor, window.location.hostname)) {
+        event.preventDefault();
+        event.stopPropagation();
+        setBlockedLinkNotice("External links are disabled inside the Pilani Walled Garden.");
+      }
+    };
+
+    container.addEventListener("click", handleFeedClick, true);
+    return () => container.removeEventListener("click", handleFeedClick, true);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const loadFeed = useCallback(async () => {
+    setLoadingPosts(true);
+    try {
+      const res = await fetch("/api/community/posts", { cache: "no-store" });
+      if (res.status === 401) {
+        window.location.href = "/dashboard?restricted=true";
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMessage(data.error || "Unable to load community posts right now.");
+      } else {
+        setPosts(Array.isArray(data.posts) ? data.posts : []);
+        setMigrationPending(Boolean(data.migrationPending));
+        if (data.viewer?.name) setViewerName(String(data.viewer.name));
+      }
+    } catch {
+      setErrorMessage("Could not connect to the community feed.");
+    } finally {
+      setLoadingPosts(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFeed();
+    fetch("/api/community/reviews")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.reviews)) setReviews(data.reviews);
+      })
+      .catch(() => undefined)
+      .finally(() => setLoadingReviews(false));
+  }, [loadFeed]);
+
+  const clearSelectedImage = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setCompressedFile(null);
+    setPreviewUrl("");
+    setCompressionStats("");
+  };
+
+  const handleImageSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    setErrorMessage("");
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    if (fileList.length > 1) {
+      setErrorMessage("Strict limit: only 1 image per post is permitted.");
+      event.target.value = "";
+      return;
+    }
+
+    const rawFile = fileList[0];
+    setCompressing(true);
+    setCompressionStats("");
+    try {
+      const webpFile = await compressImageToWebP(rawFile, {
+        maxWidth: COMMUNITY_IMAGE_MAX_WIDTH,
+        maxBytes: COMMUNITY_IMAGE_MAX_BYTES,
+      });
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setCompressedFile(webpFile);
+      setPreviewUrl(URL.createObjectURL(webpFile));
+      setCompressionStats(
+        `Optimized to ${formatBytes(webpFile.size)} WebP (down from ${formatBytes(rawFile.size)})`
+      );
+    } catch (err) {
+      clearSelectedImage();
+      setErrorMessage(err instanceof Error ? err.message : "Could not compress image.");
+    } finally {
+      setCompressing(false);
+      event.target.value = "";
+    }
+  };
+
+  const handleCreatePost = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrorMessage("");
+    setStatusMessage("");
+
+    const trimmed = postText.trim();
+    if (!trimmed) {
+      setErrorMessage("Write a short note or story before publishing.");
+      return;
+    }
+
+    setSubmittingPost(true);
+    try {
+      let imageUrl: string | null = null;
+      let storagePath: string | null = null;
+
+      if (compressedFile) {
+        const uploadData = new FormData();
+        uploadData.append("file", compressedFile);
+        const uploadRes = await fetch("/api/community/upload", {
+          method: "POST",
+          body: uploadData,
+        });
+        const uploadJson = await uploadRes.json();
+        if (!uploadRes.ok) {
+          throw new Error(uploadJson.error || "Image upload failed.");
+        }
+        imageUrl = String(uploadJson.imageUrl || "");
+        storagePath = String(uploadJson.storagePath || "");
+      }
+
+      const postRes = await fetch("/api/community/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: trimmed,
+          imageUrl,
+          storagePath,
+        }),
+      });
+      const postJson = await postRes.json();
+      if (!postRes.ok) {
+        throw new Error(postJson.error || "Could not publish your post.");
+      }
+
+      setPosts((prev) => [postJson.post as FeedPost, ...prev]);
+      setPostText("");
+      clearSelectedImage();
+      setStatusMessage(
+        postJson.linksStripped
+          ? "Post published. External links were automatically removed to keep the community safe."
+          : "Post shared with the Pilani community."
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Could not publish your post.");
+    } finally {
+      setSubmittingPost(false);
+    }
+  };
+
+  const handleToggleLike = async (postId: string) => {
+    if (togglingLikeId) return;
+    setTogglingLikeId(postId);
+    try {
+      const res = await fetch(`/api/community/posts/${encodeURIComponent(postId)}/like`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === postId
+              ? {
+                  ...post,
+                  viewerHasLiked: Boolean(data.liked),
+                  likesCount: Number(data.likesCount ?? post.likesCount),
+                }
+              : post
+          )
+        );
+      }
+    } finally {
+      setTogglingLikeId(null);
+    }
+  };
+
+  const handleAddComment = async (postId: string) => {
+    const draft = (commentDrafts[postId] || "").trim();
+    if (!draft || submittingCommentId) return;
+
+    setSubmittingCommentId(postId);
+    setErrorMessage("");
+    try {
+      const res = await fetch(`/api/community/posts/${encodeURIComponent(postId)}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: draft }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not add comment.");
+      }
+
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                commentsCount: Number(data.commentsCount ?? post.commentsCount + 1),
+                comments: [...post.comments, data.comment as FeedComment],
+              }
+            : post
+        )
+      );
+      setCommentDrafts((prev) => ({ ...prev, [postId]: "" }));
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Could not post comment.");
+    } finally {
+      setSubmittingCommentId(null);
+    }
+  };
+
   return (
-    <main className="lado-community-page min-h-screen">
-      {/* Hero Section */}
-      <section className="pt-12 pb-10 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-        <div className="lado-heritage-hero px-6 py-12 sm:px-12 sm:py-16 text-center">
-          <div className="relative z-10 max-w-3xl mx-auto">
-            <span className="lado-pilani-seal mb-5">Pilani Sangha · Lado Community</span>
-            <h1 className="text-4xl md:text-6xl font-serif font-bold text-[#fffaf0] mb-6">
-              Cultivating a Conscious <span className="text-[#e9c76b] italic">Ecosystem.</span>
-            </h1>
-            <p className="text-base sm:text-lg text-[#faf4e6]/85 leading-relaxed font-light">
-              Join a growing collective of families dedicated to zero-waste living, unadulterated A2 nutrition, and preserving the indigenous Tharparkar heritage of Pilani.
-            </p>
-          </div>
+    <main className="lado-community-page min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <Link
+            href="/"
+            className="text-xs font-bold uppercase tracking-widest text-[#123320] hover:text-[var(--terracotta)] hover:underline"
+          >
+            ← Back to Lado Organics Home
+          </Link>
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8b6c30]">
+            Walled Garden · Signed in as {viewerName}
+          </span>
         </div>
-      </section>
 
-      {/* Loyalty & Rewards Section */}
-      <section className="py-8 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-        <div className="lado-heritage-hero p-8 md:p-14 relative overflow-hidden">
-          <div className="relative z-10 grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e9c76b] block mb-3">GAU SEVA LOYALTY</span>
-              <h2 className="text-3xl font-serif font-bold text-[#fffaf0] mb-4">Lado Membership &amp; Rewards</h2>
-              <p className="text-[#faf4e6]/80 leading-relaxed mb-8 font-light">
-                Earn &quot;Gau Seva&quot; points on every verified purchase of A2 Bilona Ghee or Bhunga farm stays. Redeem your points for exclusive farm experiences, wellness boxes, or direct calf sponsorships.
-              </p>
-              <div className="space-y-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full border border-[#e9c76b]/55 bg-[#e9c76b]/15 text-[#f8e296] flex items-center justify-center font-bold">1</div>
-                  <span className="font-medium text-[#faf4e6]">Earn 1 point for every ₹100 spent.</span>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full border border-[#e9c76b]/55 bg-[#e9c76b]/15 text-[#f8e296] flex items-center justify-center font-bold">2</div>
-                  <span className="font-medium text-[#faf4e6]">Refer a friend for a 500 point bonus.</span>
-                </div>
-              </div>
+        {/* Members-Only Walled Garden Hero */}
+        <section className="lado-heritage-hero p-6 sm:p-11 mb-8">
+          <div className="relative z-10">
+            <span className="lado-pilani-seal mb-4">Pilani Member Sanctuary · Rajasthan</span>
+            <h1 className="text-3xl sm:text-5xl font-serif font-bold text-[#fffaf0] mb-4">
+              Lado Organics Community
+            </h1>
+            <p className="text-sm sm:text-base text-[#faf4e6]/85 max-w-2xl leading-relaxed">
+              A private Walled Garden for verified Lado households. Share recipes with A2 Bilona
+              Ghee, kitchen rituals, Bhunga farm visits, and honest feedback without spam or
+              external links.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab("feed")}
+                className={
+                  activeTab === "feed"
+                    ? "lado-gold-btn"
+                    : "inline-flex items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-[#faf4e6] hover:border-[#e9c76b]"
+                }
+              >
+                Member Feed ({posts.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("reviews")}
+                className={
+                  activeTab === "reviews"
+                    ? "lado-gold-btn"
+                    : "inline-flex items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-[#faf4e6] hover:border-[#e9c76b]"
+                }
+              >
+                Verified Reviews ({reviews.length})
+              </button>
+              <Link
+                href="/dashboard/rewards"
+                className="inline-flex items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-[#faf4e6] hover:border-[#e9c76b]"
+              >
+                Rewards &amp; Referrals →
+              </Link>
             </div>
+          </div>
+        </section>
 
-            <div className="bg-white/10 backdrop-blur-md border border-[#e9c76b]/35 rounded-3xl p-8 text-center">
-              <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#e9c76b] mb-3">Your Points Balance</h3>
-              {pointsBalance !== null ? (
-                <div className="text-5xl font-serif font-bold text-[#f8e296] mb-4">{pointsBalance}</div>
-              ) : (
-                <div className="py-6">
-                  <svg viewBox="0 0 24 24" className="mx-auto mb-4 h-8 w-8 stroke-[#e9c76b] fill-none" strokeWidth="1.8" aria-hidden="true">
-                    <rect x="4" y="11" width="16" height="9" rx="2" />
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                  </svg>
-                  <p className="text-sm text-[#faf4e6]/85">Sign in to view your verified loyalty balance and active rewards.</p>
+        <div
+          ref={feedContainerRef}
+          id="community-walled-garden"
+          className="space-y-8"
+        >
+          {blockedLinkNotice && (
+            <div
+              role="status"
+              className="rounded-2xl border border-[#e3c168] bg-[#fffbeb] px-4 py-3 text-xs font-semibold text-[#6b460b]"
+            >
+              {blockedLinkNotice}
+            </div>
+          )}
+
+          {activeTab === "feed" ? (
+            <>
+              {/* Post Composer */}
+              <form
+                onSubmit={handleCreatePost}
+                className="lado-heritage-card p-6 sm:p-8 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-serif text-2xl font-bold text-[#123320]">
+                    Share with the Community
+                  </h2>
+                  <span className="rounded-full bg-[#edf5ef] px-3 py-1 text-[11px] font-bold text-[#163a24]">
+                    1 compressed WebP photo (&lt;200KB) · No external URLs
+                  </span>
+                </div>
+
+                <label htmlFor="community-post-input" className="sr-only">
+                  Write a community post
+                </label>
+                <textarea
+                  id="community-post-input"
+                  rows={4}
+                  maxLength={1500}
+                  value={postText}
+                  onChange={(e) => setPostText(e.target.value)}
+                  placeholder="Share how your family uses Bilona ghee, Dhoop evening rituals, or soil tips from your garden..."
+                  className="w-full rounded-2xl border border-[#d7ccb0] bg-white p-4 text-sm text-[#102a1b] outline-none focus:border-[#163a24]"
+                />
+
+                {previewUrl && (
+                  <div className="relative overflow-hidden rounded-2xl border border-[#e4dbc5] bg-[#f8f3e6] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+                      <span className="text-xs font-semibold text-[#163a24]">
+                        {compressionStats}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearSelectedImage}
+                        className="rounded-full border border-[#d7ccb0] px-3 py-1 text-xs font-bold text-[#7c2d12] hover:bg-white"
+                      >
+                        Remove image
+                      </button>
+                    </div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewUrl}
+                      alt="Compressed WebP upload preview"
+                      className="max-h-72 w-full rounded-xl object-contain bg-white"
+                    />
+                  </div>
+                )}
+
+                {errorMessage && (
+                  <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800">
+                    {errorMessage}
+                  </p>
+                )}
+                {statusMessage && (
+                  <p role="status" className="rounded-xl bg-[#edf5ef] px-4 py-2.5 text-xs font-semibold text-[#163a24]">
+                    {statusMessage}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#163a24]/25 bg-white px-4 py-2 text-xs font-bold text-[#163a24] transition hover:border-[#163a24]">
+                    <span>{compressing ? "Compressing to WebP…" : "Attach 1 Photo"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={compressing || submittingPost}
+                      onChange={handleImageSelect}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={compressing || submittingPost || !postText.trim()}
+                    className="rounded-full bg-[#163a24] px-6 py-2.5 text-sm font-bold text-[#fdf7e7] transition hover:bg-[#102a1b] disabled:opacity-50"
+                  >
+                    {submittingPost ? "Publishing..." : "Publish Post"}
+                  </button>
+                </div>
+              </form>
+
+              {migrationPending && (
+                <div className="rounded-2xl border border-[#e3c168] bg-[#fffbeb] p-5 text-xs text-[#6b460b]">
+                  <strong>Setup note:</strong> Community feed tables are ready in{" "}
+                  <code>db/migrations/032_community_feed.sql</code> and Supabase Storage bucket{" "}
+                  <code>community-media</code>. Once applied on your database, member posts persist here.
                 </div>
               )}
-              <a href="/dashboard" className="lado-gold-btn w-full mt-4">
-                Access Dashboard
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Verified Reviews Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-        <div className="text-center mb-12">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--terracotta)] mb-2">AUTHENTIC VOICES</p>
-          <h2 className="text-3xl md:text-4xl font-serif font-bold text-[#123320] mb-4">Verified Ecosystem Experiences</h2>
-          <p className="text-[var(--text-muted)]">Read authentic experiences from our community. We do not invent or manipulate reviews.</p>
-        </div>
+              {/* Community Posts Feed */}
+              {loadingPosts ? (
+                <div className="py-12 text-center text-sm text-[#515e52]">
+                  Loading the Pilani community feed...
+                </div>
+              ) : posts.length === 0 ? (
+                <div className="lado-heritage-card p-10 text-center">
+                  <h3 className="font-serif text-xl font-bold text-[#123320]">
+                    Start the first conversation
+                  </h3>
+                  <p className="mt-2 text-sm text-[#515e52]">
+                    Share a kitchen photo, a Bilona recipe, or ask fellow members about Tharparkar dairy care.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {posts.map((post) => (
+                    <article
+                      key={post.id}
+                      className="lado-heritage-card p-6 space-y-4"
+                    >
+                      <header className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#163a24] font-serif text-sm font-bold text-[#f4d47c]">
+                            {post.authorName.slice(0, 1).toUpperCase()}
+                          </span>
+                          <div>
+                            <h3 className="text-sm font-bold text-[#102a1b]">
+                              {stripExternalUrls(post.authorName)}
+                            </h3>
+                            <time className="text-xs text-[#515e52]">
+                              {formatDate(post.createdAt)}
+                            </time>
+                          </div>
+                        </div>
+                        <span className="rounded-full bg-[#edf5ef] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#163a24]">
+                          Walled Garden
+                        </span>
+                      </header>
 
-        {loading ? (
-          <div className="text-center py-12 text-[var(--text-muted)] animate-pulse">Loading verified community reviews...</div>
-        ) : reviews.length > 0 ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {reviews.map((review) => (
-              <div key={review.id} className="lado-heritage-card p-8 flex flex-col">
-                <div className="flex items-center gap-1.5 mb-4" aria-label={`${review.rating} out of 5 stars`}>
-                  {[...Array(5)].map((_, i) => (
-                    <svg key={i} viewBox="0 0 20 20" className={`h-4 w-4 ${i < review.rating ? "fill-[#d69f3a]" : "fill-stone-300"}`} aria-hidden="true">
-                      <path d="M10 1.5l2.5 5.1 5.6.8-4 3.9.9 5.6L10 14.3 5 16.9l.9-5.6-4-3.9 5.6-.8L10 1.5z" />
-                    </svg>
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-[#26382b]">
+                        {stripExternalUrls(post.content)}
+                      </p>
+
+                      {post.imageUrl && (
+                        <div className="overflow-hidden rounded-2xl border border-[#e4dbc5] bg-white">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={post.imageUrl}
+                            alt={`Community photo shared by ${stripExternalUrls(post.authorName)}`}
+                            loading="lazy"
+                            className="max-h-96 w-full object-contain"
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-4 border-t border-[#efe7d3] pt-3">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleLike(post.id)}
+                          disabled={togglingLikeId === post.id}
+                          aria-pressed={post.viewerHasLiked}
+                          className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                            post.viewerHasLiked
+                              ? "bg-[#163a24] text-[#fdf7e7]"
+                              : "border border-[#d7ccb0] bg-white text-[#102a1b] hover:border-[#163a24]"
+                          }`}
+                        >
+                          ♥ {post.viewerHasLiked ? "Liked" : "Like"} · {post.likesCount}
+                        </button>
+                        <span className="text-xs font-semibold text-[#515e52]">
+                          💬 {post.commentsCount} {post.commentsCount === 1 ? "Comment" : "Comments"}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5 border-t border-[#efe7d3] pt-3">
+                        {post.comments.map((comment) => (
+                          <div
+                            key={comment.id}
+                            className="rounded-2xl bg-[#f9f4e7] px-4 py-2.5 text-xs text-[#26382b]"
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <strong className="text-[#102a1b]">
+                                {stripExternalUrls(comment.authorName)}
+                              </strong>
+                              <span className="text-[11px] text-[#515e52]">
+                                {formatDate(comment.createdAt)}
+                              </span>
+                            </div>
+                            <p className="whitespace-pre-line leading-relaxed">
+                              {stripExternalUrls(comment.content)}
+                            </p>
+                          </div>
+                        ))}
+
+                        <div className="flex gap-2 pt-1">
+                          <input
+                            type="text"
+                            maxLength={600}
+                            value={commentDrafts[post.id] || ""}
+                            onChange={(e) =>
+                              setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
+                            }
+                            placeholder="Write a warm reply (links are automatically removed)..."
+                            aria-label={`Comment on ${post.authorName}'s post`}
+                            className="flex-1 rounded-full border border-[#d7ccb0] bg-white px-4 py-2 text-xs text-[#102a1b] outline-none focus:border-[#163a24]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddComment(post.id)}
+                            disabled={
+                              submittingCommentId === post.id ||
+                              !(commentDrafts[post.id] || "").trim()
+                            }
+                            className="rounded-full bg-[#163a24] px-4 py-2 text-xs font-bold text-[#fdf7e7] disabled:opacity-50"
+                          >
+                            {submittingCommentId === post.id ? "Posting..." : "Reply"}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
                   ))}
                 </div>
-                <h3 className="font-serif text-lg font-bold text-[#123320] mb-2">{review.title || "Lado Organics Experience"}</h3>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed flex-grow italic mb-6">&quot;{review.comment}&quot;</p>
-
-                <div className="pt-4 border-t border-[#c9a66b]/30 flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#123320]">{review.full_name || "Community Member"}</span>
-                  {review.is_verified_purchase && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-[#164028] bg-[#164028]/10 px-2.5 py-1 rounded-full">
-                      ✓ Verified
-                    </span>
-                  )}
-                </div>
+              )}
+            </>
+          ) : (
+            <section className="space-y-6">
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">
+                  Household Voices
+                </span>
+                <h2 className="mt-1 font-serif text-3xl font-bold text-[#123320]">
+                  Verified Customer Reviews
+                </h2>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="lado-heritage-card text-center py-16 px-6">
-            <svg viewBox="0 0 24 24" className="mx-auto mb-4 h-10 w-10 stroke-[#b88937] fill-none opacity-80" strokeWidth="1.6" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-            <h3 className="text-xl font-serif font-bold text-[#123320] mb-2">No Reviews Yet</h3>
-            <p className="text-sm text-[var(--text-muted)]">Be the first to share your experience with our Pilani ecosystem.</p>
-          </div>
-        )}
-      </section>
+
+              {loadingReviews ? (
+                <div className="py-12 text-center text-sm text-[#515e52]">
+                  Loading verified reviews...
+                </div>
+              ) : reviews.length === 0 ? (
+                <div className="lado-heritage-card p-10 text-center">
+                  <p className="text-sm text-[#515e52]">
+                    No verified reviews have been published yet.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-6 md:grid-cols-2">
+                  {reviews.map((rev) => (
+                    <article
+                      key={rev.id}
+                      className="lado-heritage-card p-6 space-y-3"
+                    >
+                      <div className="flex items-center justify-between text-xs font-bold text-[#8a5e19]">
+                        <span>{"★".repeat(Math.max(1, Math.min(5, rev.rating)))}</span>
+                        <span>{rev.product_name || "Lado Organics"}</span>
+                      </div>
+                      <p className="text-sm leading-relaxed text-[#26382b]">
+                        &ldquo;{stripExternalUrls(rev.comment)}&rdquo;
+                      </p>
+                      <p className="text-xs font-bold text-[#102a1b]">
+                        — {stripExternalUrls(rev.author_name)}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
