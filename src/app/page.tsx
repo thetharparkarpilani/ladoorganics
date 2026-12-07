@@ -8,15 +8,10 @@ import type { ProductDTO, LocaleCode } from "@/types/domain";
 import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
 import ResilientProductImage from "@/components/ResilientProductImage";
-import FarmWorldSection from "@/components/FarmWorldSection";
-import TrustAndProcessSection from "@/components/TrustAndProcessSection";
 import EssentialsClubSection from "@/components/EssentialsClubSection";
-import JournalLibrarySection from "@/components/JournalLibrarySection";
 import CorporateGiftingSection from "@/components/CorporateGiftingSection";
 import FarmExperienceSection from "@/components/FarmExperienceSection";
 import BuildYourOwnExperience from "@/components/BuildYourOwnExperience";
-import FarmCalculatorsSuite from "@/components/FarmCalculatorsSuite";
-import GauSevaTransparencySection from "@/components/GauSevaTransparencySection";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import CinematicHeroStage from "@/components/CinematicHeroStage";
@@ -31,6 +26,7 @@ import {
   GheeBowlAnimatedIcon,
   NavAccountIcon,
   NavBagIcon,
+  NavCommunityIcon,
   NavFarmIcon,
   NavGridIcon,
   NavStoryIcon,
@@ -190,6 +186,8 @@ const HERO_SLIDES: HeroSlide[] = [
 const translations = {
   en: {
     shop: "Shop",
+    knowledge: "Knowledge",
+    community: "Community",
     farm: "Our Farm",
     story: "Farm Story",
     trace: "Trace",
@@ -247,6 +245,8 @@ const translations = {
   },
   hi: {
     shop: "उत्पाद",
+    knowledge: "ज्ञान केंद्र",
+    community: "समुदाय",
     farm: "हमारा खेत",
     story: "कहानी",
     trace: "ट्रेसबिलिटी",
@@ -304,6 +304,8 @@ const translations = {
   },
   ma: {
     shop: "सामान",
+    knowledge: "ज्ञान",
+    community: "समुदाय",
     farm: "म्हारो खेत",
     story: "कहाणी",
     trace: "बैच जांच",
@@ -593,12 +595,16 @@ export default function HomePage() {
               <span className="lado-cine-nav-icon-ring"><NavGridIcon size={18} /></span>
               <span>{copy.shop}</span>
             </Link>
-            <Link href="#farm-world" className="lado-cine-nav-item">
-              <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
-              <span>{copy.farm}</span>
+            <Link href="/knowledge" className="lado-cine-nav-item">
+              <span className="lado-cine-nav-icon-ring"><NavStoryIcon size={18} /></span>
+              <span>{copy.knowledge}</span>
+            </Link>
+            <Link href="/community" className="lado-cine-nav-item">
+              <span className="lado-cine-nav-icon-ring"><NavCommunityIcon size={18} /></span>
+              <span>{copy.community}</span>
             </Link>
             <Link href="/our-story" className="lado-cine-nav-item">
-              <span className="lado-cine-nav-icon-ring"><NavStoryIcon size={18} /></span>
+              <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
               <span>{copy.story}</span>
             </Link>
           </div>
@@ -688,7 +694,8 @@ export default function HomePage() {
       {menuOpen && (
         <nav id="lado-cine-mobile-nav" className="lado-cine-mobile-drawer" aria-label="Mobile navigation">
           <Link href="#collection" onClick={() => setMenuOpen(false)}>{copy.shop} <span>→</span></Link>
-          <Link href="#farm-world" onClick={() => setMenuOpen(false)}>{copy.farm} <span>→</span></Link>
+          <Link href="/knowledge" onClick={() => setMenuOpen(false)}>{copy.knowledge} <span>→</span></Link>
+          <Link href="/community" onClick={() => setMenuOpen(false)}>{copy.community} <span>→</span></Link>
           <Link href="/our-story" onClick={() => setMenuOpen(false)}>{copy.story} <span>→</span></Link>
           <Link href="/trace" onClick={() => setMenuOpen(false)}>{copy.trace} <span>→</span></Link>
           <Link href="/experience-3d" onClick={() => setMenuOpen(false)}>{copy.explore3d} <span>↗</span></Link>
@@ -1074,10 +1081,52 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Living Farm World, Five Stages of Bilona, Traceability, Journal & Ecosystem */}
+        {/* Decluttered Lado Ecosystem: Knowledge Hub, Community Garden, Traceability & Membership */}
         <div className="lado-cine-ecosystem">
-          <FarmWorldSection />
-          <TrustAndProcessSection whatsappNumber={whatsappNumber} />
+          <section className="mx-auto w-[min(1240px,calc(100%-32px))] pt-12 pb-6">
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="rounded-3xl border border-[#e3c168]/45 bg-[#fffdf7] p-7 sm:p-9 shadow-sm flex flex-col justify-between gap-5">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">
+                    {copy.knowledge} · Pilani Archive
+                  </p>
+                  <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium text-[#102a1b]">
+                    Bilona craft, herd transparency &amp; farm calculators
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-[#515e52]">
+                    All educational manuals, the 5 stages of Bilona, soil &amp; yield calculators, and
+                    Gau Seva reports are neatly organized in our Knowledge tab.
+                  </p>
+                </div>
+                <div>
+                  <Link href="/knowledge" className="lado-cine-btn-forest">
+                    Open Knowledge Hub ↗
+                  </Link>
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-[#163a24]/25 bg-[#102a1b] p-7 sm:p-9 text-[#faf4e6] shadow-sm flex flex-col justify-between gap-5">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#f4d47c]">
+                    {copy.community} · Walled Garden
+                  </p>
+                  <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium text-[#fffaf0]">
+                    Share recipes, kitchen photos &amp; farm visits
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-[#faf4e6]/80">
+                    Members-only discussion space for verified Lado households with spam-free posts,
+                    photo sharing, likes, and replies.
+                  </p>
+                </div>
+                <div>
+                  <Link href="/community" className="lado-cine-btn-gold">
+                    Enter Member Community ↗
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <EssentialsClubSection />
 
           <section className="lado-cine-trace-band" aria-labelledby="lado-cine-trace-title">
@@ -1093,13 +1142,6 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="mx-auto w-[min(1240px,calc(100%-32px))] pt-14 pb-2">
-            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">{copy.journal}</p>
-            <h2 className="mt-2 font-serif text-3xl sm:text-5xl font-medium text-[#102a1b]">
-              Notes from the farm, the craft and the everyday.
-            </h2>
-          </section>
-          <JournalLibrarySection locale={locale} />
           <CorporateGiftingSection whatsappNumber={whatsappNumber} />
 
           <section className="lado-cine-more-band">
@@ -1109,6 +1151,8 @@ export default function HomePage() {
               <p className="mt-3 text-sm text-[#515e52]">{copy.moreBody}</p>
             </div>
             <div className="lado-cine-more-links">
+              <Link href="/knowledge">Knowledge hub ↗</Link>
+              <Link href="/community">Member community ↗</Link>
               <Link href="/contact?topic=milk">{copy.milk} · {copy.enquire} ↗</Link>
               <Link href="/contact?topic=kesar">{copy.kesar} · {copy.enquire} ↗</Link>
               <Link href="/dashboard">Customer account ↗</Link>
@@ -1117,12 +1161,10 @@ export default function HomePage() {
           </section>
 
           <details className="lado-cine-explore-more">
-            <summary>{copy.more} — explore farm experiences, tools and community</summary>
+            <summary>{copy.more} — book a Pilani farm stay or craft your farm experience</summary>
             <div className="grid gap-6 p-4 sm:p-6">
               <FarmExperienceSection whatsappNumber={whatsappNumber} />
               <BuildYourOwnExperience whatsappNumber={whatsappNumber} />
-              <FarmCalculatorsSuite locale={locale} />
-              <GauSevaTransparencySection />
             </div>
           </details>
         </div>
@@ -1184,6 +1226,8 @@ export default function HomePage() {
           <div>
             <h4>Lado Ecosystem</h4>
             <nav className="lado-cine-footer-links" aria-label="Footer company navigation">
+              <Link href="/knowledge">{copy.knowledge}</Link>
+              <Link href="/community">{copy.community}</Link>
               <Link href="/our-story">{copy.story}</Link>
               <Link href="/trace">{copy.trace}</Link>
               <Link href="/contact">{copy.contact}</Link>

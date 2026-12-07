@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 
 const ACCESS_COOKIE = "lado_sb_access";
 const REFRESH_COOKIE = "lado_sb_refresh";
+const SECURE_SESSION_COOKIE = "lado_secure_session";
 
 function tokenExpiry(token: string): number | null {
   try {
@@ -21,6 +22,7 @@ function setForwardedCookies(req: NextRequest, accessToken: string, refreshToken
   const cookies = new Map(req.cookies.getAll().map((cookie) => [cookie.name, cookie.value]));
   cookies.set(ACCESS_COOKIE, accessToken);
   cookies.set(REFRESH_COOKIE, refreshToken);
+  cookies.set(SECURE_SESSION_COOKIE, "1");
   headers.set("cookie", Array.from(cookies.entries()).map(([name, value]) => name + "=" + value).join("; "));
   return headers;
 }
@@ -28,12 +30,16 @@ function setForwardedCookies(req: NextRequest, accessToken: string, refreshToken
 function clearSession(response: NextResponse) {
   response.cookies.set(ACCESS_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
   response.cookies.set(REFRESH_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+  response.cookies.set(SECURE_SESSION_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
 }
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  const isCommunityPage = path === "/community" || path.startsWith("/community/");
+  const isRestrictedDashboardNotice = path === "/dashboard" && req.nextUrl.searchParams.get("restricted") === "true";
   const isDashboardPage = path.startsWith("/dashboard");
   const isDashboardApi = path.startsWith("/api/dashboard");
+  const hasSecureSession = Boolean(req.cookies.get(SECURE_SESSION_COOKIE)?.value?.trim());
   const accessToken = req.cookies.get(ACCESS_COOKIE)?.value || "";
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value || "";
   const expiry = accessToken ? tokenExpiry(accessToken) : null;
@@ -57,13 +63,18 @@ export async function middleware(req: NextRequest) {
           const headers = setForwardedCookies(req, tokens.access_token, tokens.refresh_token);
           const next = NextResponse.next({ request: { headers } });
           const secure = process.env.NODE_ENV === "production";
+          const maxAge = Math.max(60, Number(tokens.expires_in) || 3600);
           next.cookies.set(ACCESS_COOKIE, tokens.access_token, {
             httpOnly: true, secure, sameSite: "lax", path: "/",
-            maxAge: Math.max(60, Number(tokens.expires_in) || 3600),
+            maxAge,
           });
           next.cookies.set(REFRESH_COOKIE, tokens.refresh_token, {
             httpOnly: true, secure, sameSite: "lax", path: "/",
             maxAge: 60 * 60 * 24 * 30,
+          });
+          next.cookies.set(SECURE_SESSION_COOKIE, "1", {
+            httpOnly: true, secure, sameSite: "lax", path: "/",
+            maxAge,
           });
           return next;
         }
@@ -74,7 +85,12 @@ export async function middleware(req: NextRequest) {
 
     const expired = NextResponse.next();
     clearSession(expired);
-    if (isDashboardPage) {
+    if (isCommunityPage) {
+      const restricted = NextResponse.redirect(new URL("/dashboard?restricted=true", req.url));
+      clearSession(restricted);
+      return restricted;
+    }
+    if (isDashboardPage && !isRestrictedDashboardNotice) {
       const login = NextResponse.redirect(new URL("/login?auth=required", req.url));
       clearSession(login);
       return login;
@@ -90,7 +106,11 @@ export async function middleware(req: NextRequest) {
     return expired;
   }
 
-  if (isDashboardPage && (!accessToken || !expiry || expiry <= Math.floor(Date.now() / 1000))) {
+  if (isCommunityPage && !hasSecureSession) {
+    return NextResponse.redirect(new URL("/dashboard?restricted=true", req.url));
+  }
+
+  if (isDashboardPage && !isRestrictedDashboardNotice && (!accessToken || !expiry || expiry <= Math.floor(Date.now() / 1000))) {
     const login = NextResponse.redirect(new URL("/login?auth=required", req.url));
     clearSession(login);
     return login;
@@ -102,5 +122,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/api/:path*"],
+  matcher: ["/community", "/community/:path*", "/dashboard/:path*", "/admin/:path*", "/api/:path*"],
 };

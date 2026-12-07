@@ -90,6 +90,17 @@ export function NavBagIcon({ className = "", size = 22 }: IconProps) {
   );
 }
 
+export function NavCommunityIcon({ className = "", size = 22 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={`lado-ai ${className}`} aria-hidden="true">
+      <circle cx="10.5" cy="11" r="3" stroke="url(#ladoGoldGrad)" strokeWidth="1.8" />
+      <circle cx="18" cy="12" r="2.5" stroke="url(#ladoGoldGrad)" strokeWidth="1.7" />
+      <path d="M4.8 21.5c1.1-3 3.3-4.3 5.7-4.3s4.6 1.3 5.7 4.3" stroke="url(#ladoGoldGrad)" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M16.5 17.8c2-.2 4.1.9 5.2 3.7" stroke="url(#ladoGoldGrad)" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function GheeBowlAnimatedIcon({ className = "", size = 44 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" fill="none" className={`lado-ai lado-ai-ghee ${className}`} aria-hidden="true">

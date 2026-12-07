@@ -1,0 +1,191 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { sanitizeCommunityImageUrl, stripExternalUrls } from "@/lib/community-sanitize";
+import { isMissingCommunitySchemaError, requireCommunityMember } from "@/lib/community-server";
+
+export const runtime = "nodejs";
+
+type PostRow = {
+  id: string;
+  author_name: string;
+  content: string;
+  image_url: string | null;
+  likes_count: number;
+  comments_count: number;
+  viewer_has_liked: boolean;
+  created_at: string;
+};
+
+type CommentRow = {
+  id: string;
+  post_id: string;
+  author_name: string;
+  content: string;
+  created_at: string;
+};
+
+export async function GET(req: NextRequest) {
+  const auth = await requireCommunityMember(req);
+  if ("error" in auth) return auth.error;
+
+  try {
+    const postsResult = await db.query(
+      `SELECT
+         p.id,
+         p.author_name,
+         p.content,
+         p.image_url,
+         p.likes_count,
+         p.comments_count,
+         p.created_at,
+         EXISTS (
+           SELECT 1
+           FROM community_post_likes l
+           WHERE l.post_id = p.id AND l.user_id = $1::uuid
+         ) AS viewer_has_liked
+       FROM community_posts p
+       ORDER BY p.created_at DESC
+       LIMIT 30`,
+      [auth.identity.databaseUserId]
+    );
+
+    const posts = postsResult.rows as PostRow[];
+    const commentsByPost = new Map<string, CommentRow[]>();
+
+    if (posts.length > 0) {
+      const commentsResult = await db.query(
+        `SELECT id, post_id, author_name, content, created_at
+         FROM community_post_comments
+         WHERE post_id IN (SELECT id FROM community_posts ORDER BY created_at DESC LIMIT 30)
+         ORDER BY created_at ASC
+         LIMIT 300`
+      );
+      for (const row of commentsResult.rows as CommentRow[]) {
+        const list = commentsByPost.get(row.post_id) || [];
+        list.push(row);
+        commentsByPost.set(row.post_id, list);
+      }
+    }
+
+    return NextResponse.json(
+      {
+        viewer: { name: auth.identity.fullName },
+        posts: posts.map((post) => ({
+          id: post.id,
+          authorName: post.author_name,
+          content: stripExternalUrls(String(post.content || "")),
+          imageUrl: post.image_url,
+          likesCount: Number(post.likes_count || 0),
+          commentsCount: Number(post.comments_count || 0),
+          viewerHasLiked: Boolean(post.viewer_has_liked),
+          createdAt: post.created_at,
+          comments: (commentsByPost.get(post.id) || []).map((c) => ({
+            id: c.id,
+            authorName: c.author_name,
+            content: stripExternalUrls(String(c.content || "")),
+            createdAt: c.created_at,
+          })),
+        })),
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    if (isMissingCommunitySchemaError(error)) {
+      return NextResponse.json(
+        {
+          viewer: { name: auth.identity.fullName },
+          posts: [],
+          migrationPending: true,
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+    console.error("Failed to fetch community feed:", error);
+    return NextResponse.json({ error: "Could not load the community feed." }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireCommunityMember(req);
+  if ("error" in auth) return auth.error;
+
+  const rateLimited = await enforceRateLimit(req, "community_post", 10, 3600);
+  if (rateLimited) return rateLimited;
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+  }
+
+  if (Array.isArray(body.images) && body.images.length > 1) {
+    return NextResponse.json(
+      { error: "Only 1 image per post is permitted." },
+      { status: 400 }
+    );
+  }
+
+  const rawContent = typeof body.content === "string" ? body.content.trim() : "";
+  const sanitizedContent = stripExternalUrls(rawContent);
+
+  if (!sanitizedContent || sanitizedContent.length > 1500) {
+    return NextResponse.json(
+      { error: "Post text must be between 1 and 1500 characters." },
+      { status: 400 }
+    );
+  }
+
+  const expectedSupabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const safeImageUrl = sanitizeCommunityImageUrl(body.imageUrl, expectedSupabaseOrigin);
+  if (body.imageUrl && !safeImageUrl) {
+    return NextResponse.json(
+      { error: "Only uploaded Supabase community media is accepted (1 image max)." },
+      { status: 400 }
+    );
+  }
+
+  const storagePath =
+    typeof body.storagePath === "string" && body.storagePath.startsWith("posts/")
+      ? body.storagePath.slice(0, 240)
+      : null;
+
+  try {
+    const inserted = await db.query(
+      `INSERT INTO community_posts (user_id, author_name, content, image_url, storage_path)
+       VALUES ($1::uuid, $2, $3, $4, $5)
+       RETURNING id, author_name, content, image_url, likes_count, comments_count, created_at`,
+      [auth.identity.databaseUserId, auth.identity.fullName, sanitizedContent, safeImageUrl, storagePath]
+    );
+
+    const row = inserted.rows[0] as Omit<PostRow, "viewer_has_liked">;
+    return NextResponse.json(
+      {
+        ok: true,
+        linksStripped: sanitizedContent !== rawContent,
+        post: {
+          id: row.id,
+          authorName: row.author_name,
+          content: row.content,
+          imageUrl: row.image_url,
+          likesCount: Number(row.likes_count || 0),
+          commentsCount: Number(row.comments_count || 0),
+          viewerHasLiked: false,
+          createdAt: row.created_at,
+          comments: [],
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    if (isMissingCommunitySchemaError(error)) {
+      return NextResponse.json(
+        { error: "Community feed database migration 032_community_feed.sql has not been applied yet." },
+        { status: 503 }
+      );
+    }
+    console.error("Failed to publish community post:", error);
+    return NextResponse.json({ error: "Could not publish your post right now." }, { status: 500 });
+  }
+}

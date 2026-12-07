@@ -1,0 +1,55 @@
+const EXTERNAL_LINK_REPLACEMENT = "[External Link Removed]";
+
+// Matches full URLs (http/https/ftp), www.* hosts, markdown link targets, and bare domain names.
+const EXTERNAL_URL_REGEX =
+  /\b(?:https?:\/\/|ftp:\/\/)[^\s<>"'`)\]]+|\bwww\.[^\s<>"'`)\]]+|(?:^|(?<=[\s(\["']))(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|org|net|in|co|io|ai|app|dev|xyz|info|biz|me|tv|gov|edu|shop|store|online|site|club|live|link|ly|gg|uk|us|ca|au|de|fr)(?:\/[^\s<>"'`)\]]*)?(?=$|[\s.,!?;:)\]"'])/gi;
+
+export function stripExternalUrls(input: string): string {
+  if (!input) return "";
+  return input
+    .replace(EXTERNAL_URL_REGEX, EXTERNAL_LINK_REPLACEMENT)
+    .replace(/(?:\[External Link Removed\]\s*){2,}/g, `${EXTERNAL_LINK_REPLACEMENT} `)
+    .trim();
+}
+
+export function containsExternalUrl(input: string): boolean {
+  if (!input) return false;
+  EXTERNAL_URL_REGEX.lastIndex = 0;
+  const matched = EXTERNAL_URL_REGEX.test(input);
+  EXTERNAL_URL_REGEX.lastIndex = 0;
+  return matched;
+}
+
+export function sanitizeCommunityImageUrl(rawUrl: unknown, expectedSupabaseOrigin?: string): string | null {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return null;
+    if (expectedSupabaseOrigin) {
+      const expected = new URL(expectedSupabaseOrigin);
+      if (parsed.origin !== expected.origin) return null;
+    }
+    if (!parsed.pathname.includes("/storage/v1/object/public/")) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function isExternalAnchor(anchor: HTMLAnchorElement, currentHostname: string): boolean {
+  const rawHref = anchor.getAttribute("href");
+  if (!rawHref) return false;
+
+  try {
+    const resolved = new URL(rawHref, window.location.href);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+      return true;
+    }
+    return resolved.hostname.toLowerCase() !== currentHostname.toLowerCase();
+  } catch {
+    return true;
+  }
+}

@@ -32,10 +32,10 @@ export default function GlobalSiteChrome() {
   if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) return null;
 
   const labels = locale === "hi"
-    ? { shop: "उत्पाद", farm: "हमारा खेत", story: "हमारी कहानी", trace: "बैच ट्रेस", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
+    ? { shop: "उत्पाद", knowledge: "ज्ञान केंद्र", community: "समुदाय", story: "हमारी कहानी", trace: "बैच ट्रेस", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
     : locale === "ma"
-      ? { shop: "सामान", farm: "म्हारो खेत", story: "म्हारी कहाणी", trace: "बैच जांच", search: "खोज", account: "म्हारो खातो", contact: "संपर्क", bag: "थैली", menu: "मेन्यू", close: "बंद" }
-      : { shop: "Shop", farm: "Our farm", story: "Our story", trace: "Trace a batch", search: "Search", account: "My account", contact: "Contact", bag: "Bag", menu: "Menu", close: "Close" };
+      ? { shop: "सामान", knowledge: "ज्ञान केंद्र", community: "समुदाय", story: "म्हारी कहाणी", trace: "बैच जांच", search: "खोज", account: "म्हारो खातो", contact: "संपर्क", bag: "थैली", menu: "मेन्यू", close: "बंद" }
+      : { shop: "Shop", knowledge: "Knowledge", community: "Community", story: "Our story", trace: "Trace a batch", search: "Search", account: "My account", contact: "Contact", bag: "Bag", menu: "Menu", close: "Close" };
 
   const closeMenu = () => setMenuOpen(false);
   const isCurrent = (href: string) => href === "/store"
@@ -55,7 +55,8 @@ export default function GlobalSiteChrome() {
           </button>
           <nav id="lado-global-nav" className={menuOpen ? "lado-global-nav is-open" : "lado-global-nav"} aria-label="Primary navigation">
             <Link href="/store" aria-current={isCurrent("/store") ? "page" : undefined} onClick={closeMenu}>{labels.shop}</Link>
-            <Link href="/#farm-world" onClick={closeMenu}>{labels.farm}</Link>
+            <Link href="/knowledge" aria-current={isCurrent("/knowledge") ? "page" : undefined} onClick={closeMenu}>{labels.knowledge}</Link>
+            <Link href="/community" aria-current={isCurrent("/community") ? "page" : undefined} onClick={closeMenu}>{labels.community}</Link>
             <Link href="/our-story" aria-current={isCurrent("/our-story") ? "page" : undefined} onClick={closeMenu}>{labels.story}</Link>
             <Link href="/trace" aria-current={isCurrent("/trace") ? "page" : undefined} onClick={closeMenu}>{labels.trace}</Link>
             <Link href="/search" aria-current={isCurrent("/search") ? "page" : undefined} onClick={closeMenu}>{labels.search}</Link>
@@ -94,7 +95,7 @@ export function GlobalSiteFooter() {
         <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">{footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="flex flex-col items-center justify-center leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={180} height={100} sizes="180px" className="lado-footer-logo-image" loading="eager" onError={() => setFooterLogoLoadFailed(true)} />}</Link>
         <p>Lado Love Pure · Rooted in Rajasthani tradition. Close to nature.</p>
         <nav aria-label="Footer navigation">
-          <Link href="/store">Shop</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/library">Library</Link><Link href="/community">Community</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/dashboard/rewards">Rewards &amp; Refer</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link>
+          <Link href="/store">Shop</Link><Link href="/knowledge">Knowledge</Link><Link href="/community">Community</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/library">Library</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/dashboard/rewards">Rewards &amp; Refer</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link>
         </nav>
       </div>
       <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>
