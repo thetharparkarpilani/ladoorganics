@@ -24,11 +24,12 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/icon.svg?v=3", type: "image/svg+xml" },
-      { url: "/images/lado-organics/Ladologo.png", type: "image/png" },
+      { url: "/app-icon-192.png?v=4", sizes: "192x192", type: "image/png" },
+      { url: "/app-icon-512.png?v=4", sizes: "512x512", type: "image/png" },
+      { url: "/icon.svg?v=4", type: "image/svg+xml" },
     ],
-    shortcut: [{ url: "/icon.svg?v=3", type: "image/svg+xml" }],
-    apple: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
+    shortcut: [{ url: "/app-icon-192.png?v=4", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png?v=4", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     type: "website",
