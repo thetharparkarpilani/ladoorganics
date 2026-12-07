@@ -13,6 +13,12 @@
   "categories": ["shopping", "food", "lifestyle"],
   "icons": [
     {
+      "src": "/icon.svg?v=3",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
       "src": "/lado-organics-logo.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",

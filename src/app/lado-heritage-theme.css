@@ -57,14 +57,20 @@
   padding: 5px 13px;
   border-radius: 999px;
   background: #fffdf7;
-  border: 1px solid rgba(233, 199, 107, 0.55);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  border: 1.5px solid rgba(255, 232, 133, 0.92);
+  box-shadow:
+    0 0 10px rgba(255, 232, 133, 0.85),
+    0 0 22px rgba(72, 245, 152, 0.52),
+    0 4px 14px rgba(0, 0, 0, 0.25);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .lado-global-brand:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 0 14px rgba(255, 239, 158, 1),
+    0 0 32px rgba(72, 245, 152, 0.72),
+    0 8px 18px rgba(0, 0, 0, 0.3);
 }
 
 .lado-global-brand img {
@@ -242,8 +248,11 @@
   padding: 8px 14px;
   border-radius: 16px;
   background: #fffdf7;
-  border: 1px solid rgba(233, 199, 107, 0.55);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  border: 1.5px solid rgba(255, 232, 133, 0.9);
+  box-shadow:
+    0 0 10px rgba(255, 232, 133, 0.8),
+    0 0 26px rgba(72, 245, 152, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .lado-global-footer-inner .lado-footer-logo-image {
@@ -438,8 +447,11 @@
 
 .store-editorial-mark {
   background: #fffdf7 !important;
-  border: 1.5px solid rgba(233, 199, 107, 0.72) !important;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.28) !important;
+  border: 1.5px solid rgba(255, 232, 133, 0.9) !important;
+  box-shadow:
+    0 0 12px rgba(255, 232, 133, 0.78),
+    0 0 28px rgba(72, 245, 152, 0.48),
+    0 16px 38px rgba(0, 0, 0, 0.28) !important;
 }
 
 .store-product-card {
