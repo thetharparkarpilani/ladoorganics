@@ -4,11 +4,12 @@ These instructions apply to every coding, design, content, testing, security, an
 
 ## Before changing anything
 
-1. Read this file, `README.md`, root `skill.md`, and the relevant playbook in `.agents/skills/`.
-2. Inspect the current branch, open pull requests, latest commits, CI status, and affected files. Do not assume prior chat summaries describe the current repository state.
-3. Trace the real implementation and dependencies before editing. Search for existing components, product data, asset paths, routes, environment variables, tests, migrations and feature flags.
-4. Identify customer-facing, admin, authentication, payment, database and deployment impact.
-5. Make no destructive change based on assumptions. Preserve current production behaviour unless the requested scope explicitly changes it.
+1. **Always pull updates from GitHub first**: Run `git fetch --all --prune` and merge/pull the latest `origin/main` (and current remote tracking branch) before inspecting or editing any code, so changes made directly on GitHub or in other PRs (such as product image or contract updates) are included locally.
+2. Read this file, `README.md`, root `skill.md`, and the relevant playbook in `.agents/skills/`.
+3. Inspect the current branch, open pull requests, latest commits, CI status, and affected files. Do not assume prior chat summaries describe the current repository state.
+4. Trace the real implementation and dependencies before editing. Search for existing components, product data, asset paths, routes, environment variables, tests, migrations and feature flags.
+5. Identify customer-facing, admin, authentication, payment, database and deployment impact.
+6. Make no destructive change based on assumptions. Preserve current production behaviour unless the requested scope explicitly changes it.
 
 ## Brand and experience rules
 
@@ -56,6 +57,7 @@ Do not claim browser, OAuth, checkout, database, or admin testing unless actuall
 
 ## Git and release discipline
 
+- **Always take updates from GitHub and push updates back to GitHub**: Before starting work, fetch and pull/merge `origin/main`; after completing and verifying work, commit, push to GitHub, open/update the PR (or merge once checks pass when authorized), and fast-forward local `main` (`git fetch --all --prune` + pull).
 - Work on the requested feature branch; do not silently change branches.
 - Keep commits scoped and descriptive.
 - Never force-push, delete branches, close PRs, rotate secrets, change production configuration, run destructive migrations or merge/deploy without explicit authorization.
