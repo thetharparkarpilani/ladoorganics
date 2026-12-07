@@ -21,3 +21,6 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+
+# Supabase CLI local state (never commit linked project metadata)
+supabase/.temp/

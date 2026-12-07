@@ -262,7 +262,7 @@ export function normalizeLadoText(value: string): string {
     .trim();
 }
 
-export function productAliases(locale: LadoLocale): Record<string, string[]> {
+export function productAliases(): Record<string, string[]> {
   const common: Record<string, string[]> = {
     "a2-bilona-ghee": ["ghee", "bilona", "घी", "देसी घी", "घी रो", "घी री", "ghee ro", "ghino", "ghi"],
     "tharparkar-dhoop": ["dhoop", "धूप", "धूपबत्ती", "धूप रो", "dhoop ro", "loban"],

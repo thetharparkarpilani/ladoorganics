@@ -108,7 +108,7 @@ async function getCartSuggestion(message: string, locale: "en" | "hi" | "ma"): P
       'ORDER BY p.created_at ASC, v.is_default DESC LIMIT 80'
     );
     const q = normalizeLadoText(message).replace(/\s/g, "");
-    const aliases = productAliases(locale);
+    const aliases = productAliases();
     const products = new Map<string, { name: string; variants: CartVariantSuggestion[] }>();
     for (const row of result.rows) {
       const slug = String(row.slug || "");
@@ -344,7 +344,7 @@ async function answerFromLiveCatalog(message: string, locale: "en" | "hi" | "ma"
         : locale === "ma" ? "स्टोर में अभी ई सामान लिख्या है: " + names.join(", ") + "। किणी एक सामान रो भाव या पैक पूछो।"
         : "The current active store catalogue lists: " + names.join(", ") + ". Ask me about one product for its listed packs and prices.";
     }
-    const aliases = productAliases(locale);
+    const aliases = productAliases();
     const matched = new Map<string, { name: string; variants: Array<{ label: string; priceInr: number }> }>();
     for (const row of rows) {
       const slug = String(row.slug || ""), name = productName(row);

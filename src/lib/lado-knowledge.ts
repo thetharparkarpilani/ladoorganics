@@ -1,5 +1,4 @@
 import { db } from "@/lib/db";
-import { findLocalAnswer } from "@/lib/lado-ai-retrieval";
 export { findKeywordTopic, findLocalAnswer } from "@/lib/lado-ai-retrieval";
 
 export type KnowledgeEntry = {
