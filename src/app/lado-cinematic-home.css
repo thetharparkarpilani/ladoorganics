@@ -2066,6 +2066,63 @@
   justify-content: center;
 }
 
+.lado-short-modal-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.lado-short-load-more-card {
+  flex: 0 0 180px;
+  scroll-snap-align: start;
+  display: flex;
+}
+
+.lado-short-load-more-btn {
+  width: 100%;
+  min-height: 100%;
+  border-radius: 22px;
+  border: 1px dashed rgba(212, 175, 55, 0.56);
+  background: rgba(12, 38, 28, 0.72);
+  color: #f4dfa2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 14px;
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.lado-short-load-more-btn:hover {
+  transform: translateY(-4px);
+  border-color: #f4dfa2;
+  background: rgba(212, 175, 55, 0.14);
+}
+
+.lado-short-load-plus {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.65);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.lado-short-load-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lado-short-load-count {
+  font-size: 11px;
+  color: rgba(246, 239, 226, 0.72);
+}
+
 .lado-short-modal-ext {
   padding: 6px 10px;
   border-radius: 999px;
