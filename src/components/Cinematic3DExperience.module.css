@@ -37,8 +37,19 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: #fffdf7;
-  border: 1px solid rgba(233, 199, 107, 0.55);
+  border: 1.5px solid rgba(255, 232, 133, 0.92);
+  box-shadow:
+    0 0 10px rgba(255, 232, 133, 0.88),
+    0 0 24px rgba(72, 245, 152, 0.54);
   height: 46px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brand:hover {
+  transform: scale(1.04);
+  box-shadow:
+    0 0 14px rgba(255, 240, 162, 1),
+    0 0 32px rgba(72, 245, 152, 0.72);
 }
 
 .brand img {

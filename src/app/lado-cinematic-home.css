@@ -159,15 +159,42 @@
   height: 78px;
   margin: -14px 0;
   border-radius: 50%;
-  border: 2px solid var(--cine-gold);
+  border: 2px solid #ffe885;
   background: radial-gradient(circle at 35% 30%, #fffdf7, #f4e2b3);
-  box-shadow: 0 12px 30px rgba(4, 14, 8, 0.52), 0 0 0 4px rgba(15, 45, 27, 0.85);
+  box-shadow:
+    0 0 10px rgba(255, 232, 133, 0.95),
+    0 0 22px rgba(244, 200, 82, 0.72),
+    0 0 40px rgba(68, 245, 148, 0.56),
+    0 12px 30px rgba(4, 14, 8, 0.52);
   overflow: hidden;
-  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.25, 1);
+  animation: lado-icon-neon-pulse 3.4s ease-in-out infinite;
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.25, 1), box-shadow 0.28s ease;
 }
 
 .lado-cine-crest-link:hover {
-  transform: scale(1.06);
+  transform: scale(1.07);
+  box-shadow:
+    0 0 14px rgba(255, 239, 158, 1),
+    0 0 32px rgba(255, 214, 88, 0.85),
+    0 0 54px rgba(72, 245, 152, 0.72),
+    0 14px 32px rgba(4, 14, 8, 0.55);
+}
+
+@keyframes lado-icon-neon-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 10px rgba(255, 232, 133, 0.92),
+      0 0 22px rgba(244, 200, 82, 0.68),
+      0 0 38px rgba(68, 245, 148, 0.5),
+      0 12px 30px rgba(4, 14, 8, 0.52);
+  }
+  50% {
+    box-shadow:
+      0 0 15px rgba(255, 240, 162, 1),
+      0 0 30px rgba(255, 214, 88, 0.86),
+      0 0 52px rgba(72, 245, 152, 0.74),
+      0 12px 30px rgba(4, 14, 8, 0.52);
+  }
 }
 
 .lado-cine-crest-link img {
@@ -1555,9 +1582,21 @@
   justify-content: center;
   padding: 8px 16px;
   border-radius: 18px;
-  border: 1px solid rgba(233, 199, 107, 0.45);
+  border: 1.5px solid rgba(255, 232, 133, 0.88);
   background: #fffdf7;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    0 0 10px rgba(255, 232, 133, 0.78),
+    0 0 24px rgba(72, 245, 152, 0.48),
+    0 12px 28px rgba(0, 0, 0, 0.34);
+  transition: transform 0.24s ease, box-shadow 0.24s ease;
+}
+
+.lado-cine-footer-crest:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 14px rgba(255, 239, 158, 0.95),
+    0 0 34px rgba(72, 245, 152, 0.68),
+    0 14px 32px rgba(0, 0, 0, 0.38);
 }
 
 .lado-cine-footer-brand img {

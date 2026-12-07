@@ -23,8 +23,11 @@ export const metadata: Metadata = {
   description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
   manifest: "/manifest.json",
   icons: {
-    icon: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
-    shortcut: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
+    icon: [
+      { url: "/icon.svg?v=3", type: "image/svg+xml" },
+      { url: "/images/lado-organics/Ladologo.png", type: "image/png" },
+    ],
+    shortcut: [{ url: "/icon.svg?v=3", type: "image/svg+xml" }],
     apple: [{ url: "/images/lado-organics/Ladologo.png", type: "image/png" }],
   },
   openGraph: {
