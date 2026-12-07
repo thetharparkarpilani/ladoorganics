@@ -9,6 +9,7 @@ import {
   type FarmShortItem,
 } from "@/lib/youtube-shorts";
 import { THARPARKAR_SHORTS_SEED } from "@/lib/youtube-shorts-seed";
+import ShareButton from "@/components/ShareButton";
 
 const INITIAL_SHORTS = buildFarmShortItems(THARPARKAR_SHORTS_SEED);
 const BATCH_SIZE = 24;
@@ -259,6 +260,14 @@ export default function FarmShortsSection({
             >
               &#9654; {c.channelCta} &#8599;
             </a>
+            <ShareButton
+              title="Daily Moments from @TheTharparkar · Lado Organics Pilani"
+              text="Watch real farm Shorts from our Pilani Tharparkar homestead:"
+              path="/#farm-shorts"
+              label="Share Shorts"
+              variant="dark"
+              onShare={onInteractSound}
+            />
           </div>
         </div>
 
@@ -384,6 +393,16 @@ export default function FarmShortsSection({
                   >
                     {c.openYoutube} &#8599;
                   </a>
+                  <ShareButton
+                    title={activeShort.title}
+                    text={`Watch this Tharparkar farm Short from Lado Organics:`}
+                    url={activeShort.url}
+                    label="Share"
+                    variant="dark"
+                    compact
+                    align="right"
+                    onShare={onInteractSound}
+                  />
                   <button
                     type="button"
                     className="lado-short-modal-close"

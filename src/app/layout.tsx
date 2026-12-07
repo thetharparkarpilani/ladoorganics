@@ -11,6 +11,7 @@ import PWARegistration from "@/components/PWARegistration";
 import ConciergeWidget from "@/components/ConciergeWidget";
 import SiteAnnouncement from "@/components/SiteAnnouncement";
 import GlobalSiteChrome, { GlobalSiteFooter } from "@/components/GlobalSiteChrome";
+import ReferralTracker from "@/components/ReferralTracker";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
 
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="antialiased min-h-screen">
         <PWARegistration />
         <LocaleProvider>
+          <ReferralTracker />
           <AnalyticsProvider>
             <CartProvider>
               <SiteAnnouncement />

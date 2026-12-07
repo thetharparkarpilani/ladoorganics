@@ -116,6 +116,7 @@ const extendedTopics = [
   ["Farm story library and community", "customer reviews on website"],
   ["Shopping bag and checkout help", "how does shopping bag work"],
   ["Shelf life and dietary sensitivity", "how long is ghee shelf life"],
+  ["Share website and Referral program", "how do i refer a friend"],
 ];
 const allEntries = [
   ...entries,

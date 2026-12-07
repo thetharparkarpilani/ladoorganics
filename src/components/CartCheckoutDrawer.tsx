@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import ManualCheckout from "@/components/ManualCheckout";
+import ShareButton from "@/components/ShareButton";
 
 export default function CartCheckoutDrawer() {
   const { items, isDrawerOpen, setDrawerOpen, updateQuantity, removeItem, cartTotal, clearCart } = useCart();
@@ -116,9 +117,19 @@ export default function CartCheckoutDrawer() {
               ) : (
                 <p className="mt-5 text-sm">Your order is recorded. Please use the <Link href="/contact" className="font-semibold underline">Contact page</Link> to reach our team.</p>
               )}
-              <Link href="/dashboard/orders" onClick={closeDrawer} className="mt-4 block text-xs font-semibold underline">
-                View Order History (sign in required)
-              </Link>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <ShareButton
+                  title="Just ordered from Lado Organics, Pilani!"
+                  text="Explore pure Bilona ghee & organic farm essentials from Lado Organics in Pilani:"
+                  path="/"
+                  label="Share with Friends"
+                  variant="light"
+                  compact
+                />
+                <Link href="/dashboard/orders" onClick={closeDrawer} className="text-xs font-semibold underline">
+                  View Order History (sign in required)
+                </Link>
+              </div>
             </div>
             <button onClick={closeDrawer} className="text-xs font-bold uppercase tracking-widest text-[var(--accent-forest)] hover:underline">Continue shopping</button>
           </div>

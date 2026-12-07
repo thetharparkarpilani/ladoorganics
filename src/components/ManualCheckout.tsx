@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import ShareButton from "@/components/ShareButton";
+import { getSavedReferralCode, saveReferralCode } from "@/components/ReferralTracker";
 
 type Props = {
   items: { sku: string; quantity: number }[];
@@ -20,8 +22,12 @@ export default function ManualCheckout({ items, onSuccess }: Props) {
   const [details, setDetails] = useState({
     customerName: "", email: "", phone: "", addressLine1: "", addressLine2: "", city: "", state: "", postalCode: ""
   });
+  const [referralCode, setReferralCode] = useState("");
 
   useEffect(() => {
+    setReferralCode(getSavedReferralCode());
+    const syncRef = () => setReferralCode(getSavedReferralCode());
+    window.addEventListener("lado:referral-updated", syncRef);
     let active = true;
     fetch("/api/dashboard/profile", { cache: "no-store" })
       .then(async response => response.ok ? response.json() : null)
@@ -41,7 +47,10 @@ export default function ManualCheckout({ items, onSuccess }: Props) {
         }));
       })
       .catch(() => undefined);
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.removeEventListener("lado:referral-updated", syncRef);
+    };
   }, []);
 
   const update = (field: keyof typeof details, value: string) =>
@@ -57,7 +66,7 @@ export default function ManualCheckout({ items, onSuccess }: Props) {
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey.current },
-        body: JSON.stringify({ ...details, items, paymentMethod })
+        body: JSON.stringify({ ...details, items, paymentMethod, referralCode })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to place your order.");
@@ -108,9 +117,19 @@ export default function ManualCheckout({ items, onSuccess }: Props) {
             WhatsApp support is not configured on this website yet. Your order is recorded; please use the Contact page to reach our team.
           </p>
         )}
-        <button type="button" onClick={() => window.location.href = "/dashboard/orders"} className="block text-xs font-semibold underline">
-          View Order History (sign in required)
-        </button>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <ShareButton
+            title="Just ordered from Lado Organics, Pilani!"
+            text="I just ordered pure farm goods from Lado Organics in Pilani, Rajasthan. Explore the store:"
+            path="/"
+            label="Share Lado Organics"
+            variant="light"
+            compact
+          />
+          <button type="button" onClick={() => window.location.href = "/dashboard/orders"} className="text-xs font-semibold underline">
+            View Order History (sign in required)
+          </button>
+        </div>
       </div>
     );
   }
@@ -145,6 +164,19 @@ export default function ManualCheckout({ items, onSuccess }: Props) {
           <input required maxLength={80} autoComplete="address-level1" value={details.state} onChange={e => update("state", e.target.value)} className={inputClass} />
         </label>
       </div>
+      <label className="block text-xs font-semibold">Referral code (optional)
+        <input
+          maxLength={24}
+          placeholder="e.g. LADO-9A2B1"
+          value={referralCode}
+          onChange={(e) => {
+            const val = e.target.value.toUpperCase();
+            setReferralCode(val);
+            saveReferralCode(val);
+          }}
+          className={`${inputClass} uppercase`}
+        />
+      </label>
 
       <fieldset className="space-y-2">
         <legend className="text-xs font-bold uppercase tracking-wider">Choose payment method</legend>

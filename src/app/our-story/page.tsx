@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
+import ShareButton from "@/components/ShareButton";
 
 export const metadata: Metadata = {
   title: "Our Story | Lado Organics",
@@ -49,6 +50,13 @@ export default function OurStoryPage() {
               <Link href="/store" className="lado-gold-btn">Explore the collection</Link>
               <Link href="/experience-3d" className="inline-flex items-center rounded-full border border-[#e9c76b]/55 bg-white/5 px-6 py-3 text-sm font-bold text-[#f8e296] transition hover:bg-white/15">Explore 3D Farm ↗</Link>
               <Link href="/trace" className="inline-flex items-center rounded-full border border-white/25 px-6 py-3 text-sm font-bold text-[#faf4e6] transition hover:border-[#e9c76b]">Explore batch traceability</Link>
+              <ShareButton
+                title="Our Story — Lado Organics, Pilani"
+                text="Read the living farm story of Lado Organics in Pilani, Rajasthan:"
+                path="/our-story"
+                label="Share Story"
+                variant="dark"
+              />
             </div>
           </div>
         </div>

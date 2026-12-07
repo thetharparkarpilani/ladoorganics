@@ -232,6 +232,11 @@ const ANSWERS: Record<string, LocalizedAnswer> = {
     hi: "कृपया पैक या जार पर छपी पैकिंग तिथि, उपयोग अवधि और रखने के निर्देश देखें। एलर्जी, डाइट या स्वास्थ्य संबंधी सलाह के लिए कृपया योग्य डॉक्टर से परामर्श लें।",
     ma: "कृपा कर पैकेट या डिब्बै पर छपी तारीख अर राखण रा नियम देखो। एलर्जी या स्वास्थ्य री सलाह खातर डॉक्टर सूं पूछो।",
   },
+  "Share website and Referral program": {
+    en: "Use any Share button across products, Shorts, 3D Farm, or Our Story to share Lado Organics on WhatsApp or copy a link. To refer friends and earn 100 Lado Rewards points per confirmed order, sign in and open My Account -> Lado Rewards (/dashboard/rewards) for your personal referral code.",
+    hi: "आप उत्पाद, शॉर्ट्स, 3D फ़ार्म या हमारी कहानी पेज पर मौजूद Share बटन से व्हाट्सऐप या लिंक कॉपी करके साझा कर सकते हैं। दोस्तों को रेफ़र करने और हर पक्के ऑर्डर पर 100 लाडो पॉइंट्स पाने के लिए My Account -> Lado Rewards (/dashboard/rewards) से अपना रेफ़रल कोड लें।",
+    ma: "थां किणी भी उत्पाद, शॉर्ट्स, 3D खेत या कहाणी पन्नै माथे Share बटन सूं व्हाट्सऐप पर भेज सको हो। दोस्तां नै रेफ़र कर 100 लाडो पॉइंट्स पावण खातर My Account -> Lado Rewards (/dashboard/rewards) में जाकै आपणो रेफ़रल कोड लो।",
+  },
 };
 
 export function localizedKnowledgeAnswer(title: string, fallback: string, locale: LadoLocale): string {

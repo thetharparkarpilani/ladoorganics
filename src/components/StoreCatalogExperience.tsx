@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import ResilientProductImage from "@/components/ResilientProductImage";
 import { productImageFallback } from "@/lib/product-images";
+import ShareButton from "@/components/ShareButton";
 
 export interface StoreCatalogItem {
   slug: string;
@@ -93,6 +94,19 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
             <h1>{copy.title}</h1>
             <p>{copy.subtitle}</p>
             <span className="store-editorial-note">{copy.intro}</span>
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
+              <ShareButton
+                title="Lado Organics Store — Pure Organic Farm Collection"
+                text="Browse Bilona Ghee, Tharparkar Dhoop, Vermicompost, and Bhunga Stays at Lado Organics:"
+                path="/store"
+                label="Share Store"
+                variant="light"
+                compact
+              />
+              <Link href="/dashboard/rewards" className="rounded-full border border-[#d4af37]/55 bg-[#0b2a1f] px-4 py-1.5 text-xs font-bold text-[#f4dfa2] transition hover:brightness-110">
+                Refer &amp; Earn Points &rarr;
+              </Link>
+            </div>
           </div>
           <div className="store-editorial-mark" aria-hidden="true">
             <Image src="/images/lado-organics/Ladologo.png" alt="" width={230} height={126} priority />
