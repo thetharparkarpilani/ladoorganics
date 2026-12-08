@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Playfair_Display, Noto_Serif_Devanagari } from "next/font/google";
+import localFont from "next/font/local";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "./lado-release.css";
@@ -18,23 +18,27 @@ import CommandPalette from "@/components/CommandPalette";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "400 700",
+  style: "normal",
   display: "swap",
   variable: "--font-sans",
 });
 
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const playfairDisplay = localFont({
+  src: "./fonts/playfair-display-latin.woff2",
+  weight: "400 700",
+  style: "normal",
   display: "swap",
   variable: "--font-serif",
 });
 
-const notoSerifDevanagari = Noto_Serif_Devanagari({
-  subsets: ["devanagari", "latin"],
-  weight: ["400", "600", "700"],
+const notoSerifDevanagari = localFont({
+  src: [
+    { path: "./fonts/noto-serif-devanagari-devanagari.woff2", weight: "400 700", style: "normal" },
+    { path: "./fonts/noto-serif-devanagari-latin.woff2", weight: "400 700", style: "normal" },
+  ],
   display: "swap",
   variable: "--font-devanagari",
 });
