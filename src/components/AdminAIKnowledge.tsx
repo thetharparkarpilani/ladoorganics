@@ -252,7 +252,7 @@ export default function AdminAIKnowledge() {
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-[var(--forest)] px-2.5 py-0.5 font-bold text-white">
+                  <span className="rounded-full bg-[#143620] px-2.5 py-0.5 font-bold text-[#faf4e6]">
                     Source: {testResult.answerSource || "openai"}
                   </span>
                   {testResult.cartSuggestion && (

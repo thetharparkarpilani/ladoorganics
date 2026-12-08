@@ -104,12 +104,12 @@ export default function EmailMagicLinkForm() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           required
-          className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--forest)]"
+          className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[#143620]"
         />
         <button
           type="submit"
           disabled={sending}
-          className="rounded-xl bg-[var(--forest)] px-4 py-2.5 text-xs font-bold text-white transition hover:opacity-95 disabled:opacity-60"
+          className="rounded-xl bg-[#143620] px-4 py-2.5 text-xs font-bold text-[#faf4e6] transition hover:opacity-95 disabled:opacity-60"
         >
           {sending ? "Sending..." : "Send Link"}
         </button>

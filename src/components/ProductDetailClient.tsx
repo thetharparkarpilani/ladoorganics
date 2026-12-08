@@ -258,16 +258,16 @@ export default function ProductDetailClient({
       </div>
 
       {hasVariants && activeVariant && (
-        <div className="md:hidden fixed bottom-20 left-3 right-3 z-40 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md px-4 py-3 shadow-xl flex items-center justify-between gap-3">
+        <div className="md:hidden fixed bottom-20 left-3 right-3 z-40 rounded-2xl border border-[#d4af37]/40 bg-[#fbf6e9]/95 backdrop-blur-md px-4 py-3 shadow-xl flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-[var(--muted)]">{activeVariant.label}</p>
-            <p className="text-base font-bold text-[var(--mud)]">₹{activeVariant.priceInr.toLocaleString("en-IN")}</p>
+            <p className="truncate text-xs font-semibold text-[#515e52]">{activeVariant.label}</p>
+            <p className="text-base font-bold text-[#102a1b]">₹{activeVariant.priceInr.toLocaleString("en-IN")}</p>
           </div>
           <button
             type="button"
             disabled={activeVariant.stockQty <= 0}
             onClick={handleAddToCart}
-            className="shrink-0 rounded-full bg-[var(--forest)] px-5 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 rounded-full bg-[#143620] px-5 py-2.5 text-xs font-bold text-[#faf4e6] shadow-md disabled:cursor-not-allowed disabled:opacity-50"
           >
             {activeVariant.stockQty > 0 ? (addedToast ? labels.added : labels.add) : labels.outOfStock}
           </button>

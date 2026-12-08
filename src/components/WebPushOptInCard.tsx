@@ -107,7 +107,7 @@ export default function WebPushOptInCard() {
     <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--forest)]">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#143620]">
             Browser Alerts
           </p>
           <h2 className="mt-1 font-serif text-xl font-bold text-[var(--mud)]">
@@ -121,7 +121,7 @@ export default function WebPushOptInCard() {
           type="button"
           onClick={enablePushAlerts}
           disabled={busy || subscribed}
-          className="shrink-0 rounded-full bg-[var(--forest)] px-5 py-2.5 text-xs font-bold text-white transition hover:opacity-95 disabled:opacity-60"
+          className="shrink-0 rounded-full bg-[#143620] px-5 py-2.5 text-xs font-bold text-[#faf4e6] transition hover:opacity-95 disabled:opacity-60"
         >
           {subscribed ? "Push Alerts Enabled" : busy ? "Enabling..." : "Enable Push Alerts"}
         </button>
