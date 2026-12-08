@@ -26,12 +26,12 @@ export async function POST(
     await client.query("BEGIN");
 
     const exists = await client.query(
-      "SELECT id FROM community_posts WHERE id = $1::uuid LIMIT 1",
+      "SELECT id FROM community_posts WHERE id = $1::uuid AND status = 'approved' LIMIT 1",
       [postId]
     );
     if (!exists.rows[0]?.id) {
       await client.query("ROLLBACK");
-      return NextResponse.json({ error: "Community post not found." }, { status: 404 });
+      return NextResponse.json({ error: "Approved community post not found." }, { status: 404 });
     }
 
     const removed = await client.query(

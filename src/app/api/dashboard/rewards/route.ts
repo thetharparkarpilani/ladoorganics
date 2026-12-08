@@ -6,6 +6,7 @@ import {
   maskEmailForReferrer,
   REFERRAL_REWARD_POINTS,
 } from "@/lib/referrals";
+import { getLoyaltyTier, tierRank, type LoyaltyTierKey } from "@/lib/loyalty-tiers";
 
 export const runtime = "nodejs";
 
@@ -87,9 +88,53 @@ export async function GET(req: NextRequest) {
         .catch(() => []),
     ]);
 
+    const balance = Number(balanceResult.rows[0]?.balance || 0);
+    const tier = getLoyaltyTier(balance);
+
+    let coupons: Array<{
+      code: string;
+      title: string;
+      rewardType: string;
+      discountValue: number;
+      minOrderInr: number;
+      minTier: string;
+      sampleItem: string | null;
+      unlocked: boolean;
+    }> = [];
+    try {
+      const couponRes = await db.query(
+        `SELECT code, title, reward_type, discount_value, min_order_inr, min_tier, sample_item
+           FROM discount_coupons
+          WHERE is_active = TRUE
+            AND (expires_at IS NULL OR expires_at > NOW())
+            AND (assigned_user_id IS NULL OR assigned_user_id = $1::uuid)
+            AND uses_count < max_uses
+          ORDER BY min_order_inr ASC
+          LIMIT 20`,
+        [customer.databaseUserId]
+      );
+      coupons = couponRes.rows.map((c) => {
+        const minTier = String(c.min_tier || "bronze") as LoyaltyTierKey;
+        return {
+          code: String(c.code),
+          title: String(c.title),
+          rewardType: String(c.reward_type),
+          discountValue: Number(c.discount_value || 0),
+          minOrderInr: Number(c.min_order_inr || 0),
+          minTier,
+          sampleItem: c.sample_item ? String(c.sample_item) : null,
+          unlocked: tierRank(tier.key) >= tierRank(minTier),
+        };
+      });
+    } catch {
+      coupons = [];
+    }
+
     return NextResponse.json(
       {
-        balance: Number(balanceResult.rows[0]?.balance || 0),
+        balance,
+        tier,
+        coupons,
         entries: historyResult.rows,
         referralCode,
         pointsPerReferral: REFERRAL_REWARD_POINTS,

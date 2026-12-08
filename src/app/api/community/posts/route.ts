@@ -11,6 +11,8 @@ type PostRow = {
   author_name: string;
   content: string;
   image_url: string | null;
+  status: string;
+  moderation_note: string | null;
   likes_count: number;
   comments_count: number;
   viewer_has_liked: boolean;
@@ -22,6 +24,7 @@ type CommentRow = {
   post_id: string;
   author_name: string;
   content: string;
+  status: string;
   created_at: string;
 };
 
@@ -36,6 +39,8 @@ export async function GET(req: NextRequest) {
          p.author_name,
          p.content,
          p.image_url,
+         p.status,
+         p.moderation_note,
          p.likes_count,
          p.comments_count,
          p.created_at,
@@ -45,6 +50,7 @@ export async function GET(req: NextRequest) {
            WHERE l.post_id = p.id AND l.user_id = $1::uuid
          ) AS viewer_has_liked
        FROM community_posts p
+       WHERE p.status = 'approved' OR p.user_id = $1::uuid
        ORDER BY p.created_at DESC
        LIMIT 30`,
       [auth.identity.databaseUserId]
@@ -55,11 +61,18 @@ export async function GET(req: NextRequest) {
 
     if (posts.length > 0) {
       const commentsResult = await db.query(
-        `SELECT id, post_id, author_name, content, created_at
+        `SELECT id, post_id, author_name, content, status, created_at
          FROM community_post_comments
-         WHERE post_id IN (SELECT id FROM community_posts ORDER BY created_at DESC LIMIT 30)
+         WHERE post_id IN (
+           SELECT id FROM community_posts
+           WHERE status = 'approved' OR user_id = $1::uuid
+           ORDER BY created_at DESC
+           LIMIT 30
+         )
+           AND (status = 'approved' OR user_id = $1::uuid)
          ORDER BY created_at ASC
-         LIMIT 300`
+         LIMIT 300`,
+        [auth.identity.databaseUserId]
       );
       for (const row of commentsResult.rows as CommentRow[]) {
         const list = commentsByPost.get(row.post_id) || [];
@@ -76,6 +89,8 @@ export async function GET(req: NextRequest) {
           authorName: post.author_name,
           content: stripExternalUrls(String(post.content || "")),
           imageUrl: post.image_url,
+          status: post.status || "approved",
+          moderationNote: post.moderation_note,
           likesCount: Number(post.likes_count || 0),
           commentsCount: Number(post.comments_count || 0),
           viewerHasLiked: Boolean(post.viewer_has_liked),
@@ -84,6 +99,7 @@ export async function GET(req: NextRequest) {
             id: c.id,
             authorName: c.author_name,
             content: stripExternalUrls(String(c.content || "")),
+            status: c.status || "approved",
             createdAt: c.created_at,
           })),
         })),
@@ -153,9 +169,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const inserted = await db.query(
-      `INSERT INTO community_posts (user_id, author_name, content, image_url, storage_path)
-       VALUES ($1::uuid, $2, $3, $4, $5)
-       RETURNING id, author_name, content, image_url, likes_count, comments_count, created_at`,
+      `INSERT INTO community_posts (user_id, author_name, content, image_url, storage_path, status)
+       VALUES ($1::uuid, $2, $3, $4, $5, 'pending')
+       RETURNING id, author_name, content, image_url, status, moderation_note, likes_count, comments_count, created_at`,
       [auth.identity.databaseUserId, auth.identity.fullName, sanitizedContent, safeImageUrl, storagePath]
     );
 
@@ -169,6 +185,8 @@ export async function POST(req: NextRequest) {
           authorName: row.author_name,
           content: row.content,
           imageUrl: row.image_url,
+          status: row.status || "pending",
+          moderationNote: row.moderation_note,
           likesCount: Number(row.likes_count || 0),
           commentsCount: Number(row.comments_count || 0),
           viewerHasLiked: false,

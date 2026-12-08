@@ -81,3 +81,46 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+  let data = { title: "Lado Organics", body: "You have a new update from Pilani.", url: "/dashboard" };
+  try {
+    const parsed = event.data.json();
+    data = {
+      title: typeof parsed.title === "string" ? parsed.title : data.title,
+      body: typeof parsed.body === "string" ? parsed.body : data.body,
+      url: typeof parsed.url === "string" && parsed.url.startsWith("/") ? parsed.url : "/dashboard",
+    };
+  } catch {
+    data.body = event.data.text() || data.body;
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/app-icon-192.png?v=4",
+      badge: "/app-icon-192.png?v=4",
+      data: { url: data.url },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/dashboard";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.focus();
+          if ("navigate" in client) {
+            return client.navigate(targetUrl);
+          }
+          return client;
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    })
+  );
+});

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCustomerIdentity } from "@/lib/customer-auth";
+import { getLoyaltyTier } from "@/lib/loyalty-tiers";
 
 export const runtime = "nodejs";
 
@@ -18,28 +19,30 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const codeResult = await db.query(
-      "SELECT referral_code FROM users WHERE id = $1::uuid LIMIT 1",
-      [identity.databaseUserId]
-    );
+    const [codeResult, balanceResult, refResult] = await Promise.all([
+      db.query(
+        "SELECT referral_code FROM users WHERE id = $1::uuid LIMIT 1",
+        [identity.databaseUserId]
+      ),
+      db.query(
+        "SELECT COALESCE(SUM(points), 0)::int AS balance FROM loyalty_ledgers WHERE user_id = $1::uuid",
+        [identity.databaseUserId]
+      ),
+      db.query(
+        "SELECT id FROM referrals WHERE referrer_user_id = $1::uuid",
+        [identity.databaseUserId]
+      ),
+    ]);
+
     const referralCode = String(codeResult.rows[0]?.referral_code || "");
-
-    const balanceResult = await db.query(
-      "SELECT COALESCE(SUM(points), 0)::int AS balance FROM loyalty_points WHERE user_id = $1::uuid",
-      [identity.databaseUserId]
-    );
     const balance = Number(balanceResult.rows[0]?.balance || 0);
-
-    const refResult = await db.query(
-      `SELECT id FROM referrals WHERE referrer_user_id = $1::uuid`,
-      [identity.databaseUserId]
-    );
 
     return NextResponse.json(
       {
         authenticated: true,
         referralCode,
         balance,
+        tier: getLoyaltyTier(balance),
         referralCount: refResult.rows.length,
       },
       { headers: { "Cache-Control": "no-store" } }

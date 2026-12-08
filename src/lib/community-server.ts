@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { PoolClient } from "pg";
+import { db } from "@/lib/db";
 import { getCustomerIdentity, type CustomerIdentity } from "@/lib/customer-auth";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -43,14 +45,71 @@ export async function requireCommunityMember(
 }
 
 export function isMissingCommunitySchemaError(error: unknown): boolean {
-  const code = typeof error === "object" && error !== null && "code" in error
-    ? String((error as { code?: string }).code || "")
-    : "";
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? String((error as { code?: string }).code || "")
+      : "";
   const message = error instanceof Error ? error.message : String(error || "");
   return (
     code === "42P01" ||
+    code === "42703" ||
     message.includes("community_posts") ||
+    message.includes("customer_notifications") ||
+    message.includes("discount_coupons") ||
     message.includes("DATABASE_URL is not configured") ||
     message.includes("SUPABASE_CA_CERT is not configured")
   );
+}
+
+/**
+ * Deletes a community media object from Supabase Storage to protect Free Tier quota
+ * whenever a post is rejected or removed by moderation.
+ */
+export async function deleteCommunityStorageObject(storagePath: string | null | undefined): Promise<boolean> {
+  if (!storagePath || !storagePath.startsWith("posts/")) return false;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const bucket = process.env.SUPABASE_COMMUNITY_BUCKET?.trim() || "community-media";
+
+  if (!supabaseUrl || !serviceRoleKey) return false;
+
+  try {
+    const res = await fetch(
+      `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${storagePath}`,
+      {
+        method: "DELETE",
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+        },
+      }
+    );
+    return res.ok;
+  } catch (error) {
+    console.error("Supabase Storage object cleanup failed:", storagePath, error);
+    return false;
+  }
+}
+
+export async function recordCustomerNotification(
+  executor: Pick<PoolClient, "query"> | typeof db,
+  input: {
+    userId: string;
+    kind: string;
+    title: string;
+    body: string;
+    actionUrl?: string;
+  }
+): Promise<void> {
+  try {
+    await executor.query(
+      `INSERT INTO customer_notifications (user_id, kind, title, body, action_url)
+       VALUES ($1::uuid, $2, $3, $4, $5)`,
+      [input.userId, input.kind, input.title, input.body, input.actionUrl || "/dashboard"]
+    );
+  } catch (error) {
+    if (!isMissingCommunitySchemaError(error)) {
+      console.error("Failed to record in-app customer notification:", error);
+    }
+  }
 }
