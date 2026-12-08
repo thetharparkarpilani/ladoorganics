@@ -4,7 +4,8 @@ export type KnowledgeResource = {
   title: string;
   description: string;
   format: string;
-  fileSize: string;
+  href: string;
+  actionLabel: string;
 };
 
 export const KNOWLEDGE_RESOURCES: KnowledgeResource[] = [
@@ -14,8 +15,9 @@ export const KNOWLEDGE_RESOURCES: KnowledgeResource[] = [
     title: "The Vedic Bilona Process",
     description:
       "A comprehensive guide to culturing A2 milk into curd and hand-churning it in wooden Bilonas to preserve nutritional integrity.",
-    format: "PDF Guide",
-    fileSize: "2.4 MB",
+    format: "Interactive Stage Guide",
+    href: "/knowledge#bilona-process",
+    actionLabel: "Explore 5 Bilona Stages →",
   },
   {
     id: "tharparkar-heritage",
@@ -23,8 +25,9 @@ export const KNOWLEDGE_RESOURCES: KnowledgeResource[] = [
     title: "Tharparkar Cow Heritage",
     description:
       "Documentation of the drought-resistant, highly resilient Tharparkar breed native to the Thar desert and their role in rural ecosystems.",
-    format: "Research Summary",
-    fileSize: "1.8 MB",
+    format: "Pilani Farm Monograph",
+    href: "/our-story",
+    actionLabel: "Read Herd Story →",
   },
   {
     id: "biogas-vermicompost",
@@ -32,16 +35,18 @@ export const KNOWLEDGE_RESOURCES: KnowledgeResource[] = [
     title: "Biogas to Vermicompost Manual",
     description:
       "Step-by-step methodology for converting anaerobic biogas slurry into nutrient-rich Kechua Khad for organic farming.",
-    format: "Workshop PDF",
-    fileSize: "3.1 MB",
+    format: "Circular Farm Guide",
+    href: "/knowledge#ecosystem-pillars",
+    actionLabel: "View Circular Cycle →",
   },
   {
     id: "mud-architecture",
     category: "Sustainable Living",
     title: "Bhunga Mud Architecture",
     description:
-      "Architectural blueprints and thermal benefits of traditional Rajasthani mud houses utilized in our Deep Work farm stays.",
-    format: "Design Whitepaper",
-    fileSize: "4.5 MB",
+      "Architectural principles and natural thermal comfort of traditional Rajasthani mud houses utilized in our Deep Work farm stays.",
+    format: "Pilani Architecture Note",
+    href: "/store/deep-work-bhunga-stay",
+    actionLabel: "Explore Bhunga Stays →",
   },
 ];

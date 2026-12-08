@@ -126,9 +126,14 @@ export default function KnowledgePage() {
                 </div>
                 <div className="flex items-center justify-between pt-4 border-t border-[#c9a66b]/30">
                   <span className="text-xs font-mono opacity-65 uppercase">
-                    {resource.format} · {resource.fileSize}
+                    {resource.format}
                   </span>
-                  <span className="text-xs font-bold text-[#164028]">Pilani Farm Reference</span>
+                  <Link
+                    href={resource.href}
+                    className="text-xs font-bold text-[#164028] hover:text-[var(--terracotta)] hover:underline"
+                  >
+                    {resource.actionLabel}
+                  </Link>
                 </div>
               </article>
             ))}

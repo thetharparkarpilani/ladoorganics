@@ -506,11 +506,11 @@
 .activityDock {
   position: absolute;
   z-index: 7;
-  left: 14px;
+  left: 82px;
   right: 204px;
   bottom: 14px;
   width: fit-content;
-  max-width: calc(100% - 218px);
+  max-width: calc(100% - 286px);
   margin-inline: auto;
   display: flex;
   align-items: center;

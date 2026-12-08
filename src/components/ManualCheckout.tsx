@@ -11,7 +11,7 @@ type Props = {
 
 type PaymentMethod = "cash_on_delivery" | "manual_upi";
 
-const inputClass = "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm";
+const inputClass = "mt-1 w-full rounded-xl border border-[#d7ccb0] bg-white p-3 text-sm text-[#123320]";
 
 export default function ManualCheckout({ items, onSuccess }: Props) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_on_delivery");
@@ -29,7 +29,7 @@ export default function ManualCheckout({ items, onSuccess }: Props) {
     const syncRef = () => setReferralCode(getSavedReferralCode());
     window.addEventListener("lado:referral-updated", syncRef);
     let active = true;
-    fetch("/api/dashboard/profile", { cache: "no-store" })
+    fetch("/api/auth/session-profile", { cache: "no-store" })
       .then(async response => response.ok ? response.json() : null)
       .then(result => {
         if (!active || !result?.profile) return;
@@ -135,36 +135,36 @@ export default function ManualCheckout({ items, onSuccess }: Props) {
   }
 
   return (
-    <form onSubmit={placeOrder} className="space-y-4">
+    <form onSubmit={placeOrder} className="space-y-4 text-[#123320]">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="block text-xs font-semibold">Full name *
+        <label className="block text-xs font-semibold text-[#3b473a]">Full name *
           <input required maxLength={100} autoComplete="name" value={details.customerName} onChange={e => update("customerName", e.target.value)} className={inputClass} />
         </label>
-        <label className="block text-xs font-semibold">Email *
+        <label className="block text-xs font-semibold text-[#3b473a]">Email *
           <input required type="email" maxLength={254} autoComplete="email" value={details.email} onChange={e => update("email", e.target.value)} className={inputClass} />
         </label>
-        <label className="block text-xs font-semibold">Phone number *
+        <label className="block text-xs font-semibold text-[#3b473a]">Phone number *
           <input required type="tel" maxLength={20} autoComplete="tel" value={details.phone} onChange={e => update("phone", e.target.value)} className={inputClass} />
         </label>
-        <label className="block text-xs font-semibold">PIN code *
+        <label className="block text-xs font-semibold text-[#3b473a]">PIN code *
           <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="postal-code" value={details.postalCode} onChange={e => update("postalCode", e.target.value)} className={inputClass} />
         </label>
       </div>
-      <label className="block text-xs font-semibold">Address line 1 *
+      <label className="block text-xs font-semibold text-[#3b473a]">Address line 1 *
         <input required maxLength={180} autoComplete="address-line1" value={details.addressLine1} onChange={e => update("addressLine1", e.target.value)} className={inputClass} />
       </label>
-      <label className="block text-xs font-semibold">Address line 2
+      <label className="block text-xs font-semibold text-[#3b473a]">Address line 2
         <input maxLength={180} autoComplete="address-line2" value={details.addressLine2} onChange={e => update("addressLine2", e.target.value)} className={inputClass} />
       </label>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="block text-xs font-semibold">City *
+        <label className="block text-xs font-semibold text-[#3b473a]">City *
           <input required maxLength={80} autoComplete="address-level2" value={details.city} onChange={e => update("city", e.target.value)} className={inputClass} />
         </label>
-        <label className="block text-xs font-semibold">State *
+        <label className="block text-xs font-semibold text-[#3b473a]">State *
           <input required maxLength={80} autoComplete="address-level1" value={details.state} onChange={e => update("state", e.target.value)} className={inputClass} />
         </label>
       </div>
-      <label className="block text-xs font-semibold">Referral code (optional)
+      <label className="block text-xs font-semibold text-[#3b473a]">Referral code (optional)
         <input
           maxLength={24}
           placeholder="e.g. LADO-9A2B1"
