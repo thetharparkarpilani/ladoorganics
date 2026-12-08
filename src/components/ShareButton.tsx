@@ -188,7 +188,7 @@ export default function ShareButton({
           <circle cx="18" cy="19" r="3" />
           <path d="M8.6 13.5l6.8 3.9M15.4 6.6l-6.8 3.9" />
         </svg>
-        <span>{label}</span>
+        <span>{copied ? "Link Copied ✓" : label}</span>
       </button>
 
       {open &&
@@ -200,7 +200,7 @@ export default function ShareButton({
             role="dialog"
             aria-label={`Share ${title}`}
             style={{ top: coords.top, left: coords.left }}
-            className="fixed z-[2500] w-64 rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-2.5 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
+            className="fixed z-[10060] w-64 rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-2.5 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
           >
             <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e7c56b]">
               Share with friends

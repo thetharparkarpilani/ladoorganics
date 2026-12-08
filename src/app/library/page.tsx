@@ -48,8 +48,13 @@ export default function KnowledgeLibraryPage() {
                 <p className="text-sm text-[var(--muted)] mb-6 leading-relaxed">{resource.description}</p>
               </div>
               <div className="flex items-center justify-between pt-4 border-t border-[#c9a66b]/30">
-                <span className="text-xs font-mono opacity-65 uppercase">{resource.format} • {resource.fileSize}</span>
-                <span className="text-xs font-bold text-[#164028]">Pilani Farm Reference</span>
+                <span className="text-xs font-mono opacity-65 uppercase">{resource.format}</span>
+                <Link
+                  href={resource.href}
+                  className="text-xs font-bold text-[#164028] hover:text-[var(--terracotta)] hover:underline"
+                >
+                  {resource.actionLabel}
+                </Link>
               </div>
             </article>
           ))}

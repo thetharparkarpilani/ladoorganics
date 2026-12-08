@@ -68,8 +68,16 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
   };
 
   const categories: { key: Category; label: string }[] = [
-    { key: "all", label: copy.all }, { key: "dairy", label: copy.dairy }, { key: "dhoop", label: copy.dhoop },
-    { key: "soil", label: copy.soil }, { key: "kesar", label: copy.kesar }, { key: "stays", label: copy.stays }
+    { key: "all", label: copy.all },
+    ...(
+      [
+        { key: "dairy", label: copy.dairy },
+        { key: "dhoop", label: copy.dhoop },
+        { key: "soil", label: copy.soil },
+        { key: "kesar", label: copy.kesar },
+        { key: "stays", label: copy.stays },
+      ] satisfies { key: Category; label: string }[]
+    ).filter((item) => products.some((p) => categoryFor(p.slug) === item.key)),
   ];
 
   const filtered = useMemo(() => {
@@ -152,7 +160,7 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
             </div>
 
             <div className="store-results-heading">
-              <p><strong>{filtered.length}</strong> {copy.count}</p>
+              <p><strong>{filtered.length}</strong> {filtered.length === 1 && locale === "en" ? "product" : copy.count}</p>
               {(query || category !== "all" || sort !== "featured") && <button type="button" onClick={() => { setQuery(""); setCategory("all"); setSort("featured"); }}>{copy.clear}</button>}
             </div>
 

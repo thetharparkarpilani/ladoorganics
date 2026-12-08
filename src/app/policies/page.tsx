@@ -1,4 +1,5 @@
 ﻿import React from "react";
+import Link from "next/link";
 
 export default function PoliciesPage() {
   return (
@@ -8,44 +9,56 @@ export default function PoliciesPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <span className="lado-pilani-seal">Lado Organics · Pilani Charter</span>
             <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-[#e9c76b]/45 text-[#f8e296]">
-              Draft Templates • Legal Review Required
+              MSME · UDYAM-RJ-21-0104324
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-[#fffaf0] mb-2 mt-0">
-            Policies &amp; Legal Information
+            Policies &amp; Store Charter
           </h1>
-          <p className="text-xs sm:text-sm text-[#faf4e6]/80 m-0">
-            Entity: Lado Organics • Pilani, Jhunjhunu, Rajasthan • MSME: UDYAM-RJ-21-0104324. These templates must be reviewed and finalized by legal counsel before live commercial operation.
+          <p className="text-xs sm:text-sm text-[#faf4e6]/90 m-0">
+            Entity: Lado Organics · Pilani, Jhunjhunu, Rajasthan · Clear privacy, shipping, batch verification, and order terms.
           </p>
         </div>
       </header>
 
       <div className="space-y-8">
         <section className="space-y-2">
-          <h2 className="text-xl font-serif font-bold text-[#123320]">1. Privacy Policy (Template)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-serif font-bold text-[#123320]">1. Privacy Policy</h2>
+            <Link href="/policies/privacy" className="text-xs font-bold text-[#164028] hover:underline">Read full policy →</Link>
+          </div>
           <p className="text-sm opacity-85 leading-relaxed">
-            Lado Organics collects contact, shipping, booking, and enquiry details to fulfil orders, Bhunga stay reservations, calf sponsorship updates, and requested communications. Messages submitted to Lado AI may be processed by an external AI service to generate replies; customers should not submit passwords, OTPs, UPI PINs, payment credentials, or sensitive personal information in chat. Marketing notifications require explicit consent. This privacy-policy template must be reviewed and finalized before commercial operation.
+            Lado Organics collects contact, shipping, booking, and enquiry details strictly to fulfil orders, Bhunga stay reservations, calf sponsorship updates, and requested communications. Messages sent to Lado AI should never include passwords, OTPs, or payment credentials.
           </p>
         </section>
 
         <section className="space-y-2 border-t border-[#c9a66b]/30 pt-6">
-          <h2 className="text-xl font-serif font-bold text-[#123320]">2. Terms of Use (Template)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-serif font-bold text-[#123320]">2. Terms of Use</h2>
+            <Link href="/policies/terms" className="text-xs font-bold text-[#164028] hover:underline">Read full terms →</Link>
+          </div>
           <p className="text-sm opacity-85 leading-relaxed">
-            Listed baseline prices (A2 Bilona Ghee ₹5,000/1L, Tharparkar Dhoop ₹1,000/Box, Pure Kechua Khad ₹2,000/5kg, “Deep Work” Bhunga Stay ₹4,000/Night) are subject to batch/date availability and confirmed shipping or tax calculations prior to final settlement.
+            Listed baseline prices (A2 Bilona Ghee ₹5,000/1L, Tharparkar Dhoop ₹1,000/Box, Pure Kechua Khad ₹2,000/5kg, &ldquo;Deep Work&rdquo; Bhunga Stay ₹4,000/Night) are verified against active Pilani inventory and batch availability at checkout.
           </p>
         </section>
 
         <section className="space-y-2 border-t border-[#c9a66b]/30 pt-6">
-          <h2 className="text-xl font-serif font-bold text-[#123320]">3. Shipping Policy (Template)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-serif font-bold text-[#123320]">3. Shipping Policy</h2>
+            <Link href="/policies/shipping" className="text-xs font-bold text-[#164028] hover:underline">Read shipping guide →</Link>
+          </div>
           <p className="text-sm opacity-85 leading-relaxed">
-            Dispatch timelines, courier partners, and shipping fees are confirmed per order based on destination PIN code and batch packaging schedule in Pilani, Rajasthan.
+            Dispatch timelines, courier partners, and shipping fees are confirmed per order based on destination PIN code and fresh-batch packaging schedules from Pilani, Rajasthan.
           </p>
         </section>
 
         <section className="space-y-2 border-t border-[#c9a66b]/30 pt-6">
-          <h2 className="text-xl font-serif font-bold text-[#123320]">4. Cancellation &amp; Refund Policy (Template)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-serif font-bold text-[#123320]">4. Cancellation &amp; Refund Policy</h2>
+            <Link href="/policies/refunds" className="text-xs font-bold text-[#164028] hover:underline">Read refund terms →</Link>
+          </div>
           <p className="text-sm opacity-85 leading-relaxed">
-            Orders may be cancelled prior to dispatch from Pilani. Bhunga stay rescheduling/cancellation windows and perishable dairy/food return rules must be confirmed by the business administrator prior to payment capture.
+            Orders may be cancelled prior to dispatch from Pilani. Damaged or leaking jars reported within 24 hours with photo evidence are eligible for prompt replacement.
           </p>
         </section>
       </div>

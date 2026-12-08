@@ -766,12 +766,12 @@ main.min-h-screen :where(.border) { border-color: var(--lado-line); }
 .lado-library-card:hover { transform: translateY(-3px); box-shadow: var(--lado-shadow-card); }
 .lado-library-card h2 { font-size: clamp(20px, 2.3vw, 25px); }
 .lado-library-card > div:last-child { gap: 14px; flex-wrap: wrap; }
-.lado-essentials-page, .lado-corporate-page { padding-block: clamp(40px, 6vw, 88px); }
+.lado-essentials-page, .lado-corporate-page { padding-block: clamp(24px, 3.5vw, 48px); }
 .lado-essentials-layout, .lado-corporate-layout { width: min(1160px, 100%); gap: clamp(28px, 5vw, 68px); }
 .lado-essentials-intro, .lado-corporate-intro { padding-top: clamp(0px, 2vw, 24px); }
 .lado-essentials-intro h1, .lado-corporate-intro h1 { max-width: 660px; font-size: clamp(36px, 5vw, 58px); line-height: 1.08; }
 .lado-essentials-intro > p:not(:first-child), .lado-corporate-intro > p { max-width: 590px; line-height: 1.9; }
-.lado-essentials-intro > div { border-color: var(--lado-line); border-radius: var(--lado-radius-md); background: rgba(255,253,247,.78); }
+.lado-essentials-intro > div:not(.lado-heritage-hero) { border-color: var(--lado-line); border-radius: var(--lado-radius-md); background: rgba(255,253,247,.78); }
 .lado-essentials-form, .lado-corporate-form { min-width: 0; padding: clamp(20px, 3.5vw, 40px); border: 1px solid var(--lado-line); border-radius: var(--lado-radius-xl); background: rgba(255,253,247,.96); box-shadow: var(--lado-shadow-card); }
 .lado-essentials-form h2, .lado-corporate-form h3 { font-size: clamp(23px, 2.8vw, 31px); }
 .lado-essentials-form form, .lado-corporate-form form { gap: 20px; }

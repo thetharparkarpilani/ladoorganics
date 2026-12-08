@@ -5,6 +5,7 @@ import React, { useState } from "react";
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  inline?: boolean;
 }
 
 function base64UrlEncode(bytes: Uint8Array) {
@@ -13,7 +14,7 @@ function base64UrlEncode(bytes: Uint8Array) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, inline = false }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -53,9 +54,15 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div
+      className={
+        inline
+          ? "flex min-h-[75vh] items-center justify-center bg-gradient-to-b from-[#faf4e6] to-[#f4ecda] px-4 py-12"
+          : "fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      }
+    >
       <div className="relative w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl sm:p-8">
-        <button onClick={onClose} className="absolute right-4 top-4 text-xs font-bold uppercase tracking-widest opacity-60 transition hover:opacity-100" aria-label="Close sign-in">Close</button>
+        <button onClick={onClose} className="absolute right-4 top-4 text-xs font-bold uppercase tracking-widest opacity-60 transition hover:opacity-100" aria-label="Close sign-in">{inline ? "Home ↗" : "Close"}</button>
 
         <div className="mb-7 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#e9c76b]/60 bg-[#123320] text-[#e9c76b]">

@@ -377,6 +377,7 @@ export default function Cinematic3DTileCarousel({
             return (
               <div
                 key={tile.id}
+                aria-hidden={abs > 3 ? "true" : undefined}
                 className={`lado-cine-tile lado-tile--${tile.theme} ${isCenter ? "is-center" : ""}`}
                 style={{
                   transform: `translate3d(${tx}px, 0px, ${tz}px) rotateY(${rotY + extraRy}deg) rotateX(${rx}deg) scale(${scale})`,
@@ -425,7 +426,12 @@ export default function Cinematic3DTileCarousel({
                 <div className="lado-tile-foot">
                   <strong>{tile.title}</strong>
                   <small>{tile.priceLabel || tile.subtitle}</small>
-                  <Link href={tile.href} className="lado-tile-cta" onClick={() => onInteractSound?.()}>
+                  <Link
+                    href={tile.href || "/store"}
+                    tabIndex={abs > 3 ? -1 : undefined}
+                    className="lado-tile-cta"
+                    onClick={() => onInteractSound?.()}
+                  >
                     {headings.explore} <span aria-hidden="true">→</span>
                   </Link>
                 </div>
