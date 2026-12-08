@@ -44,24 +44,24 @@ export async function POST(
     await client.query("BEGIN");
 
     const exists = await client.query(
-      "SELECT id FROM community_posts WHERE id = $1::uuid LIMIT 1",
+      "SELECT id FROM community_posts WHERE id = $1::uuid AND status = 'approved' LIMIT 1",
       [postId]
     );
     if (!exists.rows[0]?.id) {
       await client.query("ROLLBACK");
-      return NextResponse.json({ error: "Community post not found." }, { status: 404 });
+      return NextResponse.json({ error: "Approved community post not found." }, { status: 404 });
     }
 
     const inserted = await client.query(
-      `INSERT INTO community_post_comments (post_id, user_id, author_name, content)
-       VALUES ($1::uuid, $2::uuid, $3, $4)
-       RETURNING id, post_id, author_name, content, created_at`,
+      `INSERT INTO community_post_comments (post_id, user_id, author_name, content, status)
+       VALUES ($1::uuid, $2::uuid, $3, $4, 'pending')
+       RETURNING id, post_id, author_name, content, status, created_at`,
       [postId, auth.identity.databaseUserId, auth.identity.fullName, sanitizedContent]
     );
 
     const updated = await client.query(
       `UPDATE community_posts
-       SET comments_count = (SELECT COUNT(*)::int FROM community_post_comments WHERE post_id = $1::uuid)
+       SET comments_count = (SELECT COUNT(*)::int FROM community_post_comments WHERE post_id = $1::uuid AND status = 'approved')
        WHERE id = $1::uuid
        RETURNING comments_count`,
       [postId]
@@ -79,6 +79,7 @@ export async function POST(
           id: row.id,
           authorName: row.author_name,
           content: row.content,
+          status: row.status || "pending",
           createdAt: row.created_at,
         },
       },

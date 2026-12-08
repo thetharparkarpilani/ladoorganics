@@ -21,16 +21,36 @@ type ReferralItem = {
   createdAt: string;
 };
 
+type TierState = {
+  label: string;
+  nextTierLabel: string | null;
+  pointsToNext: number;
+  perks: string[];
+};
+
+type RewardCoupon = {
+  code: string;
+  title: string;
+  rewardType: string;
+  discountValue: number;
+  minOrderInr: number;
+  minTier: string;
+  sampleItem: string | null;
+  unlocked: boolean;
+};
+
 const transactionLabel = (value: string) =>
   value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export default function MyRewardsPage() {
   const [balance, setBalance] = useState(0);
+  const [tier, setTier] = useState<TierState | null>(null);
+  const [coupons, setCoupons] = useState<RewardCoupon[]>([]);
   const [entries, setEntries] = useState<RewardEntry[]>([]);
   const [referralCode, setReferralCode] = useState("");
   const [pointsPerReferral, setPointsPerReferral] = useState(100);
   const [referrals, setReferrals] = useState<ReferralItem[]>([]);
-  const [copied, setCopied] = useState<"" | "code" | "link">("");
+  const [copied, setCopied] = useState<"" | "code" | "link" | "coupon">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,6 +60,8 @@ export default function MyRewardsPage() {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to load your rewards.");
         setBalance(Number(result.balance) || 0);
+        if (result.tier) setTier(result.tier as TierState);
+        setCoupons(Array.isArray(result.coupons) ? (result.coupons as RewardCoupon[]) : []);
         setEntries(Array.isArray(result.entries) ? result.entries : []);
         setReferralCode(typeof result.referralCode === "string" ? result.referralCode : "");
         if (typeof result.pointsPerReferral === "number") {
@@ -53,7 +75,7 @@ export default function MyRewardsPage() {
 
   const referralUrl = referralCode ? buildShareTargetUrl({ path: "/", referralCode }) : "";
 
-  const handleCopy = async (text: string, type: "code" | "link") => {
+  const handleCopy = async (text: string, type: "code" | "link" | "coupon") => {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(type);
@@ -98,15 +120,31 @@ export default function MyRewardsPage() {
         <>
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="rounded-3xl bg-[#113124] p-7 sm:p-8 text-[#fef3c7] border border-[#d4af37]/35">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#e7c56b]">
-                Available points balance
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-widest text-[#e7c56b]">
+                  Available points balance
+                </p>
+                {tier && (
+                  <span className="rounded-full border border-[#e7c56b]/55 bg-[#e7c56b]/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#f8e296]">
+                    {tier.label}
+                  </span>
+                )}
+              </div>
               <p className="mt-3 font-serif text-5xl font-bold tabular-nums">
                 {balance.toLocaleString("en-IN")}
               </p>
               <p className="mt-2 text-sm text-[#fde68a]/80">
-                Points recorded in your Lado Organics rewards ledger.
+                {tier && tier.nextTierLabel
+                  ? `${tier.pointsToNext.toLocaleString("en-IN")} pts away from ${tier.nextTierLabel}.`
+                  : "Highest Pilani Patron tier unlocked."}
               </p>
+              {tier && tier.perks.length > 0 && (
+                <ul className="mt-4 space-y-1 text-xs text-[#fef3c7]/80">
+                  {tier.perks.map((perk) => (
+                    <li key={perk}>✦ {perk}</li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="rounded-3xl border border-[#d4af37]/40 bg-[#0b251b] p-7 sm:p-8 text-[#f6efe2]">
@@ -161,6 +199,55 @@ export default function MyRewardsPage() {
               )}
             </div>
           </div>
+
+          {coupons.length > 0 && (
+            <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
+              <h2 className="font-serif text-xl font-bold text-[var(--mud)]">
+                Tier Reward Coupons
+              </h2>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Unlock exclusive farm savings and samples as your loyalty tier grows.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {coupons.map((coupon) => (
+                  <article
+                    key={coupon.code}
+                    className={`rounded-2xl border p-4 ${
+                      coupon.unlocked
+                        ? "border-[#e3c168] bg-[#fffdf7]"
+                        : "border-[var(--border)] bg-[var(--bg)] opacity-75"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="font-mono text-sm text-[#123320]">{coupon.code}</strong>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          coupon.unlocked
+                            ? "bg-[#edf5ef] text-[#163a24]"
+                            : "bg-stone-200 text-stone-700"
+                        }`}
+                      >
+                        {coupon.unlocked ? "Unlocked" : `Requires ${coupon.minTier.replace("_", " ")}`}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs font-semibold text-[var(--mud)]">{coupon.title}</p>
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">
+                      Min order ₹{coupon.minOrderInr.toLocaleString("en-IN")}
+                    </p>
+                    {coupon.unlocked && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy(coupon.code, "coupon")}
+                        className="mt-3 rounded-full bg-[#163a24] px-3 py-1 text-[11px] font-bold text-[#fdf7e7]"
+                      >
+                        {copied === "coupon" ? "Copied!" : "Copy Coupon"}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
             <h2 className="font-serif text-xl font-bold text-[var(--mud)]">

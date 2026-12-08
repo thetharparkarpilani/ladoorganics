@@ -13,6 +13,7 @@ type FeedComment = {
   id: string;
   authorName: string;
   content: string;
+  status?: string;
   createdAt: string;
 };
 
@@ -21,6 +22,8 @@ type FeedPost = {
   authorName: string;
   content: string;
   imageUrl: string | null;
+  status?: string;
+  moderationNote?: string | null;
   likesCount: number;
   commentsCount: number;
   viewerHasLiked: boolean;
@@ -231,8 +234,8 @@ export default function CommunityPage() {
       clearSelectedImage();
       setStatusMessage(
         postJson.linksStripped
-          ? "Post published. External links were automatically removed to keep the community safe."
-          : "Post shared with the Pilani community."
+          ? "Post submitted for Pilani steward approval. External links were replaced to keep the community safe."
+          : "Post submitted for Pilani steward approval. It will appear to all members once approved."
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Could not publish your post.");
@@ -504,10 +507,28 @@ export default function CommunityPage() {
                             </time>
                           </div>
                         </div>
-                        <span className="rounded-full bg-[#edf5ef] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#163a24]">
-                          Walled Garden
+                        <span
+                          className={`rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
+                            post.status === "pending"
+                              ? "bg-[#fffbeb] text-[#9b6a16] border border-[#e3c168]/60"
+                              : post.status === "rejected"
+                                ? "bg-red-50 text-red-800 border border-red-200"
+                                : "bg-[#edf5ef] text-[#163a24]"
+                          }`}
+                        >
+                          {post.status === "pending"
+                            ? "Awaiting Steward Review"
+                            : post.status === "rejected"
+                              ? "Not Published"
+                              : "Walled Garden"}
                         </span>
                       </header>
+
+                      {post.status === "rejected" && post.moderationNote && (
+                        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-800">
+                          Steward note: {stripExternalUrls(post.moderationNote)}
+                        </p>
+                      )}
 
                       <p className="whitespace-pre-line text-sm leading-relaxed text-[#26382b]">
                         {stripExternalUrls(post.content)}
@@ -529,9 +550,9 @@ export default function CommunityPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleLike(post.id)}
-                          disabled={togglingLikeId === post.id}
+                          disabled={togglingLikeId === post.id || (post.status !== undefined && post.status !== "approved")}
                           aria-pressed={post.viewerHasLiked}
-                          className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                          className={`rounded-full px-4 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
                             post.viewerHasLiked
                               ? "bg-[#163a24] text-[#fdf7e7]"
                               : "border border-[#d7ccb0] bg-white text-[#102a1b] hover:border-[#163a24]"
@@ -551,9 +572,16 @@ export default function CommunityPage() {
                             className="rounded-2xl bg-[#f9f4e7] px-4 py-2.5 text-xs text-[#26382b]"
                           >
                             <div className="flex items-center justify-between gap-2 mb-1">
-                              <strong className="text-[#102a1b]">
-                                {stripExternalUrls(comment.authorName)}
-                              </strong>
+                              <div className="flex items-center gap-2">
+                                <strong className="text-[#102a1b]">
+                                  {stripExternalUrls(comment.authorName)}
+                                </strong>
+                                {comment.status === "pending" && (
+                                  <span className="rounded-full bg-[#fffbeb] px-2 py-0.5 text-[10px] font-bold text-[#9b6a16]">
+                                    Awaiting Review
+                                  </span>
+                                )}
+                              </div>
                               <span className="text-[11px] text-[#515e52]">
                                 {formatDate(comment.createdAt)}
                               </span>
@@ -564,6 +592,7 @@ export default function CommunityPage() {
                           </div>
                         ))}
 
+                        {(!post.status || post.status === "approved") && (
                         <div className="flex gap-2 pt-1">
                           <input
                             type="text"
@@ -585,9 +614,10 @@ export default function CommunityPage() {
                             }
                             className="rounded-full bg-[#163a24] px-4 py-2 text-xs font-bold text-[#fdf7e7] disabled:opacity-50"
                           >
-                            {submittingCommentId === post.id ? "Posting..." : "Reply"}
+                            {submittingCommentId === post.id ? "Submitting..." : "Reply"}
                           </button>
                         </div>
+                        )}
                       </div>
                     </article>
                   ))}
