@@ -109,7 +109,14 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
             </div>
           </div>
           <div className="store-editorial-mark" aria-hidden="true">
-            <Image src="/images/lado-organics/Ladologo.png" alt="" width={230} height={126} priority />
+            <Image
+              src="/images/lado-organics/Lado Organics Farm-Fresh Collection.png"
+              alt="Lado Organics Pilani farm collection"
+              width={240}
+              height={240}
+              className="h-full w-full rounded-full object-cover"
+              priority
+            />
           </div>
         </header>
 

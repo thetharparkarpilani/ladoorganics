@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "lado-organics-";
-const STATIC_CACHE = "lado-organics-static-v6";
+const STATIC_CACHE = "lado-organics-static-v7";
 const OFFLINE_URL = "/offline.html";
 const CORE_ASSETS = [OFFLINE_URL, "/app-icon-192.png?v=4", "/app-icon-512.png?v=4", "/apple-touch-icon.png?v=4", "/manifest.json"];
 

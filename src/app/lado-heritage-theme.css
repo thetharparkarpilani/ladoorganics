@@ -177,11 +177,38 @@
 }
 
 .lado-global-menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  min-height: 38px;
   border: 1px solid rgba(233, 199, 107, 0.5) !important;
   color: #f8e296 !important;
   background: rgba(255, 255, 255, 0.08) !important;
   padding: 7px 14px !important;
   border-radius: 999px !important;
+}
+
+@media (max-width: 980px) {
+  .lado-global-menu-toggle {
+    display: inline-flex !important;
+    margin-left: auto;
+  }
+  .lado-global-nav:not(.is-open) {
+    display: none !important;
+  }
+  .lado-global-nav.is-open {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    order: 4;
+    width: 100%;
+    border-top: 1px solid rgba(233, 199, 107, 0.25);
+    padding: 12px 0 16px;
+  }
+  .lado-global-account {
+    display: none;
+  }
 }
 
 @media (max-width: 760px) {
@@ -192,10 +219,6 @@
     width: 82px;
     height: 38px;
   }
-  .lado-global-nav.is-open {
-    border-top: 1px solid rgba(233, 199, 107, 0.25);
-    padding: 12px 0 16px;
-  }
 }
 
 /* Global Inner Footer — Pilani Emerald Sanctuary */
@@ -204,7 +227,7 @@
     radial-gradient(ellipse at 50% 0%, rgba(233, 199, 107, 0.09), transparent 56%),
     linear-gradient(180deg, #0c2718 0%, #07190f 100%);
   border-top: 2px solid rgba(233, 199, 107, 0.35);
-  padding: clamp(32px, 4.5vw, 56px) clamp(20px, 5vw, 72px) 22px;
+  padding: clamp(32px, 4.5vw, 56px) clamp(20px, 5vw, 72px) 92px;
   color: #faf4e6;
 }
 
@@ -312,6 +335,7 @@
 .lado-essentials-page,
 .lado-contact-page,
 .lado-community-page,
+.lado-knowledge-page,
 .lado-policies-page,
 .lado-search-page,
 .checkout-page,
@@ -364,7 +388,7 @@
   border-radius: 26px;
   background: linear-gradient(180deg, #fffdf8 0%, #faf3e4 100%);
   box-shadow: 0 14px 36px rgba(34, 42, 26, 0.06);
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lado-heritage-card:hover {
@@ -446,12 +470,32 @@
 }
 
 .store-editorial-mark {
-  background: #fffdf7 !important;
-  border: 1.5px solid rgba(255, 232, 133, 0.9) !important;
+  justify-self: center;
+  width: 200px;
+  height: 200px;
+  min-height: 200px !important;
+  border-radius: 999px !important;
+  padding: 6px !important;
+  background: radial-gradient(circle at 35% 30%, #fffdf7, #e9c76b) !important;
+  border: 2px solid rgba(255, 232, 133, 0.9) !important;
   box-shadow:
-    0 0 12px rgba(255, 232, 133, 0.78),
-    0 0 28px rgba(72, 245, 152, 0.48),
+    0 0 12px rgba(255, 232, 133, 0.56),
+    0 0 28px rgba(72, 245, 152, 0.32),
     0 16px 38px rgba(0, 0, 0, 0.28) !important;
+  overflow: hidden;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.store-editorial-hero:hover .store-editorial-mark {
+  transform: scale(1.03);
+}
+
+.store-editorial-mark img {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  border-radius: 999px;
 }
 
 .store-product-card {
@@ -491,6 +535,24 @@
 }
 
 /* Dashboard Sidebar & Active Heritage States */
+.lado-dashboard-layout:has([data-auth-required="true"]) .lado-dashboard-sidebar {
+  display: none !important;
+}
+
+.lado-dashboard-layout:has([data-auth-required="true"]) .lado-dashboard-layout-inner {
+  grid-template-columns: minmax(0, 680px) !important;
+  justify-content: center;
+}
+
+.lado-dashboard-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.lado-dashboard-nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
 .lado-dashboard-sidebar-card {
   border-color: var(--heritage-border-gold) !important;
   background: linear-gradient(180deg, #fffdf8 0%, #faf3e4 100%) !important;
