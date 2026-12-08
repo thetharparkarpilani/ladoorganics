@@ -92,37 +92,47 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-[var(--muted)]">
-        Loading your Lado Organics account...
+      <div
+        data-auth-required="true"
+        className="mx-auto flex h-64 max-w-xl items-center justify-center rounded-3xl border border-[#e3c168]/45 bg-[#fffdf7] text-sm font-medium text-[#123320] shadow-sm"
+      >
+        Checking your Lado Organics session...
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="space-y-4">
-        {isRestrictedNotice && (
-          <div className="rounded-3xl border border-[#e3c168] bg-[#fffbeb] p-6 text-[#5f3e0d] shadow-sm">
-            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#9b6a16]">
-              Members-Only Community Garden
-            </p>
-            <h2 className="mt-2 font-serif text-2xl font-bold text-[#102a1b]">
-              Sign in required to enter Lado Community
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#515e52]">
-              The Pilani Walled Garden Community requires an active verified customer session
-              (<code className="rounded bg-[#f6ecd2] px-1.5 py-0.5 text-xs">lado_secure_session</code>).
-              Sign in with Google to share farm stories, photos, and discussions.
-            </p>
-          </div>
-        )}
-        <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-900">
-          <h2 className="mb-2 text-xl font-bold">Sign in required</h2>
-          <p className="text-sm">{error}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/login" className="primary-btn rounded-full px-6 py-2 text-sm">Sign in with Google</Link>
-            <Link href="/" className="rounded-full border border-red-200 px-6 py-2 text-sm">Return Home</Link>
-          </div>
+      <div
+        data-auth-required="true"
+        className="mx-auto max-w-xl rounded-3xl border border-[#e3c168]/60 bg-gradient-to-br from-[#0f2c1b] via-[#174129] to-[#11311e] p-8 sm:p-10 text-center text-[#fffaf0] shadow-xl"
+      >
+        <span className="inline-flex items-center rounded-full border border-[#e9c76b]/45 bg-[#e9c76b]/12 px-4 py-1 text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#f8e296]">
+          {isRestrictedNotice ? "Members-Only Community Garden" : "Lado Organics Member Account"}
+        </span>
+        <h1 className="mt-4 font-serif text-3xl font-bold text-[#fffaf0]">
+          {isRestrictedNotice
+            ? "Sign in to enter Lado Community"
+            : "Sign in to your Lado Account"}
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-[#faf4e6]/85">
+          {isRestrictedNotice
+            ? "The Pilani Walled Garden Community is exclusive to signed-in Lado households. Sign in with your Google account to share recipes, kitchen photos, and farm conversations."
+            : error}
+        </p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/login"
+            className="lado-gold-btn"
+          >
+            Sign in with Google ↗
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center rounded-full border border-white/30 px-6 py-2.5 text-sm font-bold text-[#faf4e6] transition hover:border-[#e9c76b]"
+          >
+            Return Home
+          </Link>
         </div>
       </div>
     );
@@ -134,9 +144,8 @@ export default function DashboardPage() {
     <div className="dashboard-page space-y-8">
       {isRestrictedNotice && (
         <div className="rounded-3xl border border-[#e3c168] bg-[#fffbeb] p-5 text-sm text-[#5f3e0d] shadow-sm">
-          <strong className="font-bold">Community Session Required:</strong> Please sign out and sign back in if your{" "}
-          <code className="rounded bg-[#f6ecd2] px-1.5 py-0.5 text-xs">lado_secure_session</code> cookie expired before opening{" "}
-          <Link href="/community" className="font-bold underline">/community</Link>.
+          <strong className="font-bold">Refresh your session:</strong> Please sign out and sign back in to unlock access to{" "}
+          <Link href="/community" className="font-bold underline">Lado Community</Link>.
         </div>
       )}
       <section className="dashboard-welcome relative overflow-hidden rounded-3xl bg-[#2b180c] p-8 text-[#fef3c7] shadow-xl sm:p-10">

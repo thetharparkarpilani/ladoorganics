@@ -464,9 +464,8 @@ export default function CommunityPage() {
 
               {migrationPending && (
                 <div className="rounded-2xl border border-[#e3c168] bg-[#fffbeb] p-5 text-xs text-[#6b460b]">
-                  <strong>Setup note:</strong> Community feed tables are ready in{" "}
-                  <code>db/migrations/032_community_feed.sql</code> and Supabase Storage bucket{" "}
-                  <code>community-media</code>. Once applied on your database, member posts persist here.
+                  <strong>Warming up the Garden:</strong> Live member stories are being prepared.
+                  Meanwhile, explore Verified Customer Reviews above or visit Rewards &amp; Referrals.
                 </div>
               )}
 

@@ -507,7 +507,7 @@ main :where(.rounded-xl, .rounded-2xl, .rounded-3xl) { border-color: var(--lado-
   .lado-site .lado-cart-button { min-height: 38px; padding: 8px 11px; }
   .lado-global-header-inner { min-height: 68px; flex-wrap: wrap; padding-block: 4px; }
   .lado-global-brand img { width: 104px; height: 56px; }
-  .lado-global-menu-toggle { min-height: 40px; margin-left: auto; border-radius: 999px; }
+  .lado-global-menu-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; line-height: 1; margin-left: auto; border-radius: 999px; }
   .lado-global-nav.is-open { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 8px 0 14px; }
   .lado-global-nav a { min-height: 42px; padding: 8px 4px; }
   .lado-global-actions { gap: 6px; }
@@ -689,6 +689,17 @@ main.min-h-screen :where(.rounded-3xl) { border-radius: var(--lado-radius-lg); }
 main.min-h-screen :where(.border) { border-color: var(--lado-line); }
 
 /* Mobile-specific route refinements */
+@media (max-width: 900px) {
+  .lado-dashboard-layout { padding-top: 18px; }
+  .lado-dashboard-layout-inner { display: flex; flex-direction: column; gap: 20px; }
+  .lado-dashboard-sidebar { width: 100%; }
+  .lado-dashboard-sidebar-card { position: static; padding: 15px; border-radius: 18px; }
+  .lado-dashboard-sidebar-card > div:first-child { margin-bottom: 13px; }
+  .lado-dashboard-nav { display: flex; overflow-x: auto; gap: 7px; padding: 2px 1px; scrollbar-width: none; -ms-overflow-style: none; }
+  .lado-dashboard-nav::-webkit-scrollbar { display: none; }
+  .lado-dashboard-nav-link { flex: 0 0 auto; min-height: 38px; padding: 8px 13px; white-space: nowrap; font-size: 11px; }
+  .lado-dashboard-content { width: 100%; }
+}
 @media (max-width: 760px) {
   .store-page { width: calc(100% - 2 * var(--lado-gutter)); padding-block: 34px 54px; }
   .store-page-heading { margin-bottom: 34px; }
@@ -714,14 +725,6 @@ main.min-h-screen :where(.border) { border-color: var(--lado-line); }
   .checkout-page { width: calc(100% - 2 * var(--lado-gutter)); padding-block: 24px 48px; }
   .checkout-page > .grid { grid-template-columns: minmax(0,1fr); gap: 18px; }
   .checkout-page .checkout-panel { padding: 18px; border-radius: 18px; }
-  .lado-dashboard-layout { padding-top: 18px; }
-  .lado-dashboard-layout-inner { display: flex; flex-direction: column; gap: 20px; }
-  .lado-dashboard-sidebar { width: 100%; }
-  .lado-dashboard-sidebar-card { position: static; padding: 15px; border-radius: 18px; }
-  .lado-dashboard-sidebar-card > div:first-child { margin-bottom: 13px; }
-  .lado-dashboard-nav { display: flex; overflow-x: auto; gap: 7px; padding: 2px 1px 7px; scrollbar-width: thin; }
-  .lado-dashboard-nav-link { flex: 0 0 auto; min-height: 40px; padding: 9px 12px; white-space: nowrap; font-size: 11px; }
-  .lado-dashboard-content { width: 100%; }
   body:has(.lado-admin-nav-link) > div > aside { display: none; }
   body:has(.lado-admin-nav-link) > div > main > div { padding: 18px !important; }
   body:has(.lado-admin-nav-link) > div > header { min-height: 64px; padding-inline: 18px; }

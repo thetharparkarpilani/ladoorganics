@@ -41,9 +41,13 @@ export default function ResilientProductImage({
     );
   }
 
+  const safeSrc = activeSrc.startsWith("/")
+    ? activeSrc.replace(/,/g, "%2C")
+    : activeSrc;
+
   return (
     <Image
-      src={activeSrc}
+      src={safeSrc}
       alt={alt}
       fill
       sizes={sizes}

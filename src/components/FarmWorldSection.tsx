@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useLocale } from "@/context/LocaleContext";
 
 const chapters = [
@@ -100,7 +101,7 @@ export default function FarmWorldSection() {
 
         <div className="farm-product-ribbon mt-6 sm:mt-8 grid grid-cols-2 md:grid-cols-5 gap-px overflow-hidden rounded-2xl">
           {[["🪔",copy.products[0]],["🌱",copy.products[1]],["🥛",copy.products[2]],["🫙",copy.products[3]],["🌸",copy.products[4]]].map(([icon, label]) => (
-            <a key={label} href="#store" className="farm-product-link"><span>{icon}</span><span>{label}</span><span aria-hidden="true">↗</span></a>
+            <Link key={label} href="/store" className="farm-product-link"><span>{icon}</span><span>{label}</span><span aria-hidden="true">↗</span></Link>
           ))}
         </div>
       </div>

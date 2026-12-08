@@ -16,9 +16,20 @@ export default function PWARegistration() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
-        if (process.env.NODE_ENV !== "production") console.warn("PWA service worker registration failed:", error);
-      });
+      const isLocalHost =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
+      if (isLocalHost) {
+        // Avoid stale offline fallback screens while developing or restarting locally.
+        void navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => undefined);
+      } else {
+        void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+          if (process.env.NODE_ENV !== "production") console.warn("PWA service worker registration failed:", error);
+        });
+      }
     }
 
     const userAgent = window.navigator.userAgent;

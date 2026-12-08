@@ -56,7 +56,7 @@ const COPY: Record<
     whatsappInvite: "Invite on WhatsApp",
     guestStepsTitle: "How Referrals Work",
     guestSteps: [
-      "Sign in to My Account -> Lado Rewards to unlock your personal referral code.",
+      "Sign in to My Account → Lado Rewards to unlock your personal referral code.",
       "Share your link or code with friends on WhatsApp or anywhere.",
       "Your friend's code auto-fills at checkout and credits 100 Lado Points once the order is confirmed.",
     ],
@@ -158,12 +158,12 @@ export default function ShareAndReferSection({
     window.addEventListener("lado:referral-updated", onRefUpdate);
 
     let active = true;
-    fetch("/api/dashboard/rewards", { cache: "no-store" })
+    fetch("/api/referrals/me", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active || !data) return;
+        if (!active || !data || !data.authenticated) return;
         if (typeof data.referralCode === "string") setReferralCode(data.referralCode);
-        if (Array.isArray(data.referrals)) setReferralCount(data.referrals.length);
+        if (typeof data.referralCount === "number") setReferralCount(data.referralCount);
         if (typeof data.balance === "number") setBalance(data.balance);
       })
       .catch(() => undefined);

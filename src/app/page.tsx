@@ -60,7 +60,7 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: "ghee",
     slug: "a2-bilona-ghee",
-    backdropImage: "/images/lado-organics/Lado Organics_ Pure Farm Traditions.png",
+    backdropImage: "/images/lado-organics/Lado Organics Farm-to-Table Collection.png",
     spotlightImage: "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png",
     isPackShot: true,
     categoryLabel: {
@@ -92,7 +92,7 @@ const HERO_SLIDES: HeroSlide[] = [
     id: "dhoop",
     slug: "tharparkar-dhoop",
     backdropImage: "/images/lado-organics/Lado Organics Tharparkar Dhoop Heritage Display.png",
-    spotlightImage: "/images/lado-organics/Lado Organics Tharparkar Dhoop.png",
+    spotlightImage: "/images/lado-organics/Lado Organics Natural Dhoop Serenity.png",
     isPackShot: true,
     categoryLabel: {
       en: "NON-FOOD · SACRED CARE",
@@ -629,10 +629,10 @@ export default function HomePage() {
               <Image
                 src="/images/lado-organics/Ladologo.png"
                 alt="Lado Organics — Lado Love Pure"
-                width={72}
-                height={72}
+                width={54}
+                height={54}
+                sizes="64px"
                 priority
-                unoptimized
                 onError={() => setLogoLoadFailed(true)}
               />
             )}
