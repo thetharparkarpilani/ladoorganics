@@ -753,8 +753,9 @@ export default function HomePage() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98 }}
                 transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                className="flex justify-center"
               >
-                <Link href={activeSlide.href} className="lado-cine-spotlight-pedestal" aria-label={`${spotlightTitle} — ${copy.viewProduct}`}>
+                <Link href={activeSlide.href} className="lado-cine-spotlight-pedestal block" aria-label={`${spotlightTitle} — ${copy.viewProduct}`}>
                   <div className="lado-cine-spotlight-media">
                     <Image
                       src={activeSlide.spotlightImage}

@@ -318,12 +318,12 @@
 .lado-cine-hero {
   position: relative;
   isolation: isolate;
-  min-height: clamp(590px, 90svh, 840px);
+  min-height: clamp(560px, 84svh, 790px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: clamp(98px, 11vh, 118px) clamp(16px, 4vw, 54px) clamp(32px, 5vh, 48px);
+  padding: clamp(98px, 11vh, 118px) clamp(16px, 4vw, 54px) clamp(64px, 9vh, 88px);
   background: #143620;
 }
 
@@ -544,13 +544,14 @@
 }
 
 .lado-cine-spotlight-pedestal {
+  display: block;
   position: relative;
   width: min(370px, 74vw);
   margin: 0 auto;
   padding: 12px;
   border-radius: 26px;
   border: 1px solid rgba(233, 199, 107, 0.52);
-  background: linear-gradient(155deg, rgba(255, 250, 236, 0.95), rgba(244, 231, 197, 0.92));
+  background: linear-gradient(155deg, rgba(255, 250, 236, 0.96), rgba(244, 231, 197, 0.94));
   box-shadow:
     0 26px 65px rgba(4, 15, 9, 0.65),
     0 0 42px rgba(233, 199, 107, 0.22);
@@ -2426,8 +2427,8 @@
 
 @media (max-width: 640px) {
   .lado-cine-hero {
-    padding: 112px 14px 40px;
-    min-height: 700px;
+    padding: 112px 14px 86px;
+    min-height: 680px;
   }
   .lado-cine-hero-arrow {
     width: 38px;
