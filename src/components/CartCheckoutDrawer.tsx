@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/context/CartContext";
 import ManualCheckout from "@/components/ManualCheckout";
 import ShareButton from "@/components/ShareButton";
@@ -9,11 +10,11 @@ import ShareButton from "@/components/ShareButton";
 export default function CartCheckoutDrawer() {
   const { items, isDrawerOpen, setDrawerOpen, updateQuantity, removeItem, cartTotal, clearCart } = useCart();
   const [completedOrder, setCompletedOrder] = useState("");
-  const [completedMethod, setCompletedMethod] = useState<"cash_on_delivery" | "manual_upi">("cash_on_delivery");
+  const [completedMethod, setCompletedMethod] = useState<"cash_on_delivery" | "manual_upi" | "razorpay">("cash_on_delivery");
   const [completedTotal, setCompletedTotal] = useState(0);
   const dialogRef = useRef<HTMLElement>(null);
 
-  const finishOrder = (orderNumber: string, method: "cash_on_delivery" | "manual_upi", totalInr: number) => {
+  const finishOrder = (orderNumber: string, method: "cash_on_delivery" | "manual_upi" | "razorpay", totalInr: number) => {
     setCompletedOrder(orderNumber);
     setCompletedMethod(method);
     setCompletedTotal(totalInr);
@@ -75,8 +76,6 @@ export default function CartCheckoutDrawer() {
     };
   }, [isDrawerOpen, setDrawerOpen]);
 
-  if (!isDrawerOpen) return null;
-
   const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
   const upiId = process.env.NEXT_PUBLIC_UPI_ID || "";
   const upiLink = upiId
@@ -84,13 +83,35 @@ export default function CartCheckoutDrawer() {
     : "";
   const whatsappText = encodeURIComponent(
     `Namaste Lado Organics, I have placed order ${completedOrder}. Please confirm my order.` +
-    (completedMethod === "manual_upi" ? " Please share your UPI payment details." : " I selected Cash on Delivery.")
+    (completedMethod === "manual_upi" ? " Please share your UPI payment details." : completedMethod === "razorpay" ? " I selected Online Gateway." : " I selected Cash on Delivery.")
   );
 
   return (
-    <div className="fixed inset-0 z-[10050] flex justify-end text-[#123320]">
-      <button aria-label="Close shopping bag" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={closeDrawer} />
-      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="lado-cart-drawer-title" className="relative flex h-[100dvh] min-h-0 w-full max-w-md flex-col overflow-hidden border-l border-[#d7ccb0] bg-[#fffdf7] text-[#123320] shadow-2xl animate-fade-in">
+    <AnimatePresence>
+      {isDrawerOpen && (
+        <div className="fixed inset-0 z-[10050] flex justify-end text-[#123320]">
+          <motion.button
+            type="button"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            aria-label="Close shopping bag"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={closeDrawer}
+          />
+          <motion.section
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", stiffness: 320, damping: 32 }}
+            ref={dialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lado-cart-drawer-title"
+            className="relative flex h-[100dvh] min-h-0 w-full max-w-md flex-col overflow-hidden border-l border-[#d7ccb0] bg-[#fffdf7] text-[#123320] shadow-2xl"
+          >
         <div className="flex shrink-0 items-center justify-between border-b border-[#d7ccb0] bg-[#f8f3e6] p-5 sm:p-6 text-[#123320]">
           <h2 id="lado-cart-drawer-title" className="text-2xl font-serif font-bold text-[#123320]">Your Lado Bag</h2>
           <button onClick={closeDrawer} className="rounded-lg border border-[#c9a66b] bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[#123320] hover:bg-[#faf4e6]">Close</button>
@@ -163,22 +184,24 @@ export default function CartCheckoutDrawer() {
               ))}
             </div>
             {items.length > 0 && (
-              <div className="max-h-[48dvh] shrink-0 overflow-y-auto overscroll-contain border-t border-[#d7ccb0] bg-[#f8f3e6] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-[#123320] shadow-[0_-10px_20px_rgba(0,0,0,0.03)] sm:max-h-[42dvh] sm:p-6 [-webkit-overflow-scrolling:touch]">
+              <div className="max-h-[58dvh] shrink-0 overflow-y-auto overscroll-contain border-t border-[#d7ccb0] bg-[#f8f3e6] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-[#123320] shadow-[0_-10px_20px_rgba(0,0,0,0.03)] sm:max-h-[52dvh] sm:p-6 [-webkit-overflow-scrolling:touch]">
                 <div className="mb-2 flex justify-between text-sm">
                   <span className="text-[#515e52]">Estimated subtotal</span>
                   <span className="font-bold text-[#123320]">₹{cartTotal.toLocaleString("en-IN")}</span>
                 </div>
-                <p className="mb-4 text-[10px] text-[#515e52]">Final item prices are verified securely when you place your order. Delivery charges, if applicable, will be confirmed before dispatch.</p>
+                <p className="mb-4 text-[10px] text-[#515e52]">Final item prices and tier coupons are verified securely when you place your order. Delivery charges, if applicable, will be confirmed before dispatch.</p>
                 <Link href="/checkout" onClick={closeDrawer} className="mb-3 flex w-full items-center justify-center rounded-full border border-[#164028] bg-white px-5 py-3 text-xs font-bold text-[#164028] hover:bg-[#edf5ef]">Open full-page checkout →</Link>
-                <ManualCheckout items={items.map(item => ({ sku: item.sku, quantity: item.quantity }))} onSuccess={(orderNumber, method, total) => finishOrder(orderNumber, method, total)} />
+                <ManualCheckout items={items.map(item => ({ sku: item.sku, quantity: item.quantity }))} subtotalInr={cartTotal} onSuccess={(orderNumber, method, total) => finishOrder(orderNumber, method, total)} />
                 <p className="mt-5 text-center text-[10px] leading-relaxed text-[#515e52]">
-                  By proceeding, you agree to our <Link href="/policies/terms" className="underline text-[#123320]">Terms</Link> and <Link href="/policies/refunds" className="underline text-[#123320]">Refund Policy</Link>.
+                  By proceeding, you agree to our <Link href="/policies/terms" className="underline text-[#123320]">Terms</Link> and <Link href="/policies/refunds" className="underline text-[#123320]">Policy</Link>.
                 </p>
               </div>
             )}
           </>
         )}
-      </section>
-    </div>
+          </motion.section>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

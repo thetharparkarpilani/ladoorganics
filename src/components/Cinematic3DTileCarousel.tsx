@@ -254,14 +254,11 @@ const CURATED_BASE_TILES: Record<LocaleCode, TileItem[]> = {
 export default function Cinematic3DTileCarousel({
   locale,
   products,
-  onInteractSound,
 }: {
   locale: LocaleCode;
   products: ProductDTO[];
-  onInteractSound?: () => void;
 }) {
   const [activeIndex, setActiveIndex] = useState(1);
-  const [hoverTilt, setHoverTilt] = useState<{ index: number; rx: number; ry: number; gx: number; gy: number } | null>(null);
   const dragStartX = useRef<number | null>(null);
 
   const tiles = useMemo(() => {
@@ -289,7 +286,6 @@ export default function Cinematic3DTileCarousel({
       : { title: "The Lado Catalogue", hint: "Hover, drag or swipe · Interactive 3D tiles", explore: "Explore" };
 
   const step = (delta: number) => {
-    onInteractSound?.();
     setActiveIndex((prev) => (prev + delta + tiles.length) % tiles.length);
   };
 
@@ -370,40 +366,37 @@ export default function Cinematic3DTileCarousel({
             const opacity = abs > 3 ? 0 : Math.max(0.45, 1 - abs * 0.16);
             const zIndex = 30 - abs * 4;
 
-            const tilt = hoverTilt && hoverTilt.index === idx ? hoverTilt : null;
-            const rx = tilt ? tilt.rx : 0;
-            const extraRy = tilt ? tilt.ry : 0;
-
             return (
               <div
                 key={tile.id}
                 aria-hidden={abs > 3 ? "true" : undefined}
                 className={`lado-cine-tile lado-tile--${tile.theme} ${isCenter ? "is-center" : ""}`}
                 style={{
-                  transform: `translate3d(${tx}px, 0px, ${tz}px) rotateY(${rotY + extraRy}deg) rotateX(${rx}deg) scale(${scale})`,
+                  transform: `translate3d(${tx}px, 0px, ${tz}px) rotateY(calc(${rotY}deg + var(--ry, 0deg))) rotateX(var(--rx, 0deg)) scale(${scale})`,
                   zIndex,
                   opacity,
                   pointerEvents: abs > 3 ? "none" : "auto",
-                  ["--gx" as string]: `${tilt ? tilt.gx : 50}%`,
-                  ["--gy" as string]: `${tilt ? tilt.gy : 28}%`,
+                  ["--gx" as string]: "50%",
+                  ["--gy" as string]: "28%",
                 }}
                 onPointerMove={(e) => {
                   const r = e.currentTarget.getBoundingClientRect();
                   const px = (e.clientX - r.left) / Math.max(1, r.width);
                   const py = (e.clientY - r.top) / Math.max(1, r.height);
-                  setHoverTilt({
-                    index: idx,
-                    rx: (0.5 - py) * 12,
-                    ry: (px - 0.5) * 14,
-                    gx: Math.round(px * 100),
-                    gy: Math.round(py * 100),
-                  });
+                  e.currentTarget.style.setProperty("--rx", `${((0.5 - py) * 10).toFixed(2)}deg`);
+                  e.currentTarget.style.setProperty("--ry", `${((px - 0.5) * 12).toFixed(2)}deg`);
+                  e.currentTarget.style.setProperty("--gx", `${Math.round(px * 100)}%`);
+                  e.currentTarget.style.setProperty("--gy", `${Math.round(py * 100)}%`);
                 }}
-                onPointerLeave={() => setHoverTilt(null)}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.setProperty("--rx", "0deg");
+                  e.currentTarget.style.setProperty("--ry", "0deg");
+                  e.currentTarget.style.setProperty("--gx", "50%");
+                  e.currentTarget.style.setProperty("--gy", "28%");
+                }}
                 onClick={(e) => {
                   if (!isCenter) {
                     e.preventDefault();
-                    onInteractSound?.();
                     setActiveIndex(idx);
                   }
                 }}
@@ -418,7 +411,6 @@ export default function Cinematic3DTileCarousel({
                     alt={tile.title}
                     fill
                     sizes="240px"
-                    unoptimized
                     className={tile.isPackShot ? "object-contain" : "object-cover"}
                   />
                 </div>
@@ -430,7 +422,6 @@ export default function Cinematic3DTileCarousel({
                     href={tile.href || "/store"}
                     tabIndex={abs > 3 ? -1 : undefined}
                     className="lado-tile-cta"
-                    onClick={() => onInteractSound?.()}
                   >
                     {headings.explore} <span aria-hidden="true">→</span>
                   </Link>

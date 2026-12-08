@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { metric } from "@vercel/functions";
 import { db } from "@/lib/db";
 import { sendTemplatedNotification } from "@/lib/customer-notifications";
 import { sendAdminRequestAlert } from "@/lib/admin-notifications";
@@ -25,6 +26,13 @@ export async function POST(req: NextRequest) {
     const checkIn = body.checkIn;
     const checkOut = body.checkOut;
     const guestsCount = Number(body.guestsCount);
+    const selectedActivities = Array.isArray(body.selectedActivities)
+      ? body.selectedActivities
+          .filter((item: unknown): item is string => typeof item === "string" && item.trim().length > 0)
+          .map((item: string) => item.trim().slice(0, 120))
+          .slice(0, 8)
+      : [];
+    const guestNotes = typeof body.guestNotes === "string" ? body.guestNotes.trim().slice(0, 500) : "";
 
     if (!guestName || guestName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) || guestPhone.length < 7 || guestPhone.length > 24) {
       return NextResponse.json({ error: "Enter a valid name, email and phone number." }, { status: 400 });
@@ -62,10 +70,10 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await client.query(
-      `INSERT INTO bookings (stay_slug, guest_name, guest_email, guest_phone, check_in, check_out, guests_count, nights_count, total_amount_inr, status, expires_at)
-       VALUES ('deep-work-bhunga-stay', $1, $2, $3, $4::date, $5::date, $6, $7, $8, 'pending', NOW() + INTERVAL '24 hours')
-       RETURNING id, nights_count, total_amount_inr, status, check_in, check_out`,
-      [guestName, guestEmail, guestPhone, checkIn, checkOut, guestsCount, nights, totalAmountInr]
+      `INSERT INTO bookings (stay_slug, guest_name, guest_email, guest_phone, check_in, check_out, guests_count, nights_count, total_amount_inr, selected_activities, guest_notes, status, expires_at)
+       VALUES ('deep-work-bhunga-stay', $1, $2, $3, $4::date, $5::date, $6, $7, $8, $9::jsonb, $10, 'pending', NOW() + INTERVAL '24 hours')
+       RETURNING id, nights_count, total_amount_inr, selected_activities, status, check_in, check_out`,
+      [guestName, guestEmail, guestPhone, checkIn, checkOut, guestsCount, nights, totalAmountInr, JSON.stringify(selectedActivities), guestNotes || null]
     );
     await client.query("COMMIT");
 
@@ -82,10 +90,12 @@ export async function POST(req: NextRequest) {
       "Check-out": checkOut,
       "Guests": guestsCount,
       "Nights": nights,
+      "Activities": selectedActivities.length ? selectedActivities.join(", ") : "Standard Bhunga stay",
       "Estimated amount (INR)": hasConfiguredRate ? totalAmountInr : "To be confirmed",
       "Status": "pending",
     });
 
+    metric("bookings.created", 1, { outcome: "created" });
     return NextResponse.json({
       ok: true,
       booking: result.rows[0],

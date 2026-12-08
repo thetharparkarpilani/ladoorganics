@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { metric } from "@vercel/functions";
 import { db } from "@/lib/db";
 import { getCustomerIdentity } from "@/lib/customer-auth";
 
@@ -9,6 +10,8 @@ type EssentialsRequest = {
   quantity?: unknown;
   productInterest?: unknown;
 };
+
+const ALLOWED_CADENCES = new Set([7, 14, 15, 30, 45, 60, 90]);
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,27 +36,32 @@ export async function POST(req: NextRequest) {
       ? body.productInterest.trim().slice(0, 100)
       : "Essentials Club products";
 
-    if (![7, 14, 30].includes(frequencyDays) ||
+    if (!ALLOWED_CADENCES.has(frequencyDays) ||
         !Number.isInteger(quantity) || quantity < 1 || quantity > 20 ||
         !productInterest) {
       return NextResponse.json(
-        { error: "Choose a valid delivery frequency, product and quantity (1–20)." },
+        { error: "Choose a valid delivery frequency (15, 30, 45, or 60 days), product and quantity (1–20)." },
         { status: 400 }
       );
     }
 
     const interest = `Repeat-delivery enquiry | Product: ${productInterest} | Frequency: every ${frequencyDays} days | Quantity: ${quantity}`;
     await db.query(
-      `INSERT INTO prelaunch_waitlist (email, product_interest)
-       VALUES ($1, $2)
-       ON CONFLICT (email, product_interest) DO NOTHING`,
-      [customer.email, interest]
+      `INSERT INTO prelaunch_waitlist (email, product_interest, status, cadence_days, next_reminder_at)
+       VALUES ($1, $2, 'active', $3, NOW() + make_interval(days => $3))
+       ON CONFLICT (email, product_interest) DO UPDATE
+         SET status = 'active',
+             cadence_days = EXCLUDED.cadence_days,
+             next_reminder_at = EXCLUDED.next_reminder_at,
+             updated_at = NOW()`,
+      [customer.email, interest, frequencyDays]
     );
 
+    metric("subscriptions.enquiry", 1, { outcome: "created" });
     return NextResponse.json({
       ok: true,
       status: "enquiry_recorded",
-      message: "Your repeat-delivery enquiry has been recorded. The Lado Organics team will confirm availability, pricing and delivery with you. No payment or automatic subscription has been started.",
+      message: "Your repeat-delivery plan preference has been recorded. You can pause, skip, or change delivery intervals anytime in My Journey → Essentials Club. No automatic billing has been started.",
     }, {
       headers: { "Cache-Control": "no-store" },
     });

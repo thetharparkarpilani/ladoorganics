@@ -1,5 +1,7 @@
 "use client";
 
+import EmailMagicLinkForm from "./EmailMagicLinkForm";
+
 import React, { useState } from "react";
 
 interface AuthModalProps {
@@ -96,11 +98,14 @@ export default function AuthModal({ isOpen, onClose, inline = false }: AuthModal
           <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">Other sign-in methods</span>
           <div className="h-px flex-1 bg-[var(--border)]" />
         </div>
-        <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-4 text-center">
-          <p className="text-sm font-semibold">Mobile OTP coming soon</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">Phone sign-in will be enabled after a real SMS delivery provider is configured.</p>
+        <div className="space-y-3">
+          <EmailMagicLinkForm />
+          <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-4 text-center">
+            <p className="text-sm font-semibold">Mobile OTP coming soon</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">Phone sign-in will be enabled after a real SMS delivery provider is configured.</p>
+          </div>
         </div>
-        <p className="mt-5 text-center text-[10px] leading-relaxed text-[var(--muted)]">By continuing, you agree to use your Google account to create or access your Lado Organics customer account.</p>
+        <p className="mt-5 text-center text-[10px] leading-relaxed text-[var(--muted)]">By continuing, you agree to use your Google account or verified email to create or access your Lado Organics customer account.</p>
       </div>
     </div>
   );

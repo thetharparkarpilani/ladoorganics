@@ -1,5 +1,7 @@
 "use client";
 
+import WebPushOptInCard from "@/components/WebPushOptInCard";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -231,12 +233,13 @@ export default function DashboardPage() {
             <p className="mt-2 text-sm text-[var(--muted)]">
               Orders placed using this Google account email will appear here.
             </p>
-            <Link href="/#products" className="primary-btn mt-5 inline-flex rounded-full px-6 py-3 text-sm font-bold">
+            <Link href="/store" className="primary-btn mt-5 inline-flex rounded-full px-6 py-3 text-sm font-bold">
               Explore products
             </Link>
           </div>
         )}
       </section>
+      <WebPushOptInCard />
     </div>
   );
 }

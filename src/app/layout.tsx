@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "./lado-release.css";
 import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
-import "./lado-home-v2.css";
 import "./lado-heritage-theme.css";
 import { CartProvider } from "@/context/CartContext";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
@@ -12,8 +13,35 @@ import ConciergeWidget from "@/components/ConciergeWidget";
 import SiteAnnouncement from "@/components/SiteAnnouncement";
 import GlobalSiteChrome, { GlobalSiteFooter } from "@/components/GlobalSiteChrome";
 import ReferralTracker from "@/components/ReferralTracker";
+import LadoMotionProvider from "@/components/LadoMotionProvider";
+import CommandPalette from "@/components/CommandPalette";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
+
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+  variable: "--font-sans",
+});
+
+const playfairDisplay = localFont({
+  src: "./fonts/playfair-display-latin.woff2",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+  variable: "--font-serif",
+});
+
+const notoSerifDevanagari = localFont({
+  src: [
+    { path: "./fonts/noto-serif-devanagari-devanagari.woff2", weight: "400 700", style: "normal" },
+    { path: "./fonts/noto-serif-devanagari-latin.woff2", weight: "400 700", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-devanagari",
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ladoorganics.in";
 
@@ -48,25 +76,30 @@ export const viewport: Viewport = { themeColor: "#244b35", width: "device-width"
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getServerLocale();
   const documentLanguage = locale === "ma" ? "mwr" : locale;
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
   return (
-    <html lang={documentLanguage} className="scroll-smooth">
-      <head>
-        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      </head>
-      <body className="antialiased min-h-screen">
+    <html
+      lang={documentLanguage}
+      className={`scroll-smooth ${dmSans.variable} ${playfairDisplay.variable} ${notoSerifDevanagari.variable}`}
+    >
+      <body className="antialiased min-h-screen font-sans">
         <PWARegistration />
-        <LocaleProvider>
-          <ReferralTracker />
-          <AnalyticsProvider>
-            <CartProvider>
-              <SiteAnnouncement />
-              <GlobalSiteChrome />
-              <div id="main-content" className="min-h-screen" tabIndex={-1}>{children}</div>
-              <GlobalSiteFooter />
-              <ConciergeWidget whatsappNumber={process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""} />
-            </CartProvider>
-          </AnalyticsProvider>
-        </LocaleProvider>
+        <LadoMotionProvider>
+          <LocaleProvider>
+            <ReferralTracker />
+            <AnalyticsProvider>
+              <CartProvider>
+                <SiteAnnouncement />
+                <GlobalSiteChrome />
+                <div id="main-content" className="min-h-screen" tabIndex={-1}>{children}</div>
+                <GlobalSiteFooter />
+                <CommandPalette whatsappNumber={whatsappNumber} />
+                <ConciergeWidget whatsappNumber={whatsappNumber} />
+              </CartProvider>
+            </AnalyticsProvider>
+          </LocaleProvider>
+        </LadoMotionProvider>
+        <SpeedInsights />
       </body>
     </html>
   );

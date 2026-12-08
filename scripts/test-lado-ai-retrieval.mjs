@@ -110,7 +110,7 @@ const extendedTopics = [
   ["Pilani location and Google Maps", "where are you located"],
   ["Interactive 3D Farm Tour", "how to explore farm in 3d"],
   ["About Bhunga mud stays in Pilani", "what does bhunga mean"],
-  ["Meet Dholi Sheri Tara and Roshni", "which cows can i sponsor"],
+  ["General Gau Seva & Tharparkar Herd", "which cows can i sponsor"],
   ["Corporate gifting and bulk orders", "do you take bulk orders"],
   ["Batch traceability and QR lookup", "how to trace batch code"],
   ["Farm story library and community", "customer reviews on website"],

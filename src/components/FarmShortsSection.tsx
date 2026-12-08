@@ -99,10 +99,8 @@ function ShortThumbnail({ videoId, title }: { videoId: string; title: string }) 
 
 export default function FarmShortsSection({
   locale,
-  onInteractSound,
 }: {
   locale: LocaleCode;
-  onInteractSound?: () => void;
 }) {
   const c = SHORTS_COPY[locale] || SHORTS_COPY.en;
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +151,6 @@ export default function FarmShortsSection({
 
   const scrollRail = useCallback(
     (direction: -1 | 1) => {
-      onInteractSound?.();
       const rail = railRef.current;
       if (!rail) return;
 
@@ -168,7 +165,7 @@ export default function FarmShortsSection({
       const step = Math.max(260, Math.round(rail.clientWidth * 0.72));
       rail.scrollBy({ left: direction * step, behavior: "smooth" });
     },
-    [hasMore, loadNextBatch, onInteractSound]
+    [hasMore, loadNextBatch]
   );
 
   const handleRailScroll = useCallback(() => {
@@ -181,7 +178,6 @@ export default function FarmShortsSection({
 
   const stepActiveShort = useCallback(
     (delta: -1 | 1) => {
-      onInteractSound?.();
       setActiveIndex((prev) => {
         if (prev === null) return 0;
         const nextIdx = Math.max(0, Math.min(shorts.length - 1, prev + delta));
@@ -191,7 +187,7 @@ export default function FarmShortsSection({
         return nextIdx;
       });
     },
-    [onInteractSound, shorts.length, visibleCount]
+    [shorts.length, visibleCount]
   );
 
   useEffect(() => {
@@ -256,7 +252,6 @@ export default function FarmShortsSection({
               target="_blank"
               rel="noreferrer"
               className="lado-cine-btn-glass"
-              onClick={() => onInteractSound?.()}
             >
               &#9654; {c.channelCta} &#8599;
             </a>
@@ -266,7 +261,6 @@ export default function FarmShortsSection({
               path="/#farm-shorts"
               label="Share Shorts"
               variant="dark"
-              onShare={onInteractSound}
             />
           </div>
         </div>
@@ -283,10 +277,7 @@ export default function FarmShortsSection({
               <button
                 type="button"
                 className="lado-short-trigger"
-                onClick={() => {
-                  onInteractSound?.();
-                  setActiveIndex(idx);
-                }}
+                onClick={() => setActiveIndex(idx)}
                 aria-label={`${c.watchHere} #${idx + 1}: ${item.title}`}
               >
                 <div className="lado-short-media">
@@ -329,10 +320,7 @@ export default function FarmShortsSection({
               <button
                 type="button"
                 className="lado-short-load-more-btn"
-                onClick={() => {
-                  onInteractSound?.();
-                  loadNextBatch();
-                }}
+                onClick={() => loadNextBatch()}
               >
                 <span className="lado-short-load-plus">+</span>
                 <span className="lado-short-load-label">{c.loadMore}</span>
@@ -401,7 +389,6 @@ export default function FarmShortsSection({
                     variant="dark"
                     compact
                     align="right"
-                    onShare={onInteractSound}
                   />
                   <button
                     type="button"

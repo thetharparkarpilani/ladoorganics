@@ -2,11 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCart } from "@/context/CartContext";
 
 interface CommandPaletteProps {
-  whatsappNumber: string;
-  onToggleTheme: () => void;
-  onOpenBag: () => void;
+  whatsappNumber?: string;
 }
 
 interface PaletteAction {
@@ -16,12 +15,9 @@ interface PaletteAction {
   run: () => void;
 }
 
-export default function CommandPalette({
-  whatsappNumber,
-  onToggleTheme,
-  onOpenBag
-}: CommandPaletteProps) {
+export default function CommandPalette({ whatsappNumber = "" }: CommandPaletteProps) {
   const router = useRouter();
+  const { setDrawerOpen } = useCart();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -34,75 +30,95 @@ export default function CommandPalette({
         setOpen(false);
       }
     };
+    const onExternalOpen = () => setOpen(true);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("lado:open-command-palette", onExternalOpen);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("lado:open-command-palette", onExternalOpen);
+    };
   }, []);
 
-  const actions: PaletteAction[] = useMemo(
-    () => [
+  const actions: PaletteAction[] = useMemo(() => {
+    const list: PaletteAction[] = [
       {
         id: "store",
         category: "Shop",
-        label: "Jump to The Circular Store (A2 Ghee, Dhoop, Kechua Khad)",
-        run: () => document.getElementById("store")?.scrollIntoView({ behavior: "smooth" })
+        label: "Browse Pilani Organic Store (A2 Ghee, Dhoop, Kechua Khad)",
+        run: () => router.push("/store"),
       },
       {
         id: "ghee-pdp",
         category: "Product",
-        label: "Open A2 Bilona Ghee Product Detail Page (₹5,000 / 1L)",
-        run: () => router.push("/products/a2-bilona-ghee")
+        label: "Open A2 Bilona Ghee Product Detail Page",
+        run: () => router.push("/store/a2-bilona-ghee"),
       },
       {
         id: "bag",
         category: "Shop",
         label: "Open Shopping Bag & Order Request Drawer",
-        run: onOpenBag
+        run: () => setDrawerOpen(true),
       },
       {
         id: "essentials",
         category: "Club",
-        label: "Jump to Lado Monthly Essentials Club & A1/A2 Table",
-        run: () => document.getElementById("essentials-club")?.scrollIntoView({ behavior: "smooth" })
+        label: "Explore Lado Essentials Club & Repeat Refill Cadences",
+        run: () => router.push("/essentials-club"),
       },
       {
-        id: "experience",
-        category: "Pilani",
-        label: "Build Your Own Farm Experience & Bhunga Stay (₹4,000/Night)",
-        run: () => document.getElementById("build-experience")?.scrollIntoView({ behavior: "smooth" })
+        id: "experience-3d",
+        category: "3D Tour",
+        label: "Enter Interactive 3D Pilani Farm Sanctuary",
+        run: () => router.push("/experience-3d"),
+      },
+      {
+        id: "bhunga",
+        category: "Stays",
+        label: "Bhunga Farm Stay & Custom Pilani Experience (₹4,000/Night)",
+        run: () => router.push("/store/deep-work-bhunga-stay"),
+      },
+      {
+        id: "knowledge",
+        category: "Knowledge",
+        label: "Read Bilona Method, Purity Checklist & Farm Calculators",
+        run: () => router.push("/knowledge"),
       },
       {
         id: "trace",
-        category: "Transparency",
-        label: "Verify QR Product Batch (LO-PILANI-SAMPLE-001)",
-        run: () => router.push("/trace/LO-PILANI-SAMPLE-001")
+        category: "Traceability",
+        label: "Verify a Jar Batch Code",
+        run: () => router.push("/trace"),
+      },
+      {
+        id: "community",
+        category: "Members",
+        label: "Visit Lado Member Community Journal",
+        run: () => router.push("/community"),
       },
       {
         id: "journey",
         category: "Account",
-        label: "Open My Lado Journey & Admin Operations",
-        run: () => router.push("/dashboard")
+        label: "Open My Lado Journey & Orders",
+        run: () => router.push("/dashboard"),
       },
       {
         id: "corporate",
         category: "B2B",
-        label: "Jump to Corporate Gifting & Bulk Enquiries",
-        run: () => document.getElementById("corporate")?.scrollIntoView({ behavior: "smooth" })
+        label: "Corporate Gifting & Wholesale Enquiries",
+        run: () => router.push("/corporate"),
       },
-      {
-        id: "theme",
-        category: "Theme",
-        label: "Toggle Sand / Desert Dusk Theme",
-        run: onToggleTheme
-      },
-      {
+    ];
+
+    if (whatsappNumber) {
+      list.push({
         id: "whatsapp",
         category: "Support",
-        label: "Chat on WhatsApp (+91 96361 00337)",
-        run: () => window.open(`https://wa.me/${whatsappNumber}`, "_blank", "noopener,noreferrer")
-      }
-    ],
-    [router, onOpenBag, onToggleTheme, whatsappNumber]
-  );
+        label: "Chat with Farm Team on WhatsApp",
+        run: () => window.open(`https://wa.me/${whatsappNumber}`, "_blank", "noopener,noreferrer"),
+      });
+    }
+    return list;
+  }, [router, setDrawerOpen, whatsappNumber]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -117,35 +133,36 @@ export default function CommandPalette({
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label="Quick Command Palette"
       onClick={() => setOpen(false)}
-      className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center pt-20 px-4"
+      className="fixed inset-0 z-[10060] bg-black/60 backdrop-blur-sm flex items-start justify-center pt-20 px-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[var(--surface)] text-[var(--mud)] border border-[var(--border)] rounded-3xl shadow-2xl overflow-hidden"
+        className="w-full max-w-lg bg-[#fffdf7] text-[#123320] border border-[#c9a66b]/55 rounded-3xl shadow-2xl overflow-hidden"
       >
-        <div className="p-4 border-b border-[var(--border)] flex items-center gap-3">
+        <div className="p-4 border-b border-[#d7ccb0] flex items-center gap-3">
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a destination or action (e.g. Ghee, Trace, Journey)..."
-            className="flex-1 bg-transparent text-sm focus:outline-none"
+            placeholder="Search products, Bilona knowledge, stays, or your account..."
+            className="flex-1 bg-transparent text-sm text-[#123320] placeholder:text-[#515e52]/70 focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="text-xs font-mono px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer"
+            className="text-xs font-mono px-2.5 py-1 rounded border border-[#d7ccb0] text-[#123320] cursor-pointer"
           >
             ESC
           </button>
         </div>
 
-        <ul className="max-h-80 overflow-y-auto divide-y divide-[var(--border)] text-xs">
+        <ul className="max-h-80 overflow-y-auto divide-y divide-[#eee5d0] text-xs">
           {filtered.length === 0 ? (
-            <li className="p-6 text-center opacity-70">No matching commands.</li>
+            <li className="p-6 text-center text-[#515e52]">No matching commands or pages.</li>
           ) : (
             filtered.map((item) => (
               <li key={item.id}>
@@ -156,10 +173,10 @@ export default function CommandPalette({
                     setQuery("");
                     item.run();
                   }}
-                  className="w-full text-left px-5 py-3.5 hover:bg-[var(--bg)] flex items-center justify-between gap-3 cursor-pointer"
+                  className="w-full text-left px-5 py-3.5 hover:bg-[#f6efe0] flex items-center justify-between gap-3 cursor-pointer"
                 >
-                  <span className="font-semibold">{item.label}</span>
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded border border-[var(--border)] opacity-75">
+                  <span className="font-semibold text-[#123320]">{item.label}</span>
+                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded border border-[#d7ccb0] text-[#515e52]">
                     {item.category}
                   </span>
                 </button>

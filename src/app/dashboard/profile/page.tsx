@@ -13,6 +13,7 @@ type Profile = {
   state: string | null;
   postal_code: string | null;
   country: string;
+  whatsapp_opt_in?: boolean;
 };
 
 const initialProfile: Profile = {
@@ -25,10 +26,11 @@ const initialProfile: Profile = {
   state: "",
   postal_code: "",
   country: "India",
+  whatsapp_opt_in: true,
 };
 
 export default function CustomerProfilePage() {
-  const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [profile, setProfile] = useState<Profile>({ ...initialProfile, whatsapp_opt_in: true });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +70,7 @@ export default function CustomerProfilePage() {
           state: profile.state || "",
           postal_code: profile.postal_code || "",
           country: profile.country || "India",
+          whatsapp_opt_in: profile.whatsapp_opt_in !== false,
         }),
       });
       const result = await response.json();
@@ -130,6 +133,21 @@ export default function CustomerProfilePage() {
               <input className={inputClass} value={profile.country || "India"} onChange={(e) => updateField("country", e.target.value)} maxLength={80} />
             </label>
           </div>
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 text-xs text-[var(--mud)]">
+            <input
+              type="checkbox"
+              checked={profile.whatsapp_opt_in !== false}
+              onChange={(e) => {
+                setProfile((current) => ({ ...current, whatsapp_opt_in: e.target.checked }));
+                setSuccess("");
+              }}
+              className="mt-0.5 h-4 w-4 accent-[#123320]"
+            />
+            <span>
+              <strong className="block text-sm">Receive WhatsApp order &amp; fresh-batch alerts</strong>
+              <span className="text-[var(--muted)]">Opt in for friendly dispatch updates, UPI instructions, and fresh Bilona churn alerts from Pilani.</span>
+            </span>
+          </label>
         </div>
 
         <button type="submit" disabled={saving} className="primary-btn rounded-full px-7 py-3 text-sm font-bold disabled:cursor-wait disabled:opacity-60">

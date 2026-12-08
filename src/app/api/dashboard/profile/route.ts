@@ -87,7 +87,7 @@ export async function PATCH(req: NextRequest) {
     display_name: 100, phone: 30, address_line1: 180, address_line2: 180,
     city: 80, state: 80, postal_code: 20, country: 80,
   };
-  const updates: Record<string, string | null> = {};
+  const updates: Record<string, string | boolean | null> = {};
   for (const field of fields) {
     if (body[field] === undefined) continue;
     if (typeof body[field] !== "string") {
@@ -101,6 +101,9 @@ export async function PATCH(req: NextRequest) {
       return privateJson({ error: "Please enter your name." }, { status: 400 });
     }
     updates[field] = value || null;
+  }
+  if (typeof body.whatsapp_opt_in === "boolean") {
+    updates.whatsapp_opt_in = body.whatsapp_opt_in;
   }
 
   if (Object.keys(updates).length === 0) {

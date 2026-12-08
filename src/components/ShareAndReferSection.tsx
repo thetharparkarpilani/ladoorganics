@@ -137,10 +137,8 @@ const COPY: Record<
 
 export default function ShareAndReferSection({
   locale,
-  onInteractSound,
 }: {
   locale: LocaleCode;
-  onInteractSound?: () => void;
 }) {
   const c = COPY[locale] || COPY.en;
   const [referralCode, setReferralCode] = useState("");
@@ -179,7 +177,6 @@ export default function ShareAndReferSection({
     : "";
 
   const copyValue = async (value: string, type: "code" | "link") => {
-    onInteractSound?.();
     try {
       await navigator.clipboard.writeText(value);
       setCopiedType(type);
@@ -189,10 +186,15 @@ export default function ShareAndReferSection({
     }
   };
 
+  const whatsappInviteText =
+    locale === "hi"
+      ? `नमस्ते! पिलानी से शुद्ध देसी A2 बिलोना घी, धूप और 3D फ़ार्म अनुभव देखें। मेरे रेफ़रल कोड ${referralCode} से जुड़ें: ${referralUrl}`
+      : locale === "ma"
+        ? `राम-राम! पिलानी रो देसी A2 बिलोणा घी अर खेत देखण खातर म्हारे रेफ़रल कोड ${referralCode} सूँ जुड़ो: ${referralUrl}`
+        : `Namaste! Explore pure Bilona ghee, Tharparkar dhoop, and organic Pilani farm products from Lado Organics. Order with my referral code ${referralCode}: ${referralUrl}`;
+
   const whatsappInviteHref = referralUrl
-    ? `https://wa.me/?text=${encodeURIComponent(
-        `Namaste! Explore pure Bilona ghee, Tharparkar dhoop, and organic Pilani farm products from Lado Organics. Order with my referral code ${referralCode}: ${referralUrl}`
-      )}`
+    ? `https://wa.me/?text=${encodeURIComponent(whatsappInviteText)}`
     : "";
 
   return (
@@ -228,7 +230,6 @@ export default function ShareAndReferSection({
                 referralCode={referralCode || undefined}
                 label={c.shareFarmBtn}
                 variant="gold"
-                onShare={onInteractSound}
               />
               <ShareButton
                 title="Explore Lado Organics 3D Heritage Farm"
@@ -237,7 +238,6 @@ export default function ShareAndReferSection({
                 referralCode={referralCode || undefined}
                 label={c.share3DBtn}
                 variant="dark"
-                onShare={onInteractSound}
               />
             </div>
           </article>
@@ -280,7 +280,6 @@ export default function ShareAndReferSection({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="lado-cine-btn-glass"
-                    onClick={() => onInteractSound?.()}
                   >
                     {c.whatsappInvite} &#8599;
                   </a>
@@ -301,14 +300,12 @@ export default function ShareAndReferSection({
                   <Link
                     href="/dashboard/rewards"
                     className="lado-cine-btn-gold"
-                    onClick={() => onInteractSound?.()}
                   >
                     {c.getCodeBtn} &rarr;
                   </Link>
                   <a
                     href="#store"
                     className="lado-cine-btn-glass"
-                    onClick={() => onInteractSound?.()}
                   >
                     {c.shopBtn}
                   </a>

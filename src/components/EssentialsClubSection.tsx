@@ -118,7 +118,7 @@ export default function EssentialsClubSection() {
               <div>
                 <label className="block font-bold uppercase mb-1" htmlFor="essentials-frequency">{copy.frequency}</label>
                 <select id="essentials-frequency" value={intervalDays} onChange={(e) => setIntervalDays(Number(e.target.value))} className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]">
-                  <option value={30}>{copy.every} 30 {copy.days}</option><option value={45}>{copy.every} 45 {copy.days}</option><option value={60}>{copy.every} 60 {copy.days}</option><option value={90}>{copy.every} 90 {copy.days}</option>
+                  <option value={15}>{copy.every} 15 {copy.days}</option><option value={30}>{copy.every} 30 {copy.days}</option><option value={45}>{copy.every} 45 {copy.days}</option><option value={60}>{copy.every} 60 {copy.days}</option>
                 </select>
               </div>
               <div>

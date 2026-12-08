@@ -8,6 +8,7 @@ import {
   isValidUuid,
   recordCustomerNotification,
 } from "@/lib/community-server";
+import { sendCustomerWebPush } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
@@ -119,6 +120,11 @@ export async function POST(req: NextRequest) {
         actionUrl: "/community",
       });
       await client.query("COMMIT");
+      void sendCustomerWebPush(String(updated.rows[0].user_id), {
+        title: "Your Lado Community post is live",
+        body: "Our Pilani steward approved your community post.",
+        url: "/community",
+      });
       return NextResponse.json({ ok: true, status: "approved" });
     }
 
@@ -154,6 +160,11 @@ export async function POST(req: NextRequest) {
         actionUrl: "/community",
       });
       await client.query("COMMIT");
+      void sendCustomerWebPush(String(updated.rows[0].user_id), {
+        title: "Update on your Community submission",
+        body: note || "Your recent submission was not published in the Pilani Walled Garden.",
+        url: "/community",
+      });
       const mediaDeleted = await deleteCommunityStorageObject(oldStoragePath);
       return NextResponse.json({ ok: true, status: "rejected", mediaDeleted });
     }

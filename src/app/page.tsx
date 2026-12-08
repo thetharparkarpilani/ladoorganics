@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import type { ProductDTO, LocaleCode } from "@/types/domain";
 import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
@@ -466,34 +467,8 @@ export default function HomePage() {
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const [heroMode, setHeroMode] = useState<"morning" | "night">("morning");
   const [slideIndex, setSlideIndex] = useState(0);
-  const [soundEnabled, setSoundEnabled] = useState(false);
 
   const heroRef = useRef<HTMLElement | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-
-  const playChime = useCallback(() => {
-    if (!soundEnabled || typeof window === "undefined") return;
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
-      const ctx = audioCtxRef.current;
-      if (ctx.state === "suspended") void ctx.resume();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(528, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.12);
-      gain.gain.setValueAtTime(0.035, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.2);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.21);
-    } catch {
-      // Optional audio feedback fails gracefully
-    }
-  }, [soundEnabled]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -550,7 +525,6 @@ export default function HomePage() {
   const addHomeProduct = (product: ProductDTO) => {
     const variant = product.variants.find((item) => item.isDefault) || product.variants[0];
     if (!variant || variant.stockQty <= 0) return;
-    playChime();
     addToCart({
       variantId: variant.id,
       sku: variant.sku,
@@ -568,7 +542,6 @@ export default function HomePage() {
   };
 
   const stepHeroSlide = (delta: number) => {
-    playChime();
     setSlideIndex((prev) => (prev + delta + HERO_SLIDES.length) % HERO_SLIDES.length);
   };
 
@@ -650,10 +623,7 @@ export default function HomePage() {
             <button
               type="button"
               className="lado-cine-nav-item"
-              onClick={() => {
-                playChime();
-                setDrawerOpen(true);
-              }}
+              onClick={() => setDrawerOpen(true)}
               aria-label={`${copy.bag}, ${itemCount} items`}
             >
               <span className="lado-cine-nav-icon-ring">
@@ -680,10 +650,7 @@ export default function HomePage() {
           <button
             type="button"
             className="lado-cine-mobile-bag"
-            onClick={() => {
-              playChime();
-              setDrawerOpen(true);
-            }}
+            onClick={() => setDrawerOpen(true)}
             aria-label={`${copy.bag}, ${itemCount} items`}
           >
             {copy.bag} <span>{itemCount}</span>
@@ -741,7 +708,6 @@ export default function HomePage() {
               fill
               priority
               sizes="100vw"
-              unoptimized
             />
           </div>
           <div className="lado-cine-hero-vignette" aria-hidden="true" />
@@ -780,22 +746,32 @@ export default function HomePage() {
               ‹
             </button>
 
-            <Link href={activeSlide.href} className="lado-cine-spotlight-pedestal" aria-label={`${spotlightTitle} — ${copy.viewProduct}`}>
-              <div className="lado-cine-spotlight-media">
-                <Image
-                  src={activeSlide.spotlightImage}
-                  alt={spotlightTitle}
-                  fill
-                  sizes="370px"
-                  unoptimized
-                  className={activeSlide.isPackShot ? "object-contain p-2" : "object-cover"}
-                />
-              </div>
-              <div className="lado-cine-spotlight-caption">
-                <strong>{spotlightTitle}</strong>
-                <span>₹{spotlightPrice.toLocaleString("en-IN")} · {spotlightPack}</span>
-              </div>
-            </Link>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeSlide.id}
+                initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Link href={activeSlide.href} className="lado-cine-spotlight-pedestal" aria-label={`${spotlightTitle} — ${copy.viewProduct}`}>
+                  <div className="lado-cine-spotlight-media">
+                    <Image
+                      src={activeSlide.spotlightImage}
+                      alt={spotlightTitle}
+                      fill
+                      priority
+                      sizes="370px"
+                      className={activeSlide.isPackShot ? "object-contain p-2" : "object-cover"}
+                    />
+                  </div>
+                  <div className="lado-cine-spotlight-caption">
+                    <strong>{spotlightTitle}</strong>
+                    <span>₹{spotlightPrice.toLocaleString("en-IN")} · {spotlightPack}</span>
+                  </div>
+                </Link>
+              </motion.div>
+            </AnimatePresence>
 
             <button
               type="button"
@@ -813,10 +789,7 @@ export default function HomePage() {
                 type="button"
                 className={heroMode === "morning" ? "is-active" : ""}
                 aria-pressed={heroMode === "morning"}
-                onClick={() => {
-                  playChime();
-                  setHeroMode("morning");
-                }}
+                onClick={() => setHeroMode("morning")}
               >
                 <PilaniSunOrbIcon size={15} />
                 <span>{copy.morning}</span>
@@ -825,10 +798,7 @@ export default function HomePage() {
                 type="button"
                 className={heroMode === "night" ? "is-night-active" : ""}
                 aria-pressed={heroMode === "night"}
-                onClick={() => {
-                  playChime();
-                  setHeroMode("night");
-                }}
+                onClick={() => setHeroMode("night")}
               >
                 <PilaniMoonOrbIcon size={15} />
                 <span>{copy.night}</span>
@@ -844,10 +814,7 @@ export default function HomePage() {
                   aria-selected={slideIndex === idx}
                   aria-label={slide.title[locale]}
                   className={slideIndex === idx ? "is-active" : ""}
-                  onClick={() => {
-                    playChime();
-                    setSlideIndex(idx);
-                  }}
+                  onClick={() => setSlideIndex(idx)}
                 />
               ))}
             </div>
@@ -915,7 +882,7 @@ export default function HomePage() {
         </section>
 
         {/* 3D Perspective Arc Tile Carousel */}
-        <Cinematic3DTileCarousel locale={locale} products={products} onInteractSound={playChime} />
+        <Cinematic3DTileCarousel locale={locale} products={products} />
 
         {/* Deep Forest Premium Product Grid & Trust Badges Strip */}
         <span id="collection" className="block h-0 scroll-mt-24" aria-hidden="true" />
@@ -1037,7 +1004,14 @@ export default function HomePage() {
         </section>
 
         {/* Warm Cream Farm Story & Bilona Craft Teaser */}
-        <section id="farm-story-teaser" className="lado-cine-teaser" aria-labelledby="lado-cine-story-heading">
+        <motion.section
+          id="farm-story-teaser"
+          className="lado-cine-teaser"
+          aria-labelledby="lado-cine-story-heading"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.14 }}
+        >
           <div className="lado-cine-teaser-grid">
             <div className="lado-cine-teaser-photo">
               <Image
@@ -1045,7 +1019,6 @@ export default function HomePage() {
                 alt="Lado Organics heritage farm and product traditions in Pilani"
                 fill
                 sizes="(max-width: 960px) 100vw, 50vw"
-                unoptimized
               />
             </div>
 
@@ -1079,7 +1052,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        </section>
+        </motion.section>
 
         {/* Decluttered Lado Ecosystem: Knowledge Hub, Community Garden, Traceability & Membership */}
         <div className="lado-cine-ecosystem">
@@ -1160,23 +1133,30 @@ export default function HomePage() {
             </div>
           </section>
 
-          <details className="lado-cine-explore-more">
-            <summary>{copy.more} — book a Pilani farm stay or craft your farm experience</summary>
-            <div className="grid gap-6 p-4 sm:p-6">
+          <motion.section
+            id="experiences"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.12 }}
+            className="mx-auto w-[min(1240px,calc(100%-32px))] pt-4 pb-10 space-y-6"
+          >
+            <div className="grid gap-6">
               <FarmExperienceSection whatsappNumber={whatsappNumber} />
-              <BuildYourOwnExperience whatsappNumber={whatsappNumber} />
+              <div id="build-experience">
+                <BuildYourOwnExperience whatsappNumber={whatsappNumber} />
+              </div>
             </div>
-          </details>
+          </motion.section>
         </div>
 
         {/* YouTube Shorts from @TheTharparkar */}
-        <FarmShortsSection locale={locale} onInteractSound={playChime} />
+        <FarmShortsSection locale={locale} />
 
         {/* Share & Referral Rewards Section */}
-        <ShareAndReferSection locale={locale} onInteractSound={playChime} />
+        <ShareAndReferSection locale={locale} />
 
         {/* Interactive Living Farm Animation Strip */}
-        <InteractiveLivingFarm locale={locale} onInteractSound={playChime} />
+        <InteractiveLivingFarm locale={locale} />
       </main>
 
       {/* Deep Forest Green & Gold Footer */}
@@ -1195,21 +1175,11 @@ export default function HomePage() {
                   alt="Lado Organics"
                   width={142}
                   height={76}
-                  unoptimized
                   onError={() => setLogoLoadFailed(true)}
                 />
               )}
             </Link>
             <p>{copy.footer}</p>
-            <button
-              type="button"
-              className="lado-cine-sound-btn"
-              aria-pressed={soundEnabled}
-              onClick={() => setSoundEnabled((prev) => !prev)}
-            >
-              <span>{soundEnabled ? "🔊" : "🔇"}</span>
-              <span>{soundEnabled ? copy.soundOn : copy.soundOff}</span>
-            </button>
           </div>
 
           <div>

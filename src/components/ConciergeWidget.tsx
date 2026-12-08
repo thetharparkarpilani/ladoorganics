@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useLocale } from "@/context/LocaleContext";
@@ -320,6 +321,9 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
               <p>{copy.startersTitle}</p>
               <div>
                 <button type="button" onClick={() => void loadMyOrders()} disabled={loading}>{copy.orders} <span>↗</span></button>
+                <Link href="/trace" className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--terracotta)]">
+                  Verify Batch QR <span>↗</span>
+                </Link>
                 {starters.map((starter) => (
                   <button key={starter} type="button" onClick={() => void askQuestion(starter)} disabled={loading}>{starter} <span>↗</span></button>
                 ))}

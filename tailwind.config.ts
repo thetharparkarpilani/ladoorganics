@@ -9,8 +9,8 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "sans-serif"],
-        serif: ["var(--font-playfair)", "Playfair Display", "serif"]
+        sans: ["var(--font-sans)", "DM Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+        serif: ["var(--font-serif)", "Playfair Display", "var(--font-devanagari)", "Georgia", "serif"]
       },
       colors: {
         sand: "#FDF9F5",

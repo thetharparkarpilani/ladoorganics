@@ -195,7 +195,7 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
             <div className="p-4 rounded-2xl bg-[var(--bg)] border border-[var(--border)] flex items-center justify-between">
               <div>
                 <p className="opacity-75">Commitment over <strong>{sponsorMonths} month(s)</strong></p>
-                <p className="opacity-65 mt-0.5">For Dholi Sheri, Tara, or Roshni care enquiries</p>
+                <p className="opacity-65 mt-0.5">For General Tharparkar Gau Seva &amp; shelter care enquiries</p>
               </div>
               <span className="text-xl font-serif font-bold text-[var(--terracotta)]">
                 ₹{sponsorshipTotalInr.toLocaleString("en-IN")}

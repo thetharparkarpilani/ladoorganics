@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { metric } from "@vercel/functions";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { sendAdminRequestAlert } from "@/lib/admin-notifications";
 
 function clean(value: unknown, max: number): string {
   return typeof value === "string"
@@ -42,8 +44,20 @@ export async function POST(req: NextRequest) {
       [companyName, gstNumber || null, contactName, phone, email, partnershipType, message || null]
     );
 
-    return NextResponse.json({ ok: true, message: "Enquiry recorded securely." }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    await sendAdminRequestAlert("Corporate & B2B enquiry", {
+      "Company": companyName,
+      "Contact": contactName,
+      "Phone": phone,
+      "Email": email,
+      "Partnership": partnershipType,
+      "GSTIN": gstNumber || "Not provided",
+      "Message": message || "Not specified",
+    });
+
+    metric("corporate.enquiry", 1, { outcome: "created" });
+    return NextResponse.json({ ok: true, message: "Thank you! Your corporate enquiry has been recorded cleanly. Our Pilani gifting team will reach out shortly." }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    metric("corporate.enquiry", 1, { outcome: "error" });
     console.error("Corporate enquiry submission failed:", error);
     return NextResponse.json({ error: "Unable to submit your enquiry right now. Please try again later." }, { status: 503 });
   }
