@@ -53,9 +53,9 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
       )}
       {consent === "unknown" && (gaId || pixelId) && (
         <aside role="dialog" aria-label="Analytics preferences" aria-live="polite"
-          className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl">
-          <p className="text-sm font-semibold">Your privacy choices</p>
-          <p className="mt-1 text-xs opacity-75">Lado Organics uses optional analytics to understand website usage. These tools stay off unless you allow them. You can change your choice by clearing this site’s stored preferences.</p>
+          className="fixed inset-x-3 bottom-20 z-[9996] mx-auto max-w-lg rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4 text-[#123320] shadow-2xl sm:bottom-6">
+          <p className="text-sm font-semibold text-[#123320]">Your privacy choices</p>
+          <p className="mt-1 text-xs text-[#515e52]">Lado Organics uses optional analytics to understand website usage. These tools stay off unless you allow them. You can change your choice by clearing this site’s stored preferences.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => chooseConsent("granted")} className="primary-btn rounded-lg px-4 py-2 text-xs font-bold">Accept analytics</button>
             <button type="button" onClick={() => chooseConsent("denied")} className="rounded-lg border border-[var(--border)] px-4 py-2 text-xs font-bold">Decline</button>

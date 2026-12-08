@@ -14,6 +14,7 @@ export interface ProjectedHotspot {
 export interface LadoWorldController {
   setActivity: (id: FarmActivityId) => void;
   setAtmosphere: (mode: FarmAtmosphere) => void;
+  setProductFocus: (kind: LadoProductKind) => void;
   setAutoTour: (enabled: boolean) => void;
   enterThroughGate: () => void;
   triggerAction: (id: Exclude<FarmActivityId, "overview">) => void;
@@ -876,7 +877,7 @@ export function mountLadoWorld(
   const moonOrbMesh = createMesh(buildFloatingOrb([0.92, 0.96, 1.0], 0.85));
   const butterflyMesh = createMesh(buildButterflies());
   const birdMesh = createMesh(buildButterflies([0.96, 0.95, 0.92]));
-  const plinthMesh = createMesh(buildProductPlinth(kind));
+  let plinthMesh = createMesh(buildProductPlinth(kind));
 
   const bannerQuad = createMesh(buildTexturedQuad(2.72, 0.78), 5);
   const logoBadgeQuad = createMesh(buildTexturedQuad(1.05, 0.7), 5); // exact 3:2
@@ -890,6 +891,7 @@ export function mountLadoWorld(
     churnerMesh, smokeMesh, flameMesh, fireflyMesh, sunOrbMesh, moonOrbMesh,
     butterflyMesh, birdMesh, plinthMesh, bannerQuad, logoBadgeQuad, logoSmallQuad, logoFlagQuad,
   ];
+  const plinthFreeIdx = meshesToFree.length - 5;
 
   const aPos = gl.getAttribLocation(lit.prog, "aPosition");
   const aNorm = gl.getAttribLocation(lit.prog, "aNormal");
@@ -1099,7 +1101,7 @@ export function mountLadoWorld(
   const draw = (now: number) => {
     frame = 0;
     if (!visible) return;
-    resize();
+    if (!canvas.width || !canvas.height) resize();
 
     const elapsed = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
     lastTime = now;
@@ -1343,6 +1345,14 @@ export function mountLadoWorld(
     },
     setAtmosphere: (mode) => {
       atmosphere = mode;
+      schedule();
+    },
+    setProductFocus: (nextKind) => {
+      if (disposed) return;
+      const oldBuffer = plinthMesh.buffer;
+      plinthMesh = createMesh(buildProductPlinth(nextKind));
+      meshesToFree[plinthFreeIdx] = plinthMesh;
+      gl.deleteBuffer(oldBuffer);
       schedule();
     },
     setAutoTour: (enabled) => {

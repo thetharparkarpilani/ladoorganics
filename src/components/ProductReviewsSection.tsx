@@ -36,6 +36,12 @@ export default function ProductReviewsSection({ productSlug }: { productSlug: st
     return () => { active = false; };
   }, [productSlug]);
 
+  const verifiedCount = reviews.filter((r) => r.is_verified_purchase).length;
+  const avgRating =
+    reviews.length > 0
+      ? (reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length).toFixed(1)
+      : null;
+
   return (
     <section className="mt-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -43,7 +49,16 @@ export default function ProductReviewsSection({ productSlug }: { productSlug: st
           <p className="text-xs font-bold uppercase tracking-widest text-[var(--terracotta)]">Customer feedback</p>
           <h2 className="font-serif text-2xl font-bold mt-1">Published reviews</h2>
         </div>
-        <span className="text-xs opacity-65">Approved reviews only</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {avgRating && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">
+              <span>{avgRating} ★</span>
+              <span>· {reviews.length} {reviews.length === 1 ? "review" : "reviews"}</span>
+              {verifiedCount > 0 && <span>({verifiedCount} verified buyers)</span>}
+            </span>
+          )}
+          <span className="text-xs opacity-65">Approved reviews only</span>
+        </div>
       </div>
       {loading ? (
         <p className="text-sm opacity-70">Loading published reviews…</p>

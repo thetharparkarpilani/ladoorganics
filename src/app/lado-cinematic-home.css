@@ -318,12 +318,12 @@
 .lado-cine-hero {
   position: relative;
   isolation: isolate;
-  min-height: max(760px, 94svh);
+  min-height: clamp(590px, 90svh, 840px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: 124px clamp(16px, 4vw, 54px) 54px;
+  padding: clamp(98px, 11vh, 118px) clamp(16px, 4vw, 54px) clamp(32px, 5vh, 48px);
   background: #143620;
 }
 
@@ -1415,7 +1415,9 @@
   position: relative;
   height: 230px;
   overflow: hidden;
-  background: linear-gradient(180deg, #f8f1dc 0%, #eedeb8 100%);
+  background:
+    radial-gradient(circle at 86% 18%, rgba(233, 199, 107, 0.24), transparent 36%),
+    linear-gradient(180deg, #faf4e3 0%, #efe1bd 76%, #dfd0a8 100%);
   border-top: 1px solid rgba(19, 56, 34, 0.14);
   cursor: pointer;
   user-select: none;
@@ -1550,15 +1552,13 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 22px;
-  background: repeating-linear-gradient(
-    -45deg,
-    #133822,
-    #133822 10px,
-    #1f4d31 10px,
-    #1f4d31 20px
-  );
-  border-top: 3px solid #091d11;
+  height: 26px;
+  background:
+    radial-gradient(ellipse at 30% 35%, rgba(167, 83, 52, 0.28), transparent 45%),
+    radial-gradient(ellipse at 75% 55%, rgba(182, 131, 41, 0.2), transparent 42%),
+    linear-gradient(180deg, #3a2b1d 0%, #243723 48%, #132c1b 100%);
+  border-top: 2px solid #8a5e19;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.24);
 }
 
 .lado-lf-burst {
@@ -2269,7 +2269,7 @@
 
 .lado-cine-share-card h3 {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif), "Playfair Display", Georgia, serif;
   font-size: 1.65rem;
   color: #fffaf0;
 }

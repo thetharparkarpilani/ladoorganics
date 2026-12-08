@@ -39,17 +39,17 @@ html {
 body {
   color: var(--lado-ink);
   background: var(--lado-paper);
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: var(--font-sans), "DM Sans", Arial, sans-serif;
   font-size: 15px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-body, button, input, select, textarea { font-family: "DM Sans", Arial, sans-serif; }
+body, button, input, select, textarea { font-family: var(--font-sans), "DM Sans", Arial, sans-serif; }
 body :where(h1, h2, h3, h4) {
   color: inherit;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-serif), "Playfair Display", var(--font-devanagari), Georgia, serif;
   font-weight: 500;
   letter-spacing: -.025em;
   line-height: 1.16;

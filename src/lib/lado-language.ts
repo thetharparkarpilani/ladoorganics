@@ -128,14 +128,14 @@ const ANSWERS: Record<string, LocalizedAnswer> = {
     ma: "Build Your Own Farm Experience में मेहमान भुंगा री रातां संग चुन्या काम-काज जोड़ सके है। वर्कशॉप अर भोजन रो अलग भाव मेजबान बतावैला। पूछताछ करणी पक्की बुकिंग कोनी।",
   },
   "Gau Seva sponsorship": {
-    en: "The website's Gau Seva form lists Dholi Sheri, Tara and Roshni, with one-time, monthly or yearly choices and a contribution amount entered by the supporter. A form submission is an enquiry, not proof of payment or adoption.",
-    hi: "वेबसाइट के गौ सेवा फ़ॉर्म में ढोली शेरी, तारा और रोशनी के नाम हैं। इसमें एक बार, मासिक या वार्षिक विकल्प और सहयोगी द्वारा भरी जाने वाली राशि है। फ़ॉर्म भेजना पूछताछ है, भुगतान या गोद लेने का प्रमाण नहीं।",
-    ma: "वेबसाइट रै गौ सेवा फॉर्म में ढोली शेरी, तारा अर रोशनी रा नाम है। एक बार, महीनैवार या सालाना मदद रो विकल्प है अर रकम मदद करणार खुद भरै है। फॉर्म भेजणो पूछताछ है, भुगतान या गोद लेण रो सबूत कोनी।",
+    en: "The website's Gau Seva form offers General Gau Seva with one-time, monthly or yearly choices and a contribution amount entered by the supporter. A form submission is an enquiry, not proof of payment or adoption.",
+    hi: "वेबसाइट के गौ सेवा फ़ॉर्म में जनरल गौ सेवा के लिए एक बार, मासिक या वार्षिक विकल्प और सहयोगी द्वारा भरी जाने वाली राशि है। फ़ॉर्म भेजना पूछताछ है, भुगतान या गोद लेने का प्रमाण नहीं।",
+    ma: "वेबसाइट रै गौ सेवा फॉर्म में जनरल गौ सेवा खातर एक बार, महीनैवार या सालाना मदद रो विकल्प है अर रकम मदद करणार खुद भरै है। फॉर्म भेजणो पूछताछ है, भुगतान या गोद लेण रो सबूत कोनी।",
   },
   "Essentials Club": {
-    en: "Essentials Club and future-product forms currently record interest only. They are not paid subscriptions, pre-orders, scheduled deliveries or automatic renewals.",
-    hi: "Essentials Club और आने वाले उत्पादों के फ़ॉर्म अभी केवल रुचि दर्ज करते हैं। ये भुगतान वाली सदस्यता, प्री-ऑर्डर, तय डिलीवरी या अपने-आप नवीनीकरण नहीं हैं।",
-    ma: "Essentials Club अर आवण वाला सामान रा फॉर्म अभी बस रुचि लिखै है। ई भुगतान वाली सदस्यता, पैली बुकिंग, तय भेजण या अपने-आप फेर चालू होण वाली सेवा कोनी।",
+    en: "Essentials Club lets members pick a 15, 30, 45 or 60 day cadence interest and pause, skip or update cadence settings from their customer dashboard.",
+    hi: "Essentials Club में सदस्य 15, 30, 45 या 60 दिन के अंतराल की रुचि चुन सकते हैं और अपने डैशबोर्ड से इसे पॉज़, स्किप या बदल सकते हैं।",
+    ma: "Essentials Club में सदस्य 15, 30, 45 या 60 दिन रो क्रम चुन सके है अर डैशबोर्ड सूं रोक या बदल सके है।",
   },
   "Lab reports and certifications": {
     en: "A laboratory report is shown only when an approved report is attached to the relevant batch record. I cannot claim a certification or test report exists unless the current document is available. Ask the team about the product and batch.",
@@ -143,14 +143,14 @@ const ANSWERS: Record<string, LocalizedAnswer> = {
     ma: "लैब रिपोर्ट तद ही देखावै जद संबंधित बैच रिकॉर्ड संग मंजूर रिपोर्ट जुड़ी होवै। चालू कागद देख्या बिना म्हूं प्रमाणपत्र या जांच रिपोर्ट होणो कोनी कह सकूं। सामान अर बैच खातर टीम सूं पूछो।",
   },
   "Sign in and order history": {
-    en: "Sign in with Google using the same account used when placing the order. Then open My Lado Journey or Order History. Lado AI cannot show another customer's private order details.",
-    hi: "ऑर्डर करते समय जिस Google खाते का इस्तेमाल किया था, उसी से साइन इन करें। फिर My Lado Journey या Order History खोलें। Lado AI किसी दूसरे ग्राहक के निजी ऑर्डर नहीं दिखा सकता।",
-    ma: "जिण Google खाते सूं ऑर्डर कर्यो थो, उणै खाते सूं साइन-इन करो। फेर My Lado Journey या Order History खोलो। Lado AI दूसरै ग्राहक रा निजी ऑर्डर कोनी देखावै।",
+    en: "Sign in with Google or verified Email Magic Link using the same email address used when placing the order, then open My Lado Journey or Order History (/dashboard/orders). Lado AI cannot show another customer's private order details.",
+    hi: "ऑर्डर करते समय जिस ईमेल से ऑर्डर किया था, उसी से Google या Email Magic Link द्वारा साइन इन करें, फिर My Lado Journey या Order History खोलें। Lado AI किसी दूसरे ग्राहक के निजी ऑर्डर नहीं दिखा सकता।",
+    ma: "जिण ईमेल सूं ऑर्डर कर्यो थो, उणै ईमेल सूं Google या Email Magic Link सूं साइन-इन करो अर My Lado Journey खोलो।",
   },
   "Returns and cancellations": {
-    en: "The Policies & Legal page currently contains draft templates marked for legal review, not finalized legal guarantees. For a specific cancellation, return or refund, contact the Lado team with your order number.",
-    hi: "Policies & Legal पेज पर अभी कानूनी समीक्षा के लिए ड्राफ़्ट दिए गए हैं, अंतिम कानूनी गारंटी नहीं। किसी खास रद्दीकरण, वापसी या रिफंड के लिए ऑर्डर नंबर के साथ Lado टीम से संपर्क करें।",
-    ma: "Policies & Legal पन्ने पर अभी कानूनी जांच खातर मसौदा लिख्या है, आखरी कानूनी भरोसो कोनी। रद्द, वापसी या रकम लौटावण खातर ऑर्डर नंबर संग Lado टीम नै खबर करो।",
+    en: "Due to perishable artisan farm items, Lado Organics maintains a strict No-Return Policy (/policies/refunds). If a jar arrives broken or damaged in transit, raise a support case on /dashboard/support or WhatsApp us.",
+    hi: "ताज़े जैविक खाद्य उत्पादों की प्रकृति के कारण Lado Organics की सख्त नो-रिटर्न (No-Return) नीति है। यदि कोई उत्पाद रास्ते में टूट जाए, तो /dashboard/support या WhatsApp पर संपर्क करें।",
+    ma: "खेत री ताजा खाद्य चीजां कारणै Lado Organics री सख्त नो-रिटर्न नीति है। अगर माल रास्ते में टूट ज्यावै तो /dashboard/support या WhatsApp पर खबर करो।",
   },
   "Contact Lado Organics": {
     en: "Contact the Lado Organics team on WhatsApp at +91 96361 00337, or use the Contact & Support page. Never send passwords, OTPs or UPI PINs.",
@@ -202,10 +202,10 @@ const ANSWERS: Record<string, LocalizedAnswer> = {
     hi: "भुंगा मिट्टी और चूने से बनी पारंपरिक गोल कुटिया है, जो पिलानी में शांत ग्रामीण अनुभव के लिए बनाई गई है। शुरुआती किराया ₹4,000 प्रति रात है; तारीख, भोजन और गतिविधियों की पुष्टि टीम करती है।",
     ma: "भुंगा माटी अर चूनै सूं बण्यो गोल देसी कमरो है, जो पिलानी में शांत देसी ठहराव देवै है। शुरुआती किरायो ₹4,000 एक रात रो है; तारीख अर भोजन री पुष्टि टीम करैला।",
   },
-  "Meet Dholi Sheri Tara and Roshni": {
-    en: "In the Gau Seva section (/#adopt), you can submit a sponsorship enquiry for Dholi Sheri, Tara, or Roshni using one-time, monthly, or yearly options and an amount you choose.",
-    hi: "गौ सेवा अनुभाग (/#adopt) में आप ढोली शेरी, तारा या रोशनी के लिए एक बार, मासिक या वार्षिक सहयोग का अनुरोध भेज सकते हैं और अपनी पसंद की राशि दर्ज कर सकते हैं।",
-    ma: "गौ सेवा खंड (/#adopt) में थां ढोली शेरी, तारा या रोशनी खातर एक बार, महीनैवार या सालाना मदद री अरज भेज सको हो अर आपरी इच्छा सूं रकम भर सको हो।",
+  "General Gau Seva & Tharparkar Herd": {
+    en: "In the Gau Seva section (/#experiences), supporters can submit a General Gau Seva enquiry for our indigenous Tharparkar herd using one-time, monthly, or yearly options and an amount you choose.",
+    hi: "गौ सेवा अनुभाग (/#experiences) में आप थारपारकर गायों के लिए जनरल गौ सेवा हेतु एक बार, मासिक या वार्षिक सहयोग का अनुरोध भेज सकते हैं और अपनी पसंद की राशि दर्ज कर सकते हैं।",
+    ma: "गौ सेवा खंड (/#experiences) में थां थारपारकर गायां खातर जनरल गौ सेवा में एक बार, महीनैवार या सालाना मदद री अरज भेज सको हो अर आपरी इच्छा सूं रकम भर सको हो।",
   },
   "Corporate gifting and bulk orders": {
     en: "Lado Organics handles festive gift hampers, bulk orders, and B2B enquiries via the Corporate page (/corporate) and Contact page (/contact). Share your quantity and delivery city so our team can assist.",
@@ -218,9 +218,9 @@ const ANSWERS: Record<string, LocalizedAnswer> = {
     ma: "आपरे पैकेट रो बैच कोड देखण खातर Trace a Batch (/trace) पन्नो खोलो। उठै जुड़्या बैच री जानकारी अर मंजूर कागद दिख जासी।",
   },
   "Farm story library and community": {
-    en: "Read our Pilani roots on Our Story (/our-story), explore detailed farm guides in the Learning Library (/library), and browse verified community notes at /community.",
-    hi: "पिलानी फार्म की शुरुआत जानने के लिए Our Story (/our-story), खेती व घी से जुड़े लेखों के लिए Learning Library (/library) और ग्राहकों के अनुभव के लिए /community देखें।",
-    ma: "पिलानी खेत री कहानी पढ़ण खातर Our Story (/our-story), लेख देखण खातर Learning Library (/library) अर अनुभवां खातर /community देखो।",
+    en: "Read our Pilani roots on Our Story (/our-story), explore detailed farm guides and our Bilona purity checklist in Knowledge (/knowledge), and browse verified community notes at /community.",
+    hi: "पिलानी फार्म की शुरुआत जानने के लिए Our Story (/our-story), खेती व घी से जुड़े लेखों के लिए Knowledge (/knowledge) और ग्राहकों के अनुभव के लिए /community देखें।",
+    ma: "पिलानी खेत री कहानी पढ़ण खातर Our Story (/our-story), लेख देखण खातर Knowledge (/knowledge) अर अनुभवां खातर /community देखो।",
   },
   "Shopping bag and checkout help": {
     en: "Open Bag at the top right to review items, update quantities, enter your delivery address, and submit an order request using Cash on Delivery or manual UPI. Our team confirms dispatch and payment verification.",

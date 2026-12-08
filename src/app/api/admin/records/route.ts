@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { REFERRAL_REWARD_POINTS } from "@/lib/referrals";
+import { sendCustomerWebPush } from "@/lib/web-push";
 
 const ORDER_STATUSES = new Set([
   "pending_confirmation",
@@ -237,8 +238,15 @@ export async function POST(req: NextRequest) {
            VALUES ('ORDER_STATUS_UPDATED', 'order', $1, $2::jsonb)`,
           [id, JSON.stringify({ previousStatus, status, inventoryRestored: status === "cancelled" && previousStatus !== "cancelled" })]
         );
-        const updated = await client.query("SELECT id, order_number, status, payment_status FROM orders WHERE id = $1", [id]);
+        const updated = await client.query("SELECT id, order_number, status, payment_status, user_id FROM orders WHERE id = $1", [id]);
         await client.query("COMMIT");
+        if (updated.rows[0]?.user_id) {
+          void sendCustomerWebPush(String(updated.rows[0].user_id), {
+            title: "Lado Organics Order Update",
+            body: `Order ${String(updated.rows[0].order_number || id)} is now ${status.replace(/_/g, " ")}.`,
+            url: "/dashboard/orders",
+          });
+        }
         return NextResponse.json({ ok: true, order: updated.rows[0] });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);

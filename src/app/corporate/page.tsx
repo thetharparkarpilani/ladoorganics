@@ -17,10 +17,22 @@ export default function CorporateGiftingPage() {
     setMessage(null);
 
     try {
-      const res = await fetch("/api/b2b", {
+      const details = [
+        formData.estimatedQuantity ? `Estimated Qty: ${formData.estimatedQuantity}` : "",
+        formData.targetDate ? `Target Date: ${formData.targetDate}` : "",
+        formData.requirements,
+      ].filter(Boolean).join(" | ");
+      const res = await fetch("/api/corporate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          companyName: formData.companyName,
+          contactName: formData.contactName,
+          email: formData.email,
+          phone: formData.phone,
+          partnershipType: formData.eventType,
+          message: details,
+        })
       });
       const data = await res.json();
       

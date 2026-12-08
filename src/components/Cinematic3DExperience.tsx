@@ -343,8 +343,12 @@ export default function Cinematic3DExperience() {
       controllerRef.current?.dispose();
       controllerRef.current = null;
     };
-    // Remount only when selected product plinth mesh changes
+    // Mount WebGL world once per canvas lifecycle
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    controllerRef.current?.setProductFocus(selectedKind);
   }, [selectedKind]);
 
   useEffect(() => {

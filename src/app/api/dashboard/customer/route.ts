@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
       ),
       db.query(
         `SELECT id, stay_slug, check_in, check_out, guests_count, nights_count,
-                total_amount_inr, status, created_at
+                total_amount_inr, selected_activities, guest_notes, status, created_at
          FROM bookings
          WHERE lower(COALESCE(guest_email, '')) = $1 OR user_id = $2::uuid
          ORDER BY created_at DESC

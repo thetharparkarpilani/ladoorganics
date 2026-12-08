@@ -79,6 +79,39 @@ export default function KnowledgePage() {
           <TrustAndProcessSection whatsappNumber={whatsappNumber} />
         </section>
 
+        {/* Interactive Bilona Purity Verification Checklist */}
+        <section id="bilona-purity" className="lado-heritage-card p-6 sm:p-10 space-y-5">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">
+              Home Purity Checklist · Pilani Craft
+            </p>
+            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#123320]">
+              How to inspect authentic A2 Bilona Ghee at home
+            </h2>
+            <p className="mt-2 text-sm text-[#515e52] max-w-3xl">
+              Practical sensory checks rooted in traditional curd-churned clarified butter preparation—always verify approved batch details via Trace a Batch.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+            <div className="rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4">
+              <strong className="block font-serif text-base text-[#123320]">1. Warm Palm Melt</strong>
+              <p className="mt-1.5 leading-relaxed text-[#515e52]">Place half a teaspoon on a warm palm: pure clarified milkfat melts evenly at skin warmth cleanly without waxy residue.</p>
+            </div>
+            <div className="rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4">
+              <strong className="block font-serif text-base text-[#123320]">2. Natural Dana Grain</strong>
+              <p className="mt-1.5 leading-relaxed text-[#515e52]">Slow-cooled Bilona ghee forms fine golden granules (danedaar) at Pilani ambient temperatures.</p>
+            </div>
+            <div className="rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4">
+              <strong className="block font-serif text-base text-[#123320]">3. Nutty Curd Aroma</strong>
+              <p className="mt-1.5 leading-relaxed text-[#515e52]">Warm gently in a spoon: expect a toasted butterfat note rather than harsh boiled milk or synthetic essence.</p>
+            </div>
+            <div className="rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4">
+              <strong className="block font-serif text-base text-[#123320]">4. Batch Verification</strong>
+              <p className="mt-1.5 leading-relaxed text-[#515e52]">Check published production dates and approved records anytime on our <Link href="/trace" className="font-bold text-[#123320] underline">Traceability</Link> page.</p>
+            </div>
+          </div>
+        </section>
+
         {/* Farm Journal & Agritech Knowledge Notes */}
         <section id="farm-journal" className="space-y-4">
           <div>

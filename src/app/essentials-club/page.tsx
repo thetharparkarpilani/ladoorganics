@@ -99,8 +99,8 @@ export default function EssentialsClubPage() {
 
             <fieldset>
               <legend className="mb-3 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Preferred interval</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {[7, 14, 30].map(days => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[15, 30, 45, 60].map(days => (
                   <button key={days} type="button" aria-pressed={frequency === days} onClick={() => setFrequency(days)}
                     className={`rounded-xl border px-2 py-3 text-sm font-bold transition ${frequency === days ? "border-[var(--accent-forest)] bg-[var(--accent-forest)]/10 text-[var(--accent-forest)]" : "border-[var(--border-light)] text-[var(--text-muted)] hover:border-[var(--text-charcoal)]"}`}>
                     {days} days

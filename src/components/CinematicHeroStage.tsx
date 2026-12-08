@@ -70,7 +70,7 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
       };
     });
 
-    const resize = () => {
+    const updateCanvasSize = () => {
       const rect = canvas.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       width = Math.max(1, Math.round(rect.width));
@@ -85,7 +85,7 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
     const drawFrame = (now: number) => {
       rafId = 0;
       if (!visible || !pageVisible) return;
-      resize();
+      if (!width || !height) updateCanvasSize();
       const t = reducedMotion ? 0 : now * 0.001;
       const isNight = modeRef.current === "night";
 
@@ -235,9 +235,23 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
       }
     };
 
+    const resizeObserver = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => {
+          updateCanvasSize();
+          schedule();
+        })
+      : null;
+
+    const onWindowResize = () => {
+      updateCanvasSize();
+      schedule();
+    };
+
+    updateCanvasSize();
     observer?.observe(canvas);
+    resizeObserver?.observe(canvas);
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", onWindowResize);
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerleave", onPointerLeave);
     schedule();
@@ -245,8 +259,9 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       observer?.disconnect();
+      resizeObserver?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", onWindowResize);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerleave", onPointerLeave);
     };

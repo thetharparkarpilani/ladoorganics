@@ -81,6 +81,7 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
 
     setSubmitting(true);
     try {
+      const chosenTitles = packageSummary.chosenTitles;
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -90,7 +91,8 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
           guestPhone,
           checkIn,
           checkOut: computedCheckOut,
-          guestsCount: guests
+          guestsCount: guests,
+          selectedActivities: chosenTitles,
         })
       });
       const data = await res.json();
@@ -99,7 +101,7 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
       } else {
         setFeedback({
           type: "ok",
-          text: `Stay request recorded (#${String(data.booking?.id || "").slice(0, 8)}) for ${nights} night(s) (${checkIn} to ${computedCheckOut}). The Lado team will confirm availability, inclusions and final pricing. Share activity interests separately using WhatsApp.`
+          text: `Stay request recorded (#${String(data.booking?.id || "").slice(0, 8)}) for ${nights} night(s) (${checkIn} to ${computedCheckOut})${chosenTitles.length ? ` including ${chosenTitles.join(", ")}` : ""}. The Lado team will confirm availability, inclusions and final pricing.`
         });
         setGuestName("");
         setGuestEmail("");
@@ -140,7 +142,7 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
           Build Your Own Farm Experience
         </h2>
         <p className="text-xs sm:text-sm opacity-80 mb-8 max-w-3xl">
-          Build a visit around a Bhunga stay and optional farm interests. The booking form records accommodation dates only; the team confirms availability, inclusions and final pricing before a reservation is confirmed.
+          Build a visit around a Bhunga stay and optional farm experiences. Your selected activities are saved directly with your stay request so our Pilani host team can confirm availability and pricing.
         </p>
 
         <div className="grid lg:grid-cols-12 gap-8">

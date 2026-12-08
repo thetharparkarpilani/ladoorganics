@@ -191,6 +191,30 @@
   font-weight: 800;
 }
 
+.lado-global-mobile-account {
+  display: none;
+}
+
+.lado-global-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 199, 107, 0.36);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(250, 244, 230, 0.88);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lado-global-cmd-btn:hover {
+  border-color: var(--heritage-gold);
+  color: var(--heritage-gold);
+}
+
 .lado-global-menu-toggle {
   display: none;
   align-items: center;
@@ -220,6 +244,9 @@
     width: 100%;
     border-top: 1px solid rgba(233, 199, 107, 0.25);
     padding: 12px 0 16px;
+  }
+  .lado-global-mobile-account {
+    display: inline-block;
   }
   .lado-global-account {
     display: none;

@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
+import { metric } from "@vercel/functions";
 import { db } from "@/lib/db";
 import { enqueueOrderNotifications } from "@/lib/notification-outbox";
 import { getCustomerIdentity } from "@/lib/customer-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { normalizeReferralCode } from "@/lib/referrals";
+import { normalizeCouponCode, validateCouponForCheckout, type ValidatedCoupon } from "@/lib/coupons";
+import { sendCustomerWebPush } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
 type Body = {
   items?: { sku: string; quantity: number }[];
-  paymentMethod?: "cash_on_delivery" | "manual_upi";
+  paymentMethod?: "cash_on_delivery" | "manual_upi" | "razorpay";
   customerName?: string;
   email?: string;
   phone?: string;
@@ -20,13 +23,23 @@ type Body = {
   state?: string;
   postalCode?: string;
   referralCode?: string;
+  couponCode?: string;
+  giftNote?: string;
 };
 
 const clean = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
+function isRazorpayEnabled(): boolean {
+  return (
+    process.env.ENABLE_RAZORPAY_CHECKOUT === "true" &&
+    Boolean(process.env.RAZORPAY_KEY_ID?.trim()) &&
+    Boolean(process.env.RAZORPAY_KEY_SECRET?.trim())
+  );
+}
 
 export async function POST(req: NextRequest) {
+  const startedAt = performance.now();
   const rateLimited = await enforceRateLimit(req, "orders", 5, 600);
   if (rateLimited) return rateLimited;
   const idempotencyKey = req.headers.get("idempotency-key")?.trim() || "";
@@ -45,7 +58,12 @@ export async function POST(req: NextRequest) {
   }
 
   const method = body.paymentMethod;
-  if (method !== "cash_on_delivery" && method !== "manual_upi") {
+  const allowGateway = isRazorpayEnabled();
+  if (
+    method !== "cash_on_delivery" &&
+    method !== "manual_upi" &&
+    !(method === "razorpay" && allowGateway)
+  ) {
     return NextResponse.json({ error: "Please choose Cash on Delivery or UPI." }, { status: 400 });
   }
 
@@ -83,6 +101,8 @@ export async function POST(req: NextRequest) {
   const state = clean(body.state, 80);
   const postal = clean(body.postalCode, 20);
   const referralCode = normalizeReferralCode(body.referralCode);
+  const requestedCouponCode = normalizeCouponCode(body.couponCode);
+  const giftNote = clean(body.giftNote, 240);
   const address = [address1, address2, city, state, postal, "India"].filter(Boolean).join(", ");
 
   if (!customerName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -162,26 +182,61 @@ export async function POST(req: NextRequest) {
       return { ...product, quantity };
     });
 
-    const total = lineItems.reduce(
+    const subtotal = lineItems.reduce(
       (sum: number, item: { price_inr: number; quantity: number }) => sum + Number(item.price_inr) * item.quantity,
       0
     );
-    if (!Number.isSafeInteger(total) || total <= 0 || total > 500000) {
+    if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || subtotal > 500000) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "The order total is invalid. Please contact us for assistance." }, { status: 400 });
     }
 
+    let appliedCoupon: ValidatedCoupon | null = null;
+    let discountInr = 0;
+    if (requestedCouponCode) {
+      const couponCheck = await validateCouponForCheckout(client, requestedCouponCode, subtotal, userId);
+      if (!couponCheck.valid) {
+        await client.query("ROLLBACK");
+        metric("orders.created", 1, { outcome: "coupon_invalid", method });
+        return NextResponse.json({ error: couponCheck.reason }, { status: 400 });
+      }
+      appliedCoupon = couponCheck.coupon;
+      discountInr = appliedCoupon.discountInr;
+    }
+
+    const total = Math.max(1, subtotal - discountInr);
     const orderId = randomUUID();
     const orderNumber = "LO-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomUUID().slice(0, 8).toUpperCase();
-    const paymentStatus = method === "cash_on_delivery" ? "pay_on_delivery" : "awaiting_manual_payment";
+    const paymentStatus =
+      method === "cash_on_delivery"
+        ? "pay_on_delivery"
+        : "awaiting_manual_payment";
 
     await client.query(
       `INSERT INTO orders
        (id, order_number, user_id, idempotency_key, guest_name, guest_email, guest_phone, shipping_summary, shipping_address,
-        subtotal_inr, total_inr, status, payment_method, payment_status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$9,$9,'pending_confirmation',$10,$11)`,
-      [orderId, orderNumber, userId, idempotencyKey, customerName, email, phone, address, total, method, paymentStatus]
+        subtotal_inr, discount_inr, total_inr, coupon_code, gift_note, status, payment_method, payment_status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,'pending_confirmation',$14,$15)`,
+      [
+        orderId, orderNumber, userId, idempotencyKey, customerName, email, phone, address,
+        subtotal, discountInr, total, appliedCoupon?.code || null, giftNote || null, method, paymentStatus,
+      ]
     );
+
+    if (appliedCoupon) {
+      await client.query(
+        "UPDATE discount_coupons SET uses_count = uses_count + 1 WHERE id = $1::uuid",
+        [appliedCoupon.couponId]
+      );
+      if (userId) {
+        await client.query(
+          `INSERT INTO coupon_redemptions (coupon_id, user_id, order_id)
+           VALUES ($1::uuid, $2::uuid, $3::uuid)
+           ON CONFLICT DO NOTHING`,
+          [appliedCoupon.couponId, userId, orderId]
+        );
+      }
+    }
 
     for (const item of lineItems) {
       await client.query(
@@ -239,22 +294,40 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    await enqueueOrderNotifications(client, { orderId, orderNumber, customerName, customerEmail: email, customerPhone: phone, totalInr: total, paymentMethod: method === "cash_on_delivery" ? "Cash on Delivery" : "Manual UPI", paymentStatus });
+    await enqueueOrderNotifications(client, { orderId, orderNumber, customerName, customerEmail: email, customerPhone: phone, totalInr: total, paymentMethod: method === "cash_on_delivery" ? "Cash on Delivery" : method === "razorpay" ? "Online Gateway (Razorpay)" : "Manual UPI", paymentStatus });
     await client.query("COMMIT");
+    metric("orders.created", 1, { outcome: "success", method, coupon: appliedCoupon ? "applied" : "none" });
+    metric("orders.duration_ms", performance.now() - startedAt, { outcome: "success" });
+
+    if (userId) {
+      void sendCustomerWebPush(userId, {
+        title: `Order #${orderNumber} received`,
+        body: `Thank you, ${customerName}! Your Lado Organics order (₹${total.toLocaleString("en-IN")}) is recorded from Pilani.`,
+        url: "/dashboard/orders",
+      });
+    }
+
     return NextResponse.json({
       success: true,
       orderId,
       orderNumber,
+      subtotalInr: subtotal,
+      discountInr,
+      couponCode: appliedCoupon?.code || null,
       totalInr: total,
       paymentMethod: method,
       paymentStatus,
       customer: { name: customerName, email, phone },
       message: method === "cash_on_delivery"
         ? "Your order has been placed. Pay when it is delivered."
-        : "Your order has been placed. Please contact us on WhatsApp for UPI payment instructions.",
+        : method === "razorpay"
+          ? "Order created. Complete Razorpay verification to confirm payment."
+          : "Your order has been placed. Please contact us on WhatsApp for UPI payment instructions.",
     });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
+    metric("orders.created", 1, { outcome: "error" });
+    metric("orders.duration_ms", performance.now() - startedAt, { outcome: "error" });
     if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
       return NextResponse.json({ error: "One or more items do not have enough stock. Please update your cart." }, { status: 409 });
     }

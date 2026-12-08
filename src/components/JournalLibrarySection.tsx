@@ -65,8 +65,8 @@ const LIBRARY_RESOURCES = [
   },
   {
     title: "Deep Work Bhunga Stay & Seva Guide",
-    topic: "Pilani Visits & Calf Sponsorship",
-    note: "Covers Dholi Sheri, Tara, and Roshni sponsorship enquiries and Bhunga stay rates."
+    topic: "Pilani Visits & General Gau Seva",
+    note: "Covers General Gau Seva enquiries and Bhunga stay rates."
   }
 ];
 

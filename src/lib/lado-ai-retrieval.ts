@@ -195,9 +195,9 @@ const EXPANDED_QUESTION_PATTERNS: Record<string, string[]> = {
     "what does bhunga mean", "describe bhunga stay rooms", "what facilities in bhunga mud cottage", "overnight stay pilani",
     "bhunga kaisa hota hai", "bhunga me kya suvidha hai", "भुंगा कुटिया कैसी होती है",
   ],
-  "Meet Dholi Sheri Tara and Roshni": [
-    "tell me about dholi sheri", "which cows can i sponsor", "names of cows in gau seva", "tara and roshni",
-    "kin gayon ki seva kar sakte hain", "गायों के नाम बताओ",
+  "General Gau Seva & Tharparkar Herd": [
+    "which cows can i sponsor", "names of cows in gau seva", "general gau seva", "tharparkar herd support",
+    "kin gayon ki seva kar sakte hain", "गायों की सेवा कैसे करें",
   ],
   "Corporate gifting and bulk orders": [
     "do you take bulk orders", "festival corporate gifts", "wholesale rates b2b", "wedding gifting hampers",
@@ -247,7 +247,7 @@ const SINGLE_KEYWORD_TOPICS: Record<string, string> = {
   story: "Farm story library and community",
   bag: "Shopping bag and checkout help",
   expiry: "Shelf life and dietary sensitivity",
-  dholisheri: "Meet Dholi Sheri Tara and Roshni",
+  seva: "General Gau Seva & Tharparkar Herd",
   farm: "About Lado Organics",
   privacy: "AI privacy and safe information",
   referral: "Share website and Referral program",

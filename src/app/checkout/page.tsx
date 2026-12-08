@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import ManualCheckout from "@/components/ManualCheckout";
-type CompletedOrder = { orderNumber: string; method: "cash_on_delivery" | "manual_upi"; total: number };
+type CompletedOrder = { orderNumber: string; method: "cash_on_delivery" | "manual_upi" | "razorpay"; total: number };
 export default function CheckoutPage() {
   const { items, cartTotal, updateQuantity, removeItem, clearCart } = useCart();
   const [completed, setCompleted] = useState<CompletedOrder | null>(null);
@@ -29,7 +29,7 @@ export default function CheckoutPage() {
               <div className="space-y-4">{items.map(item => <article key={item.variantId} className="checkout-line"><div className="min-w-0 flex-1"><h3 className="font-serif text-lg font-bold text-[#123320]">{item.title}</h3><p className="mt-1 text-xs text-[var(--muted)]">SKU · {item.sku}</p><div className="mt-3 flex items-center gap-3"><div className="product-quantity-control"><button type="button" aria-label={"Decrease " + item.title} onClick={() => updateQuantity(item.variantId, -1)}>−</button><span>{item.quantity}</span><button type="button" aria-label={"Increase " + item.title} onClick={() => updateQuantity(item.variantId, 1)} disabled={item.quantity >= item.maxStock}>+</button></div><button type="button" onClick={() => removeItem(item.variantId)} className="text-xs font-bold text-[var(--terracotta)] hover:underline">Remove</button></div></div><strong className="shrink-0 text-right font-serif text-lg text-[#164028]">₹{(item.priceInr * item.quantity).toLocaleString("en-IN")}</strong></article>)}</div>
               <div className="mt-6 flex items-center justify-between border-t border-[#c9a66b]/30 pt-5"><span className="text-sm text-[var(--muted)]">Estimated subtotal</span><strong className="font-serif text-2xl text-[#123320]">₹{cartTotal.toLocaleString("en-IN")}</strong></div><p className="mt-3 text-xs leading-6 text-[var(--muted)]">Delivery charges, final price and availability are confirmed by the server before the order is accepted.</p>
             </section>
-            <section className="lado-heritage-card checkout-panel"><h2 className="mb-5 font-serif text-2xl font-bold text-[#123320]">Delivery &amp; payment</h2><ManualCheckout items={items.map(item => ({ sku: item.sku, quantity: item.quantity }))} onSuccess={finishOrder} /></section>
+            <section className="lado-heritage-card checkout-panel"><h2 className="mb-5 font-serif text-2xl font-bold text-[#123320]">Delivery &amp; payment</h2><ManualCheckout items={items.map(item => ({ sku: item.sku, quantity: item.quantity }))} subtotalInr={cartTotal} onSuccess={finishOrder} /></section>
           </div>
         )}
       </div>
