@@ -89,6 +89,7 @@ export default function ContactPage() {
             <p className="mt-4 text-base leading-7 text-[#faf4e6]/85">{copy.intro}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href={makeWhatsAppLink(greeting)} target="_blank" rel="noopener noreferrer" className="lado-gold-btn">{copy.chat}</a>
+              <Link href="/connect" className="inline-flex items-center rounded-full border border-[#e9c76b]/70 bg-[#0b2416]/80 px-6 py-3 text-sm font-bold text-[#fff3c0] transition hover:bg-[#143620]">Lado Connect Card ↗</Link>
               <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-[#e9c76b]/55 bg-white/10 px-6 py-3 text-sm font-bold text-[#f8e296] transition hover:bg-white/20">{copy.locationBtn}</a>
             </div>
           </div>

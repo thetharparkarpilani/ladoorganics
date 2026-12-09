@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { buildConnectCardImageUrl } from "@/lib/connect-card";
 
 type ShareButtonProps = {
   title: string;
@@ -9,6 +10,8 @@ type ShareButtonProps = {
   path?: string;
   url?: string;
   referralCode?: string;
+  cardSubtitle?: string;
+  cardTag?: string;
   label?: string;
   variant?: "dark" | "light" | "gold" | "ghost";
   compact?: boolean;
@@ -59,6 +62,8 @@ export default function ShareButton({
   path,
   url,
   referralCode,
+  cardSubtitle,
+  cardTag,
   label = "Share",
   variant = "dark",
   compact = false,
@@ -67,7 +72,8 @@ export default function ShareButton({
   onShare,
 }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState<"" | "link" | "photo" | "error">("");
+  const [sharingPhoto, setSharingPhoto] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 16 });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -82,8 +88,8 @@ export default function ShareButton({
     const btn = triggerRef.current;
     if (!btn || typeof window === "undefined") return;
     const rect = btn.getBoundingClientRect();
-    const menuWidth = 256;
-    const estHeight = canNativeShare ? 248 : 206;
+    const menuWidth = 288;
+    const estHeight = 415;
     const margin = 12;
 
     const preferredLeft = align === "right" ? rect.right - menuWidth : rect.left;
@@ -98,7 +104,7 @@ export default function ShareButton({
       : Math.max(margin, rect.top - estHeight - 8);
 
     setCoords({ top, left: clampedLeft });
-  }, [align, canNativeShare]);
+  }, [align]);
 
   useEffect(() => {
     if (!open) return;
@@ -128,10 +134,25 @@ export default function ShareButton({
     };
   }, [open, updateMenuPosition]);
 
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "";
+
   const targetUrl = buildShareTargetUrl({ path, url, referralCode });
+  const cardImageUrl = buildConnectCardImageUrl({
+    title,
+    subtitle: cardSubtitle,
+    tag: cardTag,
+    referralCode,
+    path: path || "/connect",
+    origin,
+  });
   const shareBody = text
     ? `${text} ${targetUrl}`
     : `${title} — Rooted in Pilani, Rajasthan. ${targetUrl}`;
+  const connectPageUrl = buildShareTargetUrl({ path: "/connect", referralCode });
+  const whatsappText = `${shareBody}\n\nConnect Card: ${connectPageUrl}`;
 
   const variantClasses =
     variant === "gold"
@@ -142,20 +163,100 @@ export default function ShareButton({
           ? "border-transparent bg-white/10 text-[#f4dfa2] hover:bg-white/20"
           : "border-[#d4af37]/45 bg-[#0a261c]/90 text-[#f4dfa2] hover:border-[#f4dfa2] hover:bg-[#103528]";
 
+  const fetchCardBlob = async (): Promise<Blob | null> => {
+    try {
+      const response = await fetch(cardImageUrl, { cache: "no-store" });
+      if (!response.ok) return null;
+      return await response.blob();
+    } catch {
+      return null;
+    }
+  };
+
+  const triggerBriefFeedback = (kind: "link" | "photo" | "error") => {
+    setStatusFeedback(kind);
+    window.setTimeout(() => setStatusFeedback(""), 2400);
+  };
+
   const copyLink = async () => {
     onShare?.();
     try {
       await navigator.clipboard.writeText(targetUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
+      triggerBriefFeedback("link");
     } catch {
       window.prompt("Copy link to share:", targetUrl);
     }
   };
 
+  const copyCardPhoto = async () => {
+    onShare?.();
+    setSharingPhoto(true);
+    try {
+      const blob = await fetchCardBlob();
+      if (blob && typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
+        triggerBriefFeedback("photo");
+        return;
+      }
+      if (blob) {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = "lado-organics-connect-card.png";
+        a.click();
+        URL.revokeObjectURL(blobUrl);
+        triggerBriefFeedback("photo");
+        return;
+      }
+      triggerBriefFeedback("error");
+    } catch {
+      triggerBriefFeedback("error");
+    } finally {
+      setSharingPhoto(false);
+    }
+  };
+
+  const downloadCardPhoto = async () => {
+    onShare?.();
+    setSharingPhoto(true);
+    try {
+      const blob = await fetchCardBlob();
+      if (!blob) {
+        window.open(cardImageUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = "lado-organics-connect-card.png";
+      a.click();
+      URL.revokeObjectURL(blobUrl);
+      triggerBriefFeedback("photo");
+    } finally {
+      setSharingPhoto(false);
+    }
+  };
+
   const triggerNativeShare = async () => {
     onShare?.();
+    setSharingPhoto(true);
     try {
+      const blob = await fetchCardBlob();
+      if (blob && typeof File !== "undefined") {
+        const file = new File([blob], "lado-organics-connect-card.png", {
+          type: blob.type || "image/png",
+        });
+        if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title,
+            text: shareBody,
+            url: targetUrl,
+          });
+          setOpen(false);
+          return;
+        }
+      }
       await navigator.share({
         title,
         text: text || title,
@@ -164,6 +265,8 @@ export default function ShareButton({
       setOpen(false);
     } catch {
       // User cancelled share sheet
+    } finally {
+      setSharingPhoto(false);
     }
   };
 
@@ -188,7 +291,13 @@ export default function ShareButton({
           <circle cx="18" cy="19" r="3" />
           <path d="M8.6 13.5l6.8 3.9M15.4 6.6l-6.8 3.9" />
         </svg>
-        <span>{copied ? "Link Copied ✓" : label}</span>
+        <span>
+          {statusFeedback === "link"
+            ? "Link Copied ✓"
+            : statusFeedback === "photo"
+              ? "Card Photo Ready ✓"
+              : label}
+        </span>
       </button>
 
       {open &&
@@ -200,14 +309,56 @@ export default function ShareButton({
             role="dialog"
             aria-label={`Share ${title}`}
             style={{ top: coords.top, left: coords.left }}
-            className="fixed z-[10060] w-64 rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-2.5 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
+            className="fixed z-[10060] w-72 rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-3 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
           >
-            <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e7c56b]">
-              Share with friends
-            </p>
-            <div className="mt-1 grid gap-1">
+            <div className="mb-2.5 overflow-hidden rounded-xl border border-[#d4af37]/40 bg-[#0b2416]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={cardImageUrl}
+                alt="Lado Organics Connect Card photo"
+                className="block w-full aspect-[1200/630] object-cover"
+              />
+              <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#e7c56b]">
+                <span>Connect Card Photo</span>
+                <span>PNG · 1200×630</span>
+              </div>
+            </div>
+
+            <div className="grid gap-1">
+              {canNativeShare && (
+                <button
+                  type="button"
+                  disabled={sharingPhoto}
+                  onClick={triggerNativeShare}
+                  className="flex items-center justify-between rounded-xl bg-[#e9c76b] px-3 py-2 text-left text-xs font-extrabold text-[#0b2416] transition hover:brightness-105 disabled:opacity-60"
+                >
+                  <span>{sharingPhoto ? "Preparing Card Photo…" : "Share Card Photo + Message"}</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={sharingPhoto}
+                onClick={copyCardPhoto}
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#f4dfa2] transition hover:bg-white/10 disabled:opacity-60"
+              >
+                <span>{statusFeedback === "photo" ? "Card photo copied ✓" : "Copy Card Photo (for Paste)"}</span>
+                <span aria-hidden="true">{statusFeedback === "photo" ? "✓" : "🖼"}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={sharingPhoto}
+                onClick={downloadCardPhoto}
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10 disabled:opacity-60"
+              >
+                <span>Download Card Photo (PNG)</span>
+                <span aria-hidden="true">↓</span>
+              </button>
+
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(shareBody)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
@@ -222,42 +373,30 @@ export default function ShareButton({
                 onClick={copyLink}
                 className="flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
               >
-                <span>{copied ? "Link copied!" : "Copy share link"}</span>
-                <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
+                <span>{statusFeedback === "link" ? "Link copied!" : "Copy share link"}</span>
+                <span aria-hidden="true">{statusFeedback === "link" ? "✓" : "⧉"}</span>
               </button>
 
-              <a
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text || title)}&url=${encodeURIComponent(targetUrl)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
-              >
-                <span>Share on X</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-
-              <a
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
-              >
-                <span>Share on Facebook</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-
-              {canNativeShare && (
-                <button
-                  type="button"
-                  onClick={triggerNativeShare}
-                  className="flex items-center justify-between rounded-xl border-t border-[#d4af37]/20 px-3 pt-2.5 pb-2 text-left text-xs font-semibold text-[#f4dfa2] transition hover:bg-white/10"
+              <div className="mt-0.5 grid grid-cols-2 gap-1 border-t border-[#d4af37]/20 pt-1.5">
+                <a
+                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text || title)}&url=${encodeURIComponent(targetUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
                 >
-                  <span>More sharing options</span>
-                  <span aria-hidden="true">↗</span>
-                </button>
-              )}
+                  Share on X ↗
+                </a>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
+                >
+                  Facebook ↗
+                </a>
+              </div>
             </div>
           </div>,
           document.body

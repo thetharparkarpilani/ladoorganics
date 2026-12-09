@@ -62,6 +62,7 @@ export default function GlobalSiteChrome() {
             <Link href="/search" aria-current={isCurrent("/search") ? "page" : undefined} onClick={closeMenu}>{labels.search}</Link>
             <Link href="/experience-3d" className="lado-3d-nav-link" onClick={closeMenu}>Explore in 3D ↗</Link>
             <Link href="/contact" aria-current={isCurrent("/contact") ? "page" : undefined} onClick={closeMenu}>{labels.contact}</Link>
+            <Link href="/connect" aria-current={isCurrent("/connect") ? "page" : undefined} onClick={closeMenu}>Connect Card</Link>
             <Link href="/dashboard" className="lado-global-mobile-account" aria-current={isCurrent("/dashboard") ? "page" : undefined} onClick={closeMenu}>{labels.account}</Link>
           </nav>
           <div className="lado-global-actions">
@@ -105,7 +106,7 @@ export function GlobalSiteFooter() {
         <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">{footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="flex flex-col items-center justify-center leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={180} height={100} sizes="180px" className="lado-footer-logo-image" loading="eager" onError={() => setFooterLogoLoadFailed(true)} />}</Link>
         <p>Lado Love Pure · Rooted in Rajasthani tradition. Close to nature.</p>
         <nav aria-label="Footer navigation">
-          <Link href="/store">Shop</Link><Link href="/knowledge">Knowledge</Link><Link href="/community">Community</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/dashboard/rewards">Rewards &amp; Refer</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link>
+          <Link href="/store">Shop</Link><Link href="/knowledge">Knowledge</Link><Link href="/community">Community</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/connect">Connect Card</Link><Link href="/dashboard/rewards">Rewards &amp; Refer</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link>
         </nav>
       </div>
       <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>

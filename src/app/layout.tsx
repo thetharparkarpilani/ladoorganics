@@ -65,9 +65,9 @@ export const metadata: Metadata = {
     title: "Lado Organics | Lado Love Pure",
     description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
     url: siteUrl,
-    images: [{ url: "/images/lado-organics/Ladologo.png", alt: "Lado Organics — Lado Love Pure" }],
+    images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Lado Organics Connect Card — Lado Love Pure" }],
   },
-  twitter: { card: "summary_large_image", title: "Lado Organics | Lado Love Pure", description: "Traditional farm products and a living farm story from Rajasthan.", images: ["/images/lado-organics/Ladologo.png"] },
+  twitter: { card: "summary_large_image", title: "Lado Organics | Lado Love Pure", description: "Traditional farm products and a living farm story from Rajasthan.", images: ["/connect-card.png?title=Lado+Organics"] },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Lado Organics" },
 };
 

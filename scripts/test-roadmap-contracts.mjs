@@ -16,6 +16,11 @@ const [
   productDetailPage,
   productDetailClient,
   authModal,
+  connectCardRoute,
+  connectCardUi,
+  connectPage,
+  shareButton,
+  robots,
   trace,
   otpSend,
   otpVerify,
@@ -35,6 +40,11 @@ const [
   read("src/app/store/[slug]/page.tsx"),
   read("src/components/ProductDetailClient.tsx"),
   read("src/components/AuthModal.tsx"),
+  read("src/app/connect-card.png/route.tsx"),
+  read("src/components/LadoConnectCard.tsx"),
+  read("src/app/connect/page.tsx"),
+  read("src/components/ShareButton.tsx"),
+  read("src/app/robots.ts"),
   read("src/app/api/trace/[batchCode]/route.ts"),
   read("src/app/api/auth/otp/send/route.ts"),
   read("src/app/api/auth/otp/verify/route.ts"),
@@ -71,6 +81,14 @@ assert.doesNotMatch(productDetailClient, /currently listed in stock/);
 assert.match(dashboardOrders, /No-Return|Order Timeline|Receipt/i);
 assert.match(refundPolicy, /no-return|No-Return/i);
 assert.match(authModal, /EmailMagicLinkForm/);
+assert.match(connectCardRoute, /ImageResponse/);
+assert.match(connectCardUi, /buildLadoVCard/);
+assert.doesNotMatch(connectCardUi, /919636100337/);
+assert.match(connectPage, /<LadoConnectCard/);
+assert.match(shareButton, /buildConnectCardImageUrl/);
+assert.match(shareButton, /files: \[file\]/);
+assert.match(shareButton, /ClipboardItem/);
+assert.match(robots, /"\/connect-card\.png"/);
 assert.doesNotMatch(conciergeRoute, /Dholi Sheri|draft templates/i);
 assert.match(trace, /is_approved = TRUE/);
 assert.match(trace, /LO-PILANI-SAMPLE-001/);

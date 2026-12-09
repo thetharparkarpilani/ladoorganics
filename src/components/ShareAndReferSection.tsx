@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { LocaleCode } from "@/types/domain";
 import ShareButton, { buildShareTargetUrl } from "@/components/ShareButton";
+import LadoConnectCard from "@/components/LadoConnectCard";
 import { getSavedReferralCode } from "@/components/ReferralTracker";
 
 const COPY: Record<
@@ -314,6 +315,10 @@ export default function ShareAndReferSection({
             )}
             <p className="lado-cine-ref-footnote">{c.pointsNote}</p>
           </article>
+        </div>
+
+        <div className="mt-8">
+          <LadoConnectCard referralCode={referralCode} compact />
         </div>
       </div>
     </section>

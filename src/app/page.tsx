@@ -1205,6 +1205,7 @@ export default function HomePage() {
               <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm Location (Maps) ↗</a>
               <Link href="/dashboard">{copy.account}</Link>
               <Link href="/dashboard/rewards">Rewards &amp; Refer</Link>
+              <Link href="/connect">Connect Card</Link>
               <a href="#share-and-refer">Share Lado</a>
               <Link href="/policies">{copy.policies}</Link>
             </nav>

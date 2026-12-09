@@ -12,6 +12,13 @@ export const metadata: Metadata = {
     description: "A living farm story from Pilani, Rajasthan. Lado Love Pure.",
     type: "website",
     url: "https://ladoorganics.in/our-story",
+    images: [{ url: "/connect-card.png?title=Our+Story+%7C+Lado+Organics&path=/our-story", width: 1200, height: 630, alt: "Lado Organics Story Connect Card" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Our Story | Lado Organics",
+    description: "A living farm story from Pilani, Rajasthan. Lado Love Pure.",
+    images: ["/connect-card.png?title=Our+Story+%7C+Lado+Organics&path=/our-story"],
   },
 };
 

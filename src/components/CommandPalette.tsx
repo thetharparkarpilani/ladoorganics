@@ -90,6 +90,12 @@ export default function CommandPalette({ whatsappNumber = "" }: CommandPalettePr
         run: () => router.push("/trace"),
       },
       {
+        id: "connect",
+        category: "Connect",
+        label: "Open Lado Organics Connect Card & Photo Share",
+        run: () => router.push("/connect"),
+      },
+      {
         id: "community",
         category: "Members",
         label: "Visit Lado Member Community Journal",
