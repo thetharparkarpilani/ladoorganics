@@ -132,9 +132,9 @@ export async function GET(req: NextRequest) {
               justifyContent: "center",
               width: isSquare ? "240px" : "220px",
               height: isSquare ? "240px" : "220px",
-              borderRadius: "999px",
-              border: "4px solid #ffe885",
-              background: "#f8ecd0",
+              borderRadius: "42px",
+              border: "3px solid #e9c76b",
+              background: "#0a1f14",
               marginRight: isSquare ? "0px" : "44px",
               marginBottom: isSquare ? "34px" : "0px",
               flexShrink: 0,
@@ -145,9 +145,9 @@ export async function GET(req: NextRequest) {
               <img
                 src={logoSrc}
                 alt="Lado Organics emblem"
-                width={isSquare ? 210 : 194}
-                height={isSquare ? 210 : 194}
-                style={{ objectFit: "contain" }}
+                width={isSquare ? 240 : 220}
+                height={isSquare ? 240 : 220}
+                style={{ objectFit: "cover" }}
               />
             ) : (
               <div

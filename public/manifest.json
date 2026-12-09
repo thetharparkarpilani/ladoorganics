@@ -7,34 +7,28 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#061610",
-  "theme_color": "#082117",
+  "background_color": "#07180f",
+  "theme_color": "#0a1f14",
   "orientation": "portrait",
   "categories": ["shopping", "food", "lifestyle"],
   "icons": [
     {
-      "src": "/app-icon-192.png?v=4",
+      "src": "/app-icon-192.png?v=5",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icon-512.png?v=4",
+      "src": "/app-icon-512.png?v=5",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icon-maskable.png?v=4",
+      "src": "/app-icon-maskable.png?v=5",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/icon.svg?v=4",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ],
   "shortcuts": [
@@ -43,21 +37,21 @@
       "short_name": "Shop",
       "description": "Browse the Lado Organics collection",
       "url": "/store",
-      "icons": [{ "src": "/app-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/app-icon-192.png?v=5", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "My Lado Journey",
       "short_name": "Account",
       "description": "View your Lado customer account",
       "url": "/dashboard",
-      "icons": [{ "src": "/app-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/app-icon-192.png?v=5", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Batch Traceability",
       "short_name": "Trace",
       "description": "Look up a product batch",
       "url": "/trace",
-      "icons": [{ "src": "/app-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/app-icon-192.png?v=5", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
