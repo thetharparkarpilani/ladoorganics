@@ -3,7 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 export const FAST_GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const PRIMARY_TIMEOUT_MS = 16_000;
-const FALLBACK_TIMEOUT_MS = 10_000;
+const FALLBACK_TIMEOUT_MS = 20_000;
 
 export type GeminiChatTurn = {
   role: "user" | "assistant";

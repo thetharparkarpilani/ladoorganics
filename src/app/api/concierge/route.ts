@@ -548,6 +548,15 @@ export async function POST(req: NextRequest) {
       sourceTag = "openai";
     }
 
+    if (!reply && !otherScript) {
+      const keywordFallback = findKeywordTopic(lookupQuery, knowledge);
+      if (keywordFallback) {
+        const localized = localizedKnowledgeAnswer(keywordFallback.title, keywordFallback.answer, locale);
+        reply = `${greetLead}${appendContinuationPrompt(localized, keywordFallback.title, locale)}`;
+        sourceTag = "lado-keyword";
+      }
+    }
+
     if (!reply) throw new Error("Empty AI response");
     metric("concierge.query", 1, { source: sourceTag, locale });
     const next = await suggestedQuestions(message, reply, locale);
