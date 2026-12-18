@@ -100,8 +100,7 @@ function sanitizeGuide(raw: unknown, fallbackSlug: CompanionSlug): CompanionGuid
   const steps = cleanList(candidate.steps, 6);
   const tips = cleanList(candidate.tips, 5);
   const disclaimer = cleanStr(candidate.disclaimer, 300);
-  const rawSlug = cleanStr(candidate.pairedProductSlug, 80);
-  const pairedProductSlug = VALID_SLUGS.has(rawSlug as CompanionSlug) ? rawSlug : fallbackSlug;
+  const pairedProductSlug = fallbackSlug;
 
   if (!title || !summary || steps.length === 0 || tips.length === 0 || !disclaimer) {
     return null;

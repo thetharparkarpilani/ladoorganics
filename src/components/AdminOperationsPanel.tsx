@@ -271,12 +271,10 @@ export default function AdminOperationsPanel({
               className="p-2 rounded-lg border border-[var(--border)] bg-[var(--surface)]"
             >
               <option value="pending_confirmation">pending_confirmation</option>
-              <option value="paid">paid</option>
               <option value="processing">processing</option>
               <option value="shipped">shipped</option>
               <option value="delivered">delivered</option>
               <option value="cancelled">cancelled</option>
-              <option value="refunded">refunded</option>
             </select>
             <button
               type="button"

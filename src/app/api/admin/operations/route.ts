@@ -7,6 +7,12 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const isValidIsoDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  return !Number.isNaN(utc.getTime()) && utc.toISOString().slice(0, 10) === value;
+};
 
 export async function GET(req: NextRequest) {
   const actor = await getAdminActor(req, "inventory");
@@ -234,20 +240,21 @@ export async function POST(req: NextRequest) {
       const description = clean(body?.description,500);
       const categories = new Set(["raw_materials","packaging","transport","lab_testing","utilities","marketing","salaries","maintenance","rent","other"]);
       if (!categories.has(category) || !Number.isSafeInteger(amount) || amount <= 0 || amount > 100000000 ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(date) || !["cash","upi","bank_transfer","card"].includes(method) ||
+          !isValidIsoDate(date) || !["cash","upi","bank_transfer","card"].includes(method) ||
           (supplierId && !UUID.test(supplierId)) || description.length < 2 ||
           (action === "update_expense" && !UUID.test(id))) {
         return NextResponse.json({error:"Enter a valid expense date, category, amount, payment method and description."},{status:400});
       }
       const values = [date,category,amount,method,supplierId,reference||null,description,financeActor?.email||actor.email];
+      const updateValues = [date,category,amount,method,supplierId,reference||null,description,id];
       const result = action === "record_expense"
         ? await db.query(
             "INSERT INTO business_expenses(expense_date,category,amount_inr,payment_method,supplier_id,reference,description,created_by) VALUES($1::date,$2,$3,$4,$5,$6,$7,$8) RETURNING id,expense_date,category,amount_inr,payment_method,description",
             values
           )
         : await db.query(
-            "UPDATE business_expenses SET expense_date=$1::date,category=$2,amount_inr=$3,payment_method=$4,supplier_id=$5,reference=$6,description=$7,updated_at=NOW() WHERE id=$9 RETURNING id,expense_date,category,amount_inr,payment_method,description",
-            [...values,id]
+            "UPDATE business_expenses SET expense_date=$1::date,category=$2,amount_inr=$3,payment_method=$4,supplier_id=$5,reference=$6,description=$7,updated_at=NOW() WHERE id=$8 RETURNING id,expense_date,category,amount_inr,payment_method,description",
+            updateValues
           );
       if (!result.rows[0]) return NextResponse.json({error:"Expense not found."},{status:404});
       await db.query("INSERT INTO audit_logs(action,entity_type,entity_id,metadata) VALUES($1,'business_expense',$2,$3::jsonb)",[action==="record_expense"?"EXPENSE_RECORDED":"EXPENSE_UPDATED",result.rows[0].id,JSON.stringify({amountInr:amount,category,updatedBy:financeActor?.email||actor.email})]);
@@ -267,8 +274,8 @@ export async function POST(req: NextRequest) {
       const quantity = Number(body?.quantityProduced || 0);
       const approve = body?.approveBatch === true || body?.approveBatch === "true";
       if (!/^[A-Z0-9-]{4,40}$/.test(batchCode) || !UUID.test(variantId) ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(productionDate) || (packagingDate && !/^\d{4}-\d{2}-\d{2}$/.test(packagingDate)) ||
-          (bestBefore && !/^\d{4}-\d{2}-\d{2}$/.test(bestBefore)) ||
+          !isValidIsoDate(productionDate) || (packagingDate && !isValidIsoDate(packagingDate)) ||
+          (bestBefore && !isValidIsoDate(bestBefore)) ||
           process.length < 5 || quality.length < 5 || storage.length < 3 ||
           !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 1000000 ||
           (labUrl && !/^https:\/\//i.test(labUrl))) {
@@ -310,6 +317,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({error:"Unsupported business operations action."},{status:400});
   } catch (error) {
+    const pgCode = (error as { code?: string })?.code;
+    if (pgCode === "23505") {
+      return NextResponse.json(
+        { error: "A record with that slug, SKU, or batch code already exists." },
+        { status: 409 }
+      );
+    }
     console.error("Business operations update failed:",error);
     return NextResponse.json({error:"Unable to save this business operation. Check the required database migration and try again."},{status:503});
   }

@@ -10,6 +10,7 @@ type RequestRecord = {
   guest_email?: string;
   guest_phone?: string;
   order_number?: string;
+  payment_status?: string;
   total_inr?: number | string;
   check_in?: string;
   check_out?: string;
@@ -104,7 +105,10 @@ export default function AdminNotificationCentre({ adminToken }: Props) {
   };
 
   const pendingOrders = (data?.orders || []).filter((item) =>
-    ["pending_confirmation", "awaiting_manual_payment", "payment_submitted"].includes(item.status)
+    item.status !== "cancelled" &&
+    item.status !== "refunded" &&
+    (item.status === "pending_confirmation" ||
+      ["awaiting_manual_payment", "payment_submitted"].includes(item.payment_status || ""))
   );
   const pendingBookings = (data?.bookings || []).filter((item) => item.status === "pending");
   const pendingSponsorships = (data?.sponsorships || []).filter((item) => item.status === "pending");
@@ -146,8 +150,6 @@ export default function AdminNotificationCentre({ adminToken }: Props) {
                   <p className="text-xs opacity-65 break-all">{item.guest_email || "No email"}{item.guest_phone ? ` · ${item.guest_phone}` : ""}</p>
                   <p className="mt-2 text-[11px] opacity-60">Received {date(item.created_at)}</p>
                   <ContactActions email={item.guest_email} phone={item.guest_phone} message={`Hello ${item.guest_name || "there"}, we have received your Lado Organics order ${item.order_number || ""}. Our team is reviewing it and will contact you with the next update.`} />
-                  <ContactActions email={item.guest_email} phone={item.guest_phone} message={`Hello ${item.guest_name || "there"}, we have received your Bhunga stay request for ${date(item.check_in)} to ${date(item.check_out)}. The dates are not confirmed yet; our team will contact you after checking availability.`} />
-                  <ContactActions email={item.sponsor_email} message={`Hello ${item.sponsor_name || "there"}, we have received your Gau Seva sponsorship request for ${item.calf_name || "the calf"} under the ${item.plan_type || "selected"} plan. Our team will contact you to confirm the details. This message is not a payment receipt.`} />
                   <button type="button" onClick={() => void copyId(item.id)} className="mt-3 text-xs font-bold underline">{copiedId === item.id ? "Copied ID" : "Copy record ID"}</button>
                 </article>)}
               </div>}
@@ -162,6 +164,7 @@ export default function AdminNotificationCentre({ adminToken }: Props) {
                   <p className="text-xs opacity-65">{item.guests_count || 0} guests · {item.nights_count || 0} nights · {money(item.total_amount_inr)}</p>
                   <p className="text-xs opacity-65 break-all">{item.guest_email || "No email"}{item.guest_phone ? ` · ${item.guest_phone}` : ""}</p>
                   <p className="mt-2 text-[11px] opacity-60">Received {date(item.created_at)}</p>
+                  <ContactActions email={item.guest_email} phone={item.guest_phone} message={`Hello ${item.guest_name || "there"}, we have received your Bhunga stay request for ${date(item.check_in)} to ${date(item.check_out)}. The dates are not confirmed yet; our team will contact you after checking availability.`} />
                   <button type="button" onClick={() => void copyId(item.id)} className="mt-3 text-xs font-bold underline">{copiedId === item.id ? "Copied ID" : "Copy record ID"}</button>
                 </article>)}
               </div>}
@@ -175,6 +178,7 @@ export default function AdminNotificationCentre({ adminToken }: Props) {
                   <p className="mt-1 text-sm">{item.sponsor_name || "Sponsor"} · {item.plan_type || "Plan not specified"}</p>
                   <p className="text-xs opacity-65">{money(item.amount_inr)} · {item.sponsor_email || "No email"}</p>
                   <p className="mt-2 text-[11px] opacity-60">Received {date(item.created_at)}</p>
+                  <ContactActions email={item.sponsor_email} message={`Hello ${item.sponsor_name || "there"}, we have received your Gau Seva sponsorship request for ${item.calf_name || "the calf"} under the ${item.plan_type || "selected"} plan. Our team will contact you to confirm the details. This message is not a payment receipt.`} />
                   <button type="button" onClick={() => void copyId(item.id)} className="mt-3 text-xs font-bold underline">{copiedId === item.id ? "Copied ID" : "Copy record ID"}</button>
                 </article>)}
               </div>}

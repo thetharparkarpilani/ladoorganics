@@ -118,6 +118,31 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const isValidIsoDate = (value: string) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const [y, m, d] = value.split("-").map(Number);
+        const utc = new Date(Date.UTC(y, m - 1, d));
+        return !Number.isNaN(utc.getTime()) && utc.toISOString().slice(0, 10) === value;
+      };
+      if (!isValidIsoDate(productionDate)) {
+        return NextResponse.json(
+          { error: "Production date must be a valid YYYY-MM-DD date." },
+          { status: 400 }
+        );
+      }
+      if (packagingDate && !isValidIsoDate(packagingDate)) {
+        return NextResponse.json(
+          { error: "Packaging date must be a valid YYYY-MM-DD date." },
+          { status: 400 }
+        );
+      }
+      if (bestBeforeDate && !isValidIsoDate(bestBeforeDate)) {
+        return NextResponse.json(
+          { error: "Best-before date must be a valid YYYY-MM-DD date." },
+          { status: 400 }
+        );
+      }
+
       const res = await db.query(
         `INSERT INTO product_batches (
           batch_code, product_slug, product_name, variant_label,
@@ -173,7 +198,7 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN");
         const current = await client.query(
-          "SELECT id, order_number, status, payment_status, payment_method FROM orders WHERE id = $1 FOR UPDATE",
+          "SELECT id, order_number, status, payment_status, payment_method, coupon_code FROM orders WHERE id = $1 FOR UPDATE",
           [id]
         );
         if (!current.rows[0]) {
@@ -230,6 +255,22 @@ export async function POST(req: NextRequest) {
             await client.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [id]);
           }
           await cancelPendingReferral(client, id);
+          const couponCode = String(current.rows[0].coupon_code || "").trim();
+          const deletedRedemption = await client.query(
+            "DELETE FROM coupon_redemptions WHERE order_id = $1::uuid RETURNING coupon_id",
+            [id]
+          );
+          if (deletedRedemption.rows.length > 0) {
+            await client.query(
+              "UPDATE discount_coupons SET uses_count = GREATEST(0, uses_count - 1) WHERE id = $1::uuid",
+              [deletedRedemption.rows[0].coupon_id]
+            );
+          } else if (couponCode) {
+            await client.query(
+              "UPDATE discount_coupons SET uses_count = GREATEST(0, uses_count - 1) WHERE UPPER(code) = UPPER($1)",
+              [couponCode]
+            );
+          }
         } else {
           await client.query("UPDATE orders SET status = $2 WHERE id = $1", [id, status]);
           if (status === "delivered" || status === "paid") {

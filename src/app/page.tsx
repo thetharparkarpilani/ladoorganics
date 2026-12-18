@@ -1136,9 +1136,9 @@ export default function HomePage() {
 
           <motion.section
             id="experiences"
-            initial={{ opacity: 0, y: 24 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.12 }}
+            viewport={{ once: true, amount: "some" }}
             className="mx-auto w-[min(1240px,calc(100%-32px))] pt-4 pb-10 space-y-6"
           >
             <div className="grid gap-6">

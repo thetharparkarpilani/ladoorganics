@@ -105,7 +105,13 @@ export async function validateCouponForCheckout(
 
   if (userId) {
     const usedRes = await executor.query(
-      "SELECT 1 FROM coupon_redemptions WHERE coupon_id = $1::uuid AND user_id = $2::uuid LIMIT 1",
+      `SELECT 1
+       FROM coupon_redemptions cr
+       LEFT JOIN orders o ON o.id = cr.order_id
+       WHERE cr.coupon_id = $1::uuid
+         AND cr.user_id = $2::uuid
+         AND COALESCE(o.status, '') <> 'cancelled'
+       LIMIT 1`,
       [row.id, userId]
     );
     if (usedRes.rows.length > 0) {

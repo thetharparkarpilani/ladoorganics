@@ -12,7 +12,7 @@ type RecordItem = {
   sponsor_name?: string; sponsor_email?: string; plan_type?: string; amount_inr?: number | string;
 };
 const CONFIG: Record<Kind, { title: string; singular: string; statuses: string[]; action: string }> = {
-  orders: { title: "Orders & Payments", singular: "order", statuses: ["pending_confirmation", "processing", "shipped", "delivered", "cancelled"], action: "update_order_status" },
+  orders: { title: "Orders & Payments", singular: "order", statuses: ["pending_confirmation", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"], action: "update_order_status" },
   bookings: { title: "Bhunga Stay Requests", singular: "booking", statuses: ["pending", "confirmed", "cancelled", "completed"], action: "update_booking_status" },
   sponsorships: { title: "Gau Seva Sponsorships", singular: "sponsorship", statuses: ["pending", "active", "paused", "cancelled"], action: "update_sponsorship_status" },
 };
@@ -65,11 +65,34 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
     return matchesStatus && haystack.includes(query.toLowerCase());
   }), [records, filter, query]);
 
-  const runPaymentAction = async (id: string, action: "confirm_cod_payment" | "confirm_manual_upi_payment") => {
-    if (!token || !window.confirm(action === "confirm_cod_payment" ? "Confirm that the COD amount has actually been collected?" : "Confirm that the UPI amount has actually reached the Lado Organics bank account?")) return;
+  const runPaymentAction = async (id: string, action: "confirm_cod_payment" | "confirm_manual_upi_payment", totalInr?: number | string) => {
+    if (!token) return;
+    let payload: Record<string, unknown> = { action, id };
+    if (action === "confirm_manual_upi_payment") {
+      const rawReference = window.prompt("Enter the actual bank UPI transaction reference / UTR (6-80 letters/digits/hyphens):", "");
+      if (rawReference === null) return;
+      const reference = rawReference.trim().toUpperCase();
+      if (!/^[A-Z0-9-]{6,80}$/.test(reference)) {
+        setError("Enter a valid bank UPI reference / UTR (6 to 80 alphanumeric or hyphen characters).");
+        return;
+      }
+      const parsedTotal = Number(totalInr || 0);
+      const defaultAmt = Number.isFinite(parsedTotal) && parsedTotal > 0 ? String(Math.round(parsedTotal)) : "";
+      const rawAmount = window.prompt("Enter the exact received rupee amount (whole rupees):", defaultAmt);
+      if (rawAmount === null) return;
+      const amountInr = Number(rawAmount.trim());
+      if (!Number.isSafeInteger(amountInr) || amountInr <= 0) {
+        setError("Enter a valid positive whole-rupee received amount.");
+        return;
+      }
+      if (!window.confirm(`Confirm that ₹${amountInr.toLocaleString("en-IN")} (UTR: ${reference}) reached Lado Organics' bank account?`)) return;
+      payload = { action, id, reference, amountInr };
+    } else if (!window.confirm("Confirm that the COD amount has actually been collected?")) {
+      return;
+    }
     setBusyId(id); setError(""); setNotice("");
     try {
-      const res = await fetch("/api/admin/records", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action, id }) });
+      const res = await fetch("/api/admin/records", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify(payload) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Payment update failed.");
       setNotice("Payment marked received and recorded in the audit log.");
@@ -78,7 +101,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
     finally { setBusyId(""); }
   };
   const confirmCollectedPayment = (id: string) => runPaymentAction(id, "confirm_cod_payment");
-  const confirmManualPayment = (id: string) => runPaymentAction(id, "confirm_manual_upi_payment");
+  const confirmManualPayment = (id: string, totalInr?: number | string) => runPaymentAction(id, "confirm_manual_upi_payment", totalInr);
 
   const returnAction = async (id: string, action: "approve_return" | "reject_return" | "receive_return") => {
     if (!token) return;
@@ -134,7 +157,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
     const a = document.createElement("a"); a.href = url; a.download = `lado-${kind}-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
   };
 
-  if (!token) return <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8"><h1 className="font-serif text-3xl font-bold">{config.title}</h1><p className="mt-3 text-sm opacity-70">Unlock the Admin Command Center first using your ADMIN_ACCESS_TOKEN on the main admin page.</p><a className="primary-btn mt-5 inline-flex rounded-xl px-5 py-3" href="/admin">Open Admin Login</a></section>;
+  if (!token) return <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8"><h1 className="font-serif text-3xl font-bold">{config.title}</h1><p className="mt-3 text-sm opacity-70">Sign in with an active staff Google account on the Admin Command Center first.</p><a className="primary-btn mt-5 inline-flex rounded-xl px-5 py-3" href="/admin">Open Admin Login</a></section>;
 
   return <section className="space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs uppercase tracking-[.2em] text-[var(--terracotta)]">Lado Command · Operations</p><h1 className="mt-2 font-serif text-3xl font-bold">{config.title}</h1><p className="mt-2 text-sm opacity-70">Review requests, contact customers and update workflow status.</p></div><div className="flex gap-2"><button onClick={() => void load(token)} disabled={loading} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-bold">{loading ? "Refreshing…" : "Refresh"}</button><button onClick={exportCsv} disabled={!filtered.length} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-bold disabled:opacity-40">Export this page</button></div></header>
@@ -154,9 +177,9 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
             : `Hello ${name}, thank you for your Gau Seva contribution (${r.calf_name || "General Gau Seva"}) — current status: "${statusText}".`;
       return <article key={r.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-xs font-bold text-[var(--terracotta)]">{r.order_number || (kind === "sponsorships" ? (r.calf_name || "General Gau Seva") : r.id)}</p><h2 className="mt-1 font-serif text-xl font-bold">{name}</h2><p className="mt-1 break-all text-sm opacity-70">{contact(r) || "No email recorded"}{phoneDigits ? ` · ${r.guest_phone}` : ""}</p></div><span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-bold capitalize">{r.status.replace(/_/g," ")}</span></div>
         <div className="mt-4 grid gap-2 text-sm sm:grid-cols-3"><p><span className="opacity-60">Amount</span><br/><strong>{amount === undefined ? "—" : money(amount)}</strong></p><p><span className="opacity-60">{kind === "bookings" ? "Stay dates" : "Plan / details"}</span><br/><strong>{kind === "bookings" ? `${date(r.check_in)} – ${date(r.check_out)}` : r.plan_type || "—"}</strong></p><p><span className="opacity-60">Received</span><br/><strong>{date(r.created_at)}</strong></p>{kind === "orders" && <p><span className="opacity-60">Payment</span><br/><strong>{(r.payment_status || "—").replace(/_/g," ")} · {(r.payment_method || "—").replace(/_/g," ")}</strong></p>}</div>
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4"><label className="text-xs font-bold">Update status</label><select aria-label="New status" defaultValue={r.status} onChange={e => void updateStatus(r.id,e.target.value)} disabled={busyId === r.id} className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"><option value={r.status}>{r.status.replace(/_/g," ")}</option>{config.statuses.filter(s => s !== r.status).map(s => <option key={s} value={s}>{s.replace(/_/g," ")}</option>)}</select>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4"><label className="text-xs font-bold">Update status</label><select aria-label="New status" value={r.status} onChange={e => void updateStatus(r.id,e.target.value)} disabled={busyId === r.id} className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"><option value={r.status}>{r.status.replace(/_/g," ")}</option>{config.statuses.filter(s => s !== r.status && (kind !== "orders" || !["paid", "refunded"].includes(s))).map(s => <option key={s} value={s}>{s.replace(/_/g," ")}</option>)}</select>
                 {kind === "orders" && r.payment_method === "cash_on_delivery" && r.payment_status === "pay_on_delivery" && ["processing", "shipped", "delivered"].includes(r.status) && <button onClick={() => void confirmCollectedPayment(r.id)} disabled={busyId === r.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold disabled:opacity-40">Mark COD received</button>}
-        {kind === "orders" && r.payment_method === "manual_upi" && ["awaiting_manual_payment", "payment_submitted"].includes(r.payment_status || "") && <button onClick={() => void confirmManualPayment(r.id)} disabled={busyId === r.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold disabled:opacity-40">Verify UPI received</button>}
+        {kind === "orders" && r.payment_method === "manual_upi" && r.status !== "cancelled" && r.status !== "refunded" && ["awaiting_manual_payment", "payment_submitted"].includes(r.payment_status || "") && <button onClick={() => void confirmManualPayment(r.id, r.total_inr)} disabled={busyId === r.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold disabled:opacity-40">Verify UPI received</button>}
                 {kind === "orders" && r.return_status && <p className="w-full text-xs opacity-70">Return: <strong>{r.return_status}</strong>{r.return_reason ? ` · ${r.return_reason}` : ""} · Refunded: {money(r.refunded_inr)}</p>}
         {kind === "orders" && r.return_status === "requested" && <><button onClick={() => void returnAction(r.id, "approve_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Approve return</button><button onClick={() => void returnAction(r.id, "reject_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Reject return</button></>}
         {kind === "orders" && r.return_status === "approved" && <button onClick={() => void returnAction(r.id, "receive_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Mark return received</button>}
