@@ -35,10 +35,14 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const headers =
+      process.env.VERCEL_ENV === "preview"
+        ? [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow" }]
+        : securityHeaders;
     return [
       {
         source: "/:path*",
-        headers: securityHeaders,
+        headers,
       },
     ];
   },
