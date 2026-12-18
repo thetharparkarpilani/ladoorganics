@@ -102,8 +102,8 @@ export default function ContactPage() {
             <p className="mt-1 text-sm text-[var(--muted)]">{copy.locationBody}</p>
             <p className="mt-2 text-xs font-semibold text-[#123320]">
               Email Support:{" "}
-              <a href="mailto:hello@ladoorganics.in" className="underline hover:text-[var(--terracotta)]">
-                hello@ladoorganics.in
+              <a href="mailto:contact@ladoorganics.in" className="underline hover:text-[var(--terracotta)]">
+                contact@ladoorganics.in
               </a>
             </p>
           </div>

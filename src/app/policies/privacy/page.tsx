@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
         <p>We use your data solely to process orders, provide customer support, publish traceable batch updates, and send requested service updates. We do not sell your personal data to third-party advertisers.</p>
 
         <h2 className="text-xl font-serif font-bold mt-8 mb-4">5. Grievance &amp; Data Requests</h2>
-        <p>To request correction, export, or deletion of your personal data, contact our Grievance Desk in Pilani, Jhunjhunu, Rajasthan at <a href="mailto:hello@ladoorganics.in" className="font-semibold underline text-[#123320]">hello@ladoorganics.in</a> or via our <a href="/contact" className="font-semibold underline text-[#123320]">Customer Support</a> page.</p>
+        <p>To request correction, export, or deletion of your personal data, contact our Grievance Desk in Pilani, Jhunjhunu, Rajasthan at <a href="mailto:contact@ladoorganics.in" className="font-semibold underline text-[#123320]">contact@ladoorganics.in</a> or via our <a href="/contact" className="font-semibold underline text-[#123320]">Customer Support</a> page.</p>
       </div>
     </>
   );

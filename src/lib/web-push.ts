@@ -10,7 +10,7 @@ function ensureVapidConfigured(): boolean {
   if (!publicKey || !privateKey) return false;
 
   const subjectUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://ladoorganics.in";
-  const subject = subjectUrl.startsWith("mailto:") ? subjectUrl : "mailto:care@ladoorganics.in";
+  const subject = subjectUrl.startsWith("mailto:") ? subjectUrl : "mailto:contact@ladoorganics.in";
 
   try {
     webpush.setVapidDetails(subject, publicKey, privateKey);

@@ -1235,7 +1235,7 @@ export default function HomePage() {
                 name: "Lado Organics",
                 url: "https://ladoorganics.in",
                 logo: "https://ladoorganics.in/app-icon-512.png?v=5",
-                email: "hello@ladoorganics.in",
+                email: "contact@ladoorganics.in",
                 address: {
                   "@type": "PostalAddress",
                   addressLocality: "Pilani",

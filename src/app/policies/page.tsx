@@ -25,7 +25,7 @@ export default function PoliciesPage() {
           </h1>
           <p className="text-xs sm:text-sm text-[#faf4e6]/90 m-0">
             Entity: Lado Organics · Pilani, Jhunjhunu, Rajasthan, India · Support:{" "}
-            <a href="mailto:hello@ladoorganics.in" className="underline text-[#f8e296]">hello@ladoorganics.in</a>
+            <a href="mailto:contact@ladoorganics.in" className="underline text-[#f8e296]">contact@ladoorganics.in</a>
           </p>
         </div>
       </header>
