@@ -2461,14 +2461,35 @@
 
 @media (max-width: 640px) {
   .lado-cine-hero {
-    padding: 96px 12px 104px;
-    min-height: 620px;
+    padding: 80px 12px 92px;
+    min-height: 0;
+  }
+  .lado-cine-hero-head {
+    margin-top: 2px;
+  }
+  .lado-cine-hero-head h1 {
+    font-size: clamp(30px, 8.2vw, 38px);
+  }
+  .lado-cine-subtitle-rule {
+    margin-top: 8px;
+  }
+  .lado-cine-hero-ctas {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .lado-cine-btn-gold,
+  .lado-cine-btn-glass {
+    min-height: 40px;
+    padding: 0 15px;
+    font-size: 10px;
   }
   .lado-cine-hero-stage-center {
     gap: 8px;
+    margin-top: 14px;
   }
   .lado-cine-spotlight-pedestal {
-    width: min(252px, calc(100vw - 114px));
+    width: min(236px, calc(100vw - 110px));
+    padding: 9px;
   }
   .lado-cine-hero-arrow {
     width: 38px;
@@ -2476,10 +2497,20 @@
     font-size: 20px;
   }
   .lado-cine-hero-footer-bar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
-    padding-inline: 4px;
-    margin: 12px auto 16px;
+    gap: 8px;
+    padding-inline: 2px;
+    margin: 10px auto 0;
+  }
+  .lado-cine-daynight button {
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+  .lado-cine-hero-dots {
+    padding: 2px 6px;
+    gap: 1px;
   }
   .lado-cine-hero-coord {
     display: none;
