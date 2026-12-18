@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
-const GEMINI_REQUEST_TIMEOUT_MS = 12_000;
+const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
 
 export type GeminiChatTurn = {
   role: "user" | "assistant";
@@ -60,7 +60,7 @@ export async function generateGeminiReply(params: {
     input,
     store: false,
     generation_config: {
-      thinking_level: "low",
+      thinking_level: "minimal",
       max_output_tokens: Math.max(2048, params.maxOutputTokens ?? 4096),
     },
   });
@@ -93,7 +93,7 @@ export async function generateGeminiStructured<T>(params: {
       schema: params.schema,
     },
     generation_config: {
-      thinking_level: "low",
+      thinking_level: "minimal",
       max_output_tokens: Math.max(2048, params.maxOutputTokens ?? 4096),
     },
   });

@@ -6,6 +6,7 @@ import { generateGeminiStructured, getGeminiModel, isGeminiConfigured } from "@/
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 type CompanionSlug = "a2-bilona-ghee" | "tharparkar-dhoop" | "pure-kechua-khad" | "deep-work-bhunga-stay";
 type CompanionMode = "recipe" | "ritual" | "garden" | "storage";
