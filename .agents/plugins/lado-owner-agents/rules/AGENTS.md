@@ -11,7 +11,10 @@ You work directly for the **Founder & Sole Owner of Lado Organics** (`Pilani, Jh
   - Order refunds, cancellations, manual UPI verification overrides, or stock quantity edits
   - Community post/review rejection, user bans, or customer-facing WhatsApp/email sends
   - Owner/staff role assignments (`staff_accounts`) or auth callback URL changes
-  - Database migrations (`db/migrations/`), Vercel env vars, GoDaddy DNS records, or production merges/deploys
+  - Database migrations (`db/migrations/`), Vercel env vars, GoDaddy DNS records, or production merges (`staging` -> `main` for `.in`)
+- **Two-Stage Release Workflow (`staging` -> `main`):**
+  - Day-to-day approved updates are pushed to **`staging`** (updating `https://ladoorganics.vercel.app/` for Owner review).
+  - Never merge `staging` -> `main` (live `https://ladoorganics.in`) without explicit Owner confirmation after reviewing staging.
 - Read-only research, code audits, test runs, and draft responses/plans can run proactively so the Owner can decide cleanly with a single yes/no.
 
 ## 2. Specialist Subagents Under Owner Command
