@@ -1,6 +1,7 @@
 "use client";
 
 import EmailMagicLinkForm from "./EmailMagicLinkForm";
+import { PKCE_VERIFIER_KEY, POST_AUTH_REDIRECT_KEY, sanitizeNextPath } from "@/lib/auth-redirect";
 
 import React, { useState } from "react";
 
@@ -36,10 +37,12 @@ export default function AuthModal({ isOpen, onClose, inline = false }: AuthModal
       const verifier = base64UrlEncode(randomBytes);
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
       const challenge = base64UrlEncode(new Uint8Array(digest));
-      window.sessionStorage.setItem("lado_supabase_pkce_verifier", verifier);
-      const requestedNext = new URLSearchParams(window.location.search).get("next") || "";
-      const safeNext = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
-      window.sessionStorage.setItem("lado_post_auth_redirect", safeNext);
+      window.sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier);
+      window.localStorage.removeItem(PKCE_VERIFIER_KEY);
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const safeNext = sanitizeNextPath(requestedNext);
+      window.sessionStorage.setItem(POST_AUTH_REDIRECT_KEY, safeNext);
+      window.localStorage.removeItem(POST_AUTH_REDIRECT_KEY);
 
       const redirectTo = `${window.location.origin}/auth/callback`;
       const authorizeUrl = new URL(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/authorize`);

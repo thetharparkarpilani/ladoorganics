@@ -43,11 +43,11 @@ export default function AdminDashboardPage() {
     const initialize = async () => {
       try {
         const session = await fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" });
+        const sessionData = await session.json().catch(() => ({}));
         if (!session.ok) {
-          if (active) setError("Sign in with an approved staff Google account to access administration.");
+          if (active) setError(typeof sessionData.error === "string" && sessionData.error ? sessionData.error : "Sign in with an approved staff Google account to access administration.");
           return;
         }
-        const sessionData = await session.json();
         const role = typeof sessionData.actor?.role === "string" ? sessionData.actor.role : "";
         if (!role) throw new Error("Your staff account does not have an assigned role.");
         const destinations: Record<string, string> = {

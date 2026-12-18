@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminActor } from "@/lib/admin-auth";
+import { getAdminActor, isConfiguredOwnerEmail } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -37,6 +37,9 @@ export async function POST(req: NextRequest) {
   const roles = new Set(["manager", "orders", "inventory", "support", "content", "communications", "viewer"]);
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !roles.has(role)) {
     return NextResponse.json({ error: "Enter a valid email and staff role." }, { status: 400 });
+  }
+  if (isConfiguredOwnerEmail(email)) {
+    return NextResponse.json({ error: "Configured owner access cannot be modified or disabled via Staff Access." }, { status: 403 });
   }
   if (!active && actor.email !== "owner" && actor.email.toLowerCase() === email) {
     return NextResponse.json({ error: "You cannot disable your own staff access." }, { status: 409 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { PKCE_VERIFIER_KEY, POST_AUTH_REDIRECT_KEY, sanitizeNextPath } from "@/lib/auth-redirect";
 
 function base64UrlEncode(bytes: Uint8Array) {
   let binary = "";
@@ -45,8 +46,11 @@ export default function EmailMagicLinkForm() {
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
       const challenge = base64UrlEncode(new Uint8Array(digest));
 
-      window.sessionStorage.setItem("lado_supabase_pkce_verifier", verifier);
-      window.sessionStorage.setItem("lado_post_auth_redirect", window.location.pathname || "/dashboard");
+      window.localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const fallbackNext = sanitizeNextPath(window.location.pathname, "/dashboard");
+      const safeNext = sanitizeNextPath(requestedNext, fallbackNext);
+      window.localStorage.setItem(POST_AUTH_REDIRECT_KEY, safeNext);
 
       const redirectTo = `${window.location.origin}/auth/callback`;
       const res = await fetch(`${supabaseUrl}/auth/v1/otp?redirect_to=${encodeURIComponent(redirectTo)}`, {
@@ -65,6 +69,8 @@ export default function EmailMagicLinkForm() {
       });
       const data = (await res.json().catch(() => ({}))) as { msg?: string; message?: string; error_description?: string };
       if (!res.ok) {
+        window.localStorage.removeItem(PKCE_VERIFIER_KEY);
+        window.localStorage.removeItem(POST_AUTH_REDIRECT_KEY);
         setStatus({
           kind: "error",
           text: data.msg || data.message || data.error_description || "Unable to send sign-in link right now.",
@@ -77,6 +83,8 @@ export default function EmailMagicLinkForm() {
         text: `Check ${cleaned} and tap the sign-in link in this same browser to finish logging in.`,
       });
     } catch {
+      window.localStorage.removeItem(PKCE_VERIFIER_KEY);
+      window.localStorage.removeItem(POST_AUTH_REDIRECT_KEY);
       setStatus({
         kind: "error",
         text: "Network error while sending sign-in link. Please try again.",
