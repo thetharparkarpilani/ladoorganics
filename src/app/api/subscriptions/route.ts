@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
 import { db } from "@/lib/db";
 import { getCustomerIdentity } from "@/lib/customer-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,8 @@ type EssentialsRequest = {
 const ALLOWED_CADENCES = new Set([7, 14, 15, 30, 45, 60, 90]);
 
 export async function POST(req: NextRequest) {
+  const rateLimited = await enforceRateLimit(req, "subscriptions", 5, 3600);
+  if (rateLimited) return rateLimited;
   try {
     const customer = await getCustomerIdentity(req);
     if (!customer) {

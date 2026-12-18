@@ -1,15 +1,20 @@
 ﻿import React from "react";
+import type { Metadata } from "next";
 
-export const metadata = { title: "Terms and Conditions | Lado Organics" };
+export const metadata: Metadata = {
+  title: "Terms and Conditions | Lado Organics",
+  alternates: { canonical: "/policies/terms" },
+};
 
 export default function TermsPage() {
+  const fssai = process.env.NEXT_PUBLIC_FSSAI_NUMBER?.trim() || "";
   return (
     <>
       <h1 className="text-3xl font-serif font-bold text-[var(--text-charcoal)] mb-6">Terms and Conditions</h1>
-      <p className="text-sm text-[var(--text-muted)] mb-8">Last Updated: November 2026</p>
-      
+      <p className="text-sm text-[var(--text-muted)] mb-8">Last Updated: December 2026</p>
+
       <div className="space-y-6 text-sm leading-relaxed text-[var(--text-charcoal)] font-light">
-        <p>Welcome to Lado Organics (UDYAM-RJ-21-0104324). By accessing ladoorganics.in, you agree to these terms.</p>
+        <p>Welcome to Lado Organics (MSME: UDYAM-RJ-21-0104324{fssai ? ` · FSSAI: ${fssai}` : ""}), operating from Pilani, Jhunjhunu, Rajasthan, India. Support email: <a href="mailto:hello@ladoorganics.in" className="font-semibold underline text-[#123320]">hello@ladoorganics.in</a>. By accessing ladoorganics.in, you agree to these terms.</p>
         
         <h2 className="text-xl font-serif font-bold mt-8 mb-4">1. Product Information and Claims</h2>
         <p>Our A2 Bilona Ghee, Kechua Khad, and Tharparkar Dhoop are produced using traditional, zero-waste methods at our Pilani Gaushala. While we provide batch traceability and lab purity reports, our products are not intended to diagnose, treat, cure, or prevent any clinical disease. Consult a healthcare provider for dietary advice.</p>

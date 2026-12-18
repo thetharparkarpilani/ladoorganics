@@ -218,7 +218,7 @@ export default function LadoConnectCard({
             {compact && (
               <Link
                 href="/connect"
-                className="text-xs font-bold text-[#e9c76b] underline underline-offset-4 hover:text-[#fff3c0]"
+                className="inline-flex min-h-[32px] items-center px-1 text-xs font-bold text-[#e9c76b] underline underline-offset-4 hover:text-[#fff3c0]"
               >
                 Open Full Connect Card ↗
               </Link>

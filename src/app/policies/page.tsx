@@ -1,7 +1,15 @@
 ﻿import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Policies & Store Charter | Lado Organics",
+  description: "Privacy, Terms of Use, Shipping, and Cancellations & No-Return policy for Lado Organics (Pilani, Jhunjhunu, Rajasthan).",
+  alternates: { canonical: "/policies" },
+};
 
 export default function PoliciesPage() {
+  const fssai = process.env.NEXT_PUBLIC_FSSAI_NUMBER?.trim() || "";
   return (
     <div>
       <header className="lado-heritage-hero p-6 sm:p-9 mb-8">
@@ -9,14 +17,15 @@ export default function PoliciesPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <span className="lado-pilani-seal">Lado Organics · Pilani Charter</span>
             <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-[#e9c76b]/45 text-[#f8e296]">
-              MSME · UDYAM-RJ-21-0104324
+              MSME · UDYAM-RJ-21-0104324{fssai ? ` · FSSAI ${fssai}` : ""}
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-[#fffaf0] mb-2 mt-0">
             Policies &amp; Store Charter
           </h1>
           <p className="text-xs sm:text-sm text-[#faf4e6]/90 m-0">
-            Entity: Lado Organics · Pilani, Jhunjhunu, Rajasthan · Clear privacy, shipping, batch verification, and order terms.
+            Entity: Lado Organics · Pilani, Jhunjhunu, Rajasthan, India · Support:{" "}
+            <a href="mailto:hello@ladoorganics.in" className="underline text-[#f8e296]">hello@ladoorganics.in</a>
           </p>
         </div>
       </header>

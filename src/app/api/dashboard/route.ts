@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
       const adminActor = await getAdminActor(req, "operations");
       if (!adminActor) {
         return NextResponse.json(
-          { error: "Unauthorized: valid server ADMIN_ACCESS_TOKEN required." },
+          { error: "Unauthorized: valid administrator session required." },
           { status: 401 }
         );
       }

@@ -12,6 +12,7 @@ const cardImage = buildConnectCardImageUrl({
 export const metadata: Metadata = {
   title: "Explore Lado Organics in 3D | Lado Love Pure",
   description: "Step into the Lado Organics world. Explore a procedural 3D farm landscape and discover the live product collection.",
+  alternates: { canonical: "/experience-3d" },
   openGraph: {
     type: "website",
     title: "Explore Lado Organics in 3D | Lado Love Pure",

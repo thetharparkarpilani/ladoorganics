@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ProductReviewsSection from "@/components/ProductReviewsSection";
 import { useCart } from "@/context/CartContext";
@@ -8,6 +8,7 @@ import { useLocale } from "@/context/LocaleContext";
 import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
 import ResilientProductImage from "@/components/ResilientProductImage";
 import ShareButton from "@/components/ShareButton";
+import { trackAddToCart, trackViewItem } from "@/lib/analytics";
 
 type LoadState = "loading" | "ready" | "not-found" | "error";
 
@@ -40,6 +41,7 @@ export default function ProductDetailClient({
   const [loadState, setLoadState] = useState<LoadState>(initialProduct ? "ready" : "loading");
   const [loadError, setLoadError] = useState("");
   const [addedToast, setAddedToast] = useState(false);
+  const lastTrackedSkuRef = useRef("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -86,6 +88,21 @@ export default function ProductDetailClient({
     [product, selectedVariantId]
   );
 
+  useEffect(() => {
+    if (!product || !activeVariant || lastTrackedSkuRef.current === activeVariant.sku) return;
+    lastTrackedSkuRef.current = activeVariant.sku;
+    trackViewItem(
+      {
+        item_id: activeVariant.sku,
+        item_name: product.nameEn,
+        item_variant: activeVariant.label,
+        price: activeVariant.priceInr,
+        quantity: 1,
+      },
+      activeVariant.priceInr
+    );
+  }, [product, activeVariant]);
+
   const displayName = (locale === "hi" ? product?.nameHi : locale === "ma" ? product?.nameMa : product?.nameEn) || product?.nameEn || "";
   const displayDescription = locale === "hi"
     ? ({ "a2-bilona-ghee": "पिलानी में देसी थारपारकर गाय के दही से पारंपरिक बिलोना विधि द्वारा तैयार घी।", "tharparkar-dhoop": "देसी थारपारकर गाय के गोबर और प्राकृतिक वनस्पति सामग्री से तैयार धूप।", "pure-kechua-khad": "केंचुओं की मदद से तैयार जैविक खाद। सही उपयोग के लिए उत्पाद का लेबल देखें।", "deep-work-bhunga-stay": "पिलानी में पारंपरिक राजस्थानी मिट्टी की वास्तुकला वाला भुंगा ठहराव। तारीख टीम से पक्की करें।" } as Record<string, string>)[slug] || product?.descriptionEn || ""
@@ -116,6 +133,13 @@ export default function ProductDetailClient({
       priceInr: activeVariant.priceInr,
       quantity,
       maxStock: activeVariant.stockQty,
+    });
+    trackAddToCart({
+      item_id: activeVariant.sku,
+      item_name: product.nameEn,
+      item_variant: activeVariant.label,
+      price: activeVariant.priceInr,
+      quantity,
     });
     setAddedToast(true);
     window.setTimeout(() => setAddedToast(false), 1800);

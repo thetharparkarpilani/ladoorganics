@@ -1208,6 +1208,12 @@ export default function HomePage() {
               <Link href="/connect">Connect Card</Link>
               <a href="#share-and-refer">Share Lado</a>
               <Link href="/policies">{copy.policies}</Link>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("lado:open-consent"))}
+              >
+                Privacy &amp; cookies
+              </button>
             </nav>
           </div>
         </div>
@@ -1217,6 +1223,59 @@ export default function HomePage() {
           <span>Lado Love Pure</span>
         </div>
       </footer>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "Organization",
+                name: "Lado Organics",
+                url: "https://ladoorganics.in",
+                logo: "https://ladoorganics.in/app-icon-512.png?v=5",
+                email: "hello@ladoorganics.in",
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: "Pilani",
+                  addressRegion: "Rajasthan",
+                  addressCountry: "IN",
+                },
+                sameAs: [
+                  "https://www.youtube.com/@TheTharparkar",
+                  "https://ladoorganics.in/connect",
+                ],
+              },
+              {
+                "@type": "LocalBusiness",
+                name: "Lado Organics · Pilani Heritage Farm",
+                url: "https://ladoorganics.in",
+                image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
+                priceRange: "₹1,000 - ₹5,000",
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: "Pilani",
+                  addressRegion: "Rajasthan",
+                  addressCountry: "IN",
+                },
+                geo: {
+                  "@type": "GeoCoordinates",
+                  latitude: 28.367,
+                  longitude: 75.6022,
+                },
+              },
+              {
+                "@type": "WebSite",
+                name: "Lado Organics",
+                url: "https://ladoorganics.in",
+              },
+            ],
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
+
+      <link rel="canonical" href="https://ladoorganics.in/" />
 
       <CartCheckoutDrawer />
     </div>

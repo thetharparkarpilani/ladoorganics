@@ -48,6 +48,11 @@ export default function ConnectCardPage() {
           </span>
         </div>
 
+        <header className="space-y-1">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#123320]">Lado Organics Connect Card</h1>
+          <p className="text-sm text-[#515e52]">Save our Pilani farm contact, explore our store &amp; 3D tour, or share our photo card.</p>
+        </header>
+
         <LadoConnectCard />
       </div>
     </main>

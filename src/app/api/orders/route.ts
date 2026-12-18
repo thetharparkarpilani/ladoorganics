@@ -141,22 +141,28 @@ export async function POST(req: NextRequest) {
         message: "This checkout was already submitted. Your original order is shown here."
       }, { headers: { "Cache-Control": "no-store" } });
     }
-    // Limit unresolved COD exposure per verified account/contact. This is
-    // checked inside the checkout transaction so parallel requests serialize
-    // behind the idempotency lock above.
-    const openCod = await client.query(
-      `SELECT COUNT(*)::int AS total
-         FROM orders
-        WHERE payment_method = 'cash_on_delivery'
-          AND payment_status = 'pay_on_delivery'
-          AND status IN ('pending_confirmation', 'processing', 'shipped')
-          AND created_at > NOW() - INTERVAL '7 days'
-          AND (($1::uuid IS NOT NULL AND user_id = $1::uuid) OR lower(COALESCE(guest_email, '')) = lower($2))`,
-      [userId, email]
-    );
-    if (Number(openCod.rows[0]?.total || 0) >= 3 && method === "cash_on_delivery") {
-      await client.query("ROLLBACK");
-      return NextResponse.json({ error: "You already have three unpaid Cash on Delivery orders in progress. Please contact the team before placing another COD order." }, { status: 429 });
+    // Limit unresolved COD exposure per verified account (or per guest email when unauthenticated).
+    // Serialize behind an advisory lock keyed by identity/email so parallel requests cannot race.
+    if (method === "cash_on_delivery") {
+      const codLockKey = userId ? `cod:user:${userId}` : `cod:guest:${email.toLowerCase()}`;
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [codLockKey]);
+      const openCod = await client.query(
+        `SELECT COUNT(*)::int AS total
+           FROM orders
+          WHERE payment_method = 'cash_on_delivery'
+            AND payment_status = 'pay_on_delivery'
+            AND status IN ('pending_confirmation', 'processing', 'shipped')
+            AND created_at > NOW() - INTERVAL '7 days'
+            AND CASE
+              WHEN $1::uuid IS NOT NULL THEN user_id = $1::uuid
+              ELSE user_id IS NULL AND lower(COALESCE(guest_email, '')) = lower($2)
+            END`,
+        [userId, email]
+      );
+      if (Number(openCod.rows[0]?.total || 0) >= 3) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "You already have three unpaid Cash on Delivery orders in progress. Please contact the team before placing another COD order." }, { status: 429 });
+      }
     }
 
     const skus = [...quantities.keys()];
@@ -194,7 +200,10 @@ export async function POST(req: NextRequest) {
     let appliedCoupon: ValidatedCoupon | null = null;
     let discountInr = 0;
     if (requestedCouponCode) {
-      const couponCheck = await validateCouponForCheckout(client, requestedCouponCode, subtotal, userId);
+      const couponCheck = await validateCouponForCheckout(client, requestedCouponCode, subtotal, userId, {
+        lockForUpdate: true,
+        customerEmail: email,
+      });
       if (!couponCheck.valid) {
         await client.query("ROLLBACK");
         metric("orders.created", 1, { outcome: "coupon_invalid", method });
@@ -224,10 +233,14 @@ export async function POST(req: NextRequest) {
     );
 
     if (appliedCoupon) {
-      await client.query(
-        "UPDATE discount_coupons SET uses_count = uses_count + 1 WHERE id = $1::uuid",
+      const couponUpdate = await client.query(
+        "UPDATE discount_coupons SET uses_count = uses_count + 1 WHERE id = $1::uuid AND uses_count < max_uses RETURNING id",
         [appliedCoupon.couponId]
       );
+      if (!couponUpdate.rows[0]) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "This coupon has reached its redemption limit." }, { status: 409 });
+      }
       if (userId) {
         await client.query(
           `INSERT INTO coupon_redemptions (coupon_id, user_id, order_id)

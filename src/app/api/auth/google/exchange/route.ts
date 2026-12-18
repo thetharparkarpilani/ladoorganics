@@ -1,8 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  const rateLimited = await enforceRateLimit(req, "auth_exchange", 20, 600);
+  if (rateLimited) return rateLimited;
+
+  const contentType = req.headers.get("content-type") || "";
+  const origin = req.headers.get("origin");
+  if (!contentType.includes("application/json")) {
+    return NextResponse.json({ error: "Unsupported request format." }, { status: 415 });
+  }
+  if (origin && origin !== req.nextUrl.origin) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
@@ -36,13 +49,14 @@ export async function POST(req: NextRequest) {
     const tokens = await tokenResponse.json();
 
     if (!tokenResponse.ok || !tokens.access_token || !tokens.refresh_token) {
+      console.warn("Auth PKCE token exchange failed:", tokenResponse.status);
       return NextResponse.json(
-        { error: tokens.msg || tokens.message || tokens.error_description || "Google sign-in could not be completed. Please try again." },
-        { status: 401 }
+        { error: "Google sign-in could not be completed. Please try again." },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    const response = NextResponse.json({ ok: true });
+    const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
     const secure = process.env.NODE_ENV === "production";
     response.cookies.set("lado_sb_access", tokens.access_token, {
       httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: Math.max(60, Number(tokens.expires_in) || 3600),

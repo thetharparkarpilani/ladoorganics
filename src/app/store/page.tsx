@@ -9,6 +9,7 @@ export const revalidate = 0;
 export const metadata = {
   title: "Circular Store | Lado Organics",
   description: "Explore current products and listed pack prices from Lado Organics in Pilani, Rajasthan.",
+  alternates: { canonical: "/store" },
 };
 
 type StoreProduct = {

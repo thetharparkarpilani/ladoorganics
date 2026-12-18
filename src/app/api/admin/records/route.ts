@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { REFERRAL_REWARD_POINTS } from "@/lib/referrals";
 import { sendCustomerWebPush } from "@/lib/web-push";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const ORDER_STATUSES = new Set([
   "pending_confirmation",
@@ -68,10 +69,12 @@ const BOOKING_STATUSES = new Set(["pending", "confirmed", "cancelled", "complete
 const SPONSORSHIP_STATUSES = new Set(["pending", "active", "paused", "cancelled"]);
 
 export async function POST(req: NextRequest) {
+  const rateLimited = await enforceRateLimit(req, "admin_records", 60, 600);
+  if (rateLimited) return rateLimited;
   const actor = await getAdminActor(req, "operations");
   if (!actor) {
     return NextResponse.json(
-      { error: "Unauthorized: valid server ADMIN_ACCESS_TOKEN required." },
+      { error: "Unauthorized: valid administrator session required." },
       { status: 401 }
     );
   }

@@ -17,7 +17,11 @@ export async function enforceRateLimit(
     return NextResponse.json({ error: "This service is temporarily unavailable. Please try again shortly." }, { status: 503 });
   }
 
-  const forwarded = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const forwarded =
+    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
   const identifierHash = createHmac("sha256", secret).update(forwarded).digest("hex");
   const windowMs = windowSeconds * 1000;
   const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);

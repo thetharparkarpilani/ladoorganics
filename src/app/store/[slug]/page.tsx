@@ -100,6 +100,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     return {
       title: "Farm Store | Lado Organics Pilani",
       description: "Explore pure A2 Bilona Ghee, Tharparkar Dhoop, vermicompost, and Bhunga farm stays crafted in Pilani, Rajasthan.",
+      alternates: { canonical: `/store/${encodeURIComponent(slug)}` },
     };
   }
 
@@ -111,6 +112,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: { canonical: `/store/${encodeURIComponent(slug)}` },
     openGraph: {
       title,
       description,
@@ -132,27 +134,76 @@ export default async function ProductDetailPage(props: PageProps) {
   const defaultVariant =
     initialProduct?.variants.find((v) => v.isDefault) || initialProduct?.variants[0];
 
+  let ratingSummary: { count: number; avg: number } | null = null;
+  if (initialProduct) {
+    try {
+      const reviewAgg = await db.query(
+        "SELECT COUNT(*)::int AS cnt, ROUND(AVG(rating)::numeric, 2) AS avg FROM reviews WHERE product_slug = $1 AND is_approved = TRUE",
+        [slug]
+      );
+      const cnt = Number(reviewAgg.rows[0]?.cnt || 0);
+      const avg = Number(reviewAgg.rows[0]?.avg || 0);
+      if (cnt > 0 && Number.isFinite(avg) && avg > 0) {
+        ratingSummary = { count: cnt, avg };
+      }
+    } catch {
+      // Non-fatal if reviews table is unavailable during SSR
+    }
+  }
+
+  const canonicalUrl = `https://ladoorganics.in/store/${encodeURIComponent(slug)}`;
+  const absoluteImageUrl = initialProduct?.imageUrl
+    ? new URL(initialProduct.imageUrl, "https://ladoorganics.in").toString()
+    : undefined;
+  const prices = (initialProduct?.variants || [])
+    .map((v) => Number(v.priceInr))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const inStockCount = (initialProduct?.variants || []).some((v) => Number(v.stockQty) > 0);
+
   const jsonLd = initialProduct
     ? {
         "@context": "https://schema.org",
         "@type": "Product",
         name: initialProduct.nameEn,
         description: initialProduct.descriptionEn,
-        image: initialProduct.imageUrl || undefined,
+        sku: defaultVariant?.sku || undefined,
+        image: absoluteImageUrl,
         brand: { "@type": "Brand", name: "Lado Organics" },
-        offers: defaultVariant
+        ...(ratingSummary
           ? {
-              "@type": "Offer",
-              priceCurrency: "INR",
-              price: Number(defaultVariant.priceInr).toFixed(2),
-              availability:
-                Number(defaultVariant.stockQty) > 0
-                  ? "https://schema.org/InStock"
-                  : "https://schema.org/OutOfStock",
-              url: `https://ladoorganics.in/store/${encodeURIComponent(slug)}`,
-              itemCondition: "https://schema.org/NewCondition",
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: ratingSummary.avg,
+                reviewCount: ratingSummary.count,
+                bestRating: 5,
+                worstRating: 1,
+              },
             }
-          : undefined,
+          : {}),
+        offers:
+          initialProduct.variants.length > 1 && prices.length > 1
+            ? {
+                "@type": "AggregateOffer",
+                priceCurrency: "INR",
+                lowPrice: Math.min(...prices).toFixed(2),
+                highPrice: Math.max(...prices).toFixed(2),
+                offerCount: initialProduct.variants.length,
+                availability: inStockCount ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                url: canonicalUrl,
+              }
+            : defaultVariant
+              ? {
+                  "@type": "Offer",
+                  priceCurrency: "INR",
+                  price: Number(defaultVariant.priceInr).toFixed(2),
+                  availability:
+                    Number(defaultVariant.stockQty) > 0
+                      ? "https://schema.org/InStock"
+                      : "https://schema.org/OutOfStock",
+                  url: canonicalUrl,
+                  itemCondition: "https://schema.org/NewCondition",
+                }
+              : undefined,
       }
     : null;
 

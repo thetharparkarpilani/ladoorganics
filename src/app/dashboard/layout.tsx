@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "My Lado Journey | Lado Organics",
   description: "Manage your A2 Bilona Ghee subscriptions, Bhunga farm stays, and Gau Seva sponsorships.",
+  robots: { index: false, follow: false },
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

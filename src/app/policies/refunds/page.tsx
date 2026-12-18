@@ -1,7 +1,11 @@
 ﻿import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 
-export const metadata = { title: "No-Return & Cancellations Policy | Lado Organics" };
+export const metadata: Metadata = {
+  title: "No-Return & Cancellations Policy | Lado Organics",
+  alternates: { canonical: "/policies/refunds" },
+};
 
 export default function RefundsPolicyPage() {
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLocale } from "@/context/LocaleContext";
@@ -81,7 +81,7 @@ export default function BatchTracePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadBatch = async (code: string) => {
+  const loadBatch = useCallback(async (code: string) => {
     const clean = code.trim().toUpperCase();
     if (!clean) {
       setBatch(null);
@@ -108,12 +108,12 @@ export default function BatchTracePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [copy.lookupError, copy.missing]);
 
   useEffect(() => {
     setCodeInput(initialCode);
     void loadBatch(initialCode);
-  }, [initialCode]);
+  }, [initialCode, loadBatch]);
 
   const handleLookup = (e: React.FormEvent) => {
     e.preventDefault();

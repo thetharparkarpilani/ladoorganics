@@ -97,9 +97,15 @@ export default function ContactPage() {
 
         <div className="lado-heritage-card mt-8 p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--terracotta)]">PILANI HERITAGE FARM · RAJASTHAN</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--terracotta)]">PILANI HERITAGE FARM · RAJASTHAN · UDYAM-RJ-21-0104324</p>
             <h2 className="mt-1 font-serif text-2xl font-bold text-[#123320]">{copy.locationTitle}</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">{copy.locationBody}</p>
+            <p className="mt-2 text-xs font-semibold text-[#123320]">
+              Email Support:{" "}
+              <a href="mailto:hello@ladoorganics.in" className="underline hover:text-[var(--terracotta)]">
+                hello@ladoorganics.in
+              </a>
+            </p>
           </div>
           <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="lado-emerald-btn mt-4 shrink-0 sm:mt-0">
             {copy.locationBtn}

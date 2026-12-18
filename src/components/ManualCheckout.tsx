@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import ShareButton from "@/components/ShareButton";
 import { getSavedReferralCode, saveReferralCode } from "@/components/ReferralTracker";
+import { trackPurchaseConfirmed } from "@/lib/analytics";
 
 type PaymentMethod = "cash_on_delivery" | "manual_upi" | "razorpay";
 
@@ -175,6 +176,14 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         paymentMethod: confirmedMethod,
         message: typeof result.message === "string" ? result.message : "Your order has been recorded.",
       });
+      if (confirmedMethod !== "razorpay") {
+        trackPurchaseConfirmed({
+          transactionId: result.orderNumber,
+          valueInr: confirmedTotal,
+          coupon: typeof result.couponCode === "string" ? result.couponCode : null,
+          items: items.map((item) => ({ item_id: item.sku, item_name: item.sku, quantity: item.quantity })),
+        });
+      }
       onSuccess(result.orderNumber, confirmedMethod, confirmedTotal);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to place your order.");

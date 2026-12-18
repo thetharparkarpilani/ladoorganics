@@ -26,19 +26,21 @@ export async function validateCouponForCheckout(
   executor: Queryable,
   rawCode: unknown,
   subtotalInr: number,
-  userId: string | null
+  userId: string | null,
+  options?: { lockForUpdate?: boolean; customerEmail?: string | null; guestEmail?: string | null }
 ): Promise<{ valid: true; coupon: ValidatedCoupon } | { valid: false; reason: string }> {
   const code = normalizeCouponCode(rawCode);
   if (!code) {
     return { valid: false, reason: "Enter a coupon code." };
   }
 
+  const lockClause = options?.lockForUpdate ? " FOR UPDATE" : "";
   const res = await executor.query(
     `SELECT id, code, title, reward_type, discount_value, min_order_inr, min_tier,
             sample_item, assigned_user_id, max_uses, uses_count, is_active, expires_at
        FROM discount_coupons
       WHERE upper(code) = $1
-      LIMIT 1`,
+      LIMIT 1${lockClause}`,
     [code]
   );
 
@@ -88,7 +90,7 @@ export async function validateCouponForCheckout(
       };
     }
     const ptsRes = await executor.query(
-      "SELECT loyalty_points FROM users WHERE id = $1::uuid LIMIT 1",
+      "SELECT COALESCE(SUM(points), 0)::int AS loyalty_points FROM loyalty_ledgers WHERE user_id = $1::uuid",
       [userId]
     );
     const points = Number(ptsRes.rows[0]?.loyalty_points || 0);
@@ -108,6 +110,22 @@ export async function validateCouponForCheckout(
     );
     if (usedRes.rows.length > 0) {
       return { valid: false, reason: `You have already redeemed ${row.code} on a previous order.` };
+    }
+  }
+
+  const checkEmail = options?.customerEmail || options?.guestEmail;
+  if (checkEmail) {
+    const emailUsedRes = await executor.query(
+      `SELECT 1
+         FROM orders
+        WHERE upper(COALESCE(coupon_code, '')) = $1
+          AND lower(COALESCE(guest_email, '')) = lower($2)
+          AND status <> 'cancelled'
+        LIMIT 1`,
+      [code, checkEmail]
+    );
+    if (emailUsedRes.rows.length > 0) {
+      return { valid: false, reason: `Coupon ${row.code} has already been used with this email address.` };
     }
   }
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -70,6 +71,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const rateLimited = await enforceRateLimit(req, "profile_patch", 30, 600);
+  if (rateLimited) return rateLimited;
   const identity = await getIdentity(req);
   if (!identity) {
     return privateJson({ error: "Your session has expired. Please sign in again." }, { status: 401 });

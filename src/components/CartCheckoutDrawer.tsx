@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/context/CartContext";
 import ManualCheckout from "@/components/ManualCheckout";
 import ShareButton from "@/components/ShareButton";
+import { trackBeginCheckout } from "@/lib/analytics";
 
 export default function CartCheckoutDrawer() {
   const { items, isDrawerOpen, setDrawerOpen, updateQuantity, removeItem, cartTotal, clearCart } = useCart();
@@ -13,6 +14,7 @@ export default function CartCheckoutDrawer() {
   const [completedMethod, setCompletedMethod] = useState<"cash_on_delivery" | "manual_upi" | "razorpay">("cash_on_delivery");
   const [completedTotal, setCompletedTotal] = useState(0);
   const dialogRef = useRef<HTMLElement>(null);
+  const wasOpenRef = useRef(false);
 
   const finishOrder = (orderNumber: string, method: "cash_on_delivery" | "manual_upi" | "razorpay", totalInr: number) => {
     setCompletedOrder(orderNumber);
@@ -25,6 +27,21 @@ export default function CartCheckoutDrawer() {
     setDrawerOpen(false);
     setCompletedOrder("");
   };
+
+  useEffect(() => {
+    if (isDrawerOpen && !wasOpenRef.current && items.length > 0) {
+      trackBeginCheckout(
+        items.map((item) => ({
+          item_id: item.sku,
+          item_name: item.title,
+          price: item.priceInr,
+          quantity: item.quantity,
+        })),
+        cartTotal
+      );
+    }
+    wasOpenRef.current = isDrawerOpen;
+  }, [isDrawerOpen, items, cartTotal]);
 
   useEffect(() => {
     if (!isDrawerOpen) return;
