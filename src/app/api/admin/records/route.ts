@@ -248,8 +248,8 @@ export async function POST(req: NextRequest) {
             );
             await client.query(
               "INSERT INTO inventory_movements(product_variant_id,movement_type,quantity_delta,reference_type,reference_id,note,created_by) " +
-              "SELECT pv.id,'order_cancelled',oi.quantity,'order',$1,'Stock restored after order cancellation',$2 FROM order_items oi JOIN product_variants pv ON pv.sku=oi.variant_sku WHERE oi.order_id=$1",
-              [id,actor.email || "admin"]
+              "SELECT pv.id,'order_cancelled',oi.quantity,'order',$1,'Stock restored after order cancellation',$2 FROM order_items oi JOIN product_variants pv ON pv.sku=oi.variant_sku WHERE oi.order_id=$3::uuid",
+              [id, actor.email || "admin", id]
             );
           } else {
             await client.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [id]);

@@ -30,7 +30,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await getAdminActor(req, "inventory"))) {
+  const actor = await getAdminActor(req, "inventory");
+  if (!actor) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
   try {
@@ -147,8 +148,8 @@ export async function POST(req: NextRequest) {
         const delta = stock - previousStock;
         if (delta !== 0) {
           await client.query(
-            "INSERT INTO inventory_movements(product_variant_id,movement_type,quantity_delta,reference_type,reference_id,note,created_by) VALUES($1,'adjustment',$2,'admin_catalog',$1,$3,$4)",
-            [variantId,delta,"Manual stock quantity update from Product & Inventory screen","admin"]
+            "INSERT INTO inventory_movements(product_variant_id,movement_type,quantity_delta,reference_type,reference_id,note,created_by) VALUES($1::uuid,'adjustment',$2,'admin_catalog',$3,$4,$5)",
+            [variantId, delta, variantId, "Manual stock quantity update from Product & Inventory screen", actor.email || "admin"]
           );
         }
         await client.query(

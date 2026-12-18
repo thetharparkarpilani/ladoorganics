@@ -1135,7 +1135,6 @@ export default function HomePage() {
           </section>
 
           <motion.section
-            id="experiences"
             initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: "some" }}
@@ -1143,7 +1142,7 @@ export default function HomePage() {
           >
             <div className="grid gap-6">
               <FarmExperienceSection whatsappNumber={whatsappNumber} />
-              <div id="build-experience">
+              <div>
                 <BuildYourOwnExperience whatsappNumber={whatsappNumber} />
               </div>
             </div>
