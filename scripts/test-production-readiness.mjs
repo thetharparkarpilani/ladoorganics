@@ -18,6 +18,8 @@ const authExchange = read("src/app/api/auth/google/exchange/route.ts");
 const paymentVerify = read("src/app/api/payments/verify/route.ts");
 const nextConfig = read("next.config.ts");
 const privacyPolicy = read("src/app/policies/privacy/page.tsx");
+const geminiHelper = read("src/lib/gemini.ts");
+const geminiCompanion = read("src/app/api/gemini/companion/route.ts");
 
 assert.match(layout, /metadataBase:\s*new URL\(siteUrl\)/, "metadata must use the configured canonical site origin");
 assert.match(layout, /getServerLocale\(\)/, "root layout must read the locale cookie on the server");
@@ -42,5 +44,9 @@ assert.match(authExchange, /enforceRateLimit/, "Google PKCE exchange must be rat
 assert.match(paymentVerify, /ENABLE_RAZORPAY_CHECKOUT/, "payment verification must enforce gateway feature flag");
 assert.match(nextConfig, /key:\s*"Content-Security-Policy"/, "CSP must be enforced rather than report-only");
 assert.doesNotMatch(privacyPolicy, /Cashfree/i, "privacy policy must reflect live payment methods accurately");
+assert.match(geminiHelper, /@google\/genai/, "Gemini helper must use official @google/genai SDK");
+assert.match(geminiHelper, /gemini-4-hydrogen/, "Gemini helper must use current gemini-4-hydrogen model");
+assert.match(geminiHelper, /interactions\.create/, "Gemini helper must use the Interactions API");
+assert.match(geminiCompanion, /enforceRateLimit/, "Gemini companion endpoint must enforce rate limiting");
 
 console.log("Production readiness contracts passed.");

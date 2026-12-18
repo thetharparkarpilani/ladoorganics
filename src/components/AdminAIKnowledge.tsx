@@ -36,6 +36,7 @@ export default function AdminAIKnowledge() {
   const [siteContentCount, setSiteContentCount] = useState(0);
   const [builtInKnowledgeCount, setBuiltInKnowledgeCount] = useState(0);
   const [generativeEnabled, setGenerativeEnabled] = useState(false);
+  const [engineLabel, setEngineLabel] = useState("Curated Retrieval");
   const [draft, setDraft] = useState(blank());
   const [editing, setEditing] = useState("");
   const [loading, setLoading] = useState(true);
@@ -59,6 +60,7 @@ export default function AdminAIKnowledge() {
     setSiteContentCount(Number(d.publishedSiteContentCount || 0));
     setBuiltInKnowledgeCount(Number(d.builtInKnowledgeCount || 0));
     setGenerativeEnabled(Boolean(d.generativeEnabled));
+    setEngineLabel(typeof d.engineLabel === "string" ? d.engineLabel : "Curated Retrieval");
   }, []);
 
   useEffect(() => {
@@ -203,13 +205,13 @@ export default function AdminAIKnowledge() {
             <p className="text-xs uppercase tracking-wider opacity-60">Generative answer engine</p>
             <p className="mt-1 text-2xl font-semibold">{generativeEnabled ? "Enabled" : "Not configured"}</p>
             <p className="mt-1 text-xs opacity-60">
-              {generativeEnabled ? "OpenAI-backed responses active" : "Verified & catalog retrieval active"}
+              {generativeEnabled ? `${engineLabel} responses active` : "Verified & catalog retrieval active"}
             </p>
           </div>
         </div>
         {!generativeEnabled && (
           <p role="status" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            Generative AI is not configured in this deployment. Add <code>OPENAI_API_KEY</code> in Vercel Environment Variables if unmatched generative answers are desired.
+            Generative AI is not configured in this deployment. Add <code>GEMINI_API_KEY</code> (recommended, Gemini 4 Hydrogen) or <code>OPENAI_API_KEY</code> in Vercel Environment Variables for unmatched generative &amp; companion answers.
           </p>
         )}
       </header>

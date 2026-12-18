@@ -8,6 +8,7 @@ import TrustAndProcessSection from "@/components/TrustAndProcessSection";
 import JournalLibrarySection from "@/components/JournalLibrarySection";
 import FarmCalculatorsSuite from "@/components/FarmCalculatorsSuite";
 import GauSevaTransparencySection from "@/components/GauSevaTransparencySection";
+import GeminiKitchenCompanion from "@/components/GeminiKitchenCompanion";
 import { KNOWLEDGE_RESOURCES } from "@/lib/knowledge-resources";
 
 const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
@@ -172,6 +173,9 @@ export default function KnowledgePage() {
             ))}
           </div>
         </section>
+
+        {/* Gemini 4 Hydrogen Kitchen & Farm Companion */}
+        <GeminiKitchenCompanion locale={locale} />
 
         {/* Interactive Soil & Bilona Calculators */}
         <section id="farm-calculators" className="space-y-4">

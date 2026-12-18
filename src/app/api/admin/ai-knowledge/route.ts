@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { DEFAULT_LADO_KNOWLEDGE } from "@/lib/lado-knowledge";
+import { getGeminiModel, isGeminiConfigured } from "@/lib/gemini";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,18 @@ export async function GET(req: NextRequest) {
       db.query("SELECT id::text,category,title,question_patterns,answer,is_published,sort_order,updated_at FROM ai_knowledge ORDER BY category,title"),
       db.query("SELECT COUNT(*)::int AS published_count FROM site_content WHERE is_published=TRUE AND body <> ''"),
     ]);
-    return NextResponse.json({ items: result.rows, publishedSiteContentCount: Number(siteContent.rows[0]?.published_count || 0), builtInKnowledgeCount: DEFAULT_LADO_KNOWLEDGE.length, generativeEnabled: Boolean(process.env.OPENAI_API_KEY) }, { headers: { "Cache-Control": "no-store" } });
+    const geminiReady = isGeminiConfigured();
+    const openaiReady = Boolean(process.env.OPENAI_API_KEY);
+    return NextResponse.json(
+      {
+        items: result.rows,
+        publishedSiteContentCount: Number(siteContent.rows[0]?.published_count || 0),
+        builtInKnowledgeCount: DEFAULT_LADO_KNOWLEDGE.length,
+        generativeEnabled: geminiReady || openaiReady,
+        engineLabel: geminiReady ? `Gemini (${getGeminiModel()})` : openaiReady ? "OpenAI" : "Curated Retrieval",
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     console.error("AI knowledge read failed:", error);
     return NextResponse.json({ error: "Run database migration 018 before using the AI Knowledge Library." }, { status: 503 });
