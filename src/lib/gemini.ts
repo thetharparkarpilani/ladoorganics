@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 export const FAST_GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
-const PRIMARY_TIMEOUT_MS = 14_000;
+const PRIMARY_TIMEOUT_MS = 16_000;
 const FALLBACK_TIMEOUT_MS = 10_000;
 
 export type GeminiChatTurn = {
@@ -10,7 +10,7 @@ export type GeminiChatTurn = {
   content: string;
 };
 
-const cachedClients = new Map<string, GoogleGenAI>();
+let cachedClient: { key: string; client: GoogleGenAI } | null = null;
 
 export function getGeminiApiKey(): string {
   return process.env.GEMINI_API_KEY?.trim() || "";
@@ -24,17 +24,14 @@ export function isGeminiConfigured(): boolean {
   return Boolean(getGeminiApiKey());
 }
 
-function getClient(timeoutMs: number): GoogleGenAI | null {
+function getClient(): GoogleGenAI | null {
   const apiKey = getGeminiApiKey();
   if (!apiKey) return null;
-  const cacheKey = `${apiKey}:${timeoutMs}`;
-  const existing = cachedClients.get(cacheKey);
-  if (existing) return existing;
-  const client = new GoogleGenAI({
-    apiKey,
-    httpOptions: { timeout: timeoutMs },
-  });
-  cachedClients.set(cacheKey, client);
+  if (cachedClient && cachedClient.key === apiKey) {
+    return cachedClient.client;
+  }
+  const client = new GoogleGenAI({ apiKey });
+  cachedClient = { key: apiKey, client };
   return client;
 }
 
@@ -53,6 +50,9 @@ async function runInteractionWithFallback(
     maxOutputTokens: number;
   },
 ): Promise<string | null> {
+  const client = getClient();
+  if (!client) return null;
+
   const primaryModel = getGeminiModel();
   const candidates =
     primaryModel === FAST_GEMINI_FALLBACK_MODEL
@@ -64,17 +64,21 @@ async function runInteractionWithFallback(
 
   let lastError: unknown;
   for (const candidate of candidates) {
-    const client = getClient(candidate.timeoutMs);
-    if (!client) return null;
     try {
-      const interaction = await client.interactions.create({
-        model: candidate.model,
-        system_instruction: params.systemInstruction,
-        input: params.input,
-        store: false,
-        ...(params.responseFormat ? { response_format: params.responseFormat } : {}),
-        generation_config: buildGenerationConfig(candidate.model, params.maxOutputTokens),
-      });
+      const interaction = await client.interactions.create(
+        {
+          model: candidate.model,
+          system_instruction: params.systemInstruction,
+          input: params.input,
+          store: false,
+          ...(params.responseFormat ? { response_format: params.responseFormat } : {}),
+          generation_config: buildGenerationConfig(candidate.model, params.maxOutputTokens),
+        },
+        {
+          timeout_ms: candidate.timeoutMs,
+          retries: { strategy: "none" },
+        },
+      );
       if (interaction.status && interaction.status !== "completed") {
         continue;
       }
