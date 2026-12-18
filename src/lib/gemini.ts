@@ -1,14 +1,16 @@
 import { GoogleGenAI } from "@google/genai";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
-const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
+export const FAST_GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const PRIMARY_TIMEOUT_MS = 14_000;
+const FALLBACK_TIMEOUT_MS = 10_000;
 
 export type GeminiChatTurn = {
   role: "user" | "assistant";
   content: string;
 };
 
-let cachedClient: { key: string; client: GoogleGenAI } | null = null;
+const cachedClients = new Map<string, GoogleGenAI>();
 
 export function getGeminiApiKey(): string {
   return process.env.GEMINI_API_KEY?.trim() || "";
@@ -22,18 +24,72 @@ export function isGeminiConfigured(): boolean {
   return Boolean(getGeminiApiKey());
 }
 
-function getClient(): GoogleGenAI | null {
+function getClient(timeoutMs: number): GoogleGenAI | null {
   const apiKey = getGeminiApiKey();
   if (!apiKey) return null;
-  if (cachedClient && cachedClient.key === apiKey) {
-    return cachedClient.client;
-  }
+  const cacheKey = `${apiKey}:${timeoutMs}`;
+  const existing = cachedClients.get(cacheKey);
+  if (existing) return existing;
   const client = new GoogleGenAI({
     apiKey,
-    httpOptions: { timeout: GEMINI_REQUEST_TIMEOUT_MS },
+    httpOptions: { timeout: timeoutMs },
   });
-  cachedClient = { key: apiKey, client };
+  cachedClients.set(cacheKey, client);
   return client;
+}
+
+function buildGenerationConfig(model: string, maxOutputTokens: number) {
+  const base = { max_output_tokens: Math.max(2048, maxOutputTokens) };
+  return model.startsWith("gemini-4")
+    ? { ...base, thinking_level: "low" as const }
+    : base;
+}
+
+async function runInteractionWithFallback(
+  params: {
+    systemInstruction?: string;
+    input: Parameters<GoogleGenAI["interactions"]["create"]>[0]["input"];
+    responseFormat?: Parameters<GoogleGenAI["interactions"]["create"]>[0]["response_format"];
+    maxOutputTokens: number;
+  },
+): Promise<string | null> {
+  const primaryModel = getGeminiModel();
+  const candidates =
+    primaryModel === FAST_GEMINI_FALLBACK_MODEL
+      ? [{ model: primaryModel, timeoutMs: PRIMARY_TIMEOUT_MS }]
+      : [
+          { model: primaryModel, timeoutMs: PRIMARY_TIMEOUT_MS },
+          { model: FAST_GEMINI_FALLBACK_MODEL, timeoutMs: FALLBACK_TIMEOUT_MS },
+        ];
+
+  let lastError: unknown;
+  for (const candidate of candidates) {
+    const client = getClient(candidate.timeoutMs);
+    if (!client) return null;
+    try {
+      const interaction = await client.interactions.create({
+        model: candidate.model,
+        system_instruction: params.systemInstruction,
+        input: params.input,
+        store: false,
+        ...(params.responseFormat ? { response_format: params.responseFormat } : {}),
+        generation_config: buildGenerationConfig(candidate.model, params.maxOutputTokens),
+      });
+      if (interaction.status && interaction.status !== "completed") {
+        continue;
+      }
+      const text = typeof interaction.output_text === "string" ? interaction.output_text.trim() : "";
+      if (text) return text;
+    } catch (error) {
+      lastError = error;
+      console.warn(`Gemini interaction (${candidate.model}) fell back:`, error instanceof Error ? error.message : error);
+    }
+  }
+
+  if (lastError) {
+    throw lastError;
+  }
+  return null;
 }
 
 export async function generateGeminiReply(params: {
@@ -42,9 +98,6 @@ export async function generateGeminiReply(params: {
   message: string;
   maxOutputTokens?: number;
 }): Promise<string | null> {
-  const client = getClient();
-  if (!client) return null;
-
   const input = [
     ...params.history.map((turn) =>
       turn.role === "assistant"
@@ -54,23 +107,11 @@ export async function generateGeminiReply(params: {
     { type: "user_input" as const, content: [{ type: "text" as const, text: params.message }] },
   ];
 
-  const interaction = await client.interactions.create({
-    model: getGeminiModel(),
-    system_instruction: params.systemInstruction,
+  return runInteractionWithFallback({
+    systemInstruction: params.systemInstruction,
     input,
-    store: false,
-    generation_config: {
-      thinking_level: "low",
-      max_output_tokens: Math.max(2048, params.maxOutputTokens ?? 4096),
-    },
+    maxOutputTokens: params.maxOutputTokens ?? 4096,
   });
-
-  if (interaction.status && interaction.status !== "completed") {
-    return null;
-  }
-
-  const text = typeof interaction.output_text === "string" ? interaction.output_text.trim() : "";
-  return text || null;
 }
 
 export async function generateGeminiStructured<T>(params: {
@@ -79,30 +120,16 @@ export async function generateGeminiStructured<T>(params: {
   schema: Record<string, unknown>;
   maxOutputTokens?: number;
 }): Promise<T | null> {
-  const client = getClient();
-  if (!client) return null;
-
-  const interaction = await client.interactions.create({
-    model: getGeminiModel(),
-    system_instruction: params.systemInstruction,
+  const raw = await runInteractionWithFallback({
+    systemInstruction: params.systemInstruction,
     input: params.prompt,
-    store: false,
-    response_format: {
+    responseFormat: {
       type: "text",
       mime_type: "application/json",
       schema: params.schema,
     },
-    generation_config: {
-      thinking_level: "low",
-      max_output_tokens: Math.max(2048, params.maxOutputTokens ?? 4096),
-    },
+    maxOutputTokens: params.maxOutputTokens ?? 4096,
   });
-
-  if (interaction.status && interaction.status !== "completed") {
-    return null;
-  }
-
-  const raw = typeof interaction.output_text === "string" ? interaction.output_text.trim() : "";
   if (!raw) return null;
   return JSON.parse(raw) as T;
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 import { metric } from "@vercel/functions";
 import OpenAI from "openai";
 import { db } from "@/lib/db";
