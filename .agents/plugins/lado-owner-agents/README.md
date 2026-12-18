@@ -16,3 +16,8 @@ Workspace plugin defining the **Owner-first multi-agent command structure** for 
   - `lado-farm-bhunga-ops` — Deep Work Bhunga Stays, Gau Seva sponsorships, corporate/B2B enquiries, and Pilani Kitchen & Farm Companion
   - `lado-storefront-growth` — Brand copy, `/store` & `/knowledge` conversion UX, Connect Card, SEO/JSON-LD, `/llms.txt` GEO, and analytics
   - `lado-engineering-qa` — TypeScript, ESLint, security & DB migrations, Next.js builds, GitHub CI, Vercel deployments, and live browser QA
+
+## Local Reference Repos & Skills
+
+`skills/owner-orchestrator/SKILL.md` maps your local cloned GitHub repos (`shadcn-ui`, `magicui`, `motion`, `commerce`, `supabase`, `next-seo`, `next-sitemap`, `claude-seo`, `geo-seo-claude`, `marketingskills`, `unlighthouse`, `ECC`, `superpowers`, `gemini-skills`, etc.) directly to each specialist subagent while keeping non-Next.js stacks isolated as optional sidecars.
+
