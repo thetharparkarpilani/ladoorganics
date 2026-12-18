@@ -60,7 +60,7 @@ export async function generateGeminiReply(params: {
     input,
     store: false,
     generation_config: {
-      thinking_level: "minimal",
+      thinking_level: "low",
       max_output_tokens: Math.max(2048, params.maxOutputTokens ?? 4096),
     },
   });
@@ -93,7 +93,7 @@ export async function generateGeminiStructured<T>(params: {
       schema: params.schema,
     },
     generation_config: {
-      thinking_level: "minimal",
+      thinking_level: "low",
       max_output_tokens: Math.max(2048, params.maxOutputTokens ?? 4096),
     },
   });
