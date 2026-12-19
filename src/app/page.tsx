@@ -1207,7 +1207,6 @@ export default function HomePage() {
                 name: "Lado Organics · Pilani Heritage Farm",
                 url: "https://ladoorganics.in",
                 image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
-                priceRange: "₹1,000 - ₹5,000",
                 address: {
                   "@type": "PostalAddress",
                   addressLocality: "Pilani",
