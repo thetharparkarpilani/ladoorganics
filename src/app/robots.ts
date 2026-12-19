@@ -6,6 +6,7 @@ const PUBLIC_ALLOW = [
   "/store/",
   "/knowledge",
   "/our-story",
+  "/about",
   "/experience-3d",
   "/connect",
   "/connect-card.png",
