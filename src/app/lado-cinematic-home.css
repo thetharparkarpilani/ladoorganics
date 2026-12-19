@@ -1177,6 +1177,19 @@
   box-shadow: 0 28px 56px rgba(4, 14, 8, 0.5);
 }
 
+.lado-cine-card-media img {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lado-cine-product-card:hover .lado-cine-card-media img,
+.lado-cine-product-card:focus-within .lado-cine-card-media img {
+  transform: scale(1.035);
+}
+
+.lado-cine-product-card:focus-within {
+  box-shadow: 0 28px 56px rgba(4, 14, 8, 0.5);
+}
+
 .lado-cine-card-media {
   position: relative;
   aspect-ratio: 1.15 / 1;
@@ -2572,5 +2585,10 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .lado-cine-product-card:hover .lado-cine-card-media img,
+  .lado-cine-product-card:focus-within .lado-cine-card-media img {
+    transform: none !important;
   }
 }
