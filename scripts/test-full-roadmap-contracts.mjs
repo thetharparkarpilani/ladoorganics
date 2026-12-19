@@ -67,6 +67,13 @@ assert.match(experience, /Press Home to reset/, "3D canvas must explain its keyb
 assert.match(world, /ArrowLeft/, "3D scene must support arrow-key camera navigation");
 assert.match(world, /canvas\.addEventListener\("keydown",keyDown\)/, "3D scene must register keyboard controls");
 assert.match(world, /canvas\.removeEventListener\("keydown",keyDown\)/, "3D scene must clean up keyboard listeners");
+
+const carouselMotion = await read("src/components/Cinematic3DTileCarousel.tsx");
+const homepageMotionStyles = await read("src/app/lado-cinematic-home.css");
+assert.match(carouselMotion, /useReducedMotion/, "3D carousel pointer tilt must respect the user's reduced-motion preference");
+assert.match(carouselMotion, /if \(prefersReducedMotion\) return/, "3D carousel must skip pointer tilt when reduced motion is requested");
+assert.match(homepageMotionStyles, /lado-cine-product-card:hover \.lado-cine-card-media img/, "Product imagery should receive restrained hover feedback");
+assert.match(homepageMotionStyles, /prefers-reduced-motion: reduce/, "Homepage motion styles must include a reduced-motion override");
 assert.match(orders, /enqueueOrderNotifications\(client/);
 assert.ok(orders.indexOf("enqueueOrderNotifications(client") < orders.indexOf('client.query("COMMIT")'));
 assert.doesNotMatch(orders, /sendTemplatedNotification|sendAdminRequestAlert/);
