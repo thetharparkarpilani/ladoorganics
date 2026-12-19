@@ -1233,7 +1233,7 @@ export default function HomePage() {
                 "@type": "Organization",
                 name: "Lado Organics",
                 url: "https://ladoorganics.in",
-                logo: "https://ladoorganics.in/app-icon-512.png?v=5",
+                logo: "https://ladoorganics.in/brand-icon?size=512",
                 email: "contact@ladoorganics.in",
                 address: {
                   "@type": "PostalAddress",

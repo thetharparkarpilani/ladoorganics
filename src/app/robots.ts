@@ -10,6 +10,7 @@ const PUBLIC_ALLOW = [
   "/experience-3d",
   "/connect",
   "/connect-card.png",
+  "/brand-icon",
   "/trace/",
   "/library",
   "/contact",

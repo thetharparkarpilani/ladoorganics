@@ -11,7 +11,7 @@ let cachedLogoDataUrl: string | null = null;
 function getLogoDataUrl(): string | null {
   if (cachedLogoDataUrl) return cachedLogoDataUrl;
   try {
-    const filePath = join(process.cwd(), "public", "app-icon-192.png");
+    const filePath = join(process.cwd(), "public", "images", "lado-organics", "Ladologo.png");
     const buffer = readFileSync(filePath);
     cachedLogoDataUrl = "data:image/png;base64," + buffer.toString("base64");
     return cachedLogoDataUrl;
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
         alt: "Lado Organics emblem",
         width: isSquare ? 240 : 220,
         height: isSquare ? 240 : 220,
-        style: { objectFit: "cover" },
+        style: { objectFit: "contain" },
       })
     : h("div", {
         style: {
