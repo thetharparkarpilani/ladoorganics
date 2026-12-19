@@ -204,6 +204,7 @@ export default function Cinematic3DExperience() {
   const [actionFeedback, setActionFeedback] = useState("");
   const [fallback, setFallback] = useState(false);
   const [fallbackMessage, setFallbackMessage] = useState("");
+  const [sceneReady, setSceneReady] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<LadoWorldController | null>(null);
@@ -304,6 +305,7 @@ export default function Cinematic3DExperience() {
       if (active) {
         setFallbackMessage(error.message);
         setFallback(true);
+        setSceneReady(true);
       }
     };
     setFallback(false);
@@ -334,6 +336,7 @@ export default function Cinematic3DExperience() {
       controller.setAtmosphere(atmosphere);
       if (activeStation !== "overview") controller.setActivity(activeStation);
       if (autoTour) controller.setAutoTour(true);
+      setSceneReady(true);
     } catch (error) {
       fail(error instanceof Error ? error : new Error("The browser could not initialize WebGL."));
     }
@@ -486,6 +489,12 @@ export default function Cinematic3DExperience() {
                   <span>{fallbackMessage || "Your browser or device could not start the 3D scene."}</span>
                   <span>Try a current desktop browser with hardware acceleration enabled.</span>
                 </div>
+              </div>
+            )}
+            {!sceneReady && !fallback && (
+              <div className={styles.sceneLoading} role="status" aria-live="polite">
+                <span className={styles.sceneLoadingMark} aria-hidden="true" />
+                <span>Preparing the Lado farm experience…</span>
               </div>
             )}
 

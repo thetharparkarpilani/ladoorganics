@@ -442,6 +442,7 @@ function ProductCard({
         <button
           type="button"
           className="lado-cine-btn-forest"
+          aria-label={`${variant && variant.stockQty > 0 ? addLabel : unavailableLabel}: ${title}`}
           onClick={() => onAdd(product)}
           disabled={!variant || variant.stockQty <= 0}
         >
