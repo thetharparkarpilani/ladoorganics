@@ -1,7 +1,7 @@
 const CACHE_PREFIX = "lado-organics-";
-const STATIC_CACHE = "lado-organics-static-v7";
+const STATIC_CACHE = "lado-organics-static-v8";
 const OFFLINE_URL = "/offline.html";
-const CORE_ASSETS = [OFFLINE_URL, "/app-icon-192.png?v=4", "/app-icon-512.png?v=4", "/apple-touch-icon.png?v=4", "/manifest.json"];
+const CORE_ASSETS = [OFFLINE_URL, "/brand-icon?size=192", "/brand-icon?size=512", "/brand-icon?size=180", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -99,8 +99,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/app-icon-192.png?v=4",
-      badge: "/app-icon-192.png?v=4",
+      icon: "/brand-icon?size=192",
+      badge: "/brand-icon?size=192",
       data: { url: data.url },
     })
   );
