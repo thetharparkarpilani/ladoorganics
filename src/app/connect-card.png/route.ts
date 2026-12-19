@@ -21,8 +21,8 @@ function getLogoDataUrl(): string | null {
 
 function cleanText(raw: string | null, fallback: string, maxLen: number): string {
   const cleaned = (raw || "")
-    .replace(/[\\u0000-\\u001F\\u007F]/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLen);
   return cleaned || fallback;
