@@ -12,6 +12,7 @@ declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
   }
 }
 
@@ -24,10 +25,19 @@ export function hasAnalyticsConsent(): boolean {
   }
 }
 
+function trackAnalyticsEvent(eventName: string, params: Record<string, unknown>) {
+  if (window.gtag) {
+    window.gtag("event", eventName, params);
+    return;
+  }
+  // Google Tag Manager consumes event objects from dataLayer.
+  if (window.dataLayer) window.dataLayer.push({ event: eventName, ...params });
+}
+
 export function trackViewItem(item: EcommerceItem, valueInr?: number) {
   if (!hasAnalyticsConsent()) return;
   try {
-    window.gtag?.("event", "view_item", {
+    trackAnalyticsEvent("view_item", {
       currency: "INR",
       value: Number.isFinite(valueInr) ? valueInr : item.price,
       items: [item],
@@ -49,7 +59,7 @@ export function trackAddToCart(item: EcommerceItem) {
   const qty = Math.max(1, Number(item.quantity || 1));
   const value = Number(item.price || 0) * qty;
   try {
-    window.gtag?.("event", "add_to_cart", {
+    trackAnalyticsEvent("add_to_cart", {
       currency: "INR",
       value,
       items: [{ ...item, quantity: qty }],
@@ -69,7 +79,7 @@ export function trackAddToCart(item: EcommerceItem) {
 export function trackBeginCheckout(items: EcommerceItem[], valueInr: number) {
   if (!hasAnalyticsConsent() || items.length === 0) return;
   try {
-    window.gtag?.("event", "begin_checkout", {
+    trackAnalyticsEvent("begin_checkout", {
       currency: "INR",
       value: valueInr,
       items,
@@ -92,7 +102,7 @@ export function trackPurchaseConfirmed(params: {
 }) {
   if (!hasAnalyticsConsent()) return;
   try {
-    window.gtag?.("event", "purchase", {
+    trackAnalyticsEvent("purchase", {
       transaction_id: params.transactionId,
       currency: "INR",
       value: params.valueInr,
