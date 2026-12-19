@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       alignItems: "center",
       justifyContent: "center",
       background: "#ffffff",
-      padding: size <= 32 ? "1px" : "7%",
+      padding: size <= 32 ? "1px" : "10%",
       boxSizing: "border-box",
     },
   }, h("img", {
