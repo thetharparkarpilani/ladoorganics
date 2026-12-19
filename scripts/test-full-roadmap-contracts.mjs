@@ -80,6 +80,16 @@ assert.match(email, /notification was not sent/);
 assert.match(config, /CRON_SECRET/);
 assert.match(payment, /status: 410/);
 
+const analyticsProvider = await read("src/components/AnalyticsProvider.tsx");
+const analyticsLibrary = await read("src/lib/analytics.ts");
+const rootLayout = await read("src/app/layout.tsx");
+assert.match(rootLayout, /gtmContainerId=\{gtmContainerId\}/, "Root layout must pass the public GTM container id to the consent-aware analytics provider");
+assert.match(analyticsProvider, /GTM-\[A-Z0-9\]/, "Analytics provider must validate the GTM container id");
+assert.match(analyticsProvider, /google-tag-manager/, "GTM must load only through the consent-gated provider");
+assert.match(analyticsProvider, /consent === "granted"/, "Third-party analytics must remain consent-gated");
+assert.match(analyticsLibrary, /dataLayer\.push/, "Ecommerce events must be forwarded to Google Tag Manager when direct gtag is not present");
+assert.match(analyticsLibrary, /hasAnalyticsConsent\(\)/, "Ecommerce tracking must require explicit analytics consent");
+
 const productImages = await read("src/lib/product-images.ts");
 const publicCatalogApi = await read("src/app/api/catalog/route.ts");
 const storeCatalog = await read("src/components/StoreCatalogExperience.tsx");
