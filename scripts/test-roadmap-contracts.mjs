@@ -84,7 +84,7 @@ assert.match(dashboardOrders, /No-Return|Order Timeline|Receipt/i);
 assert.match(refundPolicy, /no-return|No-Return/i);
 assert.match(authModal, /EmailMagicLinkForm/);
 assert.match(connectCardRoute, /ImageResponse/);
-assert.match(connectCardRoute, /"Content-Type": "image\\/png"/);
+assert.ok(connectCardRoute.includes('"Content-Type": "image/png"'));
 assert.match(aboutPage, /permanentRedirect\\("\/our-story"\\)/);
 assert.match(connectCardUi, /buildLadoVCard/);
 assert.doesNotMatch(connectCardUi, /919636100337/);
