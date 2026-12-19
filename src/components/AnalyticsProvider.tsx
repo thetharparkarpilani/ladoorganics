@@ -7,6 +7,7 @@ import { ANALYTICS_CONSENT_KEY } from "@/lib/analytics";
 export default function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   const configuredGaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "";
   const configuredPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID || "";
+  const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID || "788a5311-f012-4f3a-8797-8e36d38e5792";
   const gaId = /^G-[A-Z0-9]+$/.test(configuredGaId) ? configuredGaId : "";
   const pixelId = /^\d{5,30}$/.test(configuredPixelId) ? configuredPixelId : "";
   const [consent, setConsent] = useState<"unknown" | "granted" | "denied">("unknown");
@@ -21,12 +22,12 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
       setConsent("denied");
     }
     const reopen = () => {
-      if (gaId || pixelId) setConsent("unknown");
+      if (gaId || pixelId || umamiWebsiteId) setConsent("unknown");
       else setInfoOpen(true);
     };
     window.addEventListener("lado:open-consent", reopen);
     return () => window.removeEventListener("lado:open-consent", reopen);
-  }, [gaId, pixelId]);
+  }, [gaId, pixelId, umamiWebsiteId]);
 
   const chooseConsent = (value: "granted" | "denied") => {
     try { window.localStorage.setItem(ANALYTICS_CONSENT_KEY, value); } catch { /* Keep this choice for this page only. */ }
@@ -36,6 +37,14 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
   return (
     <>
       {children}
+      {consent === "granted" && umamiWebsiteId && (
+        <Script
+          id="umami-analytics"
+          strategy="afterInteractive"
+          src="https://cloud.umami.is/script.js"
+          data-website-id={umamiWebsiteId}
+        />
+      )}
       {consent === "granted" && gaId && (
         <>
           <Script strategy="afterInteractive" src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`} />
@@ -57,7 +66,7 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
             fbq('init','${pixelId}');fbq('track','PageView');`}
         </Script>
       )}
-      {consent === "unknown" && (gaId || pixelId) && (
+      {consent === "unknown" && (gaId || pixelId || umamiWebsiteId) && (
         <aside role="dialog" aria-label="Analytics preferences" aria-live="polite"
           className="fixed inset-x-3 bottom-20 z-[9996] mx-auto max-w-lg rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4 text-[#123320] shadow-2xl sm:bottom-6">
           <p className="text-sm font-semibold text-[#123320]">Your privacy choices</p>
