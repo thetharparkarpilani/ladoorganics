@@ -59,6 +59,7 @@ assert.match(adminUi, /non_food/);
 assert.match(home, /NEXT_PUBLIC_WHATSAPP_NUMBER \|\| ""/);
 assert.doesNotMatch(home, /919636100337/);
 assert.doesNotMatch(home, /defaultPriceInr|fallbackProducts|orderFallbackProduct/, "Homepage must never invent product prices or stock when the live catalogue is unavailable");
+assert.doesNotMatch(home, /priceRange:\s*["\u0027]₹/, "Homepage structured data must not publish an unverified price range");
 assert.match(home, /catalogueUnavailable/, "Catalogue failures must show a clear contact path instead of estimated offers");
 assert.match(home, /matchedVariant\.priceInr > 0/, "Homepage quick-add must require a verified live price");
 assert.match(home, /onError=\{\(\) => setLogoLoadFailed\(true\)\}/);
