@@ -49,6 +49,10 @@ export async function middleware(req: NextRequest) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
+    // A transient failure (network error or 5xx from Supabase) must not log the
+    // user out: keep their cookies and let the route's own auth check decide.
+    let transientFailure = false;
+
     if (supabaseUrl && supabaseKey) {
       try {
         const response = await fetch(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
@@ -78,10 +82,14 @@ export async function middleware(req: NextRequest) {
           });
           return next;
         }
+        if (response.status >= 500) transientFailure = true;
       } catch (error) {
         console.error("Supabase session refresh failed:", error);
+        transientFailure = true;
       }
     }
+
+    if (transientFailure) return NextResponse.next();
 
     const expired = NextResponse.next();
     clearSession(expired);

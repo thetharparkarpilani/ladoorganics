@@ -30,16 +30,34 @@ export async function POST(req: NextRequest) {
           "SELECT p.id AS payment_row_id, p.order_id, p.amount_inr FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.provider = 'razorpay' AND p.provider_order_id = $1 FOR UPDATE OF p, o",
           [gatewayOrderId]
         );
-        if (found.rows[0] && Number(payment.amount) === Number(found.rows[0].amount_inr) * 100) {
+        if (!found.rows[0]) {
+          console.error("Razorpay webhook: captured payment has no matching order", { gatewayOrderId, paymentId });
+        } else if (Number(payment.amount) !== Number(found.rows[0].amount_inr) * 100) {
+          // Money was captured but the amount differs from the order. Do not mark it paid,
+          // and leave an audit trail so staff can reconcile or refund manually.
+          console.error("Razorpay webhook: captured amount mismatch", { gatewayOrderId, paymentId });
+          await client.query(
+            "INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('PAYMENT_AMOUNT_MISMATCH', 'order', $1, $2::jsonb)",
+            [found.rows[0].order_id, JSON.stringify({ gatewayOrderId, paymentId, capturedPaise: Number(payment.amount), expectedInr: Number(found.rows[0].amount_inr) })]
+          );
+        } else {
           const paymentUpdate = await client.query(
             "UPDATE payments SET provider_payment_id = $1, status = 'captured', verified_at = NOW(), event_type = $2 WHERE id = $3 AND (provider_payment_id IS NULL OR provider_payment_id = $1) RETURNING id",
             [paymentId, event.event, found.rows[0].payment_row_id]
           );
           if (paymentUpdate.rows[0]) {
-            await client.query(
-              "UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = $1 AND status IN ('pending_confirmation', 'paid')",
+            const orderUpdate = await client.query(
+              "UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = $1 AND status IN ('pending_confirmation', 'paid') RETURNING id",
               [found.rows[0].order_id]
             );
+            if (!orderUpdate.rows[0]) {
+              // Payment arrived for an order that is no longer payable (e.g. cancelled).
+              console.error("Razorpay webhook: payment captured for a non-payable order", { gatewayOrderId, paymentId });
+              await client.query(
+                "INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('PAYMENT_CAPTURED_ORDER_NOT_PAYABLE', 'order', $1, $2::jsonb)",
+                [found.rows[0].order_id, JSON.stringify({ gatewayOrderId, paymentId })]
+              );
+            }
           }
         }
         await client.query("COMMIT");

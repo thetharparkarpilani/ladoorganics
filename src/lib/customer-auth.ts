@@ -12,10 +12,13 @@ export async function getCustomerIdentity(req: NextRequest): Promise<CustomerIde
   const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
     headers: { apikey: supabaseKey, Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) return null;
 
   const user = await response.json();
+  // Orders and profiles are keyed by email, so only a verified email may map to a customer record.
+  if (!user.email_confirmed_at && !user.confirmed_at) return null;
   const email = typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
   if (!user.id || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   const metadata = user.user_metadata || {};

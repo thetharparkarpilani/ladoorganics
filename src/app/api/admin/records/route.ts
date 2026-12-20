@@ -4,6 +4,9 @@ import { getAdminActor } from "@/lib/admin-auth";
 import { REFERRAL_REWARD_POINTS } from "@/lib/referrals";
 import { sendCustomerWebPush } from "@/lib/web-push";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { waitUntil } from "@vercel/functions";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const ORDER_STATUSES = new Set([
   "pending_confirmation",
@@ -143,6 +146,15 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // Only the owner or a manager may modify a batch that is already published;
+      // other operations staff must not be able to edit or unpublish verified batches.
+      if (actor.role !== "owner" && actor.role !== "manager") {
+        const existingBatch = await db.query("SELECT is_approved FROM product_batches WHERE batch_code = $1 LIMIT 1", [batchCode]);
+        if (existingBatch.rows[0]?.is_approved === true) {
+          return NextResponse.json({ error: "This batch is already published. Only the owner or a manager can change it." }, { status: 403 });
+        }
+      }
+
       const res = await db.query(
         `INSERT INTO product_batches (
           batch_code, product_slug, product_name, variant_label,
@@ -151,6 +163,7 @@ export async function POST(req: NextRequest) {
           storage_instructions, best_before_date, is_approved
         ) VALUES ($1, $2, $3, $4, $5::date, $6, 'Pilani, Jhunjhunu, Rajasthan', $7, $8, $9, $10, $11, $12)
         ON CONFLICT (batch_code) DO UPDATE SET
+          product_slug = EXCLUDED.product_slug,
           product_name = EXCLUDED.product_name,
           variant_label = EXCLUDED.variant_label,
           production_date = EXCLUDED.production_date,
@@ -285,11 +298,11 @@ export async function POST(req: NextRequest) {
         const updated = await client.query("SELECT id, order_number, status, payment_status, user_id FROM orders WHERE id = $1", [id]);
         await client.query("COMMIT");
         if (updated.rows[0]?.user_id) {
-          void sendCustomerWebPush(String(updated.rows[0].user_id), {
+          waitUntil(sendCustomerWebPush(String(updated.rows[0].user_id), {
             title: "Lado Organics Order Update",
             body: `Order ${String(updated.rows[0].order_number || id)} is now ${status.replace(/_/g, " ")}.`,
             url: "/dashboard/orders",
-          });
+          }));
         }
         return NextResponse.json({ ok: true, order: updated.rows[0] });
       } catch (error) {
@@ -506,7 +519,7 @@ export async function POST(req: NextRequest) {
     if (action === "update_booking_status") {
       const id = typeof body?.id === "string" ? body.id.trim() : "";
       const status = typeof body?.status === "string" ? body.status.trim() : "";
-      if (!id || !BOOKING_STATUSES.has(status)) {
+      if (!UUID_PATTERN.test(id) || !BOOKING_STATUSES.has(status)) {
         return NextResponse.json({ error: "Valid booking id and status are required." }, { status: 400 });
       }
       const res = await db.query(
@@ -527,7 +540,7 @@ export async function POST(req: NextRequest) {
     if (action === "update_sponsorship_status") {
       const id = typeof body?.id === "string" ? body.id.trim() : "";
       const status = typeof body?.status === "string" ? body.status.trim() : "";
-      if (!id || !SPONSORSHIP_STATUSES.has(status)) {
+      if (!UUID_PATTERN.test(id) || !SPONSORSHIP_STATUSES.has(status)) {
         return NextResponse.json({ error: "Valid sponsorship id and status are required." }, { status: 400 });
       }
       const res = await db.query(

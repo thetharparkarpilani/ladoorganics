@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ valid: false, error: "Coupons unavailable offline." }, { status: 503 });
   }
 
-  let body: { code?: unknown; subtotalInr?: unknown };
+  let body: { code?: unknown; subtotalInr?: unknown; email?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -32,7 +32,9 @@ export async function POST(req: NextRequest) {
       db,
       body.code,
       subtotalInr,
-      identity?.databaseUserId || null
+      identity?.databaseUserId || null,
+      // Apply the same per-email reuse check that checkout enforces, so the cart preview matches the final result.
+      { customerEmail: identity?.email || (typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 254) : null) }
     );
     if (!outcome.valid) {
       return NextResponse.json(

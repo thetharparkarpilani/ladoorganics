@@ -42,8 +42,8 @@ export async function GET(req: NextRequest) {
            JOIN LATERAL (
              SELECT price_inr, label, sku
                FROM product_variants
-              WHERE product_id = p.id AND stock_qty > 0
-              ORDER BY is_default DESC, label ASC
+              WHERE product_id = p.id
+              ORDER BY (stock_qty > 0) DESC, is_default DESC, label ASC
               LIMIT 1
            ) v ON TRUE
           WHERE p.is_active = TRUE

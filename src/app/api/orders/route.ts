@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { metric } from "@vercel/functions";
+import { metric, waitUntil } from "@vercel/functions";
 import { db } from "@/lib/db";
 import { enqueueOrderNotifications } from "@/lib/notification-outbox";
 import { getCustomerIdentity } from "@/lib/customer-auth";
@@ -171,6 +171,7 @@ export async function POST(req: NextRequest) {
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id
        WHERE pv.sku = ANY($1::text[]) AND p.is_active = TRUE
+       ORDER BY pv.sku
        FOR UPDATE OF pv`,
       [skus]
     );
@@ -313,11 +314,11 @@ export async function POST(req: NextRequest) {
     metric("orders.duration_ms", performance.now() - startedAt, { outcome: "success" });
 
     if (userId) {
-      void sendCustomerWebPush(userId, {
+      waitUntil(sendCustomerWebPush(userId, {
         title: `Order #${orderNumber} received`,
         body: `Thank you, ${customerName}! Your Lado Organics order (₹${total.toLocaleString("en-IN")}) is recorded from Pilani.`,
         url: "/dashboard/orders",
-      });
+      }));
     }
 
     return NextResponse.json({
