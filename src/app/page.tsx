@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import LadoLogoMotion from "@/components/LadoLogoMotion";
 import type { ProductDTO, LocaleCode } from "@/types/domain";
 import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
@@ -593,22 +594,24 @@ export default function HomePage() {
           </button>
 
           <Link href="/" className="lado-cine-crest-link" aria-label="Lado Organics home">
-            {logoLoadFailed ? (
-              <span className="lado-cine-crest-fallback" role="img" aria-label="Lado Organics — Lado Love Pure">
-                <strong>Lado</strong>
-                <small>ORGANICS</small>
-              </span>
-            ) : (
-              <Image
-                src="/images/lado-organics/Ladologo.png"
-                alt="Lado Organics — Lado Love Pure"
-                width={54}
-                height={54}
-                sizes="64px"
-                priority
-                onError={() => setLogoLoadFailed(true)}
-              />
-            )}
+            <LadoLogoMotion>
+              {logoLoadFailed ? (
+                <span className="lado-cine-crest-fallback" role="img" aria-label="Lado Organics — Lado Love Pure">
+                  <strong>Lado</strong>
+                  <small>ORGANICS</small>
+                </span>
+              ) : (
+                <Image
+                  src="/images/lado-organics/Ladologo.png"
+                  alt="Lado Organics — Lado Love Pure"
+                  width={54}
+                  height={54}
+                  sizes="64px"
+                  priority
+                  onError={() => setLogoLoadFailed(true)}
+                />
+              )}
+            </LadoLogoMotion>
           </Link>
 
           <div className="lado-cine-nav-group is-right">
@@ -1164,20 +1167,22 @@ export default function HomePage() {
         <div className="lado-cine-footer-grid">
           <div className="lado-cine-footer-brand">
             <Link href="/" className="lado-cine-footer-crest" aria-label="Lado Organics home">
-              {logoLoadFailed ? (
-                <span className="inline-flex flex-col text-[#102a1b]" role="img" aria-label="Lado Organics">
-                  <strong className="font-serif text-2xl">Lado</strong>
-                  <small className="text-[9px] tracking-[0.25em]">ORGANICS</small>
-                </span>
-              ) : (
-                <Image
-                  src="/images/lado-organics/Ladologo.png"
-                  alt="Lado Organics"
-                  width={142}
-                  height={76}
-                  onError={() => setLogoLoadFailed(true)}
-                />
-              )}
+              <LadoLogoMotion>
+                {logoLoadFailed ? (
+                  <span className="inline-flex flex-col text-[#102a1b]" role="img" aria-label="Lado Organics">
+                    <strong className="font-serif text-2xl">Lado</strong>
+                    <small className="text-[9px] tracking-[0.25em]">ORGANICS</small>
+                  </span>
+                ) : (
+                  <Image
+                    src="/images/lado-organics/Ladologo.png"
+                    alt="Lado Organics"
+                    width={142}
+                    height={76}
+                    onError={() => setLogoLoadFailed(true)}
+                  />
+                )}
+              </LadoLogoMotion>
             </Link>
             <p>{copy.footer}</p>
           </div>
