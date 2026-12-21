@@ -22,7 +22,7 @@ type DraftResult = {
 
 function authorized(req: NextRequest): boolean {
   const expected = process.env.CRON_SECRET || "";
-  const supplied = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (expected.length < 32 || supplied.length !== expected.length) return false;
   return timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
 }
