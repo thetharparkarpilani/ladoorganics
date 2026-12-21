@@ -192,6 +192,11 @@ export async function POST(req: NextRequest) {
           : undefined,
       }, { status: 503, headers });
     }
-    return NextResponse.json({ error: "Unable to complete this agent operation. Check the server logs for the underlying cause." }, { status: 503, headers });
+    const timedOut = error instanceof Error && /timeout|aborted|deadline/i.test(error.message);
+    return NextResponse.json({
+      error: timedOut
+        ? "Gemini did not complete within the extended verification window. No agents were enabled and no business data was changed."
+        : "Unable to complete this agent operation. Check the server logs for the underlying cause.",
+    }, { status: timedOut ? 504 : 503, headers });
   }
 }
