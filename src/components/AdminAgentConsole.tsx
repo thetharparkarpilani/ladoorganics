@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {getAdminClientToken} from "@/lib/admin-client";
 type Agent={agent_key:string;name:string;description:string;agent_type:string;domain:string;risk_level:string;enabled:boolean;runtime_ready:boolean;last_heartbeat_at:string|null};
 type Task={id:string;title:string;status:string;assigned_agent_key:string;created_at:string;requires_approval:boolean};
@@ -12,7 +12,7 @@ export default function AdminAgentConsole(){
  const refresh=useCallback(async()=>{setLoading(true);setError("");try{setData(await request("GET") as Dashboard);}catch(e){setError(e instanceof Error?e.message:"Unable to load agent console.");}finally{setLoading(false);}},[request]);
  useEffect(()=>{void refresh();},[refresh]);
  const act=async(action:string,key:string)=>{setBusy(key);setError("");setNotice("");try{const result=await request("POST",{action,agentKey:key});setNotice(result.message||"Agent setting updated.");await refresh();}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy("");}};
- const createTask=async(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();setBusy("task");setError("");setNotice("");try{const result=await request("POST",{action:"create_task",agentKey,title,instruction});setNotice(result.message);setTitle("");setInstruction("");await refresh();}catch(e){setError(e instanceof Error?e.message:"Could not queue task.");}finally{setBusy("");}};
+ const createTask=async(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();setBusy("task");setError("");setNotice("");try{const result=await request("POST",{action:"create_task",agentKey,title,instruction});setNotice(result.message);setTitle("");setInstruction("");await refresh();}catch(e){setError(e instanceof Error?e.message:"Could not queue task.");}finally{setBusy("");}};
  return <div className="space-y-7">
   <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--terracotta)]">Lado Organics · Owner workspace</p><h1 className="mt-2 font-serif text-3xl sm:text-4xl text-[var(--mud)]">Lado Central AI</h1><p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">One coordinator and 15 specialist agents. The control plane is being installed in safe, approval-first mode.</p></div><button onClick={()=>void refresh()} disabled={loading} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold disabled:opacity-50">{loading?"Refreshing…":"Refresh status"}</button></div>
   {error&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}{notice&&<div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
