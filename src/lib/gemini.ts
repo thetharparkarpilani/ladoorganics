@@ -36,7 +36,7 @@ function getClient(): GoogleGenAI | null {
 }
 
 function buildGenerationConfig(model: string, maxOutputTokens: number) {
-  const base = { max_output_tokens: Math.max(2048, maxOutputTokens) };
+  const base = { max_output_tokens: Math.max(64, maxOutputTokens) };
   return model.startsWith("gemini-4")
     ? { ...base, thinking_level: "low" as const }
     : base;
@@ -55,8 +55,8 @@ async function runInteractionWithFallback(
   if (!client) return null;
 
   const primaryModel = getGeminiModel();
-  // Keep short serverless probes within their route budget while retaining a
-  // real fallback attempt. A single timeout must not disable failover.
+  // timeoutMs is the total provider budget shared by primary and fallback.
+  // Short probes previously gave each model only 3.5 seconds, causing avoidable client timeouts.
   const probeTimeoutMs = params.timeoutMs ? Math.max(2_500, Math.floor(params.timeoutMs / 2)) : undefined;
   const candidates = primaryModel === FAST_GEMINI_FALLBACK_MODEL
     ? [{ model: primaryModel, timeoutMs: probeTimeoutMs ?? PRIMARY_TIMEOUT_MS }]
@@ -68,7 +68,8 @@ async function runInteractionWithFallback(
   let lastError: unknown;
   for (const candidate of candidates) {
     try {
-      const interaction = await client.interactions.create(
+      const startedAt = Date.now();
+      const request = (timeoutMs: number) => client.interactions.create(
         {
           model: candidate.model,
           system_instruction: params.systemInstruction,
@@ -82,6 +83,25 @@ async function runInteractionWithFallback(
           retries: { strategy: "none" },
         },
       );
+      let interaction;
+      try {
+        interaction = await request(candidate.timeoutMs);
+      } catch (firstError) {
+        lastError = firstError;
+        const status = typeof firstError === "object" && firstError !== null && "statusCode" in firstError
+          ? Number((firstError as { statusCode?: unknown }).statusCode) : 0;
+        const providerHeaders = typeof firstError === "object" && firstError !== null && "headers" in firstError
+          ? (firstError as { headers?: Headers }).headers : undefined;
+        const retryAfterSeconds = Number(providerHeaders?.get("retry-after") || 0);
+        const remainingMs = candidate.timeoutMs - (Date.now() - startedAt);
+        const delayMs = Math.min(retryAfterSeconds * 1_000, 30_000);
+        if ((status === 429 || status === 503) && delayMs > 0 && delayMs + 2_500 < remainingMs) {
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+          interaction = await request(Math.max(2_500, remainingMs - delayMs));
+        } else {
+          throw firstError;
+        }
+      }
       if (interaction.status && interaction.status !== "completed") {
         continue;
       }
