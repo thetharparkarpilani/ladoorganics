@@ -86,6 +86,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "review_task") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can approve or reject agent tasks." }, { status: 403, headers });
       const approvalId = typeof body.approvalId === "string" ? body.approvalId : "";
       const decision = body.decision === "approve" ? "approved" : body.decision === "reject" ? "rejected" : "";
       const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
@@ -135,6 +136,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "enable_agent") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can enable an agent." }, { status: 403, headers });
       const agentKey = typeof body.agentKey === "string" ? body.agentKey : "";
       if (!LADO_AGENT_DEFINITIONS.some((item) => item.key === agentKey)) return NextResponse.json({ error: "Unknown agent." }, { status: 400, headers });
       const current = await db.query("SELECT runtime_ready FROM lado_agents WHERE agent_key=$1", [agentKey]);
