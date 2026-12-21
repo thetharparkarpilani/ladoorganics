@@ -35,6 +35,8 @@ jobs:
         run: npm run test:lado-ai
       - name: Test Lado autonomous-agent control plane
         run: npm run test:lado-agents
+      - name: Test Gemini transport fallback
+        run: npm run test:gemini-transport
       - name: Test roadmap safety contracts
         run: npm run test:roadmap
       - name: Test backend security contracts
