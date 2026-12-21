@@ -149,7 +149,7 @@ async function executeDraft(task: ClaimedTask) {
   }
 }
 
-async function process(req: NextRequest) {
+async function processQueue(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized." }, { status: 401, headers });
   if (!isGeminiConfigured()) return NextResponse.json({ error: "GEMINI_API_KEY is not configured; no tasks were claimed." }, { status: 503, headers });
   let tasks: ClaimedTask[];
@@ -177,5 +177,5 @@ async function process(req: NextRequest) {
   return NextResponse.json({ claimed: tasks.length, completed, retried, failed, mode: "draft_only", external_actions_taken: false }, { headers });
 }
 
-export async function GET(req: NextRequest) { return process(req); }
+export async function GET(req: NextRequest) { return processQueue(req); }
 export async function POST(req: NextRequest) { return process(req); }
