@@ -32,6 +32,7 @@ assert.ok(!worker.includes("sendNotification"));
 assert.ok(!worker.includes("fetch("));
 assert.ok(worker.includes("Never perform or claim to perform an external action"));
 assert.ok(worker.includes("isGeminiConfigured"));
+assert.ok(worker.includes("replace(/^Bearer\\s+/i"));
 assert.ok(worker.includes("BEGIN READ ONLY"));
 assert.ok(worker.includes("allowlisted_read_only_database_snapshot"));
 assert.ok(worker.includes("contains_customer_personal_data: false"));
