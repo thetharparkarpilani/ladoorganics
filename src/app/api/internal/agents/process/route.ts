@@ -75,6 +75,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       case "central-manager":
         await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready FROM public.lado_agents ORDER BY agent_key");
         await read("task_status", "SELECT status,COUNT(*)::int AS count FROM public.lado_agent_tasks GROUP BY status ORDER BY status");
+        await read("recent_task_outcomes", "SELECT assigned_agent_key,title,status,result->>'summary' AS summary,last_error,updated_at FROM public.lado_agent_tasks WHERE status IN ('completed','failed') ORDER BY updated_at DESC LIMIT 20");
         await read("order_status", "SELECT status,COUNT(*)::int AS count FROM public.orders GROUP BY status ORDER BY status");
         break;
       case "order-manager":
