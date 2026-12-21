@@ -6,7 +6,7 @@
    Copy-paste this one file into src/components/LogoAnimations.tsx
    ============================================================ */
 
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 
 // ------------------------------------------------------------------
