@@ -108,16 +108,16 @@ async function runInteractionWithFallback(
           store: false,
           ...(params.responseFormat ? { response_format: params.responseFormat } : {}),
           generation_config: buildGenerationConfig(candidate.model, params.maxOutputTokens),
+          stream: false,
         },
         {
-          // @google/genai HttpOptions uses camelCase and milliseconds.
-          // Unknown keys were silently ignored by the SDK, so our previous
-          // timeout_ms/retries settings did not enforce the intended budget.
-          timeout: timeoutMs,
-          retryOptions: { attempts: 1 },
+          // Interactions.create uses GoogleGenAIRequestOptions (not HttpOptions).
+          // In @google/genai 3.11.1 these are the documented option names.
+          timeout_ms: timeoutMs,
+          retries: { strategy: "none" },
         },
       );
-      let interaction: Awaited<ReturnType<typeof request>>;
+      let interaction;
       try {
         interaction = await request(candidate.timeoutMs);
       } catch (firstError) {
