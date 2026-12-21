@@ -11,8 +11,9 @@ The first release registers 16 logical agents: one Central Manager and 15 specia
 - A task is limited to three attempts with exponential backoff and a stale-running lease recovery window.
 - The worker uses the existing server-side Gemini integration to produce structured drafts.
 - Results and activity events are committed transactionally and shown in the admin console.
-- The Central Manager can create specialist subtask records from its structured plan. Every delegated subtask receives its own pending owner approval and cannot run until separately approved and its specialist agent is enabled.
-- The worker has no business-system tools. It cannot read or modify live orders, inventory, customer data, payments, supplier records, analytics, email, WhatsApp, shipping, social accounts or website content. It cannot send, publish, purchase, refund, change prices or deploy.
+- The Central Manager can read agent/business status summaries and create specialist subtask records from its structured plan. Every delegated subtask receives its own pending owner approval and cannot run until separately approved and its specialist agent is enabled.
+- Each specialist has a fixed, allowlisted PostgreSQL read-only adapter for its domain (e.g. order status, stock summaries, published product knowledge, enquiry aggregates, batch records and financial aggregates). Queries run inside a `BEGIN READ ONLY` transaction and deliberately exclude customer names, emails, phone numbers, addresses, user IDs and payment identifiers.
+- The worker cannot modify live orders, inventory, customer data, payments, supplier records or website content. It cannot send, publish, purchase, refund, change prices or deploy.
 - All outputs are explicitly marked draft-only and require human review.
 
 ## Safe initial state
