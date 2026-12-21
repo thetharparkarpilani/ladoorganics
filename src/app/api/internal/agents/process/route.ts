@@ -178,4 +178,4 @@ async function processQueue(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) { return processQueue(req); }
-export async function POST(req: NextRequest) { return process(req); }
+export async function POST(req: NextRequest) { return processQueue(req); }
