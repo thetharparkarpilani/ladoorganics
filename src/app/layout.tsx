@@ -47,8 +47,11 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ladoorganics.in";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  other: {
-    "google-site-verification": "1oMUBOsOze3ol6eeLYmQOn1oB-t43xaYGi1UZpTn68g",
+  verification: {
+    google: [
+      "1oMUBOsOze3ol6eeLYmQOn1oB-t43xaYGi1UZpTn68g",
+      "f5aGLH1Dogv0DAoTlKBJFueS8dsw1J5rOq7i16MVT3w",
+    ],
   },
   title: "Lado Organics | Lado Love Pure",
   description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
