@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
@@ -8,6 +8,34 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
+
+function scheduleApprovedAgentWork(req: NextRequest) {
+  const secret = process.env.CRON_SECRET || "";
+  if (secret.length < 32) {
+    console.error("Lado agent dispatch skipped: CRON_SECRET is missing or too short.");
+    return false;
+  }
+  const workerUrl = new URL("/api/internal/agents/process", req.url);
+  after(async () => {
+    try {
+      const response = await fetch(workerUrl, {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
+        signal: AbortSignal.timeout(110_000),
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("Lado agent dispatch returned a non-success response:", response.status, payload);
+        return;
+      }
+      console.info("Lado agent dispatch completed:", payload);
+    } catch (error) {
+      console.error("Lado agent dispatch failed; approved tasks remain queued for retry:", error);
+    }
+  });
+  return true;
+}
 
 export async function GET(req: NextRequest) {
   const actor = await getAdminActor(req, "staff");
@@ -150,13 +178,36 @@ export async function POST(req: NextRequest) {
           [taskId, "approval." + decision, "Task " + decision + " by an authorised manager. Execution remains disabled.", actor.email],
         );
         await client.query("COMMIT");
-        return NextResponse.json({ ok: true, status: decision, executionStarted: false }, { headers });
+        const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
+        return NextResponse.json({
+          ok: true,
+          status: decision,
+          executionStarted: false,
+          dispatchScheduled,
+          message: decision === "approved"
+            ? dispatchScheduled
+              ? "Task approved. The draft worker has been dispatched in the background."
+              : "Task approved, but automatic dispatch is unavailable; it remains queued."
+            : "Task rejected and cancelled.",
+        }, { headers });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
         throw error;
       } finally {
         client.release();
       }
+    }
+
+    if (action === "run_queue") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can dispatch approved agent tasks." }, { status: 403, headers });
+      if (!isGeminiConfigured()) return NextResponse.json({ error: "GEMINI_API_KEY is not configured; no tasks were dispatched." }, { status: 409, headers });
+      const dispatchScheduled = scheduleApprovedAgentWork(req);
+      if (!dispatchScheduled) return NextResponse.json({ error: "CRON_SECRET is missing or invalid; approved tasks remain queued." }, { status: 503, headers });
+      await db.query(
+        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES('central-manager','queue.dispatch_requested','Owner requested immediate processing of approved tasks.',$1)",
+        [actor.email],
+      );
+      return NextResponse.json({ ok: true, dispatchScheduled: true, message: "Approved task queue dispatched in the background." }, { headers });
     }
 
     if (action === "pause_agent") {
