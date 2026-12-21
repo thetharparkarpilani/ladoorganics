@@ -79,11 +79,11 @@ async function runInteractionWithFallback(
           generation_config: buildGenerationConfig(candidate.model, params.maxOutputTokens),
         },
         {
-          timeout_ms: candidate.timeoutMs,
+          timeout_ms: timeoutMs,
           retries: { strategy: "none" },
         },
       );
-      let interaction;
+      let interaction: Awaited<ReturnType<typeof request>>;
       try {
         interaction = await request(candidate.timeoutMs);
       } catch (firstError) {
