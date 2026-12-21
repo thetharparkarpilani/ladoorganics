@@ -124,21 +124,42 @@ async function executeDraft(task: ClaimedTask) {
   });
   if (!result || !result.summary?.trim()) throw new Error("AI provider returned no usable structured draft.");
   const allowedKeys = new Set(LADO_AGENT_DEFINITIONS.map((item) => item.key));
-  result.proposed_subtasks = (result.proposed_subtasks || []).filter((item) =>
-    allowedKeys.has(item.agent_key) && item.agent_key !== "central-manager" &&
-    item.title.trim().length >= 3 && item.instruction.trim().length >= 5
-  ).slice(0, 5);
+  result.proposed_subtasks = agent.key === "central-manager"
+    ? (result.proposed_subtasks || []).filter((item) =>
+        allowedKeys.has(item.agent_key) && item.agent_key !== "central-manager" &&
+        item.title.trim().length >= 3 && item.instruction.trim().length >= 5
+      ).slice(0, 5)
+    : [];
   const client = await db.getClient();
   try {
     await client.query("BEGIN");
+    const delegatedTasks: Array<{ id: string; agent_key: string; title: string }> = [];
+    for (const proposal of result.proposed_subtasks) {
+      const specialist = LADO_AGENT_DEFINITIONS.find((item) => item.key === proposal.agent_key);
+      if (!specialist) continue;
+      const child = await client.query(
+        "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,'system:central-manager',$4::jsonb) RETURNING id::text",
+        [specialist.key, proposal.title.trim().slice(0, 180), proposal.instruction.trim().slice(0, 5000), JSON.stringify({ source: "central-manager-delegation", parent_task_id: task.id })],
+      );
+      const childId = child.rows[0].id as string;
+      await client.query(
+        "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,'system:central-manager')",
+        [childId, specialist.risk],
+      );
+      await client.query(
+        "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,actor) VALUES($1,$2::uuid,'task.delegated',$3,'system:central-manager')",
+        [specialist.key, childId, "Central Manager proposed a specialist task requiring separate owner approval: " + proposal.title.trim().slice(0, 180)],
+      );
+      delegatedTasks.push({ id: childId, agent_key: specialist.key, title: proposal.title.trim().slice(0, 180) });
+    }
     const updated = await client.query(
       "UPDATE public.lado_agent_tasks SET status='completed',result=$2::jsonb,last_error=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND status='running' RETURNING id",
-      [task.id, JSON.stringify({ ...result, execution_mode: "draft_only", external_actions_taken: false })],
+      [task.id, JSON.stringify({ ...result, delegated_tasks: delegatedTasks, execution_mode: "draft_only", external_actions_taken: false })],
     );
     if (!updated.rowCount) throw new Error("Task lease was lost before result commit.");
     await client.query(
       "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.draft_completed',$3,$4::jsonb,'system:agent-worker')",
-      [task.assigned_agent_key, task.id, "Draft completed for owner review: " + task.title, JSON.stringify({ external_actions_taken: false, proposed_subtasks: result.proposed_subtasks.length })],
+      [task.assigned_agent_key, task.id, "Draft completed for owner review: " + task.title, JSON.stringify({ external_actions_taken: false, proposed_subtasks: result.proposed_subtasks.length, delegated_tasks: delegatedTasks.length })],
     );
     await client.query("COMMIT");
   } catch (error) {
