@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 export const FAST_GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const PRIMARY_TIMEOUT_MS = 16_000;
 const FALLBACK_TIMEOUT_MS = 20_000;
@@ -55,14 +55,15 @@ async function runInteractionWithFallback(
   if (!client) return null;
 
   const primaryModel = getGeminiModel();
-  const candidates = params.timeoutMs
-    ? [{ model: primaryModel, timeoutMs: params.timeoutMs }]
-    : primaryModel === FAST_GEMINI_FALLBACK_MODEL
-      ? [{ model: primaryModel, timeoutMs: PRIMARY_TIMEOUT_MS }]
-      : [
-          { model: primaryModel, timeoutMs: PRIMARY_TIMEOUT_MS },
-          { model: FAST_GEMINI_FALLBACK_MODEL, timeoutMs: FALLBACK_TIMEOUT_MS },
-        ];
+  // Keep short serverless probes within their route budget while retaining a
+  // real fallback attempt. A single timeout must not disable failover.
+  const probeTimeoutMs = params.timeoutMs ? Math.max(2_500, Math.floor(params.timeoutMs / 2)) : undefined;
+  const candidates = primaryModel === FAST_GEMINI_FALLBACK_MODEL
+    ? [{ model: primaryModel, timeoutMs: probeTimeoutMs ?? PRIMARY_TIMEOUT_MS }]
+    : [
+        { model: primaryModel, timeoutMs: probeTimeoutMs ?? PRIMARY_TIMEOUT_MS },
+        { model: FAST_GEMINI_FALLBACK_MODEL, timeoutMs: probeTimeoutMs ?? FALLBACK_TIMEOUT_MS },
+      ];
 
   let lastError: unknown;
   for (const candidate of candidates) {
