@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import type { LocaleCode, ProductDTO } from "@/types/domain";
@@ -259,6 +260,7 @@ export default function Cinematic3DTileCarousel({
   products: ProductDTO[];
 }) {
   const [activeIndex, setActiveIndex] = useState(1);
+  const prefersReducedMotion = useReducedMotion();
   const dragStartX = useRef<number | null>(null);
 
   const tiles = useMemo(() => {
@@ -380,6 +382,7 @@ export default function Cinematic3DTileCarousel({
                   ["--gy" as string]: "28%",
                 }}
                 onPointerMove={(e) => {
+                  if (prefersReducedMotion) return;
                   const r = e.currentTarget.getBoundingClientRect();
                   const px = (e.clientX - r.left) / Math.max(1, r.width);
                   const py = (e.clientY - r.top) / Math.max(1, r.height);
