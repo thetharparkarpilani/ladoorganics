@@ -7,6 +7,8 @@ const ui=await readFile(new URL("../src/components/AdminAgentConsole.tsx",import
 const keys=[...registry.matchAll(/key:"([a-z0-9-]+)"/g)].map(x=>x[1]);
 assert.equal(keys.length,16);assert.equal(new Set(keys).size,16);assert.ok(keys.includes("central-manager"));
 assert.ok(migration.includes("ENABLE ROW LEVEL SECURITY"));assert.ok(migration.includes("REVOKE ALL"));assert.ok(migration.includes("ON CONFLICT(agent_key) DO NOTHING"));assert.ok(migration.includes("DEFAULT FALSE"));
-assert.ok(route.includes('getAdminActor(req,"staff")'));assert.ok(route.includes("runtime_ready"));assert.ok(route.includes("requires_approval"));
-assert.ok(ui.includes("Execution is intentionally disabled"));assert.ok(ui.includes("Queue task for review"));
+assert.ok(route.includes('getAdminActor(req, "staff")'));assert.ok(route.includes("runtime_ready"));assert.ok(route.includes("requires_approval"));
+assert.ok(route.includes("BEGIN"));assert.ok(route.includes("ROLLBACK"));assert.ok(route.includes("lado_agent_approvals"));
+assert.ok(route.includes("action === \"review_task\""));assert.ok(route.includes("executionStarted: false"));
+assert.ok(ui.includes("Approval inbox"));assert.ok(ui.includes("Queue task for review"));assert.ok(ui.includes("Approve"));assert.ok(ui.includes("Reject"));
 console.log("Lado AI control-plane contract tests passed: 16 unique agents, disabled-by-default, RLS/revokes, admin authorization and approval-first queue.");
