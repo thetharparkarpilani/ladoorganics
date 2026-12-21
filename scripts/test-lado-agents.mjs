@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const registry=await readFile(new URL("../src/lib/lado-agent-registry.ts",import.meta.url),"utf8");
+const migration=await readFile(new URL("../db/migrations/036_lado_autonomous_agents.sql",import.meta.url),"utf8");
+const route=await readFile(new URL("../src/app/api/admin/agents/route.ts",import.meta.url),"utf8");
+const ui=await readFile(new URL("../src/components/AdminAgentConsole.tsx",import.meta.url),"utf8");
+const keys=[...registry.matchAll(/key:"([a-z0-9-]+)"/g)].map(x=>x[1]);
+assert.equal(keys.length,16);assert.equal(new Set(keys).size,16);assert.ok(keys.includes("central-manager"));
+assert.ok(migration.includes("ENABLE ROW LEVEL SECURITY"));assert.ok(migration.includes("REVOKE ALL"));assert.ok(migration.includes("ON CONFLICT(agent_key) DO NOTHING"));assert.ok(migration.includes("DEFAULT FALSE"));
+assert.ok(route.includes('getAdminActor(req,"staff")'));assert.ok(route.includes("runtime_ready"));assert.ok(route.includes("requires_approval"));
+assert.ok(ui.includes("Execution is intentionally disabled"));assert.ok(ui.includes("Queue task for review"));
+console.log("Lado AI control-plane contract tests passed: 16 unique agents, disabled-by-default, RLS/revokes, admin authorization and approval-first queue.");
