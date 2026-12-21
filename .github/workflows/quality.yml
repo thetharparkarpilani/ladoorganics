@@ -33,6 +33,8 @@ jobs:
         run: npm run typecheck
       - name: Test Lado AI multilingual retrieval
         run: npm run test:lado-ai
+      - name: Test Lado autonomous-agent control plane
+        run: npm run test:lado-agents
       - name: Test roadmap safety contracts
         run: npm run test:roadmap
       - name: Test backend security contracts
