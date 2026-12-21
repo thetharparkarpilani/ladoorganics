@@ -35,6 +35,36 @@ function getClient(): GoogleGenAI | null {
   return client;
 }
 
+export function getGeminiProviderStatus(error: unknown): number {
+  if (typeof error !== "object" || error === null) return 0;
+  const value = "statusCode" in error
+    ? (error as { statusCode?: unknown }).statusCode
+    : "status" in error
+      ? (error as { status?: unknown }).status
+      : 0;
+  return Number(value) || 0;
+}
+
+export function getGeminiRetryAfterSeconds(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null || !("headers" in error)) return undefined;
+  const headers = (error as { headers?: Headers | Record<string, unknown> }).headers;
+  if (!headers) return undefined;
+  const raw = typeof (headers as Headers).get === "function"
+    ? (headers as Headers).get("retry-after")
+    : (headers as Record<string, unknown>)["retry-after"] ?? (headers as Record<string, unknown>)["Retry-After"];
+  if (raw === undefined || raw === null) return undefined;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds > 0) return Math.ceil(seconds);
+  const retryAt = Date.parse(String(raw));
+  if (Number.isFinite(retryAt) && retryAt > Date.now()) return Math.ceil((retryAt - Date.now()) / 1_000);
+  return undefined;
+}
+
+function getRetryAfterDelayMs(error: unknown): number {
+  const seconds = getGeminiRetryAfterSeconds(error);
+  return seconds ? Math.min(seconds * 1_000, 30_000) : 0;
+}
+
 function buildGenerationConfig(model: string, maxOutputTokens: number) {
   const base = { max_output_tokens: Math.max(64, maxOutputTokens) };
   return model.startsWith("gemini-4")
@@ -88,13 +118,9 @@ async function runInteractionWithFallback(
         interaction = await request(candidate.timeoutMs);
       } catch (firstError) {
         lastError = firstError;
-        const status = typeof firstError === "object" && firstError !== null && "statusCode" in firstError
-          ? Number((firstError as { statusCode?: unknown }).statusCode) : 0;
-        const providerHeaders = typeof firstError === "object" && firstError !== null && "headers" in firstError
-          ? (firstError as { headers?: Headers }).headers : undefined;
-        const retryAfterSeconds = Number(providerHeaders?.get("retry-after") || 0);
+        const status = getGeminiProviderStatus(firstError);
         const remainingMs = candidate.timeoutMs - (Date.now() - startedAt);
-        const delayMs = Math.min(retryAfterSeconds * 1_000, 30_000);
+        const delayMs = getRetryAfterDelayMs(firstError);
         if ((status === 429 || status === 503) && delayMs > 0 && delayMs + 2_500 < remainingMs) {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
           interaction = await request(Math.max(2_500, remainingMs - delayMs));
