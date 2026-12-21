@@ -6,6 +6,7 @@ import { generateGeminiStructured, isGeminiConfigured } from "@/lib/gemini";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 
 export async function GET(req: NextRequest) {
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
         prompt: "Confirm the Lado Organics draft worker provider connection. Return {ok:true}.",
         schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
         maxOutputTokens: 128,
-        timeoutMs: 7_000,
+        timeoutMs: 90_000,
       });
       if (!probe?.ok) return NextResponse.json({ error: "The configured AI provider did not pass its live readiness check." }, { status: 503, headers });
       const client = await db.getClient();
@@ -185,7 +186,10 @@ export async function POST(req: NextRequest) {
       : 0;
     if (providerStatus === 429 || providerStatus === 503) {
       return NextResponse.json({
-        error: "The AI provider is temporarily busy. Please wait a moment and retry. No agents were enabled and no business data was changed.",
+        error: "Gemini is temporarily overloaded after primary and fallback attempts. No agents were enabled and no business data was changed.",
+        retryAfterSeconds: typeof error === "object" && error !== null && "headers" in error
+          ? Number((error as { headers?: Headers }).headers?.get("retry-after") || 0) || undefined
+          : undefined,
       }, { status: 503, headers });
     }
     return NextResponse.json({ error: "Unable to complete this agent operation. Check the server logs for the underlying cause." }, { status: 503, headers });
