@@ -28,6 +28,11 @@ assert.ok(worker.includes("Never perform or claim to perform an external action"
 assert.ok(worker.includes("isGeminiConfigured"));
 assert.ok(worker.includes("approved"));
 assert.ok(worker.includes("proposed_subtasks"));
+assert.ok(worker.includes("INSERT INTO public.lado_agent_tasks"));
+assert.ok(worker.includes("INSERT INTO public.lado_agent_approvals"));
+assert.ok(worker.includes("task.delegated"));
+assert.ok(worker.includes("agent.key === \"central-manager\""));
+assert.ok(ui.includes("delegated_tasks"));
 assert.ok(route.includes("verify_draft_runtime"));
 assert.ok(route.includes("generateGeminiStructured"));
 assert.ok(ui.includes("Verify draft runtime"));
