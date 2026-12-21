@@ -24,7 +24,7 @@ export const motionTokens = {
     press: 0.95,
     pop: 1.04,
   },
-}
+} as const;
 
 export const springs = {
   snappy: { type: "spring", stiffness: 300, damping: 30 },
@@ -32,4 +32,4 @@ export const springs = {
   bouncy: { type: "spring", stiffness: 400, damping: 10 },
   instant: { type: "spring", stiffness: 600, damping: 35 },
   release: { type: "spring", stiffness: 200, damping: 20, restDelta: 0.001 },
-}
+} as const;
