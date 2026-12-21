@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motionConfig } from "@/lib/motion-config";
 
 type HeroAtmosphere = "morning" | "night";
 
@@ -26,41 +27,34 @@ interface GrassBlade {
 
 export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
   const [mounted, setMounted] = useState(false);
-  
-  // SSR guard - initial state must match server output
-  useEffect(() => setMounted(true), []);
-
-  const safeMotion = useSafeMotion(motionTokens.distance.md);
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const shouldAnimate = safeMotion.shouldAnimate({ essential: true });
-
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const modeRef = useRef<HeroAtmosphere>(mode);
   const pointerRef = useRef({ x: 0.5, y: 0.5, active: false });
 
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
+  useEffect(() => setMounted(true), []);
+
+  // These helpers are SSR-safe; browser APIs are only used inside effects.
+  const reducedMotion = motionConfig.prefersReduced();
+  const shouldAnimate = motionConfig.shouldAnimate({ essential: true });
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !mounted || reducedMotion || !shouldAnimate) return;
+
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     let rafId = 0;
-    let visible = true;
     let pageVisible = document.visibilityState !== "hidden";
     let width = 0;
     let height = 0;
     let dpr = 1;
 
     const particles: Particle[] = Array.from({ length: 42 }, (_, i) => ({
-      x: (i * 73) % 100 / 100,
-      y: (i * 53) % 100 / 100,
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 53) % 100) / 100,
       r: 1.5 + Math.random() * 2,
-      vx: (Math.random() - 0.5) * 0.5,
-      vy: (Math.random() - 0.5) * 0.5,
+      vx: (Math.random() - 0.5) * 0.0005,
+      vy: (Math.random() - 0.5) * 0.0005,
       phase: Math.random() * Math.PI * 2,
       alpha: 0.5 + Math.random() * 0.5,
     }));
@@ -75,20 +69,21 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
       layer: i,
     }));
 
-    const resizeObserver = new ResizeObserver(() => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
+    const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      width = Math.floor(rect.width * dpr);
-      height = Math.floor(rect.height * dpr);
-      dpr = canvas.width / width || 1;
-    });
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
 
-    const onPointerMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-      const rect = canvasRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      pointerRef.current.x = (e.clientX - rect.left) / rect.width;
-      pointerRef.current.y = (e.clientY - rect.top) / rect.height;
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      pointerRef.current.x = (event.clientX - rect.left) / rect.width;
+      pointerRef.current.y = (event.clientY - rect.top) / rect.height;
       pointerRef.current.active = true;
     };
 
@@ -96,79 +91,75 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
       pointerRef.current.active = false;
     };
 
-    const onVisibility = () => {
-      pageVisible = document.visibilityState !== "hidden";
-    };
-
-    const onWindowResize = () => {
-      resizeObserver.disconnect();
-      resizeObserver.observe(canvasRef.current);
-    };
-
-    const schedule = () => {
-      if (!pageVisible || reducedMotion || !shouldAnimate || !mounted) return;
-      const animationFrame = requestAnimationFrame(draw);
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = animationFrame;
-    };
-
     const draw = () => {
-      if (!visible || !pageVisible || !mounted || !shouldAnimate) return;
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!pageVisible) return;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, width, height);
 
-      // Draw particles
-      particles.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.alpha = Math.sin(Date.now() * 0.001 + p.phase) * 0.5 + 0.5;
-        if (p.alpha > 1) p.alpha = 1;
-        if (p.alpha < 0) p.alpha = 0;
-        
+      particles.forEach((particle) => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        if (particle.x < 0 || particle.x > 1) particle.vx *= -1;
+        if (particle.y < 0 || particle.y > 1) particle.vy *= -1;
+        particle.alpha = Math.sin(Date.now() * 0.001 + particle.phase) * 0.25 + 0.5;
+
         ctx.beginPath();
-        ctx.arc(p.x * canvas.width, p.y * canvas.height, p.r * dpr, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 215, 0, ${p.alpha})`;
+        ctx.arc(particle.x * width, particle.y * height, particle.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 215, 0, ${particle.alpha})`;
         ctx.fill();
       });
 
-      // Draw grass blades
-      grassBlades.forEach(blade => {
-        const x = blade.xFrac * canvas.width;
-        const y = canvas.height - blade.height * dpr;
-        const width = blade.width * dpr;
-        const height = blade.height * dpr;
-        const lean = blade.lean * width;
+      grassBlades.forEach((blade) => {
+        const x = blade.xFrac * width;
+        const bladeHeight = blade.height;
+        const y = height - bladeHeight;
 
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate(lean);
+        ctx.rotate(blade.lean * Math.sin(Date.now() * 0.001 * blade.speed + blade.phase));
         ctx.fillStyle = "rgba(34, 139, 34, 0.6)";
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(0, 0, blade.width, bladeHeight);
         ctx.restore();
       });
 
-      if (rafId) {
-        requestAnimationFrame(draw);
+      rafId = window.requestAnimationFrame(draw);
+    };
+
+    const onVisibilityChange = () => {
+      pageVisible = document.visibilityState !== "hidden";
+      if (pageVisible) {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(draw);
+      } else if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
       }
     };
 
-    const observer = new MutationObserver(() => {
-      visible = canvasRef.current?.offsetWidth > 0 && canvasRef.current?.offsetHeight > 0;
-    });
-
-    observer.observe(canvasRef.current, { attributes: true, childList: true, subtree: true });
-    resizeObserver.observe(canvasRef.current);
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("resize", onWindowResize);
+    const resizeObserver = new ResizeObserver(resize);
+    resize();
+    resizeObserver.observe(canvas);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerleave", onPointerLeave);
 
-    schedule();
-  }, [mode, mounted, shouldAnimate, reducedMotion]);
+    if (pageVisible) rafId = window.requestAnimationFrame(draw);
 
-  return <canvas ref={canvasRef} className="lado-cine-stage-canvas" aria-hidden="true" />;
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerleave", onPointerLeave);
+    };
+  }, [mounted, reducedMotion, shouldAnimate]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="lado-cine-stage-canvas"
+      data-atmosphere={mode}
+      aria-hidden="true"
+    />
+  );
 }
