@@ -199,9 +199,10 @@ const translations = {
     close: "Close",
     morning: "Morning",
     night: "Night",
-    headline: "A little closer to the farm. A little closer to what matters.",
-    subhead: "Traditional Bilona craftsmanship & living Tharparkar farm heritage from Pilani, Rajasthan.",
-    explore: "Shop Collection",
+    headline: "Traditional Bilona Ghee. Rooted in Pilani.",
+    subhead: "Discover the story behind our traditional Bilona process and Tharparkar farm in Pilani, Rajasthan.",
+    explore: "Shop Bilona Ghee",
+    meetFarm: "Meet Our Farm",
     explore3d: "Explore 3D Farm",
     discover: "Our Story",
     collectionEyebrow: "THE LADO COLLECTION",
@@ -258,9 +259,10 @@ const translations = {
     close: "बंद करें",
     morning: "सुबह",
     night: "रात",
-    headline: "खेत से थोड़ा करीब। उन बातों से थोड़ा करीब जो मायने रखती हैं।",
+    headline: "पिलानी की परंपरा से बना पारंपरिक बिलोना घी।",
     subhead: "पिलानी, राजस्थान से पारंपरिक बिलोना विधि और देसी थारपारकर खेत की जीवंत परंपरा।",
-    explore: "संग्रह देखें",
+    explore: "बिलोना घी खरीदें",
+    meetFarm: "हमारे खेत से मिलें",
     explore3d: "3D खेत देखें",
     discover: "हमारी कहानी",
     collectionEyebrow: "LADO संग्रह",
@@ -317,9 +319,10 @@ const translations = {
     close: "बंद",
     morning: "सवार",
     night: "रात",
-    headline: "खेत सूं थोड़ा नजदीक। जरूरी बातां सूं थोड़ा नजदीक।",
+    headline: "पिलानी री परंपरा रो पारंपरिक बिलोना घी।",
     subhead: "पिलानी, राजस्थान सूं पुराणी बिलोना रीति अर देसी थारपारकर खेत री जीवती परंपरा।",
-    explore: "संग्रह देखो",
+    explore: "बिलोना घी खरीदो",
+    meetFarm: "म्हारा खेत नै जाणो",
     explore3d: "3D खेत देखो",
     discover: "म्हारी कहाणी",
     collectionEyebrow: "LADO संग्रह",
@@ -724,14 +727,11 @@ export default function HomePage() {
               <p>{copy.subhead}</p>
             </div>
             <div className="lado-cine-hero-ctas">
-              <Link href="/store" className="lado-cine-btn-gold">
+              <Link href="/store/a2-bilona-ghee" className="lado-cine-btn-gold">
                 {copy.explore} <span aria-hidden="true">↗</span>
               </Link>
-              <Link href="/experience-3d" className="lado-cine-btn-glass">
-                {copy.explore3d} <span aria-hidden="true">✦</span>
-              </Link>
-              <Link href="#farm-story-teaser" className="lado-cine-btn-glass">
-                {copy.discover} <span aria-hidden="true">↓</span>
+              <Link href="/our-story" className="lado-cine-btn-glass">
+                {copy.meetFarm} <span aria-hidden="true">↗</span>
               </Link>
             </div>
           </div>
