@@ -1,30 +1,43 @@
 # Lado Central AI — operating model
 
 ## Registered system
-The first release registers 16 logical agents: one Central Manager and 15 specialist agents. These are role definitions, not 16 separately billed model processes. A shared orchestrator should dispatch bounded tasks to specialist roles only when required.
+The first release registers 16 logical agents: one Central Manager and 15 specialist agents. These are role definitions sharing one Gemini provider, not 16 separately billed model processes.
+
+## Draft-only runtime now implemented
+- `/api/internal/agents/process` is a server-side worker invoked by Vercel Cron.
+- The worker claims only tasks with an unexpired owner approval, an enabled agent and a verified runtime.
+- PostgreSQL `FOR UPDATE SKIP LOCKED` prevents two invocations claiming the same task.
+- A task is limited to three attempts with exponential backoff and a stale-running lease recovery window.
+- The worker uses the existing server-side Gemini integration to produce structured drafts.
+- Results and activity events are committed transactionally and shown in the admin console.
+- The Central Manager can suggest specialist subtasks in its draft; suggestions are not automatically created or executed.
+- The worker has no business-system tools. It cannot read or modify live orders, inventory, customer data, payments, supplier records, analytics, email, WhatsApp, shipping, social accounts or website content. It cannot send, publish, purchase, refund, change prices or deploy.
+- All outputs are explicitly marked draft-only and require human review.
 
 ## Safe initial state
 - Every agent is seeded with enabled=false and runtime_ready=false.
-- The initial admin console can inspect the registry, queue a task for review, and pause an enabled agent.
-- Enabling an agent is rejected until its runtime readiness flag is set by a verified deployment process.
-- The initial release deliberately has no task-execution worker. Queued tasks are records, not promises of autonomous execution.
-- Every queued task requires approval before any future execution.
-- Runtime credentials must remain server-side.
+- Owner must verify the Gemini provider connection and cron configuration from the admin console before runtime_ready is set.
+- Owner must separately enable each agent. Managers cannot verify runtime or enable agents.
+- Every task requires a separate owner approval before the worker may generate a draft.
+- Runtime credentials remain server-side. The worker endpoint requires a CRON_SECRET bearer token of at least 32 characters.
+
+## Scheduler
+Vercel Cron is configured at `/api/internal/agents/process` once daily (00:00 UTC). The current schedule is deliberately conservative and compatible with low-cost hosting tiers. More frequent schedules require confirming the hosting plan's cron limits and monitoring budget before changing it.
 
 ## Approval boundaries
-Owner approval is required for refunds, payments, bank or payout changes, price changes, publishing campaigns or social posts, supplier purchase commitments, customer-data exports, deletion, production code changes and compliance claims. Routine internal reads and deterministic status checks may become autonomous after tests and least-privilege scopes are in place.
+Owner approval is required for refunds, payments, bank or payout changes, price changes, publishing campaigns or social posts, supplier purchase commitments, customer-data exports, deletion, production code changes and compliance claims. Those external action adapters are not implemented in this draft-only release.
 
-## Integration prerequisites
-Before enabling a specialist, implement and test its explicit tool adapters, idempotency, retry policy, rate limits, audit events, consent checks, data minimisation, and failure escalation. Confirm provider credentials and account permissions for email, WhatsApp, payment, shipping, analytics and social platforms individually; a key being present does not prove an integration works.
+## Integration prerequisites for broader autonomy
+Before connecting a specialist to a live business system, implement and test its explicit least-privilege tool adapters, idempotency, retry policy, rate limits, audit events, consent checks, data minimisation and failure escalation. Confirm provider credentials and account permissions for email, WhatsApp, payment, shipping, analytics and social platforms individually. A key being present does not prove an integration works.
 
 ## Rollout
 1. Apply migration 036 to an isolated preview database and run the PostgreSQL migration integration test.
-2. Verify admin access denial for non-owner/non-manager accounts.
-3. Add the Central Manager model runtime and a strict tool allowlist.
-4. Enable read-only order and inventory agents first.
-5. Add draft-only customer and marketing agents; require approval for sending or publishing.
-6. Add write-capable order and stock workflows only after idempotency and rollback tests.
-7. Review audit logs and error rates before enabling any 24/7 schedule.
+2. Configure `GEMINI_API_KEY` and a random `CRON_SECRET` (at least 32 characters) in the intended Vercel environment.
+3. Verify the draft runtime from the owner-only admin console.
+4. Enable only the draft agents intended for use.
+5. Queue a low-risk task, approve it as owner, wait for the scheduled worker and inspect the result/audit event.
+6. Validate retry and stale-task recovery, then inspect the preview in a browser.
+7. Add live business integrations only as separate reviewed work with individual permission scopes and approval gates.
 
 ## Emergency controls
-Pause an agent immediately on unexpected actions, repeated failures, permission drift or unapproved external communication. Disable the scheduler and revoke the affected provider credential if the incident cannot be contained through the admin console.
+Pause an agent immediately on unexpected output, repeated failures, permission drift or unapproved external communication. Disable the Vercel Cron schedule and rotate the CRON_SECRET if the worker endpoint is suspected to be exposed.
