@@ -158,6 +158,51 @@ async function runInteractionWithFallback(
   return null;
 }
 
+async function runGenerateContentFallback(params: {
+  systemInstruction?: string;
+  prompt: string;
+  schema: Record<string, unknown>;
+  maxOutputTokens: number;
+  timeoutMs: number;
+}): Promise<string | null> {
+  const client = getClient();
+  if (!client) return null;
+
+  const primaryModel = getGeminiModel();
+  const candidates = primaryModel === FAST_GEMINI_FALLBACK_MODEL
+    ? [primaryModel]
+    : [primaryModel, FAST_GEMINI_FALLBACK_MODEL];
+  const candidateTimeoutMs = Math.max(2_500, Math.floor(params.timeoutMs / candidates.length));
+
+  for (const model of candidates) {
+    try {
+      const response = await client.models.generateContent({
+        model,
+        contents: params.prompt,
+        config: {
+          systemInstruction: params.systemInstruction,
+          maxOutputTokens: Math.max(64, params.maxOutputTokens),
+          responseMimeType: "application/json",
+          responseJsonSchema: params.schema,
+          httpOptions: {
+            timeout: candidateTimeoutMs,
+            retryOptions: { attempts: 1 },
+          },
+        },
+      });
+      const text = typeof response.text === "string" ? response.text.trim() : "";
+      if (text) return text;
+      console.warn(`Gemini generateContent fallback (${model}) completed without text.`);
+    } catch (error) {
+      console.warn(
+        `Gemini generateContent fallback (${model}) failed:`,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+  return null;
+}
+
 export async function generateGeminiReply(params: {
   systemInstruction: string;
   history: GeminiChatTurn[];
@@ -187,17 +232,41 @@ export async function generateGeminiStructured<T>(params: {
   maxOutputTokens?: number;
   timeoutMs?: number;
 }): Promise<T | null> {
-  const raw = await runInteractionWithFallback({
-    systemInstruction: params.systemInstruction,
-    input: params.prompt,
-    responseFormat: {
-      type: "text",
-      mime_type: "application/json",
+  const totalBudgetMs = params.timeoutMs ?? 90_000;
+  const interactionBudgetMs = Math.floor(totalBudgetMs * 0.75);
+  const contentFallbackBudgetMs = totalBudgetMs - interactionBudgetMs;
+  let raw: string | null;
+
+  try {
+    raw = await runInteractionWithFallback({
+      systemInstruction: params.systemInstruction,
+      input: params.prompt,
+      responseFormat: {
+        type: "text",
+        mime_type: "application/json",
+        schema: params.schema,
+      },
+      maxOutputTokens: params.maxOutputTokens ?? 4096,
+      timeoutMs: interactionBudgetMs,
+    });
+  } catch (error) {
+    const status = getGeminiProviderStatus(error);
+    if (status !== 429 && status !== 503) throw error;
+
+    console.warn(
+      "Gemini Interactions API exhausted its model fallback; trying the supported generateContent transport.",
+      { status, retryAfterSeconds: getGeminiRetryAfterSeconds(error) },
+    );
+    raw = await runGenerateContentFallback({
+      systemInstruction: params.systemInstruction,
+      prompt: params.prompt,
       schema: params.schema,
-    },
-    maxOutputTokens: params.maxOutputTokens ?? 4096,
-    timeoutMs: params.timeoutMs,
-  });
+      maxOutputTokens: params.maxOutputTokens ?? 4096,
+      timeoutMs: contentFallbackBudgetMs,
+    });
+    if (!raw) throw error;
+  }
+
   if (!raw) return null;
   return JSON.parse(raw) as T;
 }
