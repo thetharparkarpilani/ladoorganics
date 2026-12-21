@@ -180,6 +180,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unsupported action." }, { status: 400, headers });
   } catch (error) {
     console.error("Lado agent action failed:", error);
-    return NextResponse.json({ error: "Unable to complete this agent operation." }, { status: 503, headers });
+    const providerStatus = typeof error === "object" && error !== null && "statusCode" in error
+      ? Number((error as { statusCode?: unknown }).statusCode)
+      : 0;
+    if (providerStatus === 429 || providerStatus === 503) {
+      return NextResponse.json({
+        error: "The AI provider is temporarily busy. Please wait a moment and retry. No agents were enabled and no business data was changed.",
+      }, { status: 503, headers });
+    }
+    return NextResponse.json({ error: "Unable to complete this agent operation. Check the server logs for the underlying cause." }, { status: 503, headers });
   }
 }
