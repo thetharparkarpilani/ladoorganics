@@ -63,7 +63,7 @@ assert.ok(gemini.includes("retry-after"));
 assert.ok(gemini.includes("timeout_ms: timeoutMs"));
 assert.ok(gemini.includes('retries: { strategy: "none" }'));
 assert.ok(gemini.includes("stream: false"));
-assert.ok(!gemini.includes("retryOptions: { attempts: 1 }"));
+assert.ok(gemini.includes("retryOptions: { attempts: 1 }"));
 assert.ok(route.includes("maxDuration = 120"));
 assert.ok(route.includes("timeoutMs: 90_000"));
 assert.ok(gemini.includes("getGeminiProviderStatus"));
