@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { motionTokens, springs } from "@/lib/motion-tokens";
+import { springs } from "@/lib/motion-tokens";
 import { motionConfig } from "@/lib/motion-config";
 
 interface StaggeredChildrenProps {
@@ -32,7 +32,7 @@ export function StaggeredChildren({
     >
       {React.Children.map(children, (child, index) => {
         if (!React.isValidElement(child)) return child;
-        return React.cloneElement(child as React.ReactElement<any>, {
+        return React.cloneElement(child as React.ReactElement<Record<string, unknown>>, {
           initial: shouldAnimate
             ? { opacity: 0, y: direction === "vertical" ? 16 : 0, x: direction === "horizontal" ? 16 : 0 }
             : { opacity: 1, y: 0, x: 0 },
@@ -43,7 +43,7 @@ export function StaggeredChildren({
             ...springs.gentle,
             delay: index * staggerDelay,
           },
-        });
+        } as Partial<Record<string, unknown>>);
       })}
     </motion.div>
   );
