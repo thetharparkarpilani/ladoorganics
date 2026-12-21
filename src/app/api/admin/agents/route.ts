@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
         schedulerConfigured: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         executionEnabled: isGeminiConfigured() && Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         note: isGeminiConfigured() && Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
-          ? "The approval-gated draft worker is configured. It can produce internal drafts only; it cannot read or change live business systems or send/publish anything."
+          ? "The approval-gated draft worker is configured. It can read allowlisted, non-personal business summaries and produce internal drafts; it cannot change business records or send/publish anything."
           : "Draft runtime needs GEMINI_API_KEY and a CRON_SECRET of at least 32 characters. Agents remain disabled until the owner verifies the provider and enables them.",
       },
       registryCount: LADO_AGENT_DEFINITIONS.length,
