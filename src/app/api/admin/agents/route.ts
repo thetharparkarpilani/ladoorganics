@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
-import { generateGeminiStructured, isGeminiConfigured } from "@/lib/gemini";
+import { generateGeminiStructured, getGeminiProviderStatus, getGeminiRetryAfterSeconds, isGeminiConfigured } from "@/lib/gemini";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -181,15 +181,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unsupported action." }, { status: 400, headers });
   } catch (error) {
     console.error("Lado agent action failed:", error);
-    const providerStatus = typeof error === "object" && error !== null && "statusCode" in error
-      ? Number((error as { statusCode?: unknown }).statusCode)
-      : 0;
+    const providerStatus = getGeminiProviderStatus(error);
     if (providerStatus === 429 || providerStatus === 503) {
       return NextResponse.json({
         error: "Gemini is temporarily overloaded after primary and fallback attempts. No agents were enabled and no business data was changed.",
-        retryAfterSeconds: typeof error === "object" && error !== null && "headers" in error
-          ? Number((error as { headers?: Headers }).headers?.get("retry-after") || 0) || undefined
-          : undefined,
+        retryAfterSeconds: getGeminiRetryAfterSeconds(error),
       }, { status: 503, headers });
     }
     const timedOut = error instanceof Error && /timeout|aborted|deadline/i.test(error.message);
