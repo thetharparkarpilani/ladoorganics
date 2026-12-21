@@ -30,8 +30,14 @@ try {
 
   const migration028 = await readFile(new URL("../db/migrations/028_backend_security_and_indexes.sql", import.meta.url), "utf8");
   const migration029 = await readFile(new URL("../db/migrations/029_catalogue_taxonomy_and_notification_outbox.sql", import.meta.url), "utf8");
+  const migration036 = await readFile(new URL("../db/migrations/036_lado_autonomous_agents.sql", import.meta.url), "utf8");
   await run(migration028);
   await run(migration029);
+  await run(migration036);
+  const agentRegistry = await run("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE enabled)::int AS enabled, COUNT(*) FILTER (WHERE runtime_ready)::int AS runtime_ready FROM public.lado_agents");
+  assert.deepEqual(agentRegistry.rows[0], { total: 16, enabled: 0, runtime_ready: 0 });
+  const agentAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.lado_agents','SELECT') AS auth_select, has_table_privilege('anon','public.lado_agent_tasks','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.lado_agents'::regclass");
+  assert.deepEqual(agentAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
 
   const privileges = await run("SELECT " +
     "has_table_privilege('authenticated','public.customer_profiles','SELECT') AS profile_select, " +
