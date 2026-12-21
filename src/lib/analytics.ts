@@ -1,0 +1,110 @@
+export const ANALYTICS_CONSENT_KEY = "lado_analytics_consent_v1";
+
+type EcommerceItem = {
+  item_id: string;
+  item_name: string;
+  price?: number;
+  quantity?: number;
+  item_variant?: string;
+};
+
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+    fbq?: (...args: unknown[]) => void;
+  }
+}
+
+export function hasAnalyticsConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(ANALYTICS_CONSENT_KEY) === "granted";
+  } catch {
+    return false;
+  }
+}
+
+export function trackViewItem(item: EcommerceItem, valueInr?: number) {
+  if (!hasAnalyticsConsent()) return;
+  try {
+    window.gtag?.("event", "view_item", {
+      currency: "INR",
+      value: Number.isFinite(valueInr) ? valueInr : item.price,
+      items: [item],
+    });
+    window.fbq?.("track", "ViewContent", {
+      content_ids: [item.item_id],
+      content_name: item.item_name,
+      content_type: "product",
+      currency: "INR",
+      value: Number.isFinite(valueInr) ? valueInr : item.price,
+    });
+  } catch {
+    // Analytics is strictly optional
+  }
+}
+
+export function trackAddToCart(item: EcommerceItem) {
+  if (!hasAnalyticsConsent()) return;
+  const qty = Math.max(1, Number(item.quantity || 1));
+  const value = Number(item.price || 0) * qty;
+  try {
+    window.gtag?.("event", "add_to_cart", {
+      currency: "INR",
+      value,
+      items: [{ ...item, quantity: qty }],
+    });
+    window.fbq?.("track", "AddToCart", {
+      content_ids: [item.item_id],
+      content_name: item.item_name,
+      content_type: "product",
+      currency: "INR",
+      value,
+    });
+  } catch {
+    // Analytics is strictly optional
+  }
+}
+
+export function trackBeginCheckout(items: EcommerceItem[], valueInr: number) {
+  if (!hasAnalyticsConsent() || items.length === 0) return;
+  try {
+    window.gtag?.("event", "begin_checkout", {
+      currency: "INR",
+      value: valueInr,
+      items,
+    });
+    window.fbq?.("track", "InitiateCheckout", {
+      num_items: items.reduce((sum, i) => sum + Math.max(1, Number(i.quantity || 1)), 0),
+      currency: "INR",
+      value: valueInr,
+    });
+  } catch {
+    // Analytics is strictly optional
+  }
+}
+
+export function trackPurchaseConfirmed(params: {
+  transactionId: string;
+  valueInr: number;
+  coupon?: string | null;
+  items?: EcommerceItem[];
+}) {
+  if (!hasAnalyticsConsent()) return;
+  try {
+    window.gtag?.("event", "purchase", {
+      transaction_id: params.transactionId,
+      currency: "INR",
+      value: params.valueInr,
+      coupon: params.coupon || undefined,
+      items: params.items || [],
+    });
+    window.fbq?.("track", "Purchase", {
+      currency: "INR",
+      value: params.valueInr,
+      order_id: params.transactionId,
+    });
+  } catch {
+    // Analytics is strictly optional
+  }
+}

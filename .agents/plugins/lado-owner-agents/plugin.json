@@ -1,0 +1,21 @@
+{
+  "name": "lado-owner-agents",
+  "displayName": "Lado Organics Owner & Subagents",
+  "version": "1.0.0",
+  "description": "Owner-first multi-agent command workspace for Lado Organics (Pilani): lead orchestrator rules plus specialist subagents for Orders & Traceability, Customer Care & Community Moderation, Farm & Bhunga Ops, Storefront & SEO/GEO Growth, and Engineering & Release QA.",
+  "logo": "assets/logo.png",
+  "author": {
+    "name": "Lado Organics (Pilani)",
+    "url": "https://ladoorganics.in"
+  },
+  "homepage": "https://ladoorganics.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thetharparkarpilani/ladoorganics"
+  },
+  "suggestedPrompts": [
+    "Run a daily Owner brief across orders, stock, support tickets, Bhunga stays, and SEO readiness.",
+    "Delegate a catalog or homepage improvement to Storefront Growth, then verify with Engineering QA.",
+    "Audit pending community posts, review queue, and notification outbox health before dispatch."
+  ]
+}

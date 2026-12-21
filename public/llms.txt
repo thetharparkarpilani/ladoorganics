@@ -1,0 +1,33 @@
+# Lado Organics
+
+> Lado Organics is a traditional farm-to-table dairy and organic ecosystem rooted in Pilani, Jhunjhunu, Rajasthan, India (`https://ladoorganics.in`). We craft hand-churned A2 Bilona Ghee from indigenous Tharparkar cow curd, zero-charcoal Tharparkar Dhoop, biogas-slurry Pure Kechua Khad (vermicompost), ethical Deep Work Bhunga stays, and Gau Seva cow/calf sponsorships.
+
+- Canonical Site: https://ladoorganics.in
+- Entity & Registration: Lado Organics · MSME UDYAM-RJ-21-0104324
+- Location: Pilani, Jhunjhunu, Rajasthan, India (28.3670° N, 75.6022° E)
+- WhatsApp Support: https://wa.me/919636100337
+- Support Email: contact@ladoorganics.in
+
+## Core Storefront & Products
+- [All Farm Products](https://ladoorganics.in/store): Live Pilani organic collection with Cash on Delivery and Manual UPI checkout.
+- [A2 Bilona Ghee](https://ladoorganics.in/store/a2-bilona-ghee): Listed baseline ₹5,000 per 1 Liter glass jar — prepared via wood-churned Bilona method from indigenous Tharparkar A2 curd.
+- [Tharparkar Dhoop](https://ladoorganics.in/store/tharparkar-dhoop): Listed baseline ₹1,000 per Box — sacred aromatics crafted from desi cow dung and natural botanicals.
+- [Pure Kechua Khad](https://ladoorganics.in/store/pure-kechua-khad): Listed baseline ₹2,000 per 5kg Bag — vermicompost for garden soil health and kitchen gardens.
+- [Deep Work Bhunga Stay](https://ladoorganics.in/store/deep-work-bhunga-stay): Listed baseline ₹4,000 per Night — traditional Rajasthani earthen Bhunga retreat at the Pilani homestead (availability confirmed directly with the team).
+
+## Experiences, Traceability & Farm Charter
+- [Explore 3D Farm](https://ladoorganics.in/experience-3d): Interactive WebGL tour of the Pilani Gaushala, Bilona churn, solar farm, and Bhunga dwellings.
+- [Batch QR Traceability](https://ladoorganics.in/trace): Public verification ledger for approved batch records and lab purity reports.
+- [Our Heritage Story](https://ladoorganics.in/our-story): Indigenous Tharparkar cattle breeding, ethical calf-first milking, and circular farm practices.
+- [Knowledge Hub](https://ladoorganics.in/knowledge): Guides on A2 Bilona preparation, vermicompost soil ratios, Gau Seva transparency, and FAQs.
+- [Essentials Club](https://ladoorganics.in/essentials-club): Repeat delivery interest for households (15, 30, 45, or 60-day cadences).
+- [Corporate & Event Gifting](https://ladoorganics.in/corporate): Bulk organic hampers and GST-invoiced corporate gift enquiries.
+- [Official Connect Card](https://ladoorganics.in/connect): Digital card, `.vcf` contact download, and preview image (`/connect-card.png`).
+
+## Policies & Customer Support
+- [Customer Support & FAQs](https://ladoorganics.in/contact): Direct WhatsApp support topics and farm map link.
+- [Policies & Store Charter](https://ladoorganics.in/policies): Overview of all published terms.
+- [Privacy Policy](https://ladoorganics.in/policies/privacy): Personal data collection, payment security, and analytics consent terms.
+- [Shipping Policy](https://ladoorganics.in/policies/shipping): Dispatch timelines (2–4 business days from Pilani) and delivery coverage across India.
+- [Cancellations & No-Return Policy](https://ladoorganics.in/policies/refunds): Pre-dispatch cancellations, strict no-return policy on food/sacred consumables, and 24-hour transit damage replacement support.
+- [Terms & Conditions](https://ladoorganics.in/policies/terms): UDYAM registration, pricing, product disclaimers, and Jhunjhunu, Rajasthan jurisdiction.
