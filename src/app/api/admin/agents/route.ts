@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+import { generateGeminiStructured, isGeminiConfigured } from "@/lib/gemini";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,10 +28,12 @@ export async function GET(req: NextRequest) {
         queuedTasks: tasks.rows.filter((x) => x.status === "queued").length,
       },
       runtime: {
-        providerKeyDetected: Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY),
+        providerKeyDetected: isGeminiConfigured(),
         schedulerConfigured: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
-        executionEnabled: false,
-        note: "The control plane is installed. Task execution remains disabled until the isolated database migration, provider runtime, business integrations, scheduler and owner verification are complete.",
+        executionEnabled: isGeminiConfigured() && Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
+        note: isGeminiConfigured() && Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
+          ? "The approval-gated draft worker is configured. It can produce internal drafts only; it cannot read or change live business systems or send/publish anything."
+          : "Draft runtime needs GEMINI_API_KEY and a CRON_SECRET of at least 32 characters. Agents remain disabled until the owner verifies the provider and enables them.",
       },
       registryCount: LADO_AGENT_DEFINITIONS.length,
     }, { headers });
@@ -47,6 +50,33 @@ export async function POST(req: NextRequest) {
   const action = typeof body?.action === "string" ? body.action : "";
 
   try {
+    if (action === "verify_draft_runtime") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can verify agent runtime readiness." }, { status: 403, headers });
+      if (!isGeminiConfigured() || !process.env.CRON_SECRET || process.env.CRON_SECRET.length < 32) {
+        return NextResponse.json({ error: "Configure GEMINI_API_KEY and a CRON_SECRET of at least 32 characters before verifying the draft runtime." }, { status: 409, headers });
+      }
+      const probe = await generateGeminiStructured<{ ok: boolean }>({
+        systemInstruction: "Return only the requested JSON health response.",
+        prompt: "Confirm the Lado Organics draft worker provider connection. Return {ok:true}.",
+        schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
+        maxOutputTokens: 128,
+      });
+      if (!probe?.ok) return NextResponse.json({ error: "The configured AI provider did not pass its live readiness check." }, { status: 503, headers });
+      const client = await db.getClient();
+      try {
+        await client.query("BEGIN");
+        await client.query("UPDATE lado_agents SET runtime_ready=TRUE,updated_at=NOW()");
+        await client.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','runtime.draft_verified','Gemini draft worker provider verified. No external business integrations are enabled.',$1::jsonb,$2)", [JSON.stringify({ mode: "draft_only", provider: "gemini", external_actions_enabled: false }), actor.email]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+      return NextResponse.json({ ok: true, message: "Draft runtime provider verified. Agents are still paused; enable only the agents you want to use." }, { headers });
+    }
+
     if (action === "create_task") {
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 180) : "";
       const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 5000) : "";
@@ -140,7 +170,7 @@ export async function POST(req: NextRequest) {
       const agentKey = typeof body.agentKey === "string" ? body.agentKey : "";
       if (!LADO_AGENT_DEFINITIONS.some((item) => item.key === agentKey)) return NextResponse.json({ error: "Unknown agent." }, { status: 400, headers });
       const current = await db.query("SELECT runtime_ready FROM lado_agents WHERE agent_key=$1", [agentKey]);
-      if (!current.rows[0]?.runtime_ready) return NextResponse.json({ error: "This agent cannot be enabled yet: its runtime and integrations have not passed readiness checks." }, { status: 409, headers });
+      if (!current.rows[0]?.runtime_ready) return NextResponse.json({ error: "Verify the draft runtime before enabling this agent. Draft mode does not connect external business systems." }, { status: 409, headers });
       await db.query("UPDATE lado_agents SET enabled=TRUE,updated_at=NOW() WHERE agent_key=$1", [agentKey]);
       await db.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES($1,'agent.enabled','Agent enabled after runtime readiness check',$2)", [agentKey, actor.email]);
       return NextResponse.json({ ok: true, enabled: true }, { headers });
