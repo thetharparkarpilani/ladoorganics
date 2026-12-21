@@ -62,6 +62,94 @@ async function claimTasks(): Promise<ClaimedTask[]> {
   }
 }
 
+async function loadAgentContext(agentKey: string): Promise<Record<string, unknown>> {
+  const client = await db.getClient();
+  const context: Record<string, unknown> = {};
+  try {
+    await client.query("BEGIN READ ONLY");
+    const read = async (key: string, sql: string) => {
+      const result = await client.query(sql);
+      context[key] = result.rows;
+    };
+    switch (agentKey) {
+      case "central-manager":
+        await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready FROM public.lado_agents ORDER BY agent_key");
+        await read("task_status", "SELECT status,COUNT(*)::int AS count FROM public.lado_agent_tasks GROUP BY status ORDER BY status");
+        await read("order_status", "SELECT status,COUNT(*)::int AS count FROM public.orders GROUP BY status ORDER BY status");
+        break;
+      case "order-manager":
+        await read("recent_orders", "SELECT order_number,status,payment_method,payment_status,total_inr,created_at FROM public.orders ORDER BY created_at DESC LIMIT 20");
+        break;
+      case "inventory-manager":
+        await read("inventory", "SELECT p.slug,p.name_en,p.business_category,v.sku,v.label,v.stock_qty,v.price_inr,v.is_default FROM public.products p JOIN public.product_variants v ON v.product_id=p.id WHERE p.is_active=TRUE ORDER BY v.stock_qty ASC LIMIT 40");
+        break;
+      case "customer-support":
+        await read("published_knowledge", "SELECT category,title,question_patterns,answer FROM public.ai_knowledge WHERE is_published=TRUE ORDER BY sort_order ASC LIMIT 30");
+        await read("published_products", "SELECT slug,name_en,description_en,business_category,storage_instructions FROM public.products WHERE is_active=TRUE ORDER BY name_en LIMIT 30");
+        break;
+      case "customer-follow-up":
+        await read("contact_consent_aggregates", "SELECT whatsapp_opt_in,COUNT(*)::int AS customer_count FROM public.customer_profiles GROUP BY whatsapp_opt_in ORDER BY whatsapp_opt_in");
+        await read("waitlist_status_aggregates", "SELECT status,COUNT(*)::int AS entry_count FROM public.prelaunch_waitlist GROUP BY status ORDER BY status");
+        break;
+      case "marketing-manager":
+        await read("weekly_order_aggregates", "SELECT date_trunc('week',created_at)::date AS week,COUNT(*)::int AS order_count,SUM(total_inr)::numeric AS order_total_inr FROM public.orders WHERE created_at>=NOW()-INTERVAL '90 days' GROUP BY 1 ORDER BY 1");
+        await read("popular_order_items", "SELECT item_title,SUM(quantity)::int AS quantity_ordered FROM public.order_items GROUP BY item_title ORDER BY quantity_ordered DESC LIMIT 10");
+        break;
+      case "social-media-manager":
+        await read("published_products", "SELECT slug,name_en,description_en,production_method,storage_instructions FROM public.products WHERE is_active=TRUE ORDER BY name_en LIMIT 30");
+        await read("published_site_content", "SELECT content_key,title,body FROM public.site_content WHERE is_published=TRUE ORDER BY content_key LIMIT 20");
+        break;
+      case "seo-manager":
+        await read("public_catalogue", "SELECT slug,name_en,description_en,business_category FROM public.products WHERE is_active=TRUE ORDER BY name_en LIMIT 50");
+        await read("published_content_titles", "SELECT content_key,title,updated_at FROM public.site_content WHERE is_published=TRUE ORDER BY updated_at DESC LIMIT 30");
+        break;
+      case "sales-manager":
+        await read("b2b_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count,COALESCE(SUM(estimated_quantity),0)::numeric AS requested_quantity FROM public.b2b_enquiries GROUP BY status ORDER BY status");
+        await read("corporate_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count FROM public.corporate_enquiries GROUP BY status ORDER BY status");
+        break;
+      case "product-manager":
+        await read("catalogue", "SELECT p.slug,p.name_en,p.description_en,p.sourcing_info,p.production_method,p.storage_instructions,p.business_category,v.sku,v.label,v.price_inr,v.stock_qty FROM public.products p LEFT JOIN public.product_variants v ON v.product_id=p.id WHERE p.is_active=TRUE ORDER BY p.name_en LIMIT 60");
+        break;
+      case "shipping-manager":
+        await read("fulfilment_status", "SELECT status,COUNT(*)::int AS order_count FROM public.orders GROUP BY status ORDER BY status");
+        await read("payment_status", "SELECT payment_status,COUNT(*)::int AS order_count FROM public.orders GROUP BY payment_status ORDER BY payment_status");
+        break;
+      case "returns-manager":
+        await read("return_reason_aggregates", "SELECT status,reason,COUNT(*)::int AS request_count FROM public.order_returns GROUP BY status,reason ORDER BY status,reason");
+        break;
+      case "supplier-manager":
+        await read("supplier_directory", "SELECT name,company_name,category,is_active FROM public.suppliers ORDER BY is_active DESC,name LIMIT 40");
+        break;
+      case "finance-analyst":
+        await read("monthly_order_totals", "SELECT date_trunc('month',created_at)::date AS month,COUNT(*)::int AS order_count,SUM(total_inr)::numeric AS order_total_inr FROM public.orders GROUP BY 1 ORDER BY 1 DESC LIMIT 12");
+        await read("refund_totals", "SELECT refund_method,SUM(amount_inr)::numeric AS refunded_inr,COUNT(*)::int AS refund_count FROM public.order_refunds GROUP BY refund_method ORDER BY refund_method");
+        await read("expense_totals", "SELECT category,SUM(amount_inr)::numeric AS expense_inr,COUNT(*)::int AS expense_count FROM public.business_expenses GROUP BY category ORDER BY category");
+        break;
+      case "quality-compliance":
+        await read("batch_records", "SELECT batch_code,product_slug,product_name,production_date,packaging_date,best_before_date,is_approved,quality_checks,quantity_produced FROM public.product_batches ORDER BY created_at DESC LIMIT 30");
+        break;
+      case "website-operations":
+        await read("published_content_health", "SELECT content_key,title,is_published,updated_at FROM public.site_content ORDER BY updated_at DESC LIMIT 30");
+        await read("catalogue_health", "SELECT COUNT(*) FILTER (WHERE is_active)::int AS active_products,COUNT(*)::int AS total_products FROM public.products");
+        break;
+      default:
+        context.notice = "No business data adapter is enabled for this role.";
+    }
+    await client.query("COMMIT");
+    return {
+      source: "allowlisted_read_only_database_snapshot",
+      snapshot_at: new Date().toISOString(),
+      contains_customer_personal_data: false,
+      data: context,
+    };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function saveFailure(task: ClaimedTask, error: unknown) {
   const terminal = task.attempts >= MAX_ATTEMPTS;
   const message = error instanceof Error ? error.message.slice(0, 300) : "Draft generation failed.";
@@ -82,10 +170,12 @@ async function saveFailure(task: ClaimedTask, error: unknown) {
 async function executeDraft(task: ClaimedTask) {
   const agent = LADO_AGENT_DEFINITIONS.find((item) => item.key === task.assigned_agent_key);
   if (!agent) throw new Error("Agent definition is unavailable.");
+  const businessContext = await loadAgentContext(agent.key);
   const result = await generateGeminiStructured<DraftResult>({
     systemInstruction: [
       "You are a Lado Organics internal drafting assistant.",
-      "You may only analyse the supplied task text and supplied JSON context.",
+      "You may analyse the supplied task text, supplied JSON context and the allowlisted read-only business snapshot. The snapshot is the only live business data you may rely on.",
+      "Never request or expose customer names, emails, phone numbers, addresses, user IDs, payment identifiers or other personal data. The supplied database snapshot deliberately excludes these fields.",
       "Never claim to have accessed live orders, stock, customers, payments, suppliers, analytics, email, WhatsApp, shipping, social accounts, or website systems.",
       "Never perform or claim to perform an external action, database mutation, message sending, publishing, purchase, refund, payment, or deployment.",
       "Do not invent business facts, prices, stock quantities, certifications, batch records, customer details, or policies.",
@@ -95,7 +185,7 @@ async function executeDraft(task: ClaimedTask) {
     ].join(" "),
     prompt: JSON.stringify({
       agent: { name: agent.name, description: agent.description, domain: agent.domain },
-      task: { title: task.title, instruction: task.instruction, supplied_context: task.input },
+      task: { title: task.title, instruction: task.instruction, supplied_context: task.input, read_only_business_snapshot: businessContext },
       required_output: "An evidence-limited work draft for human review.",
     }),
     schema: {
