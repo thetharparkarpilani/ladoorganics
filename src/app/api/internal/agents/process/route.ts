@@ -7,7 +7,7 @@ import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
-const MAX_PER_RUN = 3;
+const MAX_PER_RUN = 1;
 const MAX_ATTEMPTS = 3;
 type ClaimedTask = {
   id: string; assigned_agent_key: string; title: string; instruction: string;
@@ -120,7 +120,8 @@ async function executeDraft(task: ClaimedTask) {
       },
       required: ["summary", "analysis", "draft", "recommendations", "missing_information", "proposed_subtasks"],
     },
-    maxOutputTokens: 2500,
+    maxOutputTokens: 1800,
+    timeoutMs: 8_000,
   });
   if (!result || !result.summary?.trim()) throw new Error("AI provider returned no usable structured draft.");
   const allowedKeys = new Set(LADO_AGENT_DEFINITIONS.map((item) => item.key));
