@@ -5,8 +5,13 @@ const originalFetch = globalThis.fetch;
 const calls = [];
 
 globalThis.fetch = async (input, init) => {
-  const url = String(input);
-  calls.push({ url, body: typeof init?.body === "string" ? init.body : "" });
+  const url = input instanceof Request ? input.url : String(input);
+  const body = typeof init?.body === "string"
+    ? init.body
+    : input instanceof Request
+      ? await input.clone().text()
+      : "";
+  calls.push({ url, body });
 
   if (url.includes("/interactions")) {
     return new Response(
