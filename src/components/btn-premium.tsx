@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { motionTokens, springs } from "@/lib/motion-tokens";
 import { motionConfig } from "@/lib/motion-config";
 
