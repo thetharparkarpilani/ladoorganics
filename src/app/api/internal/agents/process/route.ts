@@ -67,6 +67,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
   const context: Record<string, unknown> = {};
   try {
     await client.query("BEGIN READ ONLY");
+    await client.query("SET LOCAL statement_timeout = '1000ms'");
     const read = async (key: string, sql: string) => {
       const result = await client.query(sql);
       context[key] = result.rows;
