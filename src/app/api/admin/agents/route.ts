@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
         prompt: "Confirm the Lado Organics draft worker provider connection. Return {ok:true}.",
         schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
         maxOutputTokens: 128,
+        timeoutMs: 7_000,
       });
       if (!probe?.ok) return NextResponse.json({ error: "The configured AI provider did not pass its live readiness check." }, { status: 503, headers });
       const client = await db.getClient();
