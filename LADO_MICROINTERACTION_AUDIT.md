@@ -1,3 +1,4 @@
+{% raw %}
 # Lado Organics — Micro-Interaction & Animation Upgrade Guide
 
 ## 🎯 GOAL
@@ -507,3 +508,5 @@ Apply to: All "Buy Now", "Add to Cart", "Learn More", "Contact Us" buttons acros
 - `LADO_FIXES.md` — General bug fixes (earlier file)
 - `LADO_LOGO_STANDARDIZATION.md` — Logo standardization guide
 - `animation_audit.md` — Subagent's raw audit data
+
+{% endraw %}
