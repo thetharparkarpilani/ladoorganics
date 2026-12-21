@@ -106,7 +106,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
         await read("published_content_titles", "SELECT content_key,title,updated_at FROM public.site_content WHERE is_published=TRUE ORDER BY updated_at DESC LIMIT 30");
         break;
       case "sales-manager":
-        await read("b2b_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count,COALESCE(SUM(CASE WHEN estimated_quantity ~ '^[0-9]+(\\.[0-9]+)?");
+        await read("b2b_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count,COALESCE(SUM(CASE WHEN estimated_quantity ~ '^[0-9]+(\\.[0-9]+)?$' THEN estimated_quantity::numeric ELSE 0 END),0)::numeric AS requested_quantity FROM public.b2b_enquiries GROUP BY status ORDER BY status");
         await read("corporate_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count FROM public.corporate_enquiries GROUP BY status ORDER BY status");
         break;
       case "product-manager":
@@ -294,7 +294,7 @@ async function processQueue(req: NextRequest) {
 
 export async function GET(req: NextRequest) { return processQueue(req); }
 export async function POST(req: NextRequest) { return processQueue(req); }
- THEN estimated_quantity::numeric ELSE 0 END),0)::numeric AS requested_quantity FROM public.b2b_enquiries GROUP BY status ORDER BY status");
+        await read("b2b_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count,COALESCE(SUM(CASE WHEN estimated_quantity ~ '^[0-9]+(\\.[0-9]+)?$' THEN estimated_quantity::numeric ELSE 0 END),0)::numeric AS requested_quantity FROM public.b2b_enquiries GROUP BY status ORDER BY status");
         await read("corporate_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count FROM public.corporate_enquiries GROUP BY status ORDER BY status");
         break;
       case "product-manager":
