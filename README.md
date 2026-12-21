@@ -57,6 +57,10 @@ The scripts are not substitutes for browser testing. Verify real user journeys o
 
 See `.env.example` for the documented variable names. Configure values in local environment files or the correct Vercel environment scope. Keep preview and production credentials isolated. Do not copy production database credentials into preview to silence a preview error.
 
+## Lado Central AI
+
+The initial 16-agent control-plane design, safety boundaries, integration prerequisites and rollout sequence are documented in [docs/LADO_AI_AGENT_OPERATING_MODEL.md](docs/LADO_AI_AGENT_OPERATING_MODEL.md). Agent registration and task tables are defined in db/migrations/036_lado_autonomous_agents.sql. The first release is deliberately disabled-by-default and queues tasks for review; it does not claim autonomous execution until tool adapters, credentials, scheduler and preview tests are verified.
+
 ## Architecture and task guidance
 
 - `AGENT.md` and `AGENTS.md`: repository-wide rules for coding agents.
