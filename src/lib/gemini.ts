@@ -48,14 +48,16 @@ async function runInteractionWithFallback(
     input: Parameters<GoogleGenAI["interactions"]["create"]>[0]["input"];
     responseFormat?: Parameters<GoogleGenAI["interactions"]["create"]>[0]["response_format"];
     maxOutputTokens: number;
+    timeoutMs?: number;
   },
 ): Promise<string | null> {
   const client = getClient();
   if (!client) return null;
 
   const primaryModel = getGeminiModel();
-  const candidates =
-    primaryModel === FAST_GEMINI_FALLBACK_MODEL
+  const candidates = params.timeoutMs
+    ? [{ model: primaryModel, timeoutMs: params.timeoutMs }]
+    : primaryModel === FAST_GEMINI_FALLBACK_MODEL
       ? [{ model: primaryModel, timeoutMs: PRIMARY_TIMEOUT_MS }]
       : [
           { model: primaryModel, timeoutMs: PRIMARY_TIMEOUT_MS },
@@ -123,6 +125,7 @@ export async function generateGeminiStructured<T>(params: {
   prompt: string;
   schema: Record<string, unknown>;
   maxOutputTokens?: number;
+  timeoutMs?: number;
 }): Promise<T | null> {
   const raw = await runInteractionWithFallback({
     systemInstruction: params.systemInstruction,
@@ -133,6 +136,7 @@ export async function generateGeminiStructured<T>(params: {
       schema: params.schema,
     },
     maxOutputTokens: params.maxOutputTokens ?? 4096,
+    timeoutMs: params.timeoutMs,
   });
   if (!raw) return null;
   return JSON.parse(raw) as T;
