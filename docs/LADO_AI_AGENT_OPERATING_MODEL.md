@@ -7,6 +7,7 @@ The first release registers 16 logical agents: one Central Manager and 15 specia
 - `/api/internal/agents/process` is a server-side worker invoked by Vercel Cron.
 - The worker claims only tasks with an unexpired owner approval, an enabled agent and a verified runtime.
 - PostgreSQL `FOR UPDATE SKIP LOCKED` prevents two invocations claiming the same task.
+- The worker is limited to a 10-second function duration and processes one task per invocation to fit the current Vercel Hobby plan; the model call is time-bounded to eight seconds.
 - A task is limited to three attempts with exponential backoff and a stale-running lease recovery window.
 - The worker uses the existing server-side Gemini integration to produce structured drafts.
 - Results and activity events are committed transactionally and shown in the admin console.
