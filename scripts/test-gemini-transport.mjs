@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+
+process.env.GEMINI_API_KEY = "lado-test-key";
+const originalFetch = globalThis.fetch;
+const calls = [];
+
+globalThis.fetch = async (input, init) => {
+  const url = String(input);
+  calls.push({ url, body: typeof init?.body === "string" ? init.body : "" });
+
+  if (url.includes("/interactions")) {
+    return new Response(
+      JSON.stringify({ error: { code: 503, message: "mock Interactions transport unavailable", status: "UNAVAILABLE" } }),
+      {
+        status: 503,
+        headers: { "content-type": "application/json", "retry-after": "0" },
+      },
+    );
+  }
+
+  if (url.includes(":generateContent")) {
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [{ text: '{"ok":true,"transport":"generateContent"}' }],
+            },
+            finishReason: "STOP",
+          },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  }
+
+  throw new Error(`Unexpected Gemini request URL in test: ${url}`);
+};
+
+try {
+  const { generateGeminiStructured } = await import("../src/lib/gemini.ts");
+  const result = await generateGeminiStructured({
+    prompt: "Return a JSON object confirming the transport fallback.",
+    schema: {
+      type: "object",
+      properties: {
+        ok: { type: "boolean" },
+        transport: { type: "string" },
+      },
+      required: ["ok", "transport"],
+      additionalProperties: false,
+    },
+    maxOutputTokens: 64,
+    timeoutMs: 20_000,
+  });
+
+  assert.deepEqual(result, { ok: true, transport: "generateContent" });
+  assert.equal(calls.filter((call) => call.url.includes("/interactions")).length, 2);
+  assert.equal(calls.filter((call) => call.url.includes(":generateContent")).length, 1);
+  assert.ok(calls.at(-1)?.body.includes("responseJsonSchema"));
+  console.log("Gemini transport integration passed: Interactions 503 -> models.generateContent JSON fallback.");
+} finally {
+  globalThis.fetch = originalFetch;
+}
