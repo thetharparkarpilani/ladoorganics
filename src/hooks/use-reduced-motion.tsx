@@ -1,5 +1,5 @@
 "use client"
-import { useReducedMotion } from "motion/react"
+import { useReducedMotion } from "framer-motion"
 
 export function useSafeMotion(fullY: number = 16) {
   const reduce = useReducedMotion()
