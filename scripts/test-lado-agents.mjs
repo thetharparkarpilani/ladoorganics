@@ -37,6 +37,7 @@ assert.ok(worker.includes("allowlisted_read_only_database_snapshot"));
 assert.ok(worker.includes("contains_customer_personal_data: false"));
 assert.ok(worker.includes("read_only_business_snapshot"));
 assert.ok(worker.includes("task_outcomes_by_agent"));
+assert.ok(worker.includes("THEN estimated_quantity::numeric ELSE 0 END"));
 assert.ok(worker.includes("SELECT order_number,status,payment_method,payment_status,total_inr,created_at"));
 assert.ok(!worker.includes("guest_email"));
 assert.ok(!worker.includes("guest_phone"));
