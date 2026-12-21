@@ -1,13 +1,14 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, type HTMLMotionProps } from "framer-motion";
+import type { ReactNode } from "react";
 import { motionTokens, springs } from "@/lib/motion-tokens";
 import { motionConfig } from "@/lib/motion-config";
 
-interface BtnPremiumProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface BtnPremiumProps extends Omit<HTMLMotionProps<"button">, "children"> {
   variant?: "primary" | "secondary" | "ghost";
   size?: "sm" | "md" | "lg";
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export function BtnPremium({
