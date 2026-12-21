@@ -37,12 +37,13 @@ function getClient(): GoogleGenAI | null {
 
 export function getGeminiProviderStatus(error: unknown): number {
   if (typeof error !== "object" || error === null) return 0;
-  const value = "statusCode" in error
-    ? (error as { statusCode?: unknown }).statusCode
-    : "status" in error
-      ? (error as { status?: unknown }).status
-      : 0;
-  return Number(value) || 0;
+  const statusCode = "statusCode" in error
+    ? Number((error as { statusCode?: unknown }).statusCode)
+    : 0;
+  const status = "status" in error
+    ? Number((error as { status?: unknown }).status)
+    : 0;
+  return statusCode || status || 0;
 }
 
 export function getGeminiRetryAfterSeconds(error: unknown): number | undefined {
@@ -109,8 +110,11 @@ async function runInteractionWithFallback(
           generation_config: buildGenerationConfig(candidate.model, params.maxOutputTokens),
         },
         {
-          timeout_ms: timeoutMs,
-          retries: { strategy: "none" },
+          // @google/genai HttpOptions uses camelCase and milliseconds.
+          // Unknown keys were silently ignored by the SDK, so our previous
+          // timeout_ms/retries settings did not enforce the intended budget.
+          timeout: timeoutMs,
+          retryOptions: { attempts: 1 },
         },
       );
       let interaction: Awaited<ReturnType<typeof request>>;
@@ -129,10 +133,19 @@ async function runInteractionWithFallback(
         }
       }
       if (interaction.status && interaction.status !== "completed") {
+        const status = interaction.status;
+        const detail = "error" in interaction && interaction.error
+          ? JSON.stringify(interaction.error).slice(0, 500)
+          : "";
+        lastError = new Error(
+          `Gemini interaction ended with status "${status}" without a completed response.${detail ? ` ${detail}` : ""}`,
+        );
+        console.warn(`Gemini interaction (${candidate.model}) returned non-completed status:`, status, detail);
         continue;
       }
       const text = typeof interaction.output_text === "string" ? interaction.output_text.trim() : "";
       if (text) return text;
+      lastError = new Error(`Gemini interaction (${candidate.model}) completed without output_text.`);
     } catch (error) {
       lastError = error;
       console.warn(`Gemini interaction (${candidate.model}) fell back:`, error instanceof Error ? error.message : error);
