@@ -12,3 +12,14 @@ assert.ok(route.includes("BEGIN"));assert.ok(route.includes("ROLLBACK"));assert.
 assert.ok(route.includes("action === \"review_task\""));assert.ok(route.includes('actor.role !== "owner"'));assert.ok(route.includes("executionStarted: false"));
 assert.ok(ui.includes("Approval inbox"));assert.ok(ui.includes("Queue task for review"));assert.ok(ui.includes("Approve"));assert.ok(ui.includes("Reject"));
 console.log("Lado AI control-plane contract tests passed: 16 unique agents, disabled-by-default, RLS/revokes, admin authorization and approval-first queue.");
+
+const worker=await readFile(new URL("../src/app/api/internal/agents/process/route.ts",import.meta.url),"utf8");
+assert.ok(worker.includes("a.status='approved'"));
+assert.ok(worker.includes("ag.enabled=TRUE AND ag.runtime_ready=TRUE"));
+assert.ok(worker.includes("FOR UPDATE OF t SKIP LOCKED"));
+assert.ok(worker.includes("MAX_ATTEMPTS = 3"));
+assert.ok(worker.includes("external_actions_taken: false"));
+assert.ok(worker.includes("store")===false);
+assert.ok(worker.includes("Never perform or claim to perform an external action"));
+assert.ok(worker.includes("GEMINI_API_KEY"));
+console.log("Lado agent draft-worker safety contracts passed: approved tasks only, enabled/readiness gate, concurrency lock, retries and no external actions.");
