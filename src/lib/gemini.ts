@@ -173,6 +173,7 @@ async function runGenerateContentFallback(params: {
     ? [primaryModel]
     : [primaryModel, FAST_GEMINI_FALLBACK_MODEL];
   const candidateTimeoutMs = Math.max(2_500, Math.floor(params.timeoutMs / candidates.length));
+  let lastError: unknown;
 
   for (const model of candidates) {
     try {
@@ -194,12 +195,14 @@ async function runGenerateContentFallback(params: {
       if (text) return text;
       console.warn(`Gemini generateContent fallback (${model}) completed without text.`);
     } catch (error) {
+      lastError = error;
       console.warn(
         `Gemini generateContent fallback (${model}) failed:`,
         error instanceof Error ? error.message : error,
       );
     }
   }
+  if (lastError) throw lastError;
   return null;
 }
 
