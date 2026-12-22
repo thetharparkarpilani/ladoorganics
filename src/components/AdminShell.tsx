@@ -10,6 +10,7 @@ type QueueCounts = Record<string, number>;
 
 const navigation = [
   { href: "/admin", label: "Overview", icon: "◫", badgeKey: "" },
+  { href: "/admin/3d", label: "3D Command Centre", icon: "✧", badgeKey: "" },
   { href: "/admin/orders", label: "Orders & Payments", icon: "▤", badgeKey: "openOrders" },
   { href: "/admin/inventory", label: "Products & Inventory", icon: "◈", badgeKey: "" },
   { href: "/admin/operations", label: "Business Operations", icon: "▦", badgeKey: "" },
