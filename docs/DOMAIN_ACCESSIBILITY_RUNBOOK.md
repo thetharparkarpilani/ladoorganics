@@ -15,10 +15,11 @@ The Vercel project must keep both custom domains attached to the production proj
 
 Run `npm run check:domain-accessibility` to check:
 
-- IPv4 DNS resolution for the apex and www hostnames (and report IPv6 if published).
+- IPv4 DNS resolution for the apex and www hostnames through the runner, Google Public DNS, and Cloudflare DNS (and report IPv6 if published).
 - Redirect chains for all four entry points, with a five-hop ceiling.
 - A final HTTP 200 at the canonical HTTPS homepage.
-- HTTP 200 responses from `/robots.txt`, `/sitemap.xml`, and `/api/health`.
+- HTTP 200 responses from the homepage, store, story, knowledge, contact, 3D experience, robots, sitemap, and health routes.
+- Homepage security headers, canonical sitemap advertisement, and absence of the staging hostname from the sitemap.
 - The health endpoint's expected service identity.
 
 GitHub Actions runs this check daily and supports manual execution from the Actions tab. The monitor is read-only: it never edits DNS, Vercel settings, GitHub content, email routing, or customer data.
