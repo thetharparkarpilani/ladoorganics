@@ -20,6 +20,7 @@ import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
 import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
 import FarmShortsSection from "@/components/FarmShortsSection";
 import ShareAndReferSection from "@/components/ShareAndReferSection";
+import SocialLinks from "@/components/SocialLinks";
 import {
   BilonaChurnAnimatedIcon,
   CinematicSvgDefs,
@@ -1173,6 +1174,7 @@ export default function HomePage() {
             </nav>
           </div>
         </div>
+        <SocialLinks variant="home" />
 
         <div className="lado-cine-footer-bottom">
           <span>© {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan, India</span>
@@ -1199,8 +1201,12 @@ export default function HomePage() {
                   addressCountry: "IN",
                 },
                 sameAs: [
-                  "https://www.youtube.com/@TheTharparkar",
-                  "https://ladoorganics.in/connect",
+                  "https://www.instagram.com/ladoorganics/",
+                  "https://www.facebook.com/ladoorganics",
+                  "https://www.youtube.com/@ladoorganics",
+                  "https://www.pinterest.com/ladoorganics/",
+                  "https://www.threads.com/@ladoorganics",
+                  "https://x.com/ladoorganics",
                 ],
               },
               {
