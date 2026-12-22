@@ -31,6 +31,8 @@ jobs:
         run: npm ci
       - name: Check TypeScript
         run: npm run typecheck
+      - name: Validate domain monitor syntax
+        run: node --check scripts/check-domain-accessibility.mjs
       - name: Test Lado AI multilingual retrieval
         run: npm run test:lado-ai
       - name: Test Lado autonomous-agent control plane
