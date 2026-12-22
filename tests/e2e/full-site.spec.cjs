@@ -14,14 +14,14 @@ const pages = inventory.pages.map(item => ({ ...item, url: appPath(item.path) })
 
 test.describe("complete App Router page surface", () => {
   for (const item of pages) {
-    test(\`renders \${item.url} (\${item.area}) without a server error\`, async ({ page }) => {
+    test(`renders ${item.url} (${item.area}) without a server error`, async ({ page }) => {
       const runtimeErrors = [];
       page.on("pageerror", error => runtimeErrors.push(error.message));
       const response = await page.goto(item.url, { waitUntil: "domcontentloaded" });
       expect(response, item.url + " did not return a document response").not.toBeNull();
       const status = response.status();
       const isDynamic = item.path.includes("[");
-      expect(isDynamic ? [200, 404] : [200], \`\${item.url} returned HTTP \${status}\`).toContain(status);
+      expect(isDynamic ? [200, 404] : [200], `${item.url} returned HTTP ${status}`).toContain(status);
       await expect(page.locator("body")).not.toBeEmpty();
       const text = (await page.locator("body").innerText()).trim();
       expect(text.length, item.url + " rendered an empty document").toBeGreaterThan(0);
@@ -83,7 +83,7 @@ test.describe("public customer journeys", () => {
         viewport: document.documentElement.clientWidth,
         content: document.documentElement.scrollWidth
       }));
-      expect(dimensions.content, \`\${url} overflows horizontally: \${JSON.stringify(dimensions)}\`)
+      expect(dimensions.content, `${url} overflows horizontally: ${JSON.stringify(dimensions)}`)
         .toBeLessThanOrEqual(dimensions.viewport + 2);
     }
   });
