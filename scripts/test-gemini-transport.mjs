@@ -64,7 +64,19 @@ try {
   assert.equal(calls.filter((call) => call.url.includes("/interactions")).length, 2);
   assert.equal(calls.filter((call) => call.url.includes(":generateContent")).length, 1);
   assert.ok(calls.at(-1)?.body.includes("responseJsonSchema"));
-  console.log("Gemini transport integration passed: Interactions 503 -> models.generateContent JSON fallback.");
+
+  const beforeSingleAttempt = calls.length;
+  await assert.rejects(generateGeminiStructured({
+    prompt: "Single-attempt permission gate test.",
+    schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
+    maxOutputTokens: 64,
+    timeoutMs: 5_000,
+    singleAttempt: true,
+  }));
+  const singleAttemptCalls = calls.slice(beforeSingleAttempt);
+  assert.equal(singleAttemptCalls.filter((call) => call.url.includes("/interactions")).length, 1);
+  assert.equal(singleAttemptCalls.filter((call) => call.url.includes(":generateContent")).length, 0);
+  console.log("Gemini transport integration passed: default fallback works; owner-approved single-attempt mode makes one request and no fallback.");
 } finally {
   globalThis.fetch = originalFetch;
 }
