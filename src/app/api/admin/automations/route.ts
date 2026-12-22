@@ -49,7 +49,7 @@ export async function POST(req:NextRequest){
   if(action==="run"){
    const id=clean(body?.id,50);if(!UUID.test(id))return NextResponse.json({error:"Choose a valid workflow."},{status:400,headers});
    const result=await executeAutomationWorkflow(id,"manual",actor.email);
-   await db.query("INSERT INTO public.audit_logs(action,entity_type,entity_id,metadata) VALUES('AUTOMATION_WORKFLOW_RUN','automation_workflow',$1,$2::jsonb)",[id,JSON.stringify({runId:result.runId,status:result.status,actor:actor.email})]);
+   await db.query("INSERT INTO public.audit_logs(action,entity_type,entity_id,metadata) VALUES('AUTOMATION_WORKFLOW_RUN','automation_workflow',$1,$2::jsonb)",[id,JSON.stringify({runId:("runId" in result)?result.runId:null,status:("status" in result)?result.status:"skipped",actor:actor.email})]);
    return NextResponse.json({ok:true,...result},{headers});
   }
   return NextResponse.json({error:"Unsupported automation action."},{status:400,headers});
