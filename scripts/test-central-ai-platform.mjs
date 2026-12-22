@@ -38,6 +38,8 @@ assert.match(migration, /REVOKE ALL PRIVILEGES/);
 assert.match(route, /getAdminActor\(req, "staff"\)/);
 assert.match(route, /planCentralAIMission/);
 assert.match(route, /central_ai_health_checks/);
+assert.match(route, /jsonb_agg\(jsonb_build_object/);
+assert.match(route, /AS steps/);
 assert.ok(route.includes("save_knowledge"));
 assert.ok(route.includes("verify_knowledge"));
 assert.ok(route.includes("queue_mission"));
@@ -76,6 +78,8 @@ assert.equal(JSON.parse(vercelConfig).crons.find((item) => item.path === "/api/i
 assert.match(ui, /Generate mission plan/);
 assert.match(ui, /queueMission/);
 assert.match(ui, /Queue safe steps for approval/);
+assert.match(ui, /evidence items/);
+assert.match(ui, /mission.steps.map/);
 assert.match(ui, /Open approval inbox/);
 assert.match(ui, /Integration readiness/);
 assert.match(ui, /KNOWLEDGE VAULT/);
