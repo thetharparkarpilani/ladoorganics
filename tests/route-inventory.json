@@ -1,0 +1,499 @@
+{
+  "generatedFrom": "src/app on main at test-suite baseline",
+  "pages": [
+    {
+      "path": "src/app/about/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/admin/3d/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/agents/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/ai-knowledge/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/ai/mission-control/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/ai/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/analytics/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/automations/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/bookings/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/communications/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/community/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/content/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/customers/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/inventory/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/operations/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/orders/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/sponsorships/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/staff/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/support/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/admin/system/page.tsx",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/auth/callback/page.tsx",
+      "area": "authentication"
+    },
+    {
+      "path": "src/app/checkout/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/community/page.tsx",
+      "area": "community"
+    },
+    {
+      "path": "src/app/connect/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/contact/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/corporate/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/dashboard/orders/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/profile/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/reviews/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/rewards/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/sponsorships/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/stays/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/subscriptions/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/dashboard/support/page.tsx",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/essentials-club/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/experience-3d/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/knowledge/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/library/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/login/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/our-story/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/policies/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/policies/privacy/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/policies/refunds/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/policies/shipping/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/policies/terms/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/products/[slug]/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/search/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/store/[slug]/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/store/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/trace/[batchCode]/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/trace/page.tsx",
+      "area": "public-page"
+    }
+  ],
+  "routes": [
+    {
+      "path": "src/app/api/admin/agents/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/ai-knowledge/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/ai/control-plane/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/ai/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/automations/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/catalog/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/community/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/customers/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/operations/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/records/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/search/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/session/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/site-content/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/staff/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/stats/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/system/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/templates/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/workspace/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/auth/google/exchange/route.ts",
+      "area": "authentication"
+    },
+    {
+      "path": "src/app/api/auth/logout/route.ts",
+      "area": "authentication"
+    },
+    {
+      "path": "src/app/api/auth/otp/send/route.ts",
+      "area": "authentication"
+    },
+    {
+      "path": "src/app/api/auth/otp/verify/route.ts",
+      "area": "authentication"
+    },
+    {
+      "path": "src/app/api/auth/session-profile/route.ts",
+      "area": "authentication"
+    },
+    {
+      "path": "src/app/api/b2b/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/bookings/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/catalog/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/community/posts/[id]/comments/route.ts",
+      "area": "community"
+    },
+    {
+      "path": "src/app/api/community/posts/[id]/like/route.ts",
+      "area": "community"
+    },
+    {
+      "path": "src/app/api/community/posts/route.ts",
+      "area": "community"
+    },
+    {
+      "path": "src/app/api/community/reviews/route.ts",
+      "area": "community"
+    },
+    {
+      "path": "src/app/api/community/upload/route.ts",
+      "area": "community"
+    },
+    {
+      "path": "src/app/api/concierge/orders/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/concierge/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/corporate/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/coupons/validate/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/dashboard/customer/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/essentials/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/notifications/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/orders/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/profile/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/returns/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/reviews/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/rewards/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/dashboard/support/route.ts",
+      "area": "customer-account"
+    },
+    {
+      "path": "src/app/api/gemini/companion/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/health/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/internal/agents/process/route.ts",
+      "area": "internal"
+    },
+    {
+      "path": "src/app/api/internal/agents/schedule/route.ts",
+      "area": "internal"
+    },
+    {
+      "path": "src/app/api/internal/central-ai/monitor/route.ts",
+      "area": "internal"
+    },
+    {
+      "path": "src/app/api/internal/notifications/process/route.ts",
+      "area": "internal"
+    },
+    {
+      "path": "src/app/api/orders/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/payments/create-order/route.ts",
+      "area": "payments"
+    },
+    {
+      "path": "src/app/api/payments/verify/route.ts",
+      "area": "payments"
+    },
+    {
+      "path": "src/app/api/payments/webhook/route.ts",
+      "area": "payments"
+    },
+    {
+      "path": "src/app/api/referrals/me/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/search/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/shipping/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/site-content/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/sponsorships/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/sponsorships/transparency/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/subscriptions/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/support/tickets/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/trace/[batchCode]/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/waitlist/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/youtube/shorts/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/brand-icon/route.ts",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/connect-card.png/route.ts",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/favicon.ico/route.ts",
+      "area": "public-page"
+    }
+  ]
+}
