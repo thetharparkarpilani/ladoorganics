@@ -150,10 +150,10 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN");
         const approval = await client.query(
-          "SELECT id::text,task_id::text,status,requested_action FROM lado_agent_approvals WHERE id=$1::uuid FOR UPDATE",
+          "SELECT id::text,task_id::text,status,requested_action,(expires_at>NOW()) AS active FROM lado_agent_approvals WHERE id=$1::uuid FOR UPDATE",
           [approvalId],
         );
-        if (!approval.rows[0] || approval.rows[0].status !== "pending") {
+        if (!approval.rows[0] || approval.rows[0].status !== "pending" || approval.rows[0].active !== true) {
           await client.query("ROLLBACK");
           return NextResponse.json({ error: "This approval is no longer pending." }, { status: 409, headers });
         }
