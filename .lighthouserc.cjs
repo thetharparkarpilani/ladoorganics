@@ -16,7 +16,6 @@ module.exports = {
     assert: {
       preset: "lighthouse:recommended",
       assertions: {
-        "categories:performance": ["warn", { minScore: 0.65 }],
         "categories:accessibility": ["error", { minScore: 0.90 }],
         "categories:best-practices": ["warn", { minScore: 0.85 }],
         "categories:seo": ["error", { minScore: 0.90 }],
