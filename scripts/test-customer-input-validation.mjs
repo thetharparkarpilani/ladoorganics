@@ -26,7 +26,7 @@ test("validates email shape, length and whitespace handling", () => {
 });
 test("requires a six-digit plausible Indian PIN code", () => {
   for (const pin of ["333031", "110001", "400001"]) assert.equal(validatePostalCode(pin), null, pin);
-  for (const pin of ["", "33303", "3330310", "33A031", "000000", " 333031x"]) assert.ok(validatePostalCode(pin), String(pin));
+  for (const pin of ["", "33303", "3330310", "33A031", "000000", "033031", " 333031x"]) assert.ok(validatePostalCode(pin), String(pin));
 });
 test("validates all checkout fields and identifies each invalid field", () => {
   const valid = {customerName:"Aarav Sharma",email:"customer@example.com",phone:"+91 98765-43210",addressLine1:"House 12, Main Road",addressLine2:"Near market",city:"Pilani",state:"Rajasthan",postalCode:"333031"};
