@@ -223,7 +223,7 @@ async function executeDraft(task: ClaimedTask) {
     );
     if (permission.rows[0]?.status !== "approved") {
       await requestAiPermission(task, agent.risk);
-      return;
+      return false;
     }
     // This is the only provider call in the agent execution path. It is unreachable
     // until an owner has approved this task's distinct use_ai_tokens approval.
@@ -297,6 +297,7 @@ async function executeDraft(task: ClaimedTask) {
       [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ execution_mode: taskNeedsAi(task) ? "ai_owner_approved" : "deterministic_no_ai", ai_provider_called: taskNeedsAi(task), external_actions_taken: false })],
     );
     await client.query("COMMIT");
+    return true;
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;
@@ -317,8 +318,8 @@ async function processQueue(req: NextRequest) {
   let completed = 0, retried = 0, failed = 0;
   for (const task of tasks) {
     try {
-      await executeDraft(task);
-      completed++;
+      const finished = await executeDraft(task);
+      if (finished) completed++; else retried++;
     } catch (error) {
       console.error("Lado agent draft failed:", task.id, error);
       try {
