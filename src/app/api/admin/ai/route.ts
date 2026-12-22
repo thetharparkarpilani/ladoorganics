@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
@@ -28,7 +28,7 @@ function routeAgent(message: string) {
   return "central-manager";
 }
 
-function isWorkRequest(message: string) {
+function isApprovalCommand(message: string) { return /^(?:please\\s+)?(?:approve|reject)(?:\\s+(?:that|this))?(?:\\s+task)?(?:\\s+[0-9a-f-]{36})?\\s*[.!]?$/i.test(message.trim()); }\n\nfunction isWorkRequest(message: string) {
   const imperative = /^(please\s+)?(assign|ask|tell|delegate|make|create|build|fix|update|review|audit|check|prepare|run|investigate|implement|develop|deploy|publish|send|delete|change|do)\b/i;
   const conversational = /^(can you|could you|would you|please|i want you to|i need you to|tell the central agent to)\s+(please\s+)?(assign|ask|tell|delegate|make|create|build|fix|update|review|audit|check|prepare|run|investigate|implement|develop|deploy|publish|send|delete|change|do)\b/i;
   return imperative.test(message) || conversational.test(message)
@@ -125,7 +125,57 @@ export async function POST(req: NextRequest) {
     let responseText = "";
     let metadata: Record<string, unknown> = { mode: "deterministic_code_first", ai_provider_called: false };
     let task: Record<string, unknown> | null = null;
-    if (isWorkRequest(message)) {
+    const approvalCommand = message.match(/^(?:please\\s+)?(approve|reject)(?:\\s+(?:that|this))?(?:\\s+task)?(?:\\s+([0-9a-f-]{36}))?\\s*[.!]?$/i);
+    if (approvalCommand) {
+      if (actor.role !== "owner") {
+        client.release();
+        return NextResponse.json({ error: "Only the account owner can approve or reject tasks." }, { status: 403, headers });
+      }
+      const decision = approvalCommand[1].toLowerCase() === "approve" ? "approved" : "rejected";
+      const requestedTaskId = approvalCommand[2] || "";
+      const reviewClient = await db.getClient();
+      let approvalId = "";
+      let taskId = "";
+      try {
+        await reviewClient.query("BEGIN");
+        const pending = requestedTaskId
+          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND t.requested_by=$2 AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId, actor.email])
+          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.requested_by=$1 AND t.input->>'conversation_id'=$2 AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [actor.email, conversationId]);
+        if (pending.rows.length !== 1) {
+          await reviewClient.query("ROLLBACK");
+          reviewClient.release();
+          const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Say approve task followed by the full task ID." : "I could not find one unexpired pending task for this conversation. Open the pending approval card or provide its full task ID.";
+          return NextResponse.json({ error: reason }, { status: 409, headers });
+        }
+        approvalId = String(pending.rows[0].approval_id);
+        taskId = String(pending.rows[0].task_id);
+        await reviewClient.query("UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note='Owner decision submitted in Central AI chat.',reviewed_at=NOW() WHERE id=$1::uuid", [approvalId, decision, actor.email]);
+        await reviewClient.query("UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')", [taskId, decision === "approved" ? "queued" : "cancelled"]);
+        await reviewClient.query("INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)", [taskId, "approval." + decision, "Task " + decision + " by owner directly in Central AI chat.", actor.email]);
+        await reviewClient.query("COMMIT");
+      } catch (error) {
+        await reviewClient.query("ROLLBACK").catch(() => undefined);
+        reviewClient.release();
+        throw error;
+      }
+      reviewClient.release();
+      let dispatchScheduled = false;
+      const secret = process.env.CRON_SECRET || "";
+      if (decision === "approved" && secret.length >= 32) {
+        dispatchScheduled = true;
+        const workerUrl = new URL("/api/internal/agents/process", req.url);
+        after(async () => {
+          try {
+            const response = await fetch(workerUrl, { method: "POST", headers: { authorization: "Bearer " + secret, "cache-control": "no-store" }, cache: "no-store", signal: AbortSignal.timeout(110000) });
+            if (!response.ok) console.error("Central AI approval dispatch failed:", response.status);
+          } catch (error) { console.error("Central AI approval dispatch failed; approved task remains queued:", error); }
+        });
+      }
+      responseText = decision === "approved"
+        ? (dispatchScheduled ? "Approved. The task is now queued and the deterministic worker has been dispatched. I will show its result in the task queue when it completes." : "Approved. The task is queued, but automatic dispatch is unavailable because the worker secret is not configured.")
+        : "Rejected. The task has been cancelled and will not run.";
+      metadata = { ...metadata, intent: "review_approval", task_id: taskId, approval_id: approvalId, approval_status: decision, dispatch_scheduled: dispatchScheduled };
+    } else if (isWorkRequest(message)) {
       const agentKey = routeAgent(message);
       const definition = LADO_AGENT_DEFINITIONS.find((agent) => agent.key === agentKey) || LADO_AGENT_DEFINITIONS[0];
       const title = message.slice(0, 160);
