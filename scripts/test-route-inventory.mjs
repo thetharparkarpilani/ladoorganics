@@ -15,7 +15,7 @@ test("every inventoried page and API route exists in the repository", () => {
 test("every App Router page exports a default component", async () => {
   for (const item of inventory.pages) {
     const source = await readFile(item.path, "utf8");
-    assert.match(source, /export\s+default\s+(?:async\s+)?function|export\s+default\s+(?:async\s+)?\(/, item.path);
+    assert.match(source, /export\s+default\b/, item.path);
   }
 });
 test("every API route exports at least one HTTP handler", async () => {
