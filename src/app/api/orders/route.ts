@@ -9,6 +9,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { normalizeReferralCode } from "@/lib/referrals";
 import { normalizeCouponCode, validateCouponForCheckout, type ValidatedCoupon } from "@/lib/coupons";
 import { sendCustomerWebPush } from "@/lib/web-push";
+import { validateCustomerInputs, normalizeIndianMobile } from "@/lib/customer-input-validation";
 
 export const runtime = "nodejs";
 
@@ -106,11 +107,17 @@ export async function POST(req: NextRequest) {
   const giftNote = clean(body.giftNote, 240);
   const address = [address1, address2, city, state, postal, "India"].filter(Boolean).join(", ");
 
-  if (!customerName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      !phone || !/^[+0-9()\-\s]{7,20}$/.test(phone) ||
-      !address1 || !city || !state || !/^\d{6}$/.test(postal)) {
-    return NextResponse.json({ error: "Please provide your name, valid email, phone number and complete delivery address with a 6-digit PIN code." }, { status: 400 });
+  const customerInputErrors = validateCustomerInputs({
+    customerName, email, phone, addressLine1: address1, addressLine2: address2,
+    city, state, postalCode: postal,
+  });
+  if (Object.keys(customerInputErrors).length > 0) {
+    return NextResponse.json({
+      error: "Please correct the highlighted customer and delivery details.",
+      fieldErrors: customerInputErrors,
+    }, { status: 400 });
   }
+  const normalizedPhone = normalizeIndianMobile(phone)!;
 
   let client: Awaited<ReturnType<typeof db.getClient>>;
   try {
@@ -229,7 +236,7 @@ export async function POST(req: NextRequest) {
         subtotal_inr, discount_inr, total_inr, coupon_code, gift_note, status, payment_method, payment_status)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,'pending_confirmation',$14,$15)`,
       [
-        orderId, orderNumber, userId, idempotencyKey, customerName, email, phone, address,
+        orderId, orderNumber, userId, idempotencyKey, customerName, email, `+91${normalizedPhone}`, address,
         subtotal, discountInr, total, appliedCoupon?.code || null, giftNote || null, method, paymentStatus,
       ]
     );
