@@ -59,6 +59,21 @@ export default function AdminAIMissionControl() {
     finally { setBusy(false); }
   };
 
+  const queueMission = async (missionId: string) => {
+    if (busy || !isOwner) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired. Sign in again.");
+      const response = await fetch("/api/admin/ai/control-plane", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action: "queue_mission", missionId }), cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Mission could not be queued.");
+      setNotice(data.message || "Mission steps queued for owner approval. No work has executed.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Mission could not be queued."); }
+    finally { setBusy(false); }
+  };
+
   const saveKnowledge = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !isOwner) return;
@@ -150,6 +165,6 @@ export default function AdminAIMissionControl() {
       <div className="space-y-3 rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Knowledge records</h2><p className="text-xs text-white/40">Unverified records are not approved business facts.</p>{knowledge.length ? knowledge.map((item) => <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-black/15 p-3"><div><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-[10px] text-white/40">{item.category.replaceAll("_", " ")} · {item.source_label || item.source_url || "No source reference"}</p></div><div className="flex items-center gap-2"><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (item.verification_status === "verified" ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-200/10 text-amber-100")}>{item.verification_status}</span>{isOwner && item.verification_status !== "verified" && (item.source_label || item.source_url) && <button disabled={busy} onClick={() => void verifyKnowledge(item.id)} className="rounded-lg border border-emerald-300/20 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Verify</button>}</div></article>) : <p className="text-sm text-white/35">{loading ? "Loading knowledge…" : "No knowledge records yet."}</p>}</div>
     </section>
 
-    <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Mission history</h2><span className="text-[10px] text-white/35">Refreshes every 15 seconds</span></div><div className="mt-4 space-y-2">{missions.length ? missions.map((mission) => <article key={mission.id} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{mission.title}</p><span className="rounded-full bg-white/5 px-2 py-1 text-[9px] uppercase text-white/55">{mission.status} · {mission.risk_level}</span></div><p className="mt-1 text-xs text-white/40">{mission.objective}</p>{Array.isArray(mission.missing_information) && mission.missing_information.length > 0 && <p className="mt-2 text-xs text-amber-100/70">Needs information: {mission.missing_information.join(" · ")}</p>}</article>) : <p className="text-sm text-white/35">{loading ? "Loading missions…" : "No missions created yet."}</p>}</div></section>
+    <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Mission history</h2><span className="text-[10px] text-white/35">Refreshes every 15 seconds</span></div><div className="mt-4 space-y-2">{missions.length ? missions.map((mission) => <article key={mission.id} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{mission.title}</p><span className="rounded-full bg-white/5 px-2 py-1 text-[9px] uppercase text-white/55">{mission.status} · {mission.risk_level}</span></div><p className="mt-1 text-xs text-white/40">{mission.objective}</p>{Array.isArray(mission.missing_information) && mission.missing_information.length > 0 && <p className="mt-2 text-xs text-amber-100/70">Needs information: {mission.missing_information.join(" · ")}</p>}{isOwner && mission.status === "planned" && (!mission.missing_information || mission.missing_information.length === 0) && <div className="mt-3 flex flex-wrap items-center gap-2"><button disabled={busy} onClick={() => void queueMission(mission.id)} className="rounded-lg border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-xs font-semibold text-emerald-100 disabled:opacity-40">{busy ? "Queueing…" : "Queue safe steps for approval"}</button><a href="/admin/agents" className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/65 hover:bg-white/5">Review approvals ↗</a><span className="text-[10px] text-white/35">Queues draft-only tasks; each requires separate approval.</span></div>}{mission.status === "needs_approval" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-amber-100/70">Waiting for owner approval</span><a href="/admin/agents" className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/65 hover:bg-white/5">Open approval inbox ↗</a></div>}</article>) : <p className="text-sm text-white/35">{loading ? "Loading missions…" : "No missions created yet."}</p>}</div></section>
   </main>;
 }
