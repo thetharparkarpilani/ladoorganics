@@ -64,6 +64,8 @@ export type LadoShareChannel =
   | "facebook"
   | "telegram"
   | "x"
+  | "threads"
+  | "pinterest"
   | "email"
   | "instagram"
   | "native";
@@ -104,6 +106,12 @@ export function buildLadoShareIntentUrl(
       return `https://t.me/share/url?url=${encodedUrl}&text=${encodedMessage}`;
     case "x":
       return `https://twitter.com/intent/tweet?text=${encodedMessage}&url=${encodedUrl}`;
+    case "threads":
+      return `https://www.threads.com/intent/post?text=${encodedMessage}&url=${encodedUrl}`;
+    case "pinterest": {
+      const mediaUrl = new URL("/connect-card.png", shareUrl).toString();
+      return `https://www.pinterest.com/pin/create/button/?url=${encodedUrl}&media=${encodeURIComponent(mediaUrl)}&description=${encodedMessage}`;
+    }
     case "email":
       return `mailto:?subject=${encodeURIComponent(LADO_CONNECT_SHARE_TITLE)}&body=${encodeURIComponent(message + "\\n\\nOpen the Lado Connect Card: " + shareUrl)}`;
   }
