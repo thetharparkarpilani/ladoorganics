@@ -43,15 +43,28 @@ Central AI is the owner-controlled operating system for Lado Organics. It coordi
 - Static impact preview with affected-area estimates, explicit non-execution notice and rollback considerations.
 - Database-backed health heartbeat and scheduled daily monitor for database, agent queue, workforce and integration registry, with deduplicated alert events.
 - Integration readiness is explicitly reported from connection state; seeded providers are not claimed as connected.
-- Mission planning is plan-only; it does not trigger agent execution or external side effects.
+- Owner-only mission queueing for eligible deterministic plan-only steps; each step becomes a separate pending owner approval in the existing Agent Workforce inbox. No task runs merely because a mission was queued.
+- Mission step status and evidence are updated by the deterministic worker; failed or policy-blocked mission steps mark the mission blocked for owner recovery review.
+- Mission Control displays per-step agent, execution mode, approval/execution state and recorded evidence.
 - The current Vercel Hobby project permits daily cron jobs only, so proactive scheduled checks run daily; higher-frequency schedules require a Vercel plan that supports them.
 
 ## Acceptance gates
 1. TypeScript, lint, unit/contract and production build pass.
 2. Migration applies cleanly and RLS/revokes are verified.
 3. Owner/manager access boundaries are tested for every endpoint.
-4. Approval replay, expiry, target mismatch and concurrent approval tests pass.
+4. Existing task approvals are revalidated by the worker; the next hardening gate is approval binding to a canonical action/target/payload fingerprint, with replay, expiry, target mismatch and concurrency tests.
 5. Every agent action has a registered capability and policy.
-6. GitHub workflow is validated in a non-production branch before production credentials are enabled.
+6. GitHub App authorization is configured in the application runtime and its workflow is validated in a non-production branch before production credentials are enabled.
 7. Every external integration has a real connection health check; no placeholder counts as connected.
 8. Production rollout requires review of the PR, migration and deployment plan.
+
+
+## Remaining external dependencies and unfinished stages
+- The connected GitHub connector installation grants this assistant repository access; it does not provide an application credential that the deployed Lado runtime can use. The Vercel project currently has no GitHub App ID, private key, client ID or webhook secret environment variables. An owner-created/authorized GitHub App and secure runtime configuration are required for in-app code writing, branch/PR automation and CI repair.
+- SMTP settings exist in Vercel, but the email integration registry has no validated health-check handshake or owner-approved send workflow. Do not mark it connected based only on environment variable presence.
+- WhatsApp, payment, shipping and analytics provider integrations remain not configured until their respective provider authorization and live health checks are implemented.
+- The mission queue currently supports deterministic plan-only specialist tasks and sends them to the existing owner approval inbox. Code changes, production changes, publishing, customer communication, catalogue mutations and money movement remain blocked from this mission executor.
+- The current mission planner uses deterministic keyword decomposition and is not an unrestricted natural-language reasoning engine. It must continue to report missing information rather than inventing details.
+- Mission execution recovery currently marks failed/policy-blocked steps for review; automatic safe compensation, checkpoint replay and complete dependency-aware resumption remain future work.
+- Approval records still need canonical payload fingerprints and target binding across all task-creation and approval entry points before any side-effect executor is enabled.
+- Scheduled monitoring remains daily on the connected Vercel Hobby plan.
