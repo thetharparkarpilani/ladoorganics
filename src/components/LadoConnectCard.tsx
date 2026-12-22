@@ -89,13 +89,13 @@ export default function LadoConnectCard({
     <article className="relative overflow-hidden rounded-3xl border border-[#e9c76b]/55 bg-gradient-to-br from-[#071e12] via-[#0f2d1b] to-[#174027] p-6 sm:p-8 text-[#faf4e6] shadow-[0_24px_65px_rgba(4,14,8,0.52)]">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#e9c76b]/25 pb-5">
         <div className="flex items-center gap-4">
-          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-2 border-[#ffe885] bg-[#f8ecd0] p-1.5 shadow-[0_0_24px_rgba(68,245,148,0.45)]">
+          <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#ffe885] bg-[#f8ecd0] p-1.5 shadow-[0_0_24px_rgba(68,245,148,0.45)]">
             <Image
               src="/images/lado-organics/Ladologo.png"
               alt="Lado Organics emblem"
               width={56}
               height={56}
-              className="h-full w-full object-contain"
+              className="h-full w-full scale-[1.45] object-contain"
             />
           </div>
           <div>
