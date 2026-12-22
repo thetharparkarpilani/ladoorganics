@@ -159,7 +159,7 @@ export async function GET(req: NextRequest) {
         h("div", { style: { display: "flex", color: gold, fontSize: square ? 17 : 13, fontWeight: 800, letterSpacing: ".15em" } }, "HERITAGE · TRADITION · TRANSPARENCY"),
         h("div", { style: { display: "flex", borderRadius: "999px", background: gold, padding: "8px 13px", color: "#0a2618", fontSize: square ? 15 : 12, fontWeight: 800 } }, "ladoorganics.in" + (path.startsWith("/") ? path : "/" + path))
       ),
-      h("div", { style: { display: "flex", marginTop: "8px", color: "rgba(245,235,213,.48)", fontSize: square ? 12 : 9, letterSpacing: ".17em" } }, "SHOP THE STORE  ·  EXPLORE THE FARM  ·  TRACE YOUR BATCH  ·  CONNECT WITH US")
+      h("div", { style: { display: "flex", marginTop: "8px", color: "rgba(245,235,213,.48)", fontSize: square ? 12 : 9, letterSpacing: ".17em" } }, "WHATSAPP CONTACT  ·  FIND OUR PILANI FARM  ·  EXPLORE THE 3D TOUR  ·  LADOORGANICS.IN/CONNECT")
     )
   );
 
