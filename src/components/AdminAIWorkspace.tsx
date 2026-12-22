@@ -41,9 +41,14 @@ export default function AdminAIWorkspace() {
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
 
   const openConversation = async (id: string) => {
-    setConversationId(id);
-    setMessages([]);
-    setNotice("Conversation selected. Send a message to continue; previous messages remain stored.");
+    setConversationId(id); setMessages([]); setError(""); setNotice("");
+    try {
+      const auth = await token();
+      const response = await fetch("/api/admin/ai?conversationId=" + encodeURIComponent(id), { headers: { "x-admin-token": auth }, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load conversation history.");
+      setMessages((data.messages || []).filter((item: Message) => item.role === "user" || item.role === "assistant"));
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load conversation history."); }
   };
 
   const send = async (event?: FormEvent, preset?: string) => {
