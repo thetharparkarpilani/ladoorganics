@@ -36,6 +36,8 @@ try {
   await run(migration036);
   const migration038 = await readFile(new URL("../db/migrations/038_workflow_automation.sql", import.meta.url), "utf8");
   await run(migration038);
+  const migration039 = await readFile(new URL("../db/migrations/039_event_driven_automation.sql", import.meta.url), "utf8");
+  await run(migration039);
   const agentRegistry = await run("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE enabled)::int AS enabled, COUNT(*) FILTER (WHERE runtime_ready)::int AS runtime_ready FROM public.lado_agents");
   assert.deepEqual(agentRegistry.rows[0], { total: 16, enabled: 0, runtime_ready: 0 });
   const agentCapabilities = await run("SELECT agent_key,allowed_actions FROM public.lado_agents ORDER BY agent_key");
