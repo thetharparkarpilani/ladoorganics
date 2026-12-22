@@ -94,6 +94,8 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const shareText = LADO_CONNECT_SHARE_MESSAGE;
   const shareOrigin = typeof window !== "undefined" ? window.location.origin : "https://ladoorganics.in";
   const connectShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode });
+  const instagramShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "instagram" });
+  const copiedShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "copy_link" });
   const whatsappShareUrl = buildLadoShareIntentUrl("whatsapp", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "whatsapp" }));
   const facebookShareUrl = buildLadoShareIntentUrl("facebook", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "facebook" }));
   const telegramShareUrl = buildLadoShareIntentUrl("telegram", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "telegram" }));
@@ -104,7 +106,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const whatsappContactUrl = whatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Namaste Lado Organics! I found your Connect Card and would like to get in touch.") : "/contact";
 
   const copyInstagramCaption = async () => {
-    const caption = LADO_INSTAGRAM_SHARE_CAPTION + "\n\n" + connectShareUrl;
+    const caption = LADO_INSTAGRAM_SHARE_CAPTION + "\n\n" + instagramShareUrl;
     try {
       await navigator.clipboard.writeText(caption);
       flashFeedback("Instagram caption copied. Add the downloaded card photo to your post or story.");
@@ -115,10 +117,10 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
 
   const copyConnectLink = async () => {
     try {
-      await navigator.clipboard.writeText(connectShareUrl);
+      await navigator.clipboard.writeText(copiedShareUrl);
       flashFeedback("Lado Connect Card link copied. Share it with anyone.");
     } catch {
-      window.prompt("Copy the Lado Connect Card link:", connectShareUrl);
+      window.prompt("Copy the Lado Connect Card link:", copiedShareUrl);
     }
   };
 
