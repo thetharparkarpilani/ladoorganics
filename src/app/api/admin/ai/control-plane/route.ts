@@ -58,7 +58,38 @@ export async function POST(req: NextRequest) {
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const body = await req.json().catch(() => null);
   const action = clean(body?.action, 40);
-  if (!["plan_mission","save_knowledge","verify_knowledge","queue_mission","retry_mission_step","check_email_connection","check_github_connection"].includes(action)) return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
+  if (!["plan_mission","save_knowledge","verify_knowledge","queue_mission","retry_mission_step","check_email_connection","check_github_connection","check_supabase_connection"].includes(action)) return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
+  if (action === "check_supabase_connection") {
+    if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can verify provider connections." }, { status: 403, headers });
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || "";
+    if (!supabaseUrl || !serviceKey) {
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='not_configured',last_checked_at=NOW(),last_error='Supabase URL or server-side secret key is missing.',updated_at=NOW() WHERE provider_key='supabase'");
+      return NextResponse.json({ ok: false, connectionStatus: "not_configured", error: "SUPABASE_URL and a server-side SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) are required in the secure deployment environment. No data was changed." }, { status: 409, headers });
+    }
+    const started = Date.now();
+    try {
+      const endpoint = new URL("/rest/v1/central_ai_missions?select=id&limit=1", supabaseUrl);
+      const response = await fetch(endpoint, {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, Accept: "application/json" },
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      });
+      if (!response.ok) throw Object.assign(new Error("Supabase REST health query failed"), { code: "SUPABASE_REST_HTTP_" + response.status });
+      const latency = Date.now() - started;
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='connected',last_checked_at=NOW(),last_error=NULL,metadata=metadata || $1::jsonb,updated_at=NOW() WHERE provider_key='supabase'", [JSON.stringify({ verification: "authenticated_read_only_rest_query", table: "central_ai_missions", latency_ms: latency })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('supabase-rest','healthy',$1,$2::jsonb)", [latency, JSON.stringify({ authenticated: true, operation: "read_only", data_changed: false })]);
+      await db.query("INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('integration.supabase_verified','info','central-ai-control-plane','Supabase authenticated read-only health check succeeded.',$1::jsonb)", [JSON.stringify({ latency_ms: latency, actor: actor.email })]);
+      return NextResponse.json({ ok: true, connectionStatus: "connected", latencyMs: latency, message: "Supabase authenticated read-only API check succeeded. No data was changed." }, { headers });
+    } catch (error) {
+      const failure = error as { code?: string };
+      const safeCode = typeof failure?.code === "string" ? failure.code.replace(/[^A-Z0-9_-]/gi, "").slice(0,50) : "SUPABASE_VERIFY_FAILED";
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='degraded',last_checked_at=NOW(),last_error=$1,metadata=metadata || $2::jsonb,updated_at=NOW() WHERE provider_key='supabase'", [safeCode, JSON.stringify({ verification: "authenticated_read_only_rest_query" })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('supabase-rest','degraded',$1,$2::jsonb)", [Date.now() - started, JSON.stringify({ error_code: safeCode, data_changed: false })]);
+      return NextResponse.json({ ok: false, connectionStatus: "degraded", error: "Supabase verification failed (" + safeCode + "). Check the project URL, server-side secret key and API availability. No data was changed." }, { status: 502, headers });
+    }
+  }
+
   if (action === "check_github_connection") {
     if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can verify provider connections." }, { status: 403, headers });
     const appId = process.env.GITHUB_APP_ID || "";
