@@ -111,7 +111,7 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <main className="admin-overview space-y-7">
+    <div className="admin-overview space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[9px] font-bold uppercase tracking-[.28em] text-emerald-300/75">LADO ORGANICS / OWNER CONSOLE</p>
@@ -173,6 +173,6 @@ export default function AdminDashboardPage() {
       </section>
 
       {adminToken && (adminRole === "owner" || adminRole === "manager") && <div className="space-y-6"><AdminNotificationCentre adminToken={adminToken} /><AdminProductInventory adminToken={adminToken} /><AdminOperationsPanel adminToken={adminToken} onRefreshDashboard={refreshDashboard} /></div>}
-    </main>
+    </div>
   );
 }
