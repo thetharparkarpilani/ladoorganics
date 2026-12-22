@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store" };
 
 function authorized(req: NextRequest): boolean {
   const expected = process.env.CRON_SECRET || "";
-  const supplied = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   return expected.length >= 32 && supplied.length === expected.length &&
     timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
 }
