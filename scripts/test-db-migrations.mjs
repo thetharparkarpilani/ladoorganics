@@ -40,6 +40,20 @@ try {
   await run(migration039);
   const migration042 = await readFile(new URL("../db/migrations/042_central_ai_mission_control.sql", import.meta.url), "utf8");
   await run(migration042);
+  const migration043 = await readFile(new URL("../db/migrations/043_approval_action_fingerprints.sql", import.meta.url), "utf8");
+  await run(migration043);
+  const probeTask = await run("INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,requested_by,input) VALUES('central-manager','Fingerprint probe','Read-only fingerprint test','migration-test',$1::jsonb) RETURNING id::text", [JSON.stringify({ source: "migration-test", target: "before" })]);
+  const probeTaskId = probeTask.rows[0].id;
+  await run("INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task','low','migration-test')", [probeTaskId]);
+  const pendingFingerprint = await run("SELECT action_fingerprint,approved_fingerprint FROM public.lado_agent_approvals WHERE task_id=$1::uuid", [probeTaskId]);
+  assert.ok(pendingFingerprint.rows[0].action_fingerprint);
+  assert.equal(pendingFingerprint.rows[0].approved_fingerprint, null);
+  await run("UPDATE public.lado_agent_approvals SET status='approved' WHERE task_id=$1::uuid", [probeTaskId]);
+  const approvedFingerprint = await run("SELECT action_fingerprint=approved_fingerprint AS bound FROM public.lado_agent_approvals WHERE task_id=$1::uuid", [probeTaskId]);
+  assert.equal(approvedFingerprint.rows[0].bound, true);
+  await run("UPDATE public.lado_agent_tasks SET instruction='Changed after owner approval' WHERE id=$1::uuid", [probeTaskId]);
+  const driftProbe = await run("SELECT a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval) AS still_valid FROM public.lado_agent_approvals a JOIN public.lado_agent_tasks t ON t.id=a.task_id WHERE t.id=$1::uuid", [probeTaskId]);
+  assert.equal(driftProbe.rows[0].still_valid, false);
   const centralAiTables = await run("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename = ANY($1::text[])", [[
     "central_ai_missions", "central_ai_mission_steps", "central_ai_knowledge_items",
     "central_ai_policy_rules", "central_ai_integrations", "central_ai_events", "central_ai_health_checks"
@@ -113,5 +127,5 @@ try {
     await client.query("ROLLBACK");
   } finally { client.release(); }
 
-  console.log("PostgreSQL migration integration tests passed: grants, profile RLS ownership, SECURITY DEFINER revocation, default privileges, FK indexes, catalogue category and private notification outbox.");
+  console.log("PostgreSQL migration integration tests passed: grants, RLS, approval fingerprints, post-approval payload drift rejection, and schema constraints.");
 } finally { await pool.end(); }

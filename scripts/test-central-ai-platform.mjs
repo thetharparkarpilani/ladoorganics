@@ -3,9 +3,10 @@ import { readFile } from "node:fs/promises";
 import { classifyCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [planner, migration, route, ui, page, roadmap, shell, palette, worker, monitor, vercelConfig] = await Promise.all([
+const [planner, migration, approvalMigration, route, ui, page, roadmap, shell, palette, worker, monitor, vercelConfig] = await Promise.all([
   read("src/lib/central-ai-platform.ts"),
   read("db/migrations/042_central_ai_mission_control.sql"),
+  read("db/migrations/043_approval_action_fingerprints.sql"),
   read("src/app/api/admin/ai/control-plane/route.ts"),
   read("src/components/AdminAIMissionControl.tsx"),
   read("src/app/admin/ai/mission-control/page.tsx"),
@@ -44,6 +45,20 @@ assert.ok(route.includes("save_knowledge"));
 assert.ok(route.includes("verify_knowledge"));
 assert.ok(route.includes("queue_mission"));
 assert.ok(route.includes("retry_mission_step"));
+assert.ok(route.includes("check_email_connection"));
+assert.ok(route.includes("check_github_connection"));
+assert.ok(route.includes("check_supabase_connection"));
+assert.match(route, /authenticated_read_only_rest_query/);
+assert.match(route, /data_changed: false/);
+assert.match(route, /GITHUB_APP_PRIVATE_KEY/);
+assert.match(route, /createSign\("RSA-SHA256"\)/);
+assert.match(route, /pull_requests !== "write"/);
+assert.match(route, /No repository changes were made/);
+assert.match(route, /installation_and_repository_access/);
+assert.match(route, /transporter\.verify\(\)/);
+assert.match(route, /No email was sent/);
+assert.match(route, /SMTP_HOST/);
+assert.match(route, /connection_status='connected'/);
 assert.match(route, /Only the owner can resume a blocked mission step/);
 assert.match(route, /step.status !== "blocked"/);
 assert.match(route, /central-ai-mission-recovery/);
@@ -63,6 +78,15 @@ assert.match(route, /No work was executed/);
 assert.match(worker, /evaluateTaskPolicy/);
 assert.match(worker, /central_ai_policy_rules/);
 assert.match(worker, /ownerApprovalVerified/);
+assert.match(worker, /action_fingerprint=a.approved_fingerprint/);
+assert.match(worker, /lado_agent_approval_fingerprint/);
+assert.match(worker, /approval.payload_mismatch/);
+assert.match(worker, /Approval integrity check failed/);
+assert.match(worker, /const invalidated = await client.query/);
+assert.match(approvalMigration, /lado_agent_approval_fingerprint/);
+assert.match(approvalMigration, /approved_fingerprint/);
+assert.match(approvalMigration, /BEFORE INSERT OR UPDATE/);
+assert.match(approvalMigration, /Approval invalidated/);
 assert.match(worker, /savePolicyBlock/);
 assert.match(worker, /task.policy_blocked/);
 assert.match(worker, /verified_business_knowledge/);
@@ -91,6 +115,12 @@ assert.match(ui, /Open approval inbox/);
 assert.match(ui, /retryMissionStep/);
 assert.match(ui, /Retry for approval/);
 assert.match(ui, /Integration readiness/);
+assert.match(ui, /checkEmailConnection/);
+assert.match(ui, /checkGitHubConnection/);
+assert.match(ui, /checkSupabaseConnection/);
+assert.match(ui, /Verify Supabase API/);
+assert.match(ui, /Verify GitHub App permissions/);
+assert.match(ui, /Verify SMTP \(no email sent\)/);
 assert.match(ui, /KNOWLEDGE VAULT/);
 assert.match(ui, /Save unverified knowledge/);
 assert.match(ui, /Owner verification requires a source reference/);

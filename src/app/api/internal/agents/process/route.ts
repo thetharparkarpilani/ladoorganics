@@ -41,15 +41,12 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
   const row = policy.rows[0] as { decision: "allow" | "require_approval" | "deny"; enabled: boolean; risk_level: string } | undefined;
   if (!row || !row.enabled) throw new Error("Central AI policy is missing or disabled; task stopped fail-closed.");
   if (row.decision === "deny") throw new Error("Central AI policy denied this task category. No work was executed.");
-  let ownerApprovalVerified = false;
-  if (row.decision === "require_approval") {
-    const approval = await db.query(
-      "SELECT 1 FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action='execute_task' AND status='approved' AND expires_at>NOW() LIMIT 1",
-      [task.id],
-    );
-    ownerApprovalVerified = approval.rows.length === 1;
-    if (!ownerApprovalVerified) throw new Error("A current owner approval is required by Central AI policy.");
-  }
+  const approval = await db.query(
+    "SELECT 1 FROM public.lado_agent_approvals a JOIN public.lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW() AND a.action_fingerprint=a.approved_fingerprint AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval) LIMIT 1",
+    [task.id],
+  );
+  const ownerApprovalVerified = approval.rows.length === 1;
+  if (!ownerApprovalVerified) throw new Error("A current owner approval bound to this exact task action and payload is required. No work was executed.");
   return { policyKey, decision: row.decision, riskLevel: row.risk_level, ownerApprovalVerified, executionMode: "draft_only" as const };
 }
 
@@ -66,6 +63,15 @@ async function claimTasks(): Promise<ClaimedTask[]> {
         [JSON.stringify(expired.rows)],
       );
     }
+    const invalidated = await client.query(
+      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Approval integrity check failed: the task target or payload changed after owner approval. Create a new task and request fresh approval.',updated_at=NOW() WHERE t.status IN ('queued','needs_approval') AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW()) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW() AND a.action_fingerprint=a.approved_fingerprint AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) RETURNING t.id::text,t.assigned_agent_key",
+    );
+    if (invalidated.rows.length) {
+      await client.query(
+        "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) SELECT assigned_agent_key,task_id::uuid,'approval.payload_mismatch','Task cancelled because its target or payload no longer matches the owner-approved fingerprint.',jsonb_build_object('reason','approval_fingerprint_mismatch'),'system:agent-worker' FROM jsonb_to_recordset($1::jsonb) AS x(task_id text,assigned_agent_key text)",
+        [JSON.stringify(invalidated.rows)],
+      );
+    }
     await client.query(
       "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE (t.status IN ('queued','needs_approval') OR (t.status='running' AND t.started_at<NOW()-INTERVAL '10 minutes')) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status IN ('pending','approved') AND a.expires_at>NOW())",
     );
@@ -79,6 +85,8 @@ async function claimTasks(): Promise<ClaimedTask[]> {
         JOIN public.lado_agent_approvals a ON a.task_id=t.id AND a.requested_action='execute_task'
         JOIN public.lado_agents ag ON ag.agent_key=t.assigned_agent_key
         WHERE a.status='approved' AND a.expires_at>NOW()
+          AND a.action_fingerprint=a.approved_fingerprint
+          AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)
           AND ag.enabled=TRUE AND ag.runtime_ready=TRUE
           AND (
             t.input->>'source' NOT IN ('central-ai-mission','central-ai-mission-recovery')

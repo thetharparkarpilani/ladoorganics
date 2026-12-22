@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { planCentralAIMission } from "@/lib/central-ai-platform";
+import nodemailer from "nodemailer";
+import { createSign } from "node:crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +58,140 @@ export async function POST(req: NextRequest) {
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const body = await req.json().catch(() => null);
   const action = clean(body?.action, 40);
-  if (!["plan_mission","save_knowledge","verify_knowledge","queue_mission","retry_mission_step"].includes(action)) return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
+  if (!["plan_mission","save_knowledge","verify_knowledge","queue_mission","retry_mission_step","check_email_connection","check_github_connection","check_supabase_connection"].includes(action)) return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
+  if (action === "check_supabase_connection") {
+    if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can verify provider connections." }, { status: 403, headers });
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || "";
+    if (!supabaseUrl || !serviceKey) {
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='not_configured',last_checked_at=NOW(),last_error='Supabase URL or server-side secret key is missing.',updated_at=NOW() WHERE provider_key='supabase'");
+      return NextResponse.json({ ok: false, connectionStatus: "not_configured", error: "SUPABASE_URL and a server-side SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) are required in the secure deployment environment. No data was changed." }, { status: 409, headers });
+    }
+    const started = Date.now();
+    try {
+      const endpoint = new URL("/rest/v1/central_ai_missions?select=id&limit=1", supabaseUrl);
+      const response = await fetch(endpoint, {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, Accept: "application/json" },
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      });
+      if (!response.ok) throw Object.assign(new Error("Supabase REST health query failed"), { code: "SUPABASE_REST_HTTP_" + response.status });
+      const latency = Date.now() - started;
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='connected',last_checked_at=NOW(),last_error=NULL,metadata=metadata || $1::jsonb,updated_at=NOW() WHERE provider_key='supabase'", [JSON.stringify({ verification: "authenticated_read_only_rest_query", table: "central_ai_missions", latency_ms: latency })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('supabase-rest','healthy',$1,$2::jsonb)", [latency, JSON.stringify({ authenticated: true, operation: "read_only", data_changed: false })]);
+      await db.query("INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('integration.supabase_verified','info','central-ai-control-plane','Supabase authenticated read-only health check succeeded.',$1::jsonb)", [JSON.stringify({ latency_ms: latency, actor: actor.email })]);
+      return NextResponse.json({ ok: true, connectionStatus: "connected", latencyMs: latency, message: "Supabase authenticated read-only API check succeeded. No data was changed." }, { headers });
+    } catch (error) {
+      const failure = error as { code?: string };
+      const safeCode = typeof failure?.code === "string" ? failure.code.replace(/[^A-Z0-9_-]/gi, "").slice(0,50) : "SUPABASE_VERIFY_FAILED";
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='degraded',last_checked_at=NOW(),last_error=$1,metadata=metadata || $2::jsonb,updated_at=NOW() WHERE provider_key='supabase'", [safeCode, JSON.stringify({ verification: "authenticated_read_only_rest_query" })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('supabase-rest','degraded',$1,$2::jsonb)", [Date.now() - started, JSON.stringify({ error_code: safeCode, data_changed: false })]);
+      return NextResponse.json({ ok: false, connectionStatus: "degraded", error: "Supabase verification failed (" + safeCode + "). Check the project URL, server-side secret key and API availability. No data was changed." }, { status: 502, headers });
+    }
+  }
+
+  if (action === "check_github_connection") {
+    if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can verify provider connections." }, { status: 403, headers });
+    const appId = process.env.GITHUB_APP_ID || "";
+    const installationId = process.env.GITHUB_APP_INSTALLATION_ID || "";
+    const privateKey = (process.env.GITHUB_APP_PRIVATE_KEY || "").replace(/\\n/g, "\n");
+    const repository = process.env.GITHUB_REPOSITORY || "thetharparkarpilani/ladoorganics";
+    const configured = Boolean(appId && installationId && privateKey.includes("BEGIN") && repository.includes("/"));
+    if (!configured) {
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='not_configured',last_checked_at=NOW(),last_error='GitHub App credentials or repository configuration are incomplete.',updated_at=NOW() WHERE provider_key='github'");
+      return NextResponse.json({ ok: false, connectionStatus: "not_configured", error: "Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID, GITHUB_APP_PRIVATE_KEY and optionally GITHUB_REPOSITORY in the secure deployment environment. No repository changes were made." }, { status: 409, headers });
+    }
+    const started = Date.now();
+    const now = Math.floor(Date.now() / 1000);
+    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const unsigned = encode({ alg: "RS256", typ: "JWT" }) + "." + encode({ iat: now - 60, exp: now + 540, iss: appId });
+    try {
+      const signer = createSign("RSA-SHA256");
+      signer.update(unsigned);
+      signer.end();
+      const appJwt = unsigned + "." + signer.sign(privateKey, "base64url");
+      const tokenResponse = await fetch("https://api.github.com/app/installations/" + encodeURIComponent(installationId) + "/access_tokens", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + appJwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Lado-Organics-Central-AI" },
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      });
+      if (!tokenResponse.ok) throw Object.assign(new Error("GitHub installation token request failed"), { code: "GITHUB_TOKEN_HTTP_" + tokenResponse.status });
+      const tokenData = await tokenResponse.json() as { token?: string; permissions?: Record<string, string> };
+      if (!tokenData.token) throw Object.assign(new Error("GitHub did not issue an installation token"), { code: "GITHUB_TOKEN_MISSING" });
+      const [owner, repo] = repository.split("/");
+      if (!owner || !repo || repository.split("/").length !== 2) throw Object.assign(new Error("Invalid repository configuration"), { code: "GITHUB_REPOSITORY_INVALID" });
+      const repoResponse = await fetch("https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), {
+        headers: { Authorization: "Bearer " + tokenData.token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Lado-Organics-Central-AI" },
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      });
+      if (!repoResponse.ok) throw Object.assign(new Error("GitHub App cannot access the configured repository"), { code: "GITHUB_REPO_HTTP_" + repoResponse.status });
+      const repoData = await repoResponse.json() as { full_name?: string; permissions?: { pull?: boolean; push?: boolean } };
+      const perms = tokenData.permissions || {};
+      const missing: string[] = [];
+      if (perms.contents !== "write") missing.push("Contents: write");
+      if (perms.pull_requests !== "write") missing.push("Pull requests: write");
+      if (perms.actions !== "read" && perms.actions !== "write") missing.push("Actions: read");
+      if (repoData.permissions?.push !== true) missing.push("Repository push access");
+      if (repoData.permissions?.pull !== true) missing.push("Repository read access");
+      const latency = Date.now() - started;
+      const connected = missing.length === 0;
+      const message = connected
+        ? "GitHub App installation and repository access verified with code-write, pull-request and CI-read permissions. No repository changes were made."
+        : "GitHub App can access the repository, but required permissions are missing: " + missing.join(", ") + ". No repository changes were made.";
+      await db.query("UPDATE public.central_ai_integrations SET connection_status=$1,last_checked_at=NOW(),last_error=$2,metadata=metadata || $3::jsonb,updated_at=NOW() WHERE provider_key='github'", [connected ? "connected" : "degraded", connected ? null : "Missing permissions: " + missing.join(", "), JSON.stringify({ verification: "installation_and_repository_access", repository: repoData.full_name || repository, permissions: perms, latency_ms: latency })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('github-app',$1,$2,$3::jsonb)", [connected ? "healthy" : "degraded", latency, JSON.stringify({ repository: repoData.full_name || repository, missing_permissions: missing, write_performed: false })]);
+      await db.query("INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES($1,$2,'central-ai-control-plane',$3,$4::jsonb)", [connected ? "integration.github_verified" : "integration.github_permissions_missing", connected ? "info" : "warning", message, JSON.stringify({ repository: repoData.full_name || repository, missing_permissions: missing, actor: actor.email })]);
+      return NextResponse.json({ ok: connected, connectionStatus: connected ? "connected" : "degraded", latencyMs: latency, repository: repoData.full_name || repository, missingPermissions: missing, message }, { status: connected ? 200 : 409, headers });
+    } catch (error) {
+      const failure = error as { code?: string };
+      const safeCode = typeof failure?.code === "string" ? failure.code.replace(/[^A-Z0-9_-]/gi, "").slice(0,50) : "GITHUB_APP_VERIFY_FAILED";
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='degraded',last_checked_at=NOW(),last_error=$1,metadata=metadata || $2::jsonb,updated_at=NOW() WHERE provider_key='github'", [safeCode, JSON.stringify({ verification: "installation_and_repository_access" })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('github-app','degraded',$1,$2::jsonb)", [Date.now() - started, JSON.stringify({ error_code: safeCode, write_performed: false })]);
+      return NextResponse.json({ ok: false, connectionStatus: "degraded", error: "GitHub App verification failed (" + safeCode + "). Check the App ID, installation ID, private key, repository access and permissions. No repository changes were made." }, { status: 502, headers });
+    }
+  }
+
+  if (action === "check_email_connection") {
+    if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can verify provider connections." }, { status: 403, headers });
+    const host = process.env.SMTP_HOST || "";
+    const port = Number(process.env.SMTP_PORT || 587);
+    const user = process.env.SMTP_USER || "";
+    const pass = process.env.SMTP_PASS || "";
+    const from = process.env.SMTP_FROM || "";
+    const configured = Boolean(host && Number.isInteger(port) && port > 0 && port < 65536 && user && pass && from);
+    if (!configured) {
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='not_configured',last_checked_at=NOW(),last_error='Required SMTP configuration is incomplete.',updated_at=NOW() WHERE provider_key='email'");
+      return NextResponse.json({ ok: false, connectionStatus: "not_configured", error: "SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM must be configured in the secure deployment environment. No email was sent." }, { status: 409, headers });
+    }
+    const started = Date.now();
+    const transporter = nodemailer.createTransport({
+      host, port, secure: port === 465,
+      auth: { user, pass },
+      connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
+      tls: { minVersion: "TLSv1.2" },
+    });
+    try {
+      await transporter.verify();
+      const latency = Date.now() - started;
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='connected',last_checked_at=NOW(),last_error=NULL,metadata=metadata || $1::jsonb,updated_at=NOW() WHERE provider_key='email'", [JSON.stringify({ verification: "smtp_auth_handshake", latency_ms: latency, from_configured: true })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('email-smtp','healthy',$1,$2::jsonb)", [latency, JSON.stringify({ authenticated: true, send_performed: false })]);
+      await db.query("INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('integration.email_verified','info','central-ai-control-plane','SMTP server connection and authentication verified; no message was sent.',$1::jsonb)", [JSON.stringify({ latency_ms: latency, actor: actor.email })]);
+      return NextResponse.json({ ok: true, connectionStatus: "connected", latencyMs: latency, message: "SMTP connection and authentication verified. No email was sent." }, { headers });
+    } catch (error) {
+      const failure = error as { code?: string; responseCode?: number };
+      const safeCode = typeof failure?.code === "string" ? failure.code.replace(/[^A-Z0-9_-]/gi, "").slice(0,40) : "SMTP_VERIFY_FAILED";
+      const safeResponse = Number.isInteger(failure?.responseCode) ? failure.responseCode : null;
+      await db.query("UPDATE public.central_ai_integrations SET connection_status='degraded',last_checked_at=NOW(),last_error=$1,metadata=metadata || $2::jsonb,updated_at=NOW() WHERE provider_key='email'", [safeCode, JSON.stringify({ verification: "smtp_auth_handshake", response_code: safeResponse })]);
+      await db.query("INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) VALUES('email-smtp','degraded',$1,$2::jsonb)", [Date.now() - started, JSON.stringify({ error_code: safeCode, response_code: safeResponse, send_performed: false })]);
+      await db.query("INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('integration.email_verification_failed','warning','central-ai-control-plane','SMTP verification failed; no message was sent.',$1::jsonb)", [JSON.stringify({ error_code: safeCode, response_code: safeResponse, actor: actor.email })]);
+      return NextResponse.json({ ok: false, connectionStatus: "degraded", error: "SMTP verification failed (" + safeCode + "). Check the SMTP host, port, TLS mode and credentials in the secure deployment environment. No email was sent." }, { status: 502, headers });
+    } finally {
+      transporter.close();
+    }
+  }
+
   const objective = clean(body?.objective, 5000);
   if (action === "plan_mission" && objective.length < 12) return NextResponse.json({ error: "Describe the objective in at least 12 characters." }, { status: 400, headers });
 
