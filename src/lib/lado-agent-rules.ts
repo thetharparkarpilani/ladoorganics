@@ -49,7 +49,14 @@ export function evaluateLadoAgentTask(input:AgentTaskInput,now=Date.now()):Agent
  case "customer-support":{
   const knowledge=rows(d,"published_knowledge"),products=rows(d,"published_products");
   const query=String((d as Record<string,unknown>).customer_question??input.instruction).toLowerCase();
-  const matches=knowledge.filter(x=>Array.isArray(x.question_patterns)&&(x.question_patterns as unknown[]).some(p=>String(p).trim().length>2&&query.includes(String(p).toLowerCase()))).slice(0,3);
+  const matches=knowledge.filter(x=>{
+    const patterns=s(x,"question_patterns").split("|").map(pattern=>pattern.trim().toLowerCase()).filter(pattern=>pattern.length>2);
+    return patterns.some(pattern=>{
+      if(query.includes(pattern))return true;
+      const terms=pattern.split(/\s+/).filter(term=>term.length>2);
+      return terms.length>=2&&terms.every(term=>query.includes(term));
+    });
+  }).slice(0,3);
   const answer=matches.map(x=>s(x,"title")+": "+s(x,"answer")).join("\n\n");
   return out(matches.length?"Found "+matches.length+" exact published knowledge match(es).":"Loaded "+knowledge.length+" approved knowledge entries and "+products.length+" products; no exact pattern matched.",
    matches.map(x=>"- "+s(x,"category")+" / "+s(x,"title")).join("\n")||"No published question pattern matched.",
