@@ -78,7 +78,7 @@ export const metadata: Metadata = {
     url: siteUrl,
     images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Lado Organics Connect Card — Lado Love Pure" }],
   },
-  twitter: { card: "summary_large_image", title: "Lado Organics | Lado Love Pure", description: "Traditional farm products and a living farm story from Rajasthan.", images: ["/connect-card.png?title=Lado+Organics"] },
+  twitter: { card: "summary_large_image", title: "Lado Organics | Traditional Goodness from Pilani, Rajasthan", description: "Discover Lado Organics, a brand inspired by Indian traditions, farm heritage and natural goodness. Explore our products and journey from Pilani, Rajasthan.", images: ["/connect-card.png?title=Lado+Organics"] },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Lado Organics" },
 };
 
