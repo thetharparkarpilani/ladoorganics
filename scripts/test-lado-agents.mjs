@@ -12,7 +12,7 @@ const scheduledKeys=[...scheduler.matchAll(/"([a-z-]+)":\{title:/g)].map(match=>
 assert.equal(scheduledKeys.length,16);
 assert.equal(new Set(scheduledKeys).size,16);
 assert.ok(scheduler.includes("system:enabled-agent-schedule"));
-assert.ok(scheduler.includes("date_trunc('day',NOW())"));
+assert.ok(scheduler.includes("status IN ('queued','needs_approval','running')"));
 assert.ok(scheduler.includes("ai_provider_called:false"));
 assert.ok(!scheduler.includes("generateGeminiStructured"));
 assert.ok(workerSource.includes("scheduleQueueDrain"));
