@@ -67,9 +67,9 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
     agentKey: rule.agent,
     riskLevel: risk,
     requiresOwnerApproval: risk === "high" || risk === "critical"
-      || /\b(code|bug|fix|build|github|deploy|merge)\b/i.test(objective),
+      || /\b(code|bug|fix|build|developer|software|github|deploy|merge)\b/i.test(objective),
     executionMode: risk === "critical" && /deploy|merge|production/i.test(objective) ? "production_change"
-      : /code|bug|fix|build|github/i.test(objective) ? "code_change"
+      : /code|bug|fix|build|developer|software|github/i.test(objective) ? "code_change"
       : /send|publish|refund|payment|price|delete/i.test(objective) ? "external_action"
       : "plan_only",
     dependsOn: index ? [index] : [],
