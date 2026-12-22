@@ -43,6 +43,8 @@ jobs:
         run: npm run test:roadmap
       - name: Test admin command workspace
         run: npm run test:admin-workspace
+      - name: Test roadmap automation and system workspace
+        run: npm run test:roadmap-phase
       - name: Test backend security contracts
         run: npm run test:backend-security
       - name: Test production readiness contracts

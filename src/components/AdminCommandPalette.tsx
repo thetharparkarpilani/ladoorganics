@@ -16,13 +16,16 @@ const commands = [
   { href: "/admin/analytics", title: "Business analytics", group: "Intelligence", keywords: "reports revenue trends" },
   { href: "/admin/agents", title: "Lado Central AI agents", group: "Intelligence", keywords: "agents automation tasks approvals" },
   { href: "/admin/ai-knowledge", title: "AI knowledge library", group: "Intelligence", keywords: "knowledge sources" },
-  { href: "/admin/operations", title: "Business operations", group: "System", keywords: "operations system health" },
+  { href: "/admin/operations", title: "Business operations", group: "System", keywords: "operations" },
+  { href: "/admin/automations", title: "Workflow automation studio", group: "System", keywords: "workflow rules scheduler automation" },
+  { href: "/admin/system", title: "System health and integrations", group: "System", keywords: "health infrastructure diagnostics integrations" },
   { href: "/admin/staff", title: "Staff access control", group: "System", keywords: "staff roles permissions" },
   { href: "/admin/content", title: "Website content studio", group: "System", keywords: "website pages content" },
   { href: "/admin/community", title: "Community moderation", group: "System", keywords: "community posts moderation" },
 ];
 
 const RECENT_KEY = "lado_admin_recent_routes";
+const FAVORITES_KEY = "lado_admin_favorite_routes";
 
 export default function AdminCommandPalette() {
   const router = useRouter();
@@ -31,14 +34,18 @@ export default function AdminCommandPalette() {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
       if (Array.isArray(stored)) setRecent(stored.filter((item): item is string => typeof item === "string").slice(0, 6));
+      const pinned = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+      if (Array.isArray(pinned)) setFavorites(pinned.filter((item): item is string => typeof item === "string" && commands.some((command) => command.href === item)));
     } catch {
       setRecent([]);
+      setFavorites([]);
     }
   }, []);
 
@@ -84,8 +91,20 @@ export default function AdminCommandPalette() {
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     const items = commands.filter((item) => !term || (item.title + " " + item.group + " " + item.keywords).toLowerCase().includes(term));
-    return items.sort((a, b) => Number(recent.includes(b.href)) - Number(recent.includes(a.href)));
-  }, [query, recent]);
+    return items.sort((a, b) => (Number(favorites.includes(b.href)) - Number(favorites.includes(a.href))) || (Number(recent.includes(b.href)) - Number(recent.includes(a.href))));
+  }, [query, recent, favorites]);
+
+  const toggleFavorite = (href: string) => {
+    setFavorites((current) => {
+      const next = current.includes(href) ? current.filter((item) => item !== href) : [...current, href];
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // Favorites are an optional local convenience.
+      }
+      return next;
+    });
+  };
 
   const execute = (href: string) => {
     setOpen(false);
@@ -122,15 +141,15 @@ export default function AdminCommandPalette() {
         <div className="flex items-center justify-between px-5 py-2 text-[9px] font-bold uppercase tracking-[.2em] text-emerald-100/40"><span>Navigate to workspace</span><span>{filtered.length} commands</span></div>
         <div className="max-h-[55vh] overflow-y-auto p-2">
           {filtered.length ? filtered.map((item, index) => (
-            <button key={item.href} type="button" onMouseEnter={() => setActive(index)} onClick={() => execute(item.href)} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition " + (active === index ? "bg-emerald-300/15 text-white" : "text-emerald-50/75 hover:bg-white/5")}>
+            <div key={item.href} className={"flex items-center rounded-xl transition " + (active === index ? "bg-emerald-300/15 text-white" : "text-emerald-50/75 hover:bg-white/5")}><button type="button" onMouseEnter={() => setActive(index)} onClick={() => execute(item.href)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left">
               <span className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-white/[.04] text-sm text-emerald-300">{item.group === "Commerce" ? "◇" : item.group === "Intelligence" ? "✳" : item.group === "System" ? "⚙" : "⌘"}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="mt-0.5 block text-[10px] text-white/35">{item.href}</span></span>
-              <span className="text-[9px] uppercase tracking-wider text-white/35">{recent.includes(item.href) ? "Recent" : item.group}</span>
+              <span className="text-[9px] uppercase tracking-wider text-white/35">{favorites.includes(item.href) ? "Pinned" : recent.includes(item.href) ? "Recent" : item.group}</span>
               {active === index && <span className="text-xs text-emerald-300">↵</span>}
-            </button>
+            </button><button type="button" onClick={() => toggleFavorite(item.href)} aria-label={favorites.includes(item.href) ? "Remove " + item.title + " from favorites" : "Pin " + item.title + " as favorite"} title={favorites.includes(item.href) ? "Remove favorite" : "Pin favorite"} className="px-3 py-3 text-sm text-amber-200/80 hover:text-amber-100">{favorites.includes(item.href) ? "★" : "☆"}</button></div>
           )) : <p className="px-4 py-10 text-center text-sm text-white/45">No matching workspace. Try another search.</p>}
         </div>
-        <div className="flex flex-wrap gap-4 border-t border-white/10 px-5 py-3 text-[9px] text-white/35"><span>↑↓ Navigate</span><span>↵ Open workspace</span><span>Ctrl / ⌘ K Toggle</span><span>Recent routes stay on this device</span></div>
+        <div className="flex flex-wrap gap-4 border-t border-white/10 px-5 py-3 text-[9px] text-white/35"><span>↑↓ Navigate</span><span>↵ Open workspace</span><span>Ctrl / ⌘ K Toggle</span><span>Favorites and recent routes stay on this device</span></div>
       </section>
     </div>
   );

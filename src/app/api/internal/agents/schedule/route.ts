@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { taskRequiresAi } from "@/lib/lado-agent-rules";
+import { executeAutomationWorkflow } from "@/lib/admin-automation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ function dispatchWorker(req:NextRequest){
 export async function GET(req:NextRequest){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401,headers});
  const client=await db.getClient();
- let created=0,skipped=0;
+ let created=0,skipped=0,workflowRuns=0,workflowSkipped=0;
  try{
   await client.query("BEGIN");
   await client.query("SELECT pg_advisory_xact_lock(hashtext('lado-agent-daily-scheduler')::bigint)");
@@ -86,8 +87,17 @@ export async function GET(req:NextRequest){
   console.error("Lado daily agent scheduler failed:",error);
   return NextResponse.json({error:"Unable to schedule daily agent checks. No external action was performed."},{status:503,headers});
  }finally{client.release();}
+ try {
+  const daily=await db.query("SELECT id::text FROM public.automation_workflows WHERE enabled=TRUE AND trigger_type='daily' ORDER BY created_at");
+  for(const row of daily.rows as Array<{id:string}>){
+   try {
+    const result=await executeAutomationWorkflow(row.id,"daily_scheduler","system:daily-workflow-scheduler");
+    if("skipped" in result)workflowSkipped++;else workflowRuns++;
+   } catch(error) { workflowSkipped++;console.error("Daily workflow failed:",row.id,error); }
+  }
+ } catch(error) { console.error("Daily workflow scheduler unavailable:",error); }
  const dispatchScheduled=dispatchWorker(req);
- return NextResponse.json({ok:true,created,skipped,dispatchScheduled,mode:"daily_deterministic_read_only",ai_provider_called:false,external_actions_taken:false},{headers});
+ return NextResponse.json({ok:true,created,skipped,workflowRuns,workflowSkipped,dispatchScheduled,mode:"daily_deterministic_read_only",ai_provider_called:false,external_actions_taken:false},{headers});
 }
 
 export async function POST(req:NextRequest){return GET(req);}
