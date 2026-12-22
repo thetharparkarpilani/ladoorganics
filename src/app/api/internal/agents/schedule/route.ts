@@ -59,7 +59,7 @@ export async function GET(req:NextRequest){
    const definition=LADO_AGENT_DEFINITIONS.find(agent=>agent.key===row.agent_key);
    if(!check||!definition){skipped++;continue;}
    const existing=await client.query(
-    "SELECT id FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND title=$2 AND created_at>=date_trunc('day',NOW()) LIMIT 1",
+    "SELECT id FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND status IN ('queued','needs_approval','running') LIMIT 1",
     [row.agent_key,check.title],
    );
    if(existing.rows[0]){skipped++;continue;}
