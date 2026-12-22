@@ -47,6 +47,8 @@ async function checkDns(host) {
     report(false, `${host} has no usable IPv4 answer: ${error.code || error.message}`);
   }
 
+  await Promise.all(dnsResolvers.map((resolver) => checkPublicResolver(host, resolver)));
+
   try {
     const addresses = await resolve6(host);
     console.log(`[INFO] ${host} IPv6: ${addresses.join(", ")}`);
@@ -101,6 +103,7 @@ async function checkEntryPoint(url) {
 
 async function checkPublicPath(path) {
   try {
+    const started = Date.now();
     const response = await fetch(new URL(path, canonical), {
       redirect: "follow",
       headers: { "user-agent": "LadoOrganicsDomainMonitor/1.0" },
