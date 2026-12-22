@@ -67,8 +67,9 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
             <h3 className="text-xl font-serif font-bold">1. A2 Bilona Ghee Quantity Estimator</h3>
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-bold uppercase mb-1">Members</label>
+                <label htmlFor="farm-family-members" className="block font-bold uppercase mb-1">Members</label>
                 <input
+                  id="farm-family-members"
                   type="number"
                   min={1}
                   max={20}
@@ -78,8 +79,9 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
                 />
               </div>
               <div>
-                <label className="block font-bold uppercase mb-1">ml / Person / Day</label>
+                <label htmlFor="farm-daily-ml" className="block font-bold uppercase mb-1">ml / Person / Day</label>
                 <input
+                  id="farm-daily-ml"
                   type="number"
                   min={5}
                   max={60}
@@ -89,8 +91,9 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
                 />
               </div>
               <div>
-                <label className="block font-bold uppercase mb-1">Days</label>
+                <label htmlFor="farm-period-days" className="block font-bold uppercase mb-1">Days</label>
                 <input
+                  id="farm-period-days"
                   type="number"
                   min={7}
                   max={180}
@@ -115,10 +118,11 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 space-y-4">
             <h3 className="text-xl font-serif font-bold">2. Tharparkar Dhoop Estimator</h3>
             <div>
-              <label className="block font-bold uppercase mb-1">
+              <label htmlFor="farm-dhoop-sessions" className="block font-bold uppercase mb-1">
                 Sessions per Week: {dhoopSessionsPerWeek} (over {daysPeriod} days)
               </label>
               <input
+                id="farm-dhoop-sessions"
                 type="range"
                 min={1}
                 max={21}
@@ -169,8 +173,9 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
             <h3 className="text-xl font-serif font-bold">4. Calf Sponsorship Commitment Estimator</h3>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold uppercase mb-1">Monthly Amount (₹)</label>
+                <label htmlFor="farm-monthly-sponsor" className="block font-bold uppercase mb-1">Monthly Amount (₹)</label>
                 <input
+                  id="farm-monthly-sponsor"
                   type="number"
                   min={500}
                   max={100000}
@@ -181,8 +186,9 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
                 />
               </div>
               <div>
-                <label className="block font-bold uppercase mb-1">Months</label>
+                <label htmlFor="farm-sponsor-months" className="block font-bold uppercase mb-1">Months</label>
                 <input
+                  id="farm-sponsor-months"
                   type="number"
                   min={1}
                   max={24}
