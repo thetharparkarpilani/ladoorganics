@@ -157,10 +157,10 @@ export default function Admin3DCommandCentre() {
             <div className="rounded-xl bg-[var(--bg)] p-3"><p className="text-[9px] text-[var(--muted)]">Enabled</p><p className="mt-1 text-xl font-bold text-[var(--mud)]">{number(agentSummary?.enabled)}</p></div>
           </div>
           <div className="mt-4 space-y-3">
-            {agentSummary?.activity?.slice(0, 4).map((item) => <div key={item.id} className="border-b border-[var(--border)] pb-2 last:border-0"><p className="text-xs font-semibold text-[var(--mud)]">{item.summary}</p><p className="mt-1 text-[9px] text-[var(--muted)]">{item.agent_key || "Central Manager"} · {new Date(item.created_at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</p></div>)}
-            {!agentSummary?.activity?.length && <p className="rounded-xl bg-[var(--bg)] p-3 text-xs text-[var(--muted)]">No recent agent activity is recorded yet.</p>}
+            {agents?.activity?.slice(0, 4).map((item) => <div key={item.id} className="border-b border-[var(--border)] pb-2 last:border-0"><p className="text-xs font-semibold text-[var(--mud)]">{item.summary}</p><p className="mt-1 text-[9px] text-[var(--muted)]">{item.agent_key || "Central Manager"} · {new Date(item.created_at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</p></div>)}
+            {!agents?.activity?.length && <p className="rounded-xl bg-[var(--bg)] p-3 text-xs text-[var(--muted)]">No recent agent activity is recorded yet.</p>}
           </div>
-          {Boolean(agentSummary?.approvals?.length) && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{agentSummary!.approvals!.length} approval request(s) await owner review. Review them in the full agent control centre.</p>}
+          {Boolean(agents?.approvals?.length) && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{agents!.approvals!.length} approval request(s) await owner review. Review them in the full agent control centre.</p>}
         </article>
       </section>
 
