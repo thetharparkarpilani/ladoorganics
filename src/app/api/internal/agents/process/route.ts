@@ -27,6 +27,32 @@ function authorized(req: NextRequest): boolean {
   return timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
 }
 
+
+async function evaluateTaskPolicy(task: ClaimedTask) {
+  const instruction = (task.title + " " + task.instruction).toLowerCase();
+  const policyKey = /\b(secret|credential|grant access|permission grant)\b/.test(instruction) ? "secrets_and_permissions"
+    : /\b(refund|payment|charge|transfer money)\b/.test(instruction) ? "payments_refunds"
+    : /\b(change price|update price|pricing change|edit catalogue|edit catalog|change product details)\b/.test(instruction) ? "catalogue_price_change"
+    : /\b(send|email customer|whatsapp|message customer|contact customer)\b/.test(instruction) ? "customer_communication"
+    : /\b(publish|post to|social media post)\b/.test(instruction) ? "public_publishing"
+    : /\b(deploy|merge|production code|push code|edit code|modify code)\b/.test(instruction) ? "production_code_change"
+    : "draft_internal_content";
+  const policy = await db.query("SELECT decision,enabled,risk_level FROM public.central_ai_policy_rules WHERE policy_key=$1 LIMIT 1", [policyKey]);
+  const row = policy.rows[0] as { decision: "allow" | "require_approval" | "deny"; enabled: boolean; risk_level: string } | undefined;
+  if (!row || !row.enabled) throw new Error("Central AI policy is missing or disabled; task stopped fail-closed.");
+  if (row.decision === "deny") throw new Error("Central AI policy denied this task category. No work was executed.");
+  let ownerApprovalVerified = false;
+  if (row.decision === "require_approval") {
+    const approval = await db.query(
+      "SELECT 1 FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action='execute_task' AND status='approved' AND expires_at>NOW() LIMIT 1",
+      [task.id],
+    );
+    ownerApprovalVerified = approval.rows.length === 1;
+    if (!ownerApprovalVerified) throw new Error("A current owner approval is required by Central AI policy.");
+  }
+  return { policyKey, decision: row.decision, riskLevel: row.risk_level, ownerApprovalVerified, executionMode: "draft_only" as const };
+}
+
 async function claimTasks(): Promise<ClaimedTask[]> {
   const client = await db.getClient();
   try {
@@ -87,6 +113,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       const result = await client.query(sql);
       context[key] = result.rows;
     };
+    await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
     switch (agentKey) {
       case "central-manager":
         await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready FROM public.lado_agents ORDER BY agent_key");
@@ -170,6 +197,24 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
   }
 }
 
+async function savePolicyBlock(task: ClaimedTask, error: unknown) {
+  const message = error instanceof Error ? error.message.slice(0, 300) : "Central AI policy blocked this task.";
+  await db.query(
+    "UPDATE public.lado_agent_tasks SET status='cancelled',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
+    [task.id, message],
+  );
+  const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
+  const missionStepId = typeof task.input?.mission_step_id === "string" ? task.input.mission_step_id : "";
+  if (/^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
+    await db.query("UPDATE public.central_ai_mission_steps SET status='blocked',updated_at=NOW() WHERE id=$1::uuid AND mission_id=$2::uuid", [missionStepId, missionId]);
+    await db.query("UPDATE public.central_ai_missions SET status='blocked',updated_at=NOW() WHERE id=$1::uuid", [missionId]);
+  }
+  await db.query(
+    "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.policy_blocked',$3,$4::jsonb,'system:agent-worker')",
+    [task.assigned_agent_key, task.id, "Task stopped by Central AI policy; no action was performed.", JSON.stringify({ policy_blocked: true, reason: message })],
+  );
+}
+
 async function saveFailure(task: ClaimedTask, error: unknown) {
   const terminal = task.attempts >= MAX_ATTEMPTS;
   const message = error instanceof Error ? error.message.slice(0, 300) : "Agent task failed.";
@@ -181,6 +226,12 @@ async function saveFailure(task: ClaimedTask, error: unknown) {
      WHERE id=$1::uuid AND status='running'`,
     [task.id, terminal ? "failed" : "queued", message, 60 * 2 ** (task.attempts - 1)],
   );
+  const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
+  const missionStepId = typeof task.input?.mission_step_id === "string" ? task.input.mission_step_id : "";
+  if (terminal && /^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
+    await db.query("UPDATE public.central_ai_mission_steps SET status='blocked',updated_at=NOW() WHERE id=$1::uuid AND mission_id=$2::uuid", [missionStepId, missionId]);
+    await db.query("UPDATE public.central_ai_missions SET status='blocked',updated_at=NOW() WHERE id=$1::uuid", [missionId]);
+  }
   await db.query(
     "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.attempt_failed',$3,$4::jsonb,'system:agent-worker')",
     [task.assigned_agent_key, task.id, terminal ? "Agent task failed after retry limit." : "Agent task will be retried after a temporary failure.", JSON.stringify({ attempt: task.attempts })],
@@ -225,11 +276,29 @@ async function createProposedSubtasks(
 async function executeDraft(task: ClaimedTask) {
   const agent = LADO_AGENT_DEFINITIONS.find((item) => item.key === task.assigned_agent_key);
   if (!agent) throw new Error("Agent definition is unavailable.");
+  const policyEvaluation = await evaluateTaskPolicy(task);
   const businessContext = await loadAgentContext(agent.key);
+  const contextData = businessContext.data as Record<string, unknown>;
   const result: DraftResult = evaluateLadoAgentTask({
     agentKey: agent.key, agentName: agent.name, title: task.title,
-    instruction: task.instruction, context: businessContext.data as Record<string, unknown>,
+    instruction: task.instruction, context: contextData,
   });
+  const verifiedKnowledge = Array.isArray(contextData.verified_business_knowledge)
+    ? contextData.verified_business_knowledge as Array<{ title?: string; category?: string; content?: string; source_label?: string; source_url?: string; verified_at?: string }>
+    : [];
+  const terms = (task.title + " " + task.instruction).toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 4);
+  const relevantKnowledge = verifiedKnowledge.filter((item) => {
+    const searchable = ((item.title || "") + " " + (item.content || "")).toLowerCase();
+    return terms.some((term) => searchable.includes(term));
+  }).slice(0, 5);
+  if (relevantKnowledge.length) {
+    result.analysis += "\n\nVerified owner-approved knowledge matches (source-backed):\n" + relevantKnowledge.map((item) =>
+      "- " + (item.title || "Untitled") + " [" + (item.category || "business") + "]: " + (item.content || "") +
+      " | Source: " + (item.source_label || item.source_url || "source label not recorded") +
+      " | Verified: " + (item.verified_at || "timestamp unavailable")
+    ).join("\n");
+    result.recommendations.push("Use the verified knowledge matches as source material; do not extend beyond their stated facts.");
+  }
 
   const client = await db.getClient();
   try {
@@ -239,12 +308,28 @@ async function executeDraft(task: ClaimedTask) {
       : [];
     const updated = await client.query(
       "UPDATE public.lado_agent_tasks SET status='completed',result=$2::jsonb,last_error=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND status='running' RETURNING id",
-      [task.id, JSON.stringify({ ...result, delegated_tasks: delegatedTasks, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false })],
+      [task.id, JSON.stringify({ ...result, policy_evaluation: policyEvaluation, delegated_tasks: delegatedTasks, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false })],
     );
     if (!updated.rowCount) throw new Error("Task lease was lost before result commit.");
+    const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
+    const missionStepId = typeof task.input?.mission_step_id === "string" ? task.input.mission_step_id : "";
+    if (/^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
+      await client.query(
+        "UPDATE public.central_ai_mission_steps SET status='completed',evidence=evidence || jsonb_build_array(jsonb_build_object('task_id',$2,'summary',$3,'completed_at',NOW())),updated_at=NOW() WHERE id=$1::uuid AND mission_id=$4::uuid",
+        [missionStepId, task.id, result.summary.slice(0,1000), missionId],
+      );
+      await client.query(
+        "UPDATE public.central_ai_missions m SET status=CASE WHEN NOT EXISTS (SELECT 1 FROM public.central_ai_mission_steps s WHERE s.mission_id=m.id AND s.status NOT IN ('completed','skipped')) THEN 'completed' ELSE 'in_progress' END,completed_at=CASE WHEN NOT EXISTS (SELECT 1 FROM public.central_ai_mission_steps s WHERE s.mission_id=m.id AND s.status NOT IN ('completed','skipped')) THEN NOW() ELSE NULL END,updated_at=NOW() WHERE m.id=$1::uuid",
+        [missionId],
+      );
+      await client.query(
+        "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('mission.step_completed','info','agent-worker','A deterministic mission step completed with recorded evidence.',$1::jsonb)",
+        [JSON.stringify({ missionId, missionStepId, taskId: task.id, agentKey: task.assigned_agent_key })],
+      );
+    }
     await client.query(
       "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.draft_completed',$3,$4::jsonb,'system:agent-worker')",
-      [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false, delegated_task_count: delegatedTasks.length })],
+      [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ policy_evaluation: policyEvaluation, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false, delegated_task_count: delegatedTasks.length })],
     );
     await client.query("COMMIT");
     return true;
@@ -293,8 +378,14 @@ async function processQueue(req: NextRequest) {
     } catch (error) {
       console.error("Lado agent draft failed:", task.id, error);
       try {
-        await saveFailure(task, error);
-        if (task.attempts >= MAX_ATTEMPTS) failed++; else retried++;
+        const message = error instanceof Error ? error.message : "";
+        if (/Central AI policy|owner approval is required/i.test(message)) {
+          await savePolicyBlock(task, error);
+          failed++;
+        } else {
+          await saveFailure(task, error);
+          if (task.attempts >= MAX_ATTEMPTS) failed++; else retried++;
+        }
       } catch (saveError) {
         console.error("Could not persist Lado agent failure state:", task.id, saveError);
       }

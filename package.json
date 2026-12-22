@@ -18,7 +18,8 @@
     "test:production-readiness": "node scripts/test-production-readiness.mjs",
     "test:gemini-transport": "node --experimental-strip-types scripts/test-gemini-transport.mjs",
     "test:admin-workspace": "node scripts/test-admin-workspace.mjs",
-    "test:roadmap-phase": "node scripts/test-roadmap-phase-automation.mjs"
+    "test:roadmap-phase": "node scripts/test-roadmap-phase-automation.mjs",
+    "test:central-ai-platform": "node --experimental-strip-types scripts/test-central-ai-platform.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

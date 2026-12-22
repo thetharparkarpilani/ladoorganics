@@ -21,6 +21,7 @@ const navigation = [
   { href: "/admin/support", label: "Support Centre", icon: "?", badgeKey: "openTickets", group: "RELATIONSHIPS" },
   { href: "/admin/analytics", label: "Analytics", icon: "⌁", badgeKey: "", group: "INTELLIGENCE" },
   { href: "/admin/ai", label: "Central AI Workspace", icon: "✳", badgeKey: "", group: "INTELLIGENCE" },
+  { href: "/admin/ai/mission-control", label: "AI Mission Control", icon: "◉", badgeKey: "", group: "INTELLIGENCE" },
   { href: "/admin/agents", label: "Agent Control", icon: "◉", badgeKey: "", group: "INTELLIGENCE" },
   { href: "/admin/ai-knowledge", label: "AI Knowledge", icon: "✧", badgeKey: "", group: "INTELLIGENCE" },
   { href: "/admin/operations", label: "Business Operations", icon: "⚙", badgeKey: "", group: "SYSTEM" },
