@@ -38,6 +38,20 @@ try {
   await run(migration038);
   const migration039 = await readFile(new URL("../db/migrations/039_event_driven_automation.sql", import.meta.url), "utf8");
   await run(migration039);
+  const migration042 = await readFile(new URL("../db/migrations/042_central_ai_mission_control.sql", import.meta.url), "utf8");
+  await run(migration042);
+  const centralAiTables = await run("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename = ANY($1::text[])", [[
+    "central_ai_missions", "central_ai_mission_steps", "central_ai_knowledge_items",
+    "central_ai_policy_rules", "central_ai_integrations", "central_ai_events", "central_ai_health_checks"
+  ]]);
+  assert.equal(centralAiTables.rows.length, 7);
+  const centralAiAccess = await run("SELECT c.relname,c.relrowsecurity AS rls,has_table_privilege('authenticated',c.oid,'SELECT') AS auth_select,has_table_privilege('anon',c.oid,'INSERT') AS anon_insert FROM pg_class c WHERE c.oid = ANY(ARRAY['public.central_ai_missions'::regclass,'public.central_ai_mission_steps'::regclass,'public.central_ai_knowledge_items'::regclass,'public.central_ai_policy_rules'::regclass,'public.central_ai_integrations'::regclass,'public.central_ai_events'::regclass,'public.central_ai_health_checks'::regclass])");
+  assert.equal(centralAiAccess.rows.length, 7);
+  assert.ok(centralAiAccess.rows.every((row) => row.rls === true && row.auth_select === false && row.anon_insert === false));
+  const seededPolicies = await run("SELECT COUNT(*)::int AS total FROM public.central_ai_policy_rules");
+  assert.equal(seededPolicies.rows[0].total, 8);
+  const seededIntegrations = await run("SELECT COUNT(*)::int AS total FROM public.central_ai_integrations WHERE connection_status='not_configured'");
+  assert.equal(seededIntegrations.rows[0].total, 8);
   const eventTriggerConstraints = await run("SELECT COUNT(*)::int AS total FROM pg_constraint WHERE conname IN ('automation_workflows_trigger_type_check','automation_workflows_metric_key_check','automation_runs_trigger_source_check')");
   assert.equal(eventTriggerConstraints.rows[0].total, 3);
   const agentRegistry = await run("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE enabled)::int AS enabled, COUNT(*) FILTER (WHERE runtime_ready)::int AS runtime_ready FROM public.lado_agents");
