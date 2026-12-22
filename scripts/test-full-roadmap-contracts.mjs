@@ -90,7 +90,7 @@ assert.match(payment, /status: 410/);
 const analyticsProvider = await read("src/components/AnalyticsProvider.tsx");
 const analyticsLibrary = await read("src/lib/analytics.ts");
 const rootLayout = await read("src/app/layout.tsx");
-assert.match(rootLayout, /gtmContainerId=\\{gtmContainerId\\}/, "Root layout must pass the configured GTM container id to analytics.");
+assert.ok(rootLayout.includes("gtmContainerId={gtmContainerId}"), "Root layout must pass the configured GTM container id to analytics.");
 assert.match(rootLayout, /GA_MEASUREMENT_ID/, "Support the existing GA_MEASUREMENT_ID deployment variable when it contains a GTM id.");
 assert.match(analyticsProvider, /GTM-\\[A-Z0-9\\]/, "GTM container ids must be validated.");
 assert.match(analyticsProvider, /consent === "granted" && gtmId/, "GTM must load only after explicit analytics consent.");
