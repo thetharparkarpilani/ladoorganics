@@ -21,7 +21,10 @@ export async function executeAutomationWorkflow(workflowId:string,triggerSource:
  const workflow=found.rows[0] as {id:string;name:string;description:string;trigger_type:"manual"|"daily";metric_key:AutomationMetric;operator:AutomationOperator;threshold:string|number;action_type:AutomationAction;enabled:boolean}|undefined;
  if(!workflow)throw new Error("Workflow not found.");
  if(triggerSource==="daily_scheduler"&&(!workflow.enabled||workflow.trigger_type!=="daily"))return {skipped:true,reason:"Workflow is disabled or not scheduled daily."};
- const inserted=await db.query("INSERT INTO public.automation_runs(workflow_id,status,trigger_source) VALUES($1::uuid,'running',$2) RETURNING id::text",[workflowId,triggerSource]);
+ const day=triggerSource==="daily_scheduler"?new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}):null;
+ const key=day?workflowId+":daily:"+day:null;
+ const inserted=await db.query("INSERT INTO public.automation_runs(workflow_id,status,trigger_source,idempotency_key) VALUES($1::uuid,'running',$2,$3) ON CONFLICT(idempotency_key) DO NOTHING RETURNING id::text",[workflowId,triggerSource,key]);
+ if(!inserted.rows[0])return {skipped:true,reason:"This daily workflow has already run today."};
  const runId=String(inserted.rows[0].id);
  try{
   const metricValue=await readAutomationMetric(workflow.metric_key),threshold=Number(workflow.threshold);
