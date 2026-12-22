@@ -35,6 +35,10 @@ jobs:
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
         run: node --check scripts/check-site-journeys.mjs
+      - name: Validate accessibility and performance monitor syntax
+        run: node --check scripts/check-accessibility-performance.mjs
+      - name: Validate browser compatibility monitor syntax
+        run: node --check scripts/check-browser-compatibility.mjs
       - name: Test Lado AI multilingual retrieval
         run: npm run test:lado-ai
       - name: Test Lado autonomous-agent control plane
