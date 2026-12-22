@@ -288,6 +288,8 @@ async function executeDraft(task: ClaimedTask) {
       await requestAiPermission(task, agent.risk);
       return false;
     }
+    // Do not contact the provider if the owner approved tokens but no key is configured.
+    if (!process.env.GEMINI_API_KEY?.trim()) throw new Error("AI permission was approved, but GEMINI_API_KEY is not configured. No provider request was made.");
     // This is the only provider call in the agent execution path. It is unreachable
     // until an owner has approved this task's distinct use_ai_tokens approval.
     const aiResult = await generateGeminiStructured<DraftResult>({
