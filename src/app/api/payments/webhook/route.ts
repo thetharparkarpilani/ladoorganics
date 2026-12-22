@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { waitUntil } from "@vercel/functions";
+import { triggerAutomationEvent } from "@/lib/admin-automation";
 import crypto from "crypto";
 import { db } from "@/lib/db";
 
@@ -61,6 +63,9 @@ export async function POST(req: NextRequest) {
           }
         }
         await client.query("COMMIT");
+        if (event.event === "payment.captured" && foundOrderId) {
+          waitUntil(triggerAutomationEvent("order_paid", String(paymentId), "system:razorpay-webhook", { orderId: foundOrderId, gatewayOrderId }).catch((error) => console.error("Paid-order webhook automation failed:", error)));
+        }
       } catch (err) {
         await client.query("ROLLBACK").catch(() => undefined);
         throw err;
