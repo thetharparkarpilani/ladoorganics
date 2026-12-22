@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
     const [missions, integrations, policies, events, knowledge, agents, tasks] = await Promise.all([
-      db.query("SELECT id::text,title,objective,status,risk_level,plan,missing_information,created_at,updated_at FROM public.central_ai_missions WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]),
+      db.query("SELECT m.id::text,m.title,m.objective,m.status,m.risk_level,m.plan,m.missing_information,m.created_at,m.updated_at,COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id::text,'step_order',s.step_order,'title',s.title,'agent_key',s.agent_key,'status',s.status,'risk_level',s.risk_level,'execution_mode',s.execution_mode,'evidence',s.evidence) ORDER BY s.step_order) FROM public.central_ai_mission_steps s WHERE s.mission_id=m.id),'[]'::jsonb) AS steps FROM public.central_ai_missions m WHERE m.owner_email=$1 ORDER BY m.updated_at DESC LIMIT 30", [actor.email]),
       db.query("SELECT provider_key,display_name,capability,connection_status,last_checked_at,last_error FROM public.central_ai_integrations ORDER BY display_name"),
       db.query("SELECT policy_key,title,description,risk_level,decision,enabled,updated_at FROM public.central_ai_policy_rules ORDER BY risk_level DESC,title"),
       db.query("SELECT id::text,event_type,severity,source,summary,details,created_at FROM public.central_ai_events ORDER BY created_at DESC LIMIT 20"),
