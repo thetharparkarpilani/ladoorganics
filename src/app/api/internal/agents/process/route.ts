@@ -32,6 +32,21 @@ async function claimTasks(): Promise<ClaimedTask[]> {
   const client = await db.getClient();
   try {
     await client.query("BEGIN");
+    const expired = await client.query(
+      "UPDATE public.lado_agent_approvals SET status='expired' WHERE status IN ('pending','approved') AND expires_at<=NOW() RETURNING task_id::text,requested_action",
+    );
+    if (expired.rows.length) {
+      await client.query(
+        "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) SELECT task_id::uuid,'approval.expired','Agent approval expired; no provider request or external action was performed.',jsonb_build_object('requested_action',requested_action),'system:agent-worker' FROM jsonb_to_recordset($1::jsonb) AS x(task_id text,requested_action text)",
+        [JSON.stringify(expired.rows)],
+      );
+    }
+    await client.query(
+      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE t.status IN ('queued','needs_approval') AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW())",
+    );
+    await client.query(
+      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='AI permission expired before use. Create a new task and request fresh owner permission.',updated_at=NOW() WHERE t.status='needs_approval' AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='use_ai_tokens' AND a.status='expired')",
+    );
     const result = await client.query(
       `WITH due AS (
         SELECT t.id
