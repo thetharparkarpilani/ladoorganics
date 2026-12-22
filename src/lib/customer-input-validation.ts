@@ -21,7 +21,7 @@ function text(value: unknown): string {
  */
 export function normalizeIndianMobile(value: unknown): string | null {
   const raw = text(value);
-  if (!raw || !/^[+0-9()\s.-]+$/.test(raw)) return null;
+  if (!raw || raw.length > 20 || !/^[+0-9()\s.-]+$/.test(raw)) return null;
   const digits = raw.replace(/\D/g, "");
   let national = digits;
   if (digits.length === 12 && digits.startsWith("91")) national = digits.slice(2);
