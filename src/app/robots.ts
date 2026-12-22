@@ -4,6 +4,7 @@ const PUBLIC_ALLOW = [
   "/",
   "/store",
   "/store/",
+  "/store/",
   "/knowledge",
   "/our-story",
   "/about",

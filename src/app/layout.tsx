@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
+import "./lado-cinematic-home.css";
 import "./lado-release.css";
 import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
@@ -57,8 +58,8 @@ export const metadata: Metadata = {
     "business-profile-verification":
       "TKhy7v8ALdBuw1iATTTi6hq_CmDh2mHbyNoC0Y0ubFs",
   },
-  title: "Lado Organics | Lado Love Pure",
-  description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
+  title: "Lado Organics | Traditional Goodness from Pilani, Rajasthan",
+  description: "Discover Lado Organics, a brand inspired by Indian traditions, farm heritage and natural goodness. Explore our products and journey from Pilani, Rajasthan.",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -72,12 +73,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Lado Organics",
-    title: "Lado Organics | Lado Love Pure",
-    description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
+    title: "Lado Organics | Traditional Goodness from Pilani, Rajasthan",
+    description: "Discover Lado Organics, a brand inspired by Indian traditions, farm heritage and natural goodness. Explore our products and journey from Pilani, Rajasthan.",
     url: siteUrl,
     images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Lado Organics Connect Card — Lado Love Pure" }],
   },
-  twitter: { card: "summary_large_image", title: "Lado Organics | Lado Love Pure", description: "Traditional farm products and a living farm story from Rajasthan.", images: ["/connect-card.png?title=Lado+Organics"] },
+  twitter: { card: "summary_large_image", title: "Lado Organics | Traditional Goodness from Pilani, Rajasthan", description: "Discover Lado Organics, a brand inspired by Indian traditions, farm heritage and natural goodness. Explore our products and journey from Pilani, Rajasthan.", images: ["/connect-card.png?title=Lado+Organics"] },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Lado Organics" },
 };
 
@@ -94,7 +95,35 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`scroll-smooth ${dmSans.variable} ${playfairDisplay.variable} ${notoSerifDevanagari.variable}`}
     >
       <body className="antialiased min-h-screen font-sans">
-        <PWARegistration />
+        <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "Lado Organics",
+            url: siteUrl,
+            logo: new URL("/lado-organics-logo.svg", siteUrl).toString(),
+            description: "Lado Organics is a brand inspired by Indian traditions, farm heritage and natural goodness, based in Pilani, Rajasthan, India.",
+            email: "contact@ladoorganics.in",
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: "Pilani",
+              addressRegion: "Rajasthan",
+              addressCountry: "IN"
+            },
+            sameAs: [
+              "https://www.instagram.com/ladoorganics/",
+              "https://www.facebook.com/ladoorganics",
+              "https://www.youtube.com/@ladoorganics",
+              "https://www.pinterest.com/ladoorganics/",
+              "https://www.threads.com/@ladoorganics",
+              "https://x.com/ladoorganics"
+            ]
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
+      <PWARegistration />
         <LadoMotionProvider>
           <LocaleProvider>
             <ReferralTracker />
