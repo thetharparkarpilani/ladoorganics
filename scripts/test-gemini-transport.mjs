@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 process.env.GEMINI_API_KEY = "lado-test-key";
 const originalFetch = globalThis.fetch;
 const calls = [];
+let singleAttemptMode = false;
 
 globalThis.fetch = async (input, init) => {
   const url = input instanceof Request ? input.url : String(input);
@@ -18,7 +19,7 @@ globalThis.fetch = async (input, init) => {
       JSON.stringify({ error: { code: 503, message: "mock Interactions transport unavailable", status: "UNAVAILABLE" } }),
       {
         status: 503,
-        headers: { "content-type": "application/json", "retry-after": "0" },
+        headers: { "content-type": "application/json", "retry-after": singleAttemptMode ? "1" : "0" },
       },
     );
   }
@@ -66,6 +67,7 @@ try {
   assert.ok(calls.at(-1)?.body.includes("responseJsonSchema"));
 
   const beforeSingleAttempt = calls.length;
+  singleAttemptMode = true;
   await assert.rejects(generateGeminiStructured({
     prompt: "Single-attempt permission gate test.",
     schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
