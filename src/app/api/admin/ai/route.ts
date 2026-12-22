@@ -28,6 +28,13 @@ function routeAgent(message: string) {
   return "central-manager";
 }
 
+function isWorkRequest(message: string) {
+  const imperative = /^(please\\s+)?(assign|ask|tell|delegate|make|create|build|fix|update|review|audit|check|prepare|run|investigate|implement|develop|deploy|publish|send|delete|change|do)\\b/i;
+  const conversational = /^(can you|could you|would you|please|i want you to|i need you to|tell the central agent to)\\s+(please\\s+)?(assign|ask|tell|delegate|make|create|build|fix|update|review|audit|check|prepare|run|investigate|implement|develop|deploy|publish|send|delete|change|do)\\b/i;
+  return imperative.test(message) || conversational.test(message)
+    || /\\b(assign this|give this work|give .* task|central agent|central ai)\\b/i.test(message);
+}
+
 async function answerQuestion(message: string) {
   const q = message.toLowerCase();
   if (/\b(order|orders|revenue|sales|paid|pending)\b/.test(q)) {
