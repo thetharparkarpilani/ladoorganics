@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { sendTemplatedNotification } from "@/lib/customer-notifications";
 import { sendAdminRequestAlert } from "@/lib/admin-notifications";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { normalizeIndianMobile, validateCustomerName, validateEmail } from "@/lib/customer-input-validation";
 
 const ALLOWED_CALVES = new Set(["General Gau Seva"]);
 const ALLOWED_PLANS = new Set(["one_time", "monthly", "yearly"]);
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
     const planType = typeof body.planType === "string" ? body.planType : "";
     const sponsorName = typeof body.sponsorName === "string" ? body.sponsorName.trim() : "";
     const sponsorEmail = typeof body.sponsorEmail === "string" ? body.sponsorEmail.trim().toLowerCase() : "";
-    const sponsorPhone = typeof body.sponsorPhone === "string" ? body.sponsorPhone.trim().slice(0, 24) : null;
+    const sponsorPhone = typeof body.sponsorPhone === "string" ? body.sponsorPhone.trim() : "";
     const amountInr = Number(body.amountInr);
 
     if (!ALLOWED_CALVES.has(calfName) || !ALLOWED_PLANS.has(planType)) {
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
     if (!sponsorName || sponsorName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sponsorEmail)) {
       return NextResponse.json({ error: "Enter your name and a valid email address." }, { status: 400 });
     }
-    if (!Number.isSafeInteger(amountInr) || amountInr < 1 || amountInr > 1000000) {
+    const normalizedSponsorPhone = sponsorPhone ? normalizeIndianMobile(sponsorPhone) : null;\n    if (sponsorPhone && !normalizedSponsorPhone) {\n      return NextResponse.json({ error: "Enter a valid 10-digit Indian mobile number or leave the phone field blank." }, { status: 400 });\n    }\n    if (!Number.isSafeInteger(amountInr) || amountInr < 1 || amountInr > 1000000) {
       return NextResponse.json({ error: "Enter a contribution amount between ₹1 and ₹10,00,000." }, { status: 400 });
     }
 
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
       `INSERT INTO sponsorships (calf_name, sponsor_name, sponsor_email, sponsor_phone, plan_type, amount_inr, status)
        VALUES ($1, $2, $3, $4, $5, $6, 'pending')
        RETURNING id, calf_name, plan_type, amount_inr, status, created_at`,
-      [calfName, sponsorName, sponsorEmail, sponsorPhone || null, planType, amountInr]
+      [calfName, sponsorName, sponsorEmail, normalizedSponsorPhone ? `+91${normalizedSponsorPhone}` : null, planType, amountInr]
     );
 
     await sendTemplatedNotification("sponsorship_request_received", sponsorEmail, {
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
       "Enquiry category": calfName,
       "Sponsor": sponsorName,
       "Email": sponsorEmail,
-      "Phone": sponsorPhone,
+      "Phone": normalizedSponsorPhone ? `+91${normalizedSponsorPhone}` : "Not provided",
       "Plan": planType,
       "Requested amount (INR)": amountInr,
       "Status": "pending",
