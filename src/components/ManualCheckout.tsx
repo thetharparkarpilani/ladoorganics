@@ -294,7 +294,7 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
     return (
       <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-sm text-green-900 space-y-3">
         <h3 className="text-lg font-serif font-bold">Thank you! Your order is placed.</h3>
-        {placed.customerEmail && /^\\d{4}-\\d{2}-\\d{2}$/.test(placed.estimatedDeliveryDate) && (
+        {placed.customerEmail && /^\d{4}-\d{2}-\d{2}$/.test(placed.estimatedDeliveryDate) && (
           <GoogleCustomerReviewsOptIn orderId={placed.orderNumber} email={placed.customerEmail} estimatedDeliveryDate={placed.estimatedDeliveryDate} />
         )}
         <p className="font-mono font-bold">Order #{placed.orderNumber}</p>
