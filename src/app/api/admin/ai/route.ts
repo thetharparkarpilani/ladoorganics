@@ -74,7 +74,8 @@ export async function GET(req: NextRequest) {
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
     const conversations = await db.query("SELECT id::text,title,created_at,updated_at FROM ai_conversations WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]);
-    const recent = await db.query("SELECT id::text,title,status,assigned_agent_key,created_at,completed_at,last_error FROM lado_agent_tasks WHERE requested_by=$1 ORDER BY created_at DESC LIMIT 12", [actor.email]);
+    const recent = await db.query("SELECT id::text,title,status,assigned_agent_key,created_at,completed_at,last_error,result FROM lado_agent_tasks WHERE requested_by=$1 ORDER BY created_at DESC LIMIT 20", [actor.email]);
+    const pendingApprovals = actor.role === "owner" ? await db.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action,a.risk_level,a.expires_at,t.title,t.instruction,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action='execute_task' ORDER BY a.created_at ASC LIMIT 20") : { rows: [] };
     const selectedId = clean(req.nextUrl.searchParams.get("conversationId"), 40);
     let messages: Array<Record<string, unknown>> = [];
     if (selectedId) {
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest) {
       const history = await db.query("SELECT role,content,metadata,created_at FROM ai_messages WHERE conversation_id=$1::uuid AND owner_email=$2 ORDER BY created_at ASC LIMIT 100", [selectedId, actor.email]);
       messages = history.rows as Array<Record<string, unknown>>;
     }
-    return NextResponse.json({ conversations: conversations.rows, recentTasks: recent.rows, messages }, { headers });
+    return NextResponse.json({ conversations: conversations.rows, recentTasks: recent.rows, pendingApprovals: pendingApprovals.rows, isOwner: actor.role === "owner", messages }, { headers });
   } catch (error) {
     console.error("Central AI history load failed:", error);
     return NextResponse.json({ error: "Central AI storage is unavailable. Check migration 040 and database connectivity." }, { status: 503, headers });
@@ -134,10 +135,12 @@ export async function POST(req: NextRequest) {
       );
       task = inserted.rows[0] as Record<string, unknown>;
       const taskId = String(task.id);
-      await db.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)", [taskId, definition.risk, actor.email]);
+      const approvalResult = await db.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3) RETURNING id::text", [taskId, definition.risk, actor.email]);
+      const approvalId = String(approvalResult.rows[0]?.id || "");
+      task.approval_id = approvalId;
       await db.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
-      responseText = `I assigned this request to **Lado Central AI → ${definition.name}** and saved it in the agent queue. It is waiting for owner approval in **Agent Control → Approval inbox**. Nothing has executed yet. The current specialist runtime is read-only and draft-oriented; it cannot modify live business records or perform external actions.`;
-      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: task.id, approval_required: true };
+      responseText = `I assigned this request to **Lado Central AI → ${definition.name}**. Review the task below and approve or reject it here in chat. Once approved, the deterministic worker will run and return its evidence-based result. No external AI provider is called.`;
+      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, approval_id: approvalId, approval_required: true };
     } else {
       const result = await answerQuestion(message);
       responseText = result.answer;
