@@ -104,8 +104,9 @@ async function auditPage(browser, route, viewport, runAxe, engineName) {
       main: document.querySelectorAll("main").length,
       metaViewport: Boolean(document.querySelector('meta[name="viewport"]')),
       canonical: document.querySelector('link[rel="canonical"]')?.href ?? null,
+      overflowers: [...document.querySelectorAll("body *")].map((el) => { const rect = el.getBoundingClientRect(); return { tag: el.tagName, className: typeof el.className === "string" ? el.className.slice(0, 100) : "", id: el.id, left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), minWidth: getComputedStyle(el).minWidth }; }).filter((item) => item.right > document.documentElement.clientWidth + 2 && item.width > 0).slice(0, 8),
     }));
-    if (layout.width > layout.viewport + 2) report("FAIL", `${route} @ ${viewport.name}: horizontal overflow (${layout.width}px > ${layout.viewport}px)`);
+    if (layout.width > layout.viewport + 2) report("FAIL", `${route} @ ${viewport.name}: horizontal overflow (${layout.width}px > ${layout.viewport}px); elements: ${JSON.stringify(layout.overflowers)}`);
     if (!layout.title) report("FAIL", `${route} @ ${viewport.name}: missing document title`);
     if (!layout.metaViewport) report("FAIL", `${route} @ ${viewport.name}: missing viewport metadata`);
     if (layout.main < 1) report("WARN", `${route} @ ${viewport.name}: no main landmark detected`);
@@ -124,7 +125,8 @@ async function auditPage(browser, route, viewport, runAxe, engineName) {
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
       for (const violation of results.violations) {
-        const message = `${route} @ ${viewport.name}: axe ${violation.impact || "unknown"} ${violation.id} — ${violation.help} (${violation.nodes.length} node(s))`;
+        const examples = violation.nodes.slice(0, 3).map((node) => node.target.join(" ") + ": " + (node.failureSummary || "").replace(/\s+/g, " ").slice(0, 180)).join(" | ");
+        const message = `${route} @ ${viewport.name}: axe ${violation.impact || "unknown"} ${violation.id} — ${violation.help} (${violation.nodes.length} node(s)); ${examples}`;
         if (violation.impact === "critical" || violation.impact === "serious") report("FAIL", message);
         else report("WARN", message);
       }
