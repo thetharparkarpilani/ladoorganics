@@ -1,7 +1,7 @@
 {
   "crons": [
     {
-      "path": "/api/internal/agents/process",
+      "path": "/api/internal/agents/schedule",
       "schedule": "0 0 * * *"
     }
   ]
