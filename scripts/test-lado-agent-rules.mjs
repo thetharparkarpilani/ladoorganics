@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { evaluateLadoAgentTask, taskRequiresAi } from "../src/lib/lado-agent-rules.ts";
 
+const schedulerSource = await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts",import.meta.url),"utf8");
+const scheduledTasks=[...schedulerSource.matchAll(/"([a-z-]+)":\\{title:"([^"]+)",instruction:"([^"]+)"\\}/g)];
+assert.equal(scheduledTasks.length,16);
+for (const [,agentKey,title,instruction] of scheduledTasks) assert.equal(taskRequiresAi(title,instruction),false,agentKey+" daily schedule must remain zero-token");
 const context = {
   agent_status:[{agent_key:"central-manager",enabled:true,runtime_ready:true},{agent_key:"order-manager",enabled:false,runtime_ready:true}],
   task_status:[{status:"queued",count:2},{status:"failed",count:1}],
