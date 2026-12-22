@@ -9,14 +9,21 @@ import { FARM_MAPS_URL } from "@/lib/farm-location";
 
 type LadoConnectCardProps = { referralCode?: string; compact?: boolean };
 
-const socials = [
-  { name: "Instagram", handle: "@ladoorganics", url: "https://www.instagram.com/ladoorganics/", glyph: "◎" },
-  { name: "Facebook", handle: "ladoorganics", url: "https://www.facebook.com/ladoorganics", glyph: "f" },
-  { name: "YouTube", handle: "@ladoorganics", url: "https://www.youtube.com/@ladoorganics", glyph: "▶" },
-  { name: "Pinterest", handle: "ladoorganics", url: "https://www.pinterest.com/ladoorganics/", glyph: "P" },
-  { name: "Threads", handle: "@ladoorganics", url: "https://www.threads.com/@ladoorganics", glyph: "@" },
-  { name: "X", handle: "@ladoorganics", url: "https://x.com/ladoorganics", glyph: "𝕏" },
-];
+const socialLinks = [
+  { name: "Instagram", url: "https://www.instagram.com/ladoorganics/", glyph: "◎", detail: "Farm moments & stories" },
+  { name: "Facebook", url: "https://www.facebook.com/ladoorganics", glyph: "f", detail: "News from Lado" },
+  { name: "YouTube", url: "https://www.youtube.com/@ladoorganics", glyph: "▶", detail: "Videos & experiences" },
+  { name: "Pinterest", url: "https://www.pinterest.com/ladoorganics/", glyph: "P", detail: "Ideas & inspiration" },
+  { name: "Threads", url: "https://www.threads.com/@ladoorganics", glyph: "@", detail: "Everyday conversations" },
+  { name: "X", url: "https://x.com/ladoorganics", glyph: "𝕏", detail: "Updates & announcements" },
+] as const;
+
+const destinations = [
+  { number: "01", title: "Shop the Lado Store", detail: "Explore A2 Bilona Ghee, milk, Kesar and our farm range.", href: "/store", glyph: "↗", kind: "internal" },
+  { number: "02", title: "Take the 3D Farm Tour", detail: "Step into the Pilani farm and explore our heritage.", href: "/experience-3d", glyph: "✧", kind: "internal" },
+  { number: "03", title: "Scan & Trace a Batch", detail: "Open batch QR traceability and product details.", href: "/trace", glyph: "⌁", kind: "internal" },
+  { number: "04", title: "Discover Bilona Purity", detail: "Learn about the traditional curd-to-ghee Bilona process.", href: "/knowledge", glyph: "✳", kind: "internal" },
+] as const;
 
 export default function LadoConnectCard({ referralCode = "", compact = false }: LadoConnectCardProps) {
   const [flipped, setFlipped] = useState(false);
@@ -25,17 +32,22 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
   const cardImageUrl = buildConnectCardImageUrl({
     title: "Lado Organics",
-    subtitle: "Lado Love Pure · Pilani, Rajasthan",
+    subtitle: "Lado Love Pure · Pilani, Jhunjhunu, Rajasthan",
     tag: "LADO ORGANICS CONNECT CARD",
     referralCode: referralCode || undefined,
     path: "/connect",
   });
 
+  const flashFeedback = (message: string) => {
+    setFeedback(message);
+    window.setTimeout(() => setFeedback(""), 2800);
+  };
+
   const downloadCardImage = async () => {
     setBusy(true);
     try {
       const response = await fetch(cardImageUrl, { cache: "no-store" });
-      if (!response.ok) throw new Error("download failed");
+      if (!response.ok) throw new Error("The card image could not be downloaded.");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -43,12 +55,12 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
       anchor.download = "lado-organics-connect-card.png";
       anchor.click();
       URL.revokeObjectURL(url);
-      setFeedback("Your Lado Connect Card is ready.");
+      flashFeedback("Your Lado Organics Connect Card PNG has been downloaded.");
     } catch {
       window.open(cardImageUrl, "_blank", "noopener,noreferrer");
+      flashFeedback("The card image has been opened in a new tab.");
     } finally {
       setBusy(false);
-      window.setTimeout(() => setFeedback(""), 2600);
     }
   };
 
@@ -56,20 +68,19 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
     setBusy(true);
     try {
       const response = await fetch(cardImageUrl, { cache: "no-store" });
-      if (!response.ok) throw new Error("image unavailable");
+      if (!response.ok) throw new Error("Image unavailable.");
       const blob = await response.blob();
       if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
         await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
-        setFeedback("Card image copied.");
+        flashFeedback("Connect Card photo copied. Paste it into WhatsApp or another chat.");
       } else {
         await navigator.clipboard.writeText(`${window.location.origin}/connect`);
-        setFeedback("Connect Card link copied.");
+        flashFeedback("Connect Card link copied.");
       }
     } catch {
-      setFeedback("Use Download Card to save the image.");
+      flashFeedback("Use Download Card PNG to save and share the photo.");
     } finally {
       setBusy(false);
-      window.setTimeout(() => setFeedback(""), 2600);
     }
   };
 
@@ -82,35 +93,30 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
     anchor.download = "Lado-Organics-Pilani.vcf";
     anchor.click();
     URL.revokeObjectURL(url);
-    setFeedback("Contact saved.");
-    window.setTimeout(() => setFeedback(""), 2400);
+    flashFeedback("Lado Organics contact card saved.");
   };
 
-  const quickLinks = [
-    { number: "01", eyebrow: "DISCOVER", title: "Explore the store", href: "/store", icon: "↗" },
-    { number: "02", eyebrow: "EXPERIENCE", title: "Walk the 3D farm", href: "/experience-3d", icon: "✧" },
-    { number: "03", eyebrow: "TRACE", title: "Know your batch", href: "/trace", icon: "⌁" },
-    { number: "04", eyebrow: "OUR CRAFT", title: "Bilona & purity", href: "/knowledge", icon: "✳" },
-  ];
+  const shareTitle = "Lado Organics Connect Card — Pilani, Rajasthan";
+  const shareText = "Connect with Lado Organics — explore A2 Bilona Ghee, Tharparkar Dhoop, our Pilani heritage farm, 3D farm tour and batch QR traceability.";
 
   return (
-    <article className="lado-connect-shell">
+    <article className={`lado-connect-shell ${compact ? "lado-connect-shell--compact" : ""}`}>
       <div className="lado-connect-atmosphere" aria-hidden="true">
         <span className="lado-connect-orb lado-connect-orb--one" />
         <span className="lado-connect-orb lado-connect-orb--two" />
         <span className="lado-connect-orb lado-connect-orb--three" />
-        <span className="lado-connect-grain" />
+        <span className="lado-connect-grid-glow" />
       </div>
 
       <header className="lado-connect-masthead">
         <div className="lado-connect-brand-lockup">
           <div className="lado-connect-logo-frame">
-            <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics original logo" width={96} height={96} priority className="lado-connect-logo-image" />
+            <Image src="/images/lado-organics/Ladologo.png" alt="Original Lado Organics logo" width={1536} height={1024} priority className="lado-connect-logo-image" />
           </div>
-          <div>
-            <p className="lado-connect-kicker">PILANI · RAJASTHAN · INDIA</p>
+          <div className="lado-connect-brand-copy">
+            <p className="lado-connect-kicker">LADO ORGANICS · OFFICIAL CONNECT CARD</p>
             <p className="lado-connect-wordmark">Lado Organics<span>.</span></p>
-            <p className="lado-connect-tagline">Lado Love Pure</p>
+            <p className="lado-connect-tagline">Lado Love Pure · Pilani, Rajasthan</p>
           </div>
         </div>
         <div className="lado-connect-edition"><i /> OFFICIAL DIGITAL CARD</div>
@@ -118,78 +124,123 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
 
       <div className="lado-connect-layout">
         <section className="lado-connect-intro">
-          <p className="lado-connect-overline">A HERITAGE, HELD CLOSE</p>
-          <h1>Rooted in the land.<br /><em>Made to be shared.</em></h1>
-          <p className="lado-connect-description">A direct connection to the Lado Organics world — our Pilani store, farm experience, traditional craft and the people behind it.</p>
+          <p className="lado-connect-overline">A DIRECT CONNECTION TO OUR FARM</p>
+          <h1>Tradition, goodness<br /><em>and the Lado story.</em></h1>
+          <p className="lado-connect-description">Save or share Lado Organics in one tap. Discover our Pilani store, experience the heritage farm in 3D, explore our traditional craft, trace a product batch and connect directly with our team.</p>
 
-          <div className="lado-connect-actions-grid">
-            {quickLinks.map((item) => (
-              <Link key={item.number} href={item.href} className="lado-connect-quick-link">
-                <span className="lado-connect-link-index">{item.number} / {item.eyebrow}</span>
-                <span className="lado-connect-link-title">{item.title}</span>
-                <span className="lado-connect-link-arrow">{item.icon}</span>
-              </Link>
-            ))}
+          <div className="lado-connect-range-panel">
+            <div className="lado-connect-section-heading">
+              <span>01 / THE LADO RANGE</span>
+              <span>ROOTED IN PILANI</span>
+            </div>
+            <div className="lado-connect-range-chips">
+              <span>A2 Bilona Ghee</span>
+              <span>A2 Milk</span>
+              <span>Tharparkar Dhoop</span>
+              <span>Kesar</span>
+              <span>Farm Essentials</span>
+            </div>
+            <p className="lado-connect-range-note">Indigenous Tharparkar dairy · Traditional Bilona craft · Farm-led products</p>
           </div>
 
-          <div className="lado-connect-direct-links">
-            <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">⌖ <span>Find us in Pilani</span></a>
-            {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Namaste Lado Organics! I found your Connect Card.")}`} target="_blank" rel="noopener noreferrer">◉ <span>WhatsApp the team</span></a> : <Link href="/contact">◉ <span>Contact the team</span></Link>}
+          <div className="lado-connect-destinations">
+            <div className="lado-connect-section-heading">
+              <span>02 / EXPLORE LADO</span>
+              <span>YOUR SHORTCUTS</span>
+            </div>
+            <div className="lado-connect-actions-grid">
+              {destinations.map((item) => (
+                <Link key={item.number} href={item.href} className="lado-connect-quick-link">
+                  <span className="lado-connect-link-index">{item.number} / {item.title}</span>
+                  <span className="lado-connect-link-title">{item.detail}</span>
+                  <span className="lado-connect-link-arrow" aria-hidden="true">{item.glyph}</span>
+                </Link>
+              ))}
+              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="lado-connect-quick-link">
+                <span className="lado-connect-link-index">05 / FIND THE FARM</span>
+                <span className="lado-connect-link-title">Open Pilani Maps and get directions to Lado Organics.</span>
+                <span className="lado-connect-link-arrow" aria-hidden="true">⌖</span>
+              </a>
+              {whatsappNumber ? (
+                <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Namaste Lado Organics! I am reaching out through your Connect Card.")}`} target="_blank" rel="noopener noreferrer" className="lado-connect-quick-link lado-connect-quick-link--whatsapp">
+                  <span className="lado-connect-link-index">06 / TALK TO OUR TEAM</span>
+                  <span className="lado-connect-link-title">Start a direct WhatsApp conversation with the Lado team.</span>
+                  <span className="lado-connect-link-arrow" aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <Link href="/contact" className="lado-connect-quick-link">
+                  <span className="lado-connect-link-index">06 / TALK TO OUR TEAM</span>
+                  <span className="lado-connect-link-title">Get in touch with the Lado Organics team.</span>
+                  <span className="lado-connect-link-arrow" aria-hidden="true">↗</span>
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="lado-connect-utility-actions">
-            <ShareButton title="Lado Organics Connect Card — Pilani, Rajasthan" text="Connect with Lado Organics — explore our store, 3D heritage farm, batch traceability and social channels." path="/connect" referralCode={referralCode || undefined} cardTag="LADO ORGANICS CONNECT CARD" cardSubtitle="Lado Love Pure · Pilani, Rajasthan" label="Share Connect Card" variant="gold" />
-            <button type="button" onClick={downloadCardImage} disabled={busy}>↓ Download PNG</button>
-            <button type="button" onClick={copyCardImage} disabled={busy}>▣ Copy image</button>
-            <button type="button" onClick={downloadVCard}>＋ Save contact</button>
+
+          <div className="lado-connect-utility-panel">
+            <div className="lado-connect-section-heading">
+              <span>03 / KEEP LADO CLOSE</span>
+              <span>SHARE · SAVE · CONNECT</span>
+            </div>
+            <div className="lado-connect-utility-actions">
+              <ShareButton title={shareTitle} text={shareText} path="/connect" referralCode={referralCode || undefined} cardTag="LADO ORGANICS CONNECT CARD" cardSubtitle="Lado Love Pure · Pilani, Rajasthan · Farm Store, 3D Tour & Batch QR" label="Share Connect Card" variant="gold" />
+              <button type="button" onClick={downloadCardImage} disabled={busy}>↓ Download Card PNG</button>
+              <button type="button" onClick={copyCardImage} disabled={busy}>▣ Copy Card Photo</button>
+              <button type="button" onClick={downloadVCard}>＋ Save Contact (.vcf)</button>
+            </div>
+            {feedback && <p role="status" className="lado-connect-feedback">{feedback}</p>}
           </div>
-          {feedback && <p role="status" className="lado-connect-feedback">{feedback}</p>}
         </section>
 
         <section className="lado-connect-showcase" aria-label="Interactive Lado Organics digital card">
-          <div className="lado-connect-stage-label"><span>THE CONNECT CARD</span><span>01 — 02</span></div>
+          <div className="lado-connect-stage-label"><span>THE TWO-SIDED LADO CARD</span><span>FRONT / BACK</span></div>
           <div className={`lado-connect-scene ${flipped ? "is-flipped" : ""}`}>
             <div className="lado-connect-card-rotor">
-              <section className="lado-connect-face lado-connect-face--front" aria-label="Card front">
-                <div className="lado-connect-card-topline"><span>EST. IN PILANI · RAJASTHAN</span><span>LO / 01</span></div>
-                <div className="lado-connect-card-center">
-                  <div className="lado-connect-emblem-halo">
-                    <div className="lado-connect-emblem-frame">
-                      <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics emblem" width={150} height={150} className="lado-connect-emblem-image" />
+              <section className="lado-connect-face lado-connect-face--front" aria-label="Front of the Lado Organics Connect Card">
+                <div className="lado-connect-card-topline"><span>THE PILANI HERITAGE COLLECTION</span><span>LO / 01</span></div>
+                <div className="lado-connect-card-front-main">
+                  <div className="lado-connect-card-emblem">
+                    <div className="lado-connect-card-emblem-halo">
+                      <div className="lado-connect-card-emblem-frame">
+                        <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics original emblem" width={1536} height={1024} className="lado-connect-card-emblem-image" />
+                      </div>
                     </div>
                   </div>
-                  <p className="lado-connect-card-eyebrow">LADO LOVE PURE</p>
-                  <h2>Lado Organics</h2>
-                  <p className="lado-connect-card-subtitle">A Pilani heritage experience</p>
-                  <div className="lado-connect-card-divider"><span /><i>✦</i><span /></div>
-                  <p className="lado-connect-card-manifesto">Tradition in every detail.<br />Care in everything we make.</p>
-                  {referralCode && <span className="lado-connect-referral">INVITATION · {referralCode}</span>}
+                  <div className="lado-connect-card-brand">
+                    <p className="lado-connect-card-eyebrow">LADO LOVE PURE</p>
+                    <h2>Lado Organics</h2>
+                    <p className="lado-connect-card-place">Pilani · Jhunjhunu · Rajasthan, India</p>
+                    <p className="lado-connect-card-story">Traditional goodness from our Pilani farm. Discover indigenous Tharparkar dairy, the Bilona way of making ghee, farm essentials and the people behind every story.</p>
+                    {referralCode && <span className="lado-connect-referral">INVITATION CODE · {referralCode}</span>}
+                  </div>
                 </div>
-                <div className="lado-connect-card-bottom"><span>28.3670° N · PILANI</span><span>TURN TO CONNECT <b>↻</b></span></div>
+                <div className="lado-connect-card-product-list">
+                  <span>A2 BILONA GHEE</span><i /> <span>THARPARKAR DHOOP</span><i /> <span>3D FARM TOUR</span><i /> <span>BATCH QR</span>
+                </div>
+                <div className="lado-connect-card-bottom"><span>28.3670° N · PILANI</span><span>ROTATE FOR SOCIAL LINKS <b>↻</b></span></div>
               </section>
 
-              <section className="lado-connect-face lado-connect-face--back" aria-label="Card reverse and social links">
-                <div className="lado-connect-card-topline"><span>STAY CLOSE TO THE SOURCE</span><span>LO / 02</span></div>
+              <section className="lado-connect-face lado-connect-face--back" aria-label="Back of the Lado Organics Connect Card with social media">
+                <div className="lado-connect-card-topline"><span>FOLLOW THE LADO JOURNEY</span><span>LO / 02</span></div>
                 <div className="lado-connect-back-content">
-                  <p className="lado-connect-card-eyebrow">FOLLOW OUR JOURNEY</p>
-                  <h2>Find us <em>everywhere.</em></h2>
-                  <p className="lado-connect-back-copy">Farm stories, new creations and little moments from Pilani.</p>
+                  <p className="lado-connect-card-eyebrow">SIX WAYS TO STAY CONNECTED</p>
+                  <h2>Follow Lado Organics <em>❤️</em></h2>
+                  <p className="lado-connect-back-copy">Farm stories, product discoveries, videos and everyday moments from Pilani.</p>
                   <div className="lado-connect-social-orbit">
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--outer" />
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--inner" />
-                    {socials.map((social, index) => (
-                      <a key={social.name} href={social.url} target="_blank" rel="noopener noreferrer" className={`lado-connect-social-node lado-connect-social-node--${index + 1}`} aria-label={`Follow Lado Organics on ${social.name}`}>
+                    {socialLinks.map((social, index) => (
+                      <a key={social.name} href={social.url} target="_blank" rel="noopener noreferrer" className={`lado-connect-social-node lado-connect-social-node--${index + 1}`} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
                         <span className="lado-connect-social-glyph">{social.glyph}</span>
                         <span className="lado-connect-social-name">{social.name}</span>
-                        <span className="lado-connect-social-handle">{social.handle}</span>
+                        <span className="lado-connect-social-detail">{social.detail}</span>
                       </a>
                     ))}
-                    <div className="lado-connect-orbit-core">
-                      <span>LO</span><small>CONNECT</small>
-                    </div>
+                    <div className="lado-connect-orbit-core"><span>LO</span><small>CONNECT</small></div>
                   </div>
-                  <p className="lado-connect-back-footer">ONE ROOT · MANY CONNECTIONS</p>
+                  <p className="lado-connect-back-footer">INSTAGRAM · FACEBOOK · YOUTUBE · PINTEREST · THREADS · X</p>
                 </div>
-                <div className="lado-connect-card-bottom"><span>LADO ORGANICS · PILANI</span><span>BACK TO FRONT <b>↻</b></span></div>
+                <div className="lado-connect-card-bottom"><span>LADO ORGANICS · PILANI</span><span>RETURN TO FRONT <b>↻</b></span></div>
               </section>
             </div>
           </div>
@@ -200,13 +251,47 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
             </button>
             <p>INTERACTIVE · DOUBLE-SIDED DIGITAL CARD</p>
           </div>
-          <div className="lado-connect-showcase-foot"><span>CRAFTED WITH CARE IN PILANI</span><span>SCROLL TO EXPLORE ↓</span></div>
+
+          <div className="lado-connect-specimen">
+            <p className="lado-connect-specimen-kicker">THE LADO PROMISE</p>
+            <div><strong>Heritage</strong><span>Rooted in Pilani, Rajasthan</span></div>
+            <div><strong>Tradition</strong><span>Inspired by the Bilona craft</span></div>
+            <div><strong>Transparency</strong><span>Batch QR traceability</span></div>
+            <div><strong>Connection</strong><span>Direct access to the Lado team</span></div>
+          </div>
+          <div className="lado-connect-showcase-foot"><span>CRAFTED WITH CARE IN PILANI</span><span>LADO LOVE PURE</span></div>
         </section>
       </div>
 
+      <section className="lado-connect-preview-section">
+        <div className="lado-connect-preview-copy">
+          <p className="lado-connect-overline">YOUR SHAREABLE BRAND CARD</p>
+          <h2>Take a little Lado<br /><em>wherever you go.</em></h2>
+          <p>Share the Lado Organics Connect Card as a link or a photo. The preview below is the downloadable card artwork attached to supported shares and link previews.</p>
+          <div className="lado-connect-preview-meta"><span>1200 × 630 PX</span><span>HIGH-RESOLUTION PNG</span><span>READY TO SHARE</span></div>
+        </div>
+        <div className="lado-connect-preview-art">
+          <div className="lado-connect-preview-image-frame">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={cardImageUrl} alt="Lado Organics shareable Connect Card preview image" />
+          </div>
+          <div className="lado-connect-preview-caption"><span>SHARE PREVIEW PHOTO</span><span>AUTO-ATTACHED TO CARD SHARES & LINK PREVIEWS</span></div>
+        </div>
+      </section>
+
+      <section className="lado-connect-details">
+        <div className="lado-connect-section-heading"><span>04 / MORE ABOUT LADO</span><span>OUR PILANI ROOTS</span></div>
+        <div className="lado-connect-detail-grid">
+          <div><span className="lado-connect-detail-icon">✦</span><strong>Indigenous Tharparkar Dairy</strong><p>Our dairy story is rooted in indigenous Tharparkar cows and the traditions of Rajasthan.</p></div>
+          <div><span className="lado-connect-detail-icon">◒</span><strong>Traditional Bilona Craft</strong><p>Whole A2 milk is cultured into curd and hand-churned using the traditional wooden Bilona method.</p></div>
+          <div><span className="lado-connect-detail-icon">⌁</span><strong>Know Your Batch</strong><p>Use the batch QR destination to access product traceability and available batch information.</p></div>
+          <div><span className="lado-connect-detail-icon">⌖</span><strong>Visit Our Pilani Roots</strong><p>Lado Organics · Pilani, Jhunjhunu, Rajasthan, India.</p><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">Open directions ↗</a></div>
+        </div>
+      </section>
+
       <footer className="lado-connect-footer">
-        <span>LADO ORGANICS <b>·</b> LADO LOVE PURE</span>
-        <span>ROOTED IN PILANI, RAJASTHAN</span>
+        <div><strong>LADO ORGANICS</strong><span>LADO LOVE PURE · PILANI, RAJASTHAN</span></div>
+        <span>HERITAGE · TRADITION · TRANSPARENCY · CONNECTION</span>
         {compact && <Link href="/connect">OPEN FULL CONNECT CARD ↗</Link>}
       </footer>
     </article>
