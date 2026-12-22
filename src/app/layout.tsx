@@ -47,16 +47,27 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ladoorganics.in";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  verification: {
+    google: [
+      "1oMUBOsOze3ol6eeLYmQOn1oB-t43xaYGi1UZpTn68g",
+      "f5aGLH1Dogv0DAoTlKBJFueS8dsw1J5rOq7i16MVT3w",
+    ],
+  },
+  other: {
+    "business-profile-verification":
+      "TKhy7v8ALdBuw1iATTTi6hq_CmDh2mHbyNoC0Y0ubFs",
+  },
   title: "Lado Organics | Lado Love Pure",
   description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/app-icon-192.png?v=5", sizes: "192x192", type: "image/png" },
-      { url: "/app-icon-512.png?v=5", sizes: "512x512", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any", type: "image/x-icon" },
+      { url: "/brand-icon?size=16", sizes: "16x16", type: "image/png" },
+      { url: "/brand-icon?size=32", sizes: "32x32", type: "image/png" },
     ],
-    shortcut: [{ url: "/app-icon-192.png?v=5", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/apple-touch-icon.png?v=5", sizes: "180x180", type: "image/png" }],
+    shortcut: [{ url: "/brand-icon?size=32", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/brand-icon?size=180", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     type: "website",

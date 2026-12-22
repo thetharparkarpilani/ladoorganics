@@ -97,7 +97,7 @@ export default function AdminDashboardPage() {
           <h1 className="mb-2 font-serif text-3xl font-bold">Command Center Overview</h1>
           <p className="text-sm opacity-70">Monitor farm operations, inventory locks, and ecosystem revenue.</p>
         </div>
-        <Link href="/" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold transition hover:border-[var(--terracotta)]">View Live Site ↗</Link>
+        <div className="flex flex-wrap gap-2"><Link href="/admin/3d" className="rounded-lg bg-[var(--mud)] px-4 py-2 text-xs font-bold text-white transition hover:opacity-90">Explore 3D Command Centre ↗</Link><Link href="/" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold transition hover:border-[var(--terracotta)]">View Live Site ↗</Link></div>
       </div>
 
       {error && (

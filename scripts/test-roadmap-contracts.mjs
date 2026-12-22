@@ -17,6 +17,7 @@ const [
   productDetailClient,
   authModal,
   connectCardRoute,
+  aboutPage,
   connectCardUi,
   connectPage,
   shareButton,
@@ -40,7 +41,8 @@ const [
   read("src/app/store/[slug]/page.tsx"),
   read("src/components/ProductDetailClient.tsx"),
   read("src/components/AuthModal.tsx"),
-  read("src/app/connect-card.png/route.tsx"),
+  read("src/app/connect-card.png/route.ts"),
+  read("src/app/about/page.tsx"),
   read("src/components/LadoConnectCard.tsx"),
   read("src/app/connect/page.tsx"),
   read("src/components/ShareButton.tsx"),
@@ -82,6 +84,8 @@ assert.match(dashboardOrders, /No-Return|Order Timeline|Receipt/i);
 assert.match(refundPolicy, /no-return|No-Return/i);
 assert.match(authModal, /EmailMagicLinkForm/);
 assert.match(connectCardRoute, /ImageResponse/);
+assert.ok(connectCardRoute.includes('"Content-Type": "image/png"'));
+assert.ok(aboutPage.includes('permanentRedirect("/our-story")'));
 assert.match(connectCardUi, /buildLadoVCard/);
 assert.doesNotMatch(connectCardUi, /919636100337/);
 assert.match(connectPage, /<LadoConnectCard/);

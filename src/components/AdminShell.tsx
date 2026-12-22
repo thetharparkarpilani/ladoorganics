@@ -10,6 +10,7 @@ type QueueCounts = Record<string, number>;
 
 const navigation = [
   { href: "/admin", label: "Overview", icon: "◫", badgeKey: "" },
+  { href: "/admin/3d", label: "3D Command Centre", icon: "✧", badgeKey: "" },
   { href: "/admin/orders", label: "Orders & Payments", icon: "▤", badgeKey: "openOrders" },
   { href: "/admin/inventory", label: "Products & Inventory", icon: "◈", badgeKey: "" },
   { href: "/admin/operations", label: "Business Operations", icon: "▦", badgeKey: "" },
@@ -23,6 +24,7 @@ const navigation = [
   { href: "/admin/content", label: "Website Content", icon: "▧", badgeKey: "" },
   { href: "/admin/community", label: "Community Moderation", icon: "✿", badgeKey: "pendingCommunity" },
   { href: "/admin/ai-knowledge", label: "Lado AI Knowledge", icon: "✦", badgeKey: "" },
+  { href: "/admin/agents", label: "Lado Central AI", icon: "◉", badgeKey: "" },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {

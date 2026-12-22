@@ -1,0 +1,266 @@
+import { after, NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getAdminActor } from "@/lib/admin-auth";
+import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+const headers = { "Cache-Control": "private, no-store, max-age=0" };
+
+function scheduleApprovedAgentWork(req: NextRequest) {
+  const secret = process.env.CRON_SECRET || "";
+  if (secret.length < 32) {
+    console.error("Lado agent dispatch skipped: CRON_SECRET is missing or too short.");
+    return false;
+  }
+  const workerUrl = new URL("/api/internal/agents/process", req.url);
+  after(async () => {
+    try {
+      const response = await fetch(workerUrl, {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
+        signal: AbortSignal.timeout(110_000),
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("Lado agent dispatch returned a non-success response:", response.status, payload);
+        return;
+      }
+      console.info("Lado agent dispatch completed:", payload);
+    } catch (error) {
+      console.error("Lado agent dispatch failed; approved tasks remain queued for retry:", error);
+    }
+  });
+  return true;
+}
+
+async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean; created: number; skipped: number; dispatchScheduled: boolean; error?: string }> {
+  const secret = process.env.CRON_SECRET || "";
+  if (secret.length < 32) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: "CRON_SECRET is missing or invalid." };
+  try {
+    const schedulerUrl = new URL("/api/internal/agents/schedule", req.url);
+    const response = await fetch(schedulerUrl, {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
+      signal: AbortSignal.timeout(25_000),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({})) as { created?: number; skipped?: number; dispatchScheduled?: boolean; error?: string };
+    if (!response.ok) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: payload.error || "Daily scheduler request failed." };
+    return { ok: true, created: Number(payload.created || 0), skipped: Number(payload.skipped || 0), dispatchScheduled: payload.dispatchScheduled === true };
+  } catch (error) {
+    return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: error instanceof Error ? error.message : "Daily scheduler request failed." };
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const actor = await getAdminActor(req, "staff");
+  if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
+  try {
+    const [agents, tasks, approvals, activity] = await Promise.all([
+      db.query("SELECT agent_key,name,description,agent_type,domain,risk_level,enabled,runtime_ready,last_heartbeat_at,updated_at FROM lado_agents ORDER BY CASE WHEN agent_type='central' THEN 0 ELSE 1 END,name"),
+      db.query("SELECT id::text,assigned_agent_key,title,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 30"),
+      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at ASC LIMIT 30"),
+      db.query("SELECT id,agent_key,event_type,summary,actor,created_at FROM lado_agent_activity ORDER BY created_at DESC LIMIT 30"),
+    ]);
+    const rows = agents.rows as Array<{ enabled: boolean; runtime_ready: boolean }>;
+    return NextResponse.json({
+      agents: agents.rows, tasks: tasks.rows, approvals: approvals.rows, activity: activity.rows,
+      summary: {
+        total: rows.length, enabled: rows.filter((x) => x.enabled).length,
+        runtimeReady: rows.filter((x) => x.runtime_ready).length,
+        pendingApprovals: approvals.rows.length,
+        queuedTasks: tasks.rows.filter((x) => x.status === "queued").length,
+      },
+      runtime: {
+        providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim()),
+        schedulerConfigured: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
+        executionEnabled: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
+        note: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
+          ? "Code-first runtime is configured. Routine checks use deterministic TypeScript rules and read-only database snapshots with zero AI tokens. Generative tasks pause for a separate, task-specific owner approval before Gemini can be called."
+          : "Configure a CRON_SECRET of at least 32 characters. Routine code-first execution does not require a Gemini API key.",
+      },
+      registryCount: LADO_AGENT_DEFINITIONS.length,
+      permissions: { isOwner: actor.role === "owner" },
+    }, { headers });
+  } catch (error) {
+    console.error("Lado agent dashboard read failed:", error);
+    return NextResponse.json({ error: "Agent control tables are not installed yet. Apply migration 036 in the approved database release." }, { status: 503, headers });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const actor = await getAdminActor(req, "staff");
+  if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
+  const body = await req.json().catch(() => null);
+  const action = typeof body?.action === "string" ? body.action : "";
+
+  try {
+    if (action === "verify_draft_runtime") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can verify agent runtime readiness." }, { status: 403, headers });
+      if (!process.env.CRON_SECRET || process.env.CRON_SECRET.length < 32) {
+        return NextResponse.json({ error: "Configure a CRON_SECRET of at least 32 characters before verifying the code-first runtime." }, { status: 409, headers });
+      }
+      // Deterministic self-check only: this deliberately makes no provider or network call.
+      const client = await db.getClient();
+      try {
+        await client.query("BEGIN");
+        await client.query("UPDATE lado_agents SET runtime_ready=TRUE,updated_at=NOW()");
+        await client.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','runtime.draft_verified','Code-first agent runtime verified without calling an AI provider. No external business integrations are enabled.',$1::jsonb,$2)", [JSON.stringify({ mode: "code_first", ai_provider_called: false, external_actions_enabled: false }), actor.email]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+      return NextResponse.json({ ok: true, message: "Code-first runtime verified. Routine tasks use zero AI tokens; agents remain paused until enabled by the owner." }, { headers });
+    }
+
+    if (action === "create_task") {
+      const title = typeof body.title === "string" ? body.title.trim().slice(0, 180) : "";
+      const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 5000) : "";
+      const agentKey = typeof body.agentKey === "string" ? body.agentKey : "central-manager";
+      const definition = LADO_AGENT_DEFINITIONS.find((item) => item.key === agentKey);
+      if (title.length < 3 || instruction.length < 5 || !definition) {
+        return NextResponse.json({ error: "Provide a valid agent, task title and instruction." }, { status: 400, headers });
+      }
+
+      const client = await db.getClient();
+      try {
+        await client.query("BEGIN");
+        const inserted = await client.query(
+          "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
+          [agentKey, title, instruction, actor.email, JSON.stringify({ source: "admin-console" })],
+        );
+        const task = inserted.rows[0];
+        await client.query(
+          "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)",
+          [task.id, definition.risk, actor.email],
+        );
+        await client.query(
+          "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor) VALUES($1,$2::uuid,'task.queued',$3,$4)",
+          [agentKey, task.id, "Task queued and approval requested: " + title, actor.email],
+        );
+        await client.query("COMMIT");
+        return NextResponse.json({
+          task,
+          message: "Task and its approval request were saved together. No agent has executed it.",
+        }, { status: 201, headers });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (action === "review_task") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can approve or reject agent tasks." }, { status: 403, headers });
+      const approvalId = typeof body.approvalId === "string" ? body.approvalId : "";
+      const decision = body.decision === "approve" ? "approved" : body.decision === "reject" ? "rejected" : "";
+      const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+      if (!/^[0-9a-f-]{36}$/i.test(approvalId) || !decision) {
+        return NextResponse.json({ error: "A valid approval and decision are required." }, { status: 400, headers });
+      }
+      const client = await db.getClient();
+      try {
+        await client.query("BEGIN");
+        const approval = await client.query(
+          "SELECT id::text,task_id::text,status,requested_action,(expires_at>NOW()) AS active FROM lado_agent_approvals WHERE id=$1::uuid FOR UPDATE",
+          [approvalId],
+        );
+        if (!approval.rows[0] || approval.rows[0].status !== "pending" || approval.rows[0].active !== true) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "This approval is no longer pending." }, { status: 409, headers });
+        }
+        const taskId = approval.rows[0].task_id as string;
+        await client.query(
+          "UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note=$4,reviewed_at=NOW() WHERE id=$1::uuid",
+          [approvalId, decision, actor.email, note || null],
+        );
+        await client.query(
+          "UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
+          [taskId, decision === "approved" ? "queued" : "cancelled"],
+        );
+        await client.query(
+          "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
+          [taskId, "approval." + decision, (approval.rows[0].requested_action === "use_ai_tokens" ? "AI token use " : "Task ") + decision + " by the owner. Any provider call remains scoped to this task.", actor.email],
+        );
+        await client.query("COMMIT");
+        const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
+        return NextResponse.json({
+          ok: true,
+          status: decision,
+          executionStarted: false,
+          dispatchScheduled,
+          message: decision === "approved"
+            ? dispatchScheduled
+              ? "Task approved. The draft worker has been dispatched in the background."
+              : "Task approved, but automatic dispatch is unavailable; it remains queued."
+            : "Task rejected and cancelled.",
+        }, { headers });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (action === "run_daily_checks") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can schedule daily agent checks." }, { status: 403, headers });
+      const scheduled = await scheduleDailyAgentChecks(req);
+      if (!scheduled.ok) return NextResponse.json({ error: scheduled.error || "Daily scheduler request failed; no tasks were dispatched." }, { status: 503, headers });
+      await db.query(
+        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','daily.schedule_requested',$1,$2::jsonb,$3)",
+        [scheduled.created ? "Owner scheduled " + scheduled.created + " daily deterministic checks." : "Owner requested daily checks; no new work was needed.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, dispatch_scheduled: scheduled.dispatchScheduled, ai_provider_called: false }), actor.email],
+      );
+      return NextResponse.json({ ok: true, created: scheduled.created, skipped: scheduled.skipped, dispatchScheduled: scheduled.dispatchScheduled, message: scheduled.created
+        ? "Scheduled " + scheduled.created + " daily read-only checks; the approved queue is being dispatched. Routine checks use zero AI tokens."
+        : scheduled.dispatchScheduled
+          ? "No new checks were needed; the approved queue was checked and any eligible work was dispatched."
+          : "No new checks created; " + scheduled.skipped + " agents already have active work or completed today's check." }, { headers });
+    }
+
+    if (action === "run_queue") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can dispatch approved agent tasks." }, { status: 403, headers });
+      const dispatchScheduled = scheduleApprovedAgentWork(req);
+      if (!dispatchScheduled) return NextResponse.json({ error: "CRON_SECRET is missing or invalid; approved tasks remain queued." }, { status: 503, headers });
+      await db.query(
+        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES('central-manager','queue.dispatch_requested','Owner requested immediate processing of approved tasks.',$1)",
+        [actor.email],
+      );
+      return NextResponse.json({ ok: true, dispatchScheduled: true, message: "Approved task queue dispatched in the background." }, { headers });
+    }
+
+    if (action === "pause_agent") {
+      const agentKey = typeof body.agentKey === "string" ? body.agentKey : "";
+      if (!LADO_AGENT_DEFINITIONS.some((item) => item.key === agentKey)) return NextResponse.json({ error: "Unknown agent." }, { status: 400, headers });
+      await db.query("UPDATE lado_agents SET enabled=FALSE,updated_at=NOW() WHERE agent_key=$1", [agentKey]);
+      await db.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES($1,'agent.paused','Agent paused from admin console',$2)", [agentKey, actor.email]);
+      return NextResponse.json({ ok: true, enabled: false }, { headers });
+    }
+
+    if (action === "enable_agent") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can enable an agent." }, { status: 403, headers });
+      const agentKey = typeof body.agentKey === "string" ? body.agentKey : "";
+      if (!LADO_AGENT_DEFINITIONS.some((item) => item.key === agentKey)) return NextResponse.json({ error: "Unknown agent." }, { status: 400, headers });
+      const current = await db.query("SELECT runtime_ready FROM lado_agents WHERE agent_key=$1", [agentKey]);
+      if (!current.rows[0]?.runtime_ready) return NextResponse.json({ error: "Verify the code-first runtime before enabling this agent. Draft mode does not connect external business systems." }, { status: 409, headers });
+      await db.query("UPDATE lado_agents SET enabled=TRUE,updated_at=NOW() WHERE agent_key=$1", [agentKey]);
+      await db.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES($1,'agent.enabled','Agent enabled after runtime readiness check',$2)", [agentKey, actor.email]);
+      return NextResponse.json({ ok: true, enabled: true }, { headers });
+    }
+
+    return NextResponse.json({ error: "Unsupported action." }, { status: 400, headers });
+  } catch (error) {
+    console.error("Lado agent action failed:", error);
+    return NextResponse.json({
+      error: "Unable to complete this agent operation. No unapproved AI provider request is made. Check the server logs for the underlying cause.",
+    }, { status: 503, headers });
+  }
+}

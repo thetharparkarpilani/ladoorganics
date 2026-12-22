@@ -45,7 +45,9 @@ assert.match(paymentVerify, /ENABLE_RAZORPAY_CHECKOUT/, "payment verification mu
 assert.match(nextConfig, /key:\s*"Content-Security-Policy"/, "CSP must be enforced rather than report-only");
 assert.doesNotMatch(privacyPolicy, /Cashfree/i, "privacy policy must reflect live payment methods accurately");
 assert.match(geminiHelper, /@google\/genai/, "Gemini helper must use official @google/genai SDK");
-assert.match(geminiHelper, /gemini-4-hydrogen/, "Gemini helper must use current gemini-4-hydrogen model");
+assert.match(geminiHelper, /gemini-3\.8-flash/, "Gemini helper must use the selected primary Gemini Flash model");
+assert.match(geminiHelper, /gemini-3\.5-flash-lite/, "Gemini helper must retain the lightweight fallback model");
+assert.match(geminiHelper, /retry-after/, "Gemini helper must honor provider Retry-After during overload");
 assert.match(geminiHelper, /interactions\.create/, "Gemini helper must use the Interactions API");
 assert.match(geminiCompanion, /enforceRateLimit/, "Gemini companion endpoint must enforce rate limiting");
 

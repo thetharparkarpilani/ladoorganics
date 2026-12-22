@@ -20,8 +20,8 @@ const securityHeaders = [
       "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://checkout.razorpay.com https://api.razorpay.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://va.vercel-scripts.com https://checkout.razorpay.com",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://www.facebook.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://lumberjack.razorpay.com https://api.razorpay.com",
+      "script-src 'self' 'unsafe-inline' https://cloud.umami.is https://www.googletagmanager.com https://connect.facebook.net https://va.vercel-scripts.com https://checkout.razorpay.com",
+      "connect-src 'self' https://cloud.umami.is https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://www.facebook.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://lumberjack.razorpay.com https://api.razorpay.com",
     ].join("; "),
   },
 ];
