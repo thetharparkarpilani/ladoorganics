@@ -37,9 +37,14 @@ Central AI is the owner-controlled operating system for Lado Organics. It coordi
 ## Current repository delivery in this branch
 - Additive migration 042 for missions, mission steps, structured knowledge, policy rules, integration registry, system events and health-check history.
 - Deterministic mission planner and risk classifier.
-- Authenticated Mission Control API and UI.
+- Authenticated Mission Control API and UI, linked from the main chat, admin navigation and command palette.
+- Owner-managed knowledge vault with source references, unverified-by-default records and owner-only verification; specialist workers retrieve only verified, non-expired records.
+- Server-side worker policy lookup, fail-closed behavior, current approval revalidation, policy-denied task cancellation and audit activity.
+- Static impact preview with affected-area estimates, explicit non-execution notice and rollback considerations.
+- Database-backed health heartbeat and scheduled daily monitor for database, agent queue, workforce and integration registry, with deduplicated alert events.
 - Integration readiness is explicitly reported from connection state; seeded providers are not claimed as connected.
 - Mission planning is plan-only; it does not trigger agent execution or external side effects.
+- The current Vercel Hobby project permits daily cron jobs only, so proactive scheduled checks run daily; higher-frequency schedules require a Vercel plan that supports them.
 
 ## Acceptance gates
 1. TypeScript, lint, unit/contract and production build pass.
