@@ -63,6 +63,7 @@ jobs:
         run: npm run test:roadmap-phase
       - name: Test backend security contracts
         run: npm run test:backend-security
+      # RBAC and payment webhook helpers have dedicated executable unit suites above.
       - name: Test production readiness contracts
         run: npm run test:production-readiness
       - name: Test full roadmap contracts
