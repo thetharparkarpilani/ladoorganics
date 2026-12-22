@@ -59,14 +59,14 @@ test.describe("public customer journeys", () => {
   test("Google sign-in fails safely when provider configuration is absent", async ({ page }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: /Continue with Google/i }).click();
-    await expect(page.getByRole("alert")).toContainText(/not configured/i);
+    await expect(page.getByText(/Google sign-in is not configured yet/i)).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
   });
 
   test("customer dashboard protects account data when signed out", async ({ page }) => {
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { name: /Sign in to your Lado Account/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Sign in with Google/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("button", { name: /Continue with Google/i })).toBeVisible();
   });
 
   test("admin workspace does not expose staff data to anonymous visitors", async ({ page }) => {
@@ -131,8 +131,7 @@ test.describe("public customer journeys", () => {
     await page.getByLabel("City *").fill("Pilani");
     await page.getByLabel("State *").fill("Rajasthan");
     await page.getByRole("button", { name: "Place Order" }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText(/phone|mobile|valid/i);
+    await expect(page.locator('p[role="alert"]')).toContainText(/phone|mobile|valid/i);
     expect(orderRequests).toBe(1);
 
     await page.getByLabel("Phone number *").fill("9876543210");
