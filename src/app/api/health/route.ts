@@ -1,10 +1,21 @@
 import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  // Keep infrastructure and database diagnostics private. Public probes only
-  // confirm that the application process can answer requests.
+  // Public uptime probes must remain lightweight and must not reveal
+  // database, authentication, deployment, or infrastructure diagnostics.
   return NextResponse.json(
-    { status: "ok" },
-    { headers: { "Cache-Control": "no-store" } }
+    {
+      status: "ok",
+      service: "lado-organics-web",
+      timestamp: new Date().toISOString(),
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+      },
+    }
   );
 }
