@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN");
         await client.query("UPDATE lado_agents SET runtime_ready=TRUE,updated_at=NOW()");
-        await client.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','runtime.draft_verified','Gemini draft worker provider verified. No external business integrations are enabled.',$1::jsonb,$2)", [JSON.stringify({ mode: "code_first", ai_provider_called: false, external_actions_enabled: false }), actor.email]);
+        await client.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','runtime.draft_verified','Code-first agent runtime verified without calling an AI provider. No external business integrations are enabled.',$1::jsonb,$2)", [JSON.stringify({ mode: "code_first", ai_provider_called: false, external_actions_enabled: false }), actor.email]);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
@@ -215,7 +215,7 @@ export async function POST(req: NextRequest) {
       const agentKey = typeof body.agentKey === "string" ? body.agentKey : "";
       if (!LADO_AGENT_DEFINITIONS.some((item) => item.key === agentKey)) return NextResponse.json({ error: "Unknown agent." }, { status: 400, headers });
       const current = await db.query("SELECT runtime_ready FROM lado_agents WHERE agent_key=$1", [agentKey]);
-      if (!current.rows[0]?.runtime_ready) return NextResponse.json({ error: "Verify the draft runtime before enabling this agent. Draft mode does not connect external business systems." }, { status: 409, headers });
+      if (!current.rows[0]?.runtime_ready) return NextResponse.json({ error: "Verify the code-first runtime before enabling this agent. Draft mode does not connect external business systems." }, { status: 409, headers });
       await db.query("UPDATE lado_agents SET enabled=TRUE,updated_at=NOW() WHERE agent_key=$1", [agentKey]);
       await db.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES($1,'agent.enabled','Agent enabled after runtime readiness check',$2)", [agentKey, actor.email]);
       return NextResponse.json({ ok: true, enabled: true }, { headers });
