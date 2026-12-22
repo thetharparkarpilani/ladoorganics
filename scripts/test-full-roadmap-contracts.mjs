@@ -22,7 +22,7 @@ const [
   read("db/migrations/035_comprehensive_upgrades.sql"),
   read("src/app/api/admin/catalog/route.ts"),
   read("src/components/AdminProductInventory.tsx"),
-  read("src/app/page.tsx"),
+  read("src/components/HomePageClient.tsx"),
   read("src/components/GlobalSiteChrome.tsx"),
   read("src/app/api/orders/route.ts"),
   read("src/lib/notification-outbox.ts"),
