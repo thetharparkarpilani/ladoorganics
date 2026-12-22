@@ -205,7 +205,7 @@ async function createProposedSubtasks(
     if (duplicate.rows[0]) continue;
     const inserted = await client.query(
       "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,'system:central-manager',$4::jsonb) RETURNING id::text",
-      [agent.key, title, instruction, JSON.stringify({ source: "central-manager", parent_task_id: parent.id })],
+      [agent.key, title, instruction, JSON.stringify({ source: "central-manager", parent_task_id: parent.id, conversation_id: parent.input?.conversation_id || null })],
     );
     const childId = inserted.rows[0]?.id as string | undefined;
     if (!childId) continue;
