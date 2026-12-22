@@ -28,13 +28,6 @@ function routeAgent(message: string) {
   return "central-manager";
 }
 
-function isApprovalCommand(message: string) { return /^(?:please\\s+)?(?:approve|reject)(?:\\s+(?:that|this))?(?:\\s+task)?(?:\\s+[0-9a-f-]{36})?\\s*[.!]?$/i.test(message.trim()); }\n\nfunction isWorkRequest(message: string) {
-  const imperative = /^(please\s+)?(assign|ask|tell|delegate|make|create|build|fix|update|review|audit|check|prepare|run|investigate|implement|develop|deploy|publish|send|delete|change|do)\b/i;
-  const conversational = /^(can you|could you|would you|please|i want you to|i need you to|tell the central agent to)\s+(please\s+)?(assign|ask|tell|delegate|make|create|build|fix|update|review|audit|check|prepare|run|investigate|implement|develop|deploy|publish|send|delete|change|do)\b/i;
-  return imperative.test(message) || conversational.test(message)
-    || /\b(assign this|give this work|give .* task|central agent|central ai)\b/i.test(message);
-}
-
 async function answerQuestion(message: string) {
   const q = message.toLowerCase();
   if (/\b(order|orders|revenue|sales|paid|pending)\b/.test(q)) {
@@ -190,7 +183,7 @@ export async function POST(req: NextRequest) {
       task.approval_id = approvalId;
       await db.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
       responseText = `I assigned this request to **Lado Central AI → ${definition.name}**. Review the task below and approve or reject it here in chat. Once approved, the deterministic worker will run and return its evidence-based result. No external AI provider is called.`;
-      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, approval_id: approvalId, risk_level: definition.risk, approval_required: true };
+      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, task_title: title, approval_id: approvalId, risk_level: definition.risk, approval_required: true };
     } else {
       const result = await answerQuestion(message);
       responseText = result.answer;
