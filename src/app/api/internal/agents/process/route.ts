@@ -79,6 +79,9 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
         await read("task_status", "SELECT status,COUNT(*)::int AS count FROM public.lado_agent_tasks GROUP BY status ORDER BY status");
         await read("task_outcomes_by_agent", "SELECT assigned_agent_key,status,COUNT(*)::int AS task_count FROM public.lado_agent_tasks GROUP BY assigned_agent_key,status ORDER BY assigned_agent_key,status");
         await read("order_status", "SELECT status,COUNT(*)::int AS count FROM public.orders GROUP BY status ORDER BY status");
+        await read("inventory_summary", "SELECT COUNT(*) FILTER (WHERE v.stock_qty<=0)::int AS out_of_stock,COUNT(*) FILTER (WHERE v.stock_qty BETWEEN 1 AND 5)::int AS low_stock FROM public.product_variants v JOIN public.products p ON p.id=v.product_id WHERE p.is_active=TRUE");
+        await read("returns_status", "SELECT status,COUNT(*)::int AS count FROM public.order_returns GROUP BY status ORDER BY status");
+        await read("batch_status", "SELECT COUNT(*) FILTER (WHERE is_approved=FALSE)::int AS unapproved_batches FROM public.product_batches");
         break;
       case "order-manager":
         await read("recent_orders", "SELECT order_number,status,payment_method,payment_status,total_inr,created_at FROM public.orders ORDER BY created_at DESC LIMIT 20");
@@ -204,7 +207,7 @@ async function requestAiPermission(task: ClaimedTask, risk: string) {
     );
     await client.query(
       "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested',$3,$4::jsonb,'system:agent-worker')",
-      [task.assigned_agent_key, task.id, "This task needs generative AI. No provider request was made; waiting for separate owner permission.", JSON.stringify({ provider: "Gemini", token_use: "zero until approved" })],
+      [task.assigned_agent_key, task.id, "This task needs generative AI. No provider request was made; waiting for separate owner permission.", JSON.stringify({ provider: "Gemini", max_output_tokens: 1800, input_tokens: "variable by task", estimated_cost: "not available; check provider billing", token_use: "zero until approved" })],
     );
     await client.query(
       "UPDATE public.lado_agent_tasks SET status='needs_approval',last_error=NULL,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
@@ -218,6 +221,41 @@ async function requestAiPermission(task: ClaimedTask, risk: string) {
   } finally {
     client.release();
   }
+}
+
+async function createProposedSubtasks(
+  client: Awaited<ReturnType<typeof db.getClient>>,
+  parent: ClaimedTask,
+  proposals: DraftResult["proposed_subtasks"],
+): Promise<Array<{ id: string; agent_key: string; title: string }>> {
+  const created: Array<{ id: string; agent_key: string; title: string }> = [];
+  for (const proposal of proposals.slice(0, 5)) {
+    const agent = LADO_AGENT_DEFINITIONS.find((item) => item.key === proposal.agent_key && item.key !== "central-manager");
+    const title = typeof proposal.title === "string" ? proposal.title.trim().slice(0, 180) : "";
+    const instruction = typeof proposal.instruction === "string" ? proposal.instruction.trim().slice(0, 5000) : "";
+    if (!agent || title.length < 3 || instruction.length < 5) continue;
+    const duplicate = await client.query(
+      "SELECT id::text FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND title=$2 AND status IN ('queued','needs_approval','running') AND created_at>NOW()-INTERVAL '24 hours' LIMIT 1",
+      [agent.key, title],
+    );
+    if (duplicate.rows[0]) continue;
+    const inserted = await client.query(
+      "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,'system:central-manager',$4::jsonb) RETURNING id::text",
+      [agent.key, title, instruction, JSON.stringify({ source: "central-manager", parent_task_id: parent.id })],
+    );
+    const childId = inserted.rows[0]?.id as string | undefined;
+    if (!childId) continue;
+    await client.query(
+      "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,'system:central-manager')",
+      [childId, agent.risk],
+    );
+    await client.query(
+      "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.delegated',$3,$4::jsonb,'system:central-manager')",
+      [agent.key, childId, "Central Manager proposed a specialist task; owner approval is required.", JSON.stringify({ parent_task_id: parent.id, assigned_agent_key: agent.key })],
+    );
+    created.push({ id: childId, agent_key: agent.key, title });
+  }
+  return created;
 }
 
 async function executeDraft(task: ClaimedTask) {
@@ -282,14 +320,17 @@ async function executeDraft(task: ClaimedTask) {
   const client = await db.getClient();
   try {
     await client.query("BEGIN");
+    const delegatedTasks = task.assigned_agent_key === "central-manager"
+      ? await createProposedSubtasks(client, task, result.proposed_subtasks)
+      : [];
     const updated = await client.query(
       "UPDATE public.lado_agent_tasks SET status='completed',result=$2::jsonb,last_error=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND status='running' RETURNING id",
-      [task.id, JSON.stringify({ ...result, delegated_tasks: [], execution_mode: taskNeedsAi(task) ? "ai_owner_approved" : "deterministic_no_ai", ai_provider_called: taskNeedsAi(task), external_actions_taken: false })],
+      [task.id, JSON.stringify({ ...result, delegated_tasks: delegatedTasks, execution_mode: taskNeedsAi(task) ? "ai_owner_approved" : "deterministic_no_ai", ai_provider_called: taskNeedsAi(task), external_actions_taken: false })],
     );
     if (!updated.rowCount) throw new Error("Task lease was lost before result commit.");
     await client.query(
       "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.draft_completed',$3,$4::jsonb,'system:agent-worker')",
-      [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ execution_mode: taskNeedsAi(task) ? "ai_owner_approved" : "deterministic_no_ai", ai_provider_called: taskNeedsAi(task), external_actions_taken: false })],
+      [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ execution_mode: taskNeedsAi(task) ? "ai_owner_approved" : "deterministic_no_ai", ai_provider_called: taskNeedsAi(task), external_actions_taken: false, delegated_task_count: delegatedTasks.length })],
     );
     await client.query("COMMIT");
     return true;
