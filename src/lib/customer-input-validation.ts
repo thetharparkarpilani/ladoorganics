@@ -51,7 +51,7 @@ export function validateEmail(value: unknown): string | null {
 
 export function validatePostalCode(value: unknown): string | null {
   const pin = text(value);
-  if (!/^[1-9]\\d{5}$/.test(pin)) return "Enter a valid 6-digit Indian PIN code.";
+  if (!/^[1-9]\d{5}$/.test(pin)) return "Enter a valid 6-digit Indian PIN code.";
   return null;
 }
 
