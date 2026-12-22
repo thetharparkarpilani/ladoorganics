@@ -12,6 +12,7 @@ export default function AnalyticsProvider({ children, gtmContainerId = "" }: { c
   const gtmId = /^GTM-[A-Z0-9]+$/.test(normalizedGtmId) ? normalizedGtmId : "";
   const gaId = !gtmId && /^G-[A-Z0-9]+$/.test(configuredGaId) ? configuredGaId : "";
   const pixelId = /^\d{5,30}$/.test(configuredPixelId) ? configuredPixelId : "";
+  const hasOptionalAnalytics = Boolean(gaId || gtmId || pixelId || umamiWebsiteId);
   const [consent, setConsent] = useState<"unknown" | "granted" | "denied">("unknown");
   const [infoOpen, setInfoOpen] = useState(false);
 
