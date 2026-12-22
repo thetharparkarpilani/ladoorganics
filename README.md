@@ -59,7 +59,7 @@ See `.env.example` for the documented variable names. Configure values in local 
 
 ## Lado Central AI
 
-The 16-agent control plane, approval-gated Gemini draft worker, Vercel Cron schedule, safety boundaries and rollout sequence are documented in [docs/LADO_AI_AGENT_OPERATING_MODEL.md](docs/LADO_AI_AGENT_OPERATING_MODEL.md). Agent registration and task tables are defined in `db/migrations/036_lado_autonomous_agents.sql`. The worker can generate internal drafts only after owner approval and agent enablement; it has allowlisted read-only snapshots for business summaries (excluding customer personal data), but cannot send, publish, purchase, refund, mutate stock or deploy. Migration 036 must be applied to the intended preview database before using the console. Configure `GEMINI_API_KEY` and a random `CRON_SECRET` (at least 32 characters) server-side, then verify the draft runtime as owner.
+The 16-agent control plane, approval inbox, audit trail and code-first operating model are documented in [docs/LADO_AI_AGENT_OPERATING_MODEL.md](docs/LADO_AI_AGENT_OPERATING_MODEL.md). Agent registration and task tables are defined in `db/migrations/036_lado_autonomous_agents.sql`. Routine monitoring and checks use deterministic TypeScript and allowlisted read-only snapshots with zero AI tokens. Generative tasks require a separate owner approval for that exact task before Gemini can be called. The worker cannot send, publish, purchase, refund, mutate stock or deploy. Migration 036 must already be applied to the intended database before using the console. Configure `GEMINI_API_KEY` and a random `CRON_SECRET` (at least 32 characters) server-side, then verify the draft runtime as owner.
 
 ## Architecture and task guidance
 
