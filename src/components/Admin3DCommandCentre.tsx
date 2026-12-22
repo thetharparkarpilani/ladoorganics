@@ -178,6 +178,11 @@ export default function Admin3DCommandCentre() {
         </article>
       </section>
 
+      <section className="grid gap-3 sm:grid-cols-2">
+        <Link href="/admin/automations" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition hover:border-[#8b9a70]"><span className="text-[9px] font-bold uppercase tracking-[.18em] text-[var(--terracotta)]">Automation engine</span><strong className="mt-1 block text-sm text-[var(--mud)]">Open Workflow Studio ↗</strong><span className="mt-1 block text-[10px] text-[var(--muted)]">Build deterministic daily checks and owner-review rules.</span></Link>
+        <Link href="/admin/system" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition hover:border-[#8b9a70]"><span className="text-[9px] font-bold uppercase tracking-[.18em] text-[var(--terracotta)]">Infrastructure</span><strong className="mt-1 block text-sm text-[var(--mud)]">Open System Health ↗</strong><span className="mt-1 block text-[10px] text-[var(--muted)]">Inspect database and integration configuration status.</span></Link>
+      </section>
+
       <footer className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--muted)]"><span>Live refresh interval: 30 seconds · Source: authenticated admin APIs</span><span>3D scene is CSS-rendered for lightweight device support; no external 3D or AI API required.</span></footer>
 
       <style jsx>{`
