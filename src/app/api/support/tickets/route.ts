@@ -21,9 +21,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => null);
     const subject = clean(body?.subject, 140);
     const message = clean(body?.message, 4000);
-    const phone = typeof body?.phone === "string" ? body.phone.trim() : "";\n    const normalizedPhone = phone ? normalizeIndianMobile(phone) : null;
+    const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const normalizedPhone = phone ? normalizeIndianMobile(phone) : null;
     const name = clean(body?.name, 100) || customer.fullName;
-    if (phone && !normalizedPhone) {\n      return NextResponse.json({ error: "Enter a valid 10-digit Indian mobile number or leave the phone field blank." }, { status: 400 });\n    }\n    if (subject.length < 4 || message.length < 15) {
+    if (phone && !normalizedPhone) {
+      return NextResponse.json({ error: "Enter a valid 10-digit Indian mobile number or leave the phone field blank." }, { status: 400 });
+    }
+    if (subject.length < 4 || message.length < 15) {
       return NextResponse.json({ error: "Please provide a subject and a message of at least 15 characters." }, { status: 400 });
     }
     const result = await db.query(
