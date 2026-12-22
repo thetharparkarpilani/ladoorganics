@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, created: scheduled.created, skipped: scheduled.skipped, dispatchScheduled: scheduled.dispatchScheduled, message: scheduled.created
         ? "Scheduled " + scheduled.created + " daily read-only checks; the approved queue is being dispatched. Routine checks use zero AI tokens."
         : scheduled.dispatchScheduled
-          ? "No new checks were needed; existing approved work has been dispatched."
+          ? "No new checks were needed; the approved queue was checked and any eligible work was dispatched."
           : "No new checks created; " + scheduled.skipped + " agents already have active work or completed today's check." }, { headers });
     }
 
