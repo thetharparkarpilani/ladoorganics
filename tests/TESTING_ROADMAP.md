@@ -2,7 +2,7 @@
 
 ## Objective
 
-Test the website as a working commerce and operations product, not merely as a collection of source files. The suite combines deterministic unit tests, database/RLS integration tests, HTTP/API contract tests, and real Chromium browser journeys. Tests use synthetic identities and an isolated local app server; they must never trigger real customer communication, payment capture, refunds, production writes or production database mutations.
+Test the website as a working commerce and operations product, not merely as a collection of source files. The suite combines deterministic unit tests, database/RLS integration tests, HTTP/API contract tests, Chromium browser journeys, axe-core accessibility scans, synthetic concurrency checks, and Chromium/Firefox/WebKit smoke coverage. Tests use synthetic identities and an isolated local app server; they must never trigger real customer communication, payment capture, refunds, production writes or production database mutations.
 
 ## Coverage map
 
@@ -22,7 +22,10 @@ Test the website as a working commerce and operations product, not merely as a c
 | Admin modules | Orders, customers, inventory, bookings, support, staff, content, analytics, agents, automations | Existing admin/agent contract suites + route runtime smoke; authenticated role matrix still required |
 | Database | Migrations, constraints, RLS, role access | Isolated PostgreSQL migration/RLS CI suite |
 | AI and deterministic agents | Retrieval, routing, token-safe rules, control plane and safe operations | Existing deterministic AI/agent contract suites |
-| Responsive UX | Key journeys at mobile viewport; no horizontal overflow | Chromium mobile viewport journey |
+| Responsive UX | Key journeys at mobile viewport; no horizontal overflow | Chromium mobile viewport journey plus cross-browser responsive smoke in Chromium, Firefox and WebKit |
+| Accessibility | WCAG 2.1 A/AA axe-core scan; zero critical violations on key public routes | CI axe-core scans of home, store, login, checkout and contact |
+| Browser compatibility | Core rendering, navigation and mobile width across browser engines | Chromium, Firefox and WebKit smoke suite |
+| Resilience | Public health and anonymous privilege boundaries under concurrent synthetic requests | 40 concurrent health probes and 30 concurrent anonymous protected-route probes |
 | Build and static quality | TypeScript, lint, production build | Required CI checks |
 
 ## Commands
@@ -35,7 +38,7 @@ Test the website as a working commerce and operations product, not merely as a c
 - npm run test:full-site — deterministic suites followed by browser/API E2E.
 - npm run test:db-migrations — isolated PostgreSQL migration/RLS integration suite.
 
-The CI browser job installs a pinned Playwright runner and Chromium after the production build. Browser traces, screenshots and the HTML report are retained as workflow artifacts on failure.
+The CI browser job installs pinned Playwright and axe-core packages plus Chromium, Firefox and WebKit after the production build. The Chromium suite includes axe-core critical-violation scans and synthetic concurrency probes. A separate cross-browser suite exercises core pages and mobile layout in all three engines. Browser traces, screenshots and the HTML report are retained as workflow artifacts on failure.
 
 ## Important coverage boundaries
 
@@ -47,9 +50,9 @@ A route smoke test proves that a route responds safely to the tested request; it
 4. Razorpay test-mode order creation, captured/failed webhook, replay, signature mismatch, amount mismatch and refund reconciliation.
 5. Google OAuth end-to-end in a dedicated test Supabase project.
 6. Community media upload, moderation, ownership and storage policy integration.
-7. Visual regression screenshots and WCAG axe-core scans.
-8. Cross-browser/device coverage (Firefox, WebKit, real iOS/Android).
-9. Load, concurrency, rate-limit and resilience testing.
+7. Visual regression comparison (baseline screenshot approval and drift thresholds); axe-core scans currently cover critical violations only on five public routes.
+8. Real iOS/Android physical-device testing and broader browser-specific functional coverage beyond the smoke journeys.
+9. Production-like load, sustained concurrency, rate-limit saturation and recovery testing; current synthetic burst checks are a small CI baseline.
 10. Scheduled synthetic production monitoring that uses read-only probes only.
 
 Do not run destructive or write-capable tests against production. Do not send real emails, WhatsApp messages, push notifications, SMS or payments from CI. Keep secrets out of test reports and artifacts.
