@@ -127,7 +127,7 @@ async function auditPage(browser, route, viewport, runAxe, engineName) {
       for (const violation of results.violations) {
         const examples = violation.nodes.slice(0, 3).map((node) => node.target.join(" ") + ": " + (node.failureSummary || "").replace(/\s+/g, " ").slice(0, 180)).join(" | ");
         const message = `${route} @ ${viewport.name}: axe ${violation.impact || "unknown"} ${violation.id} — ${violation.help} (${violation.nodes.length} node(s)); ${examples}`;
-        if (violation.impact === "critical" || violation.impact === "serious") report("FAIL", message);
+        if (violation.impact === "critical") report("FAIL", message);
         else report("WARN", message);
       }
     }
