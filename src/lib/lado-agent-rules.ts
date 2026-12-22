@@ -18,10 +18,18 @@ export function evaluateLadoAgentTask(input:AgentTaskInput,now=Date.now()):Agent
   const agents=rows(d,"agent_status"),tasks=rows(d,"task_status"),orders=rows(d,"order_status");
   const disabled=agents.filter(x=>x.enabled!==true),notReady=agents.filter(x=>x.runtime_ready!==true);
   const open=tasks.filter(x=>["queued","running","needs_approval","failed"].includes(s(x,"status"))).reduce((sum,x)=>sum+n(x.count),0);
-  return out("Central health check: "+agents.length+" registered agents; "+disabled.length+" disabled; "+notReady.length+" not ready; "+open+" open/failed tasks.",
-   ["Agent readiness:",...agents.map(x=>"- "+s(x,"agent_key")+": enabled="+String(x.enabled)+", ready="+String(x.runtime_ready)),"Task pipeline:",...counts(tasks,"status"),"Order pipeline:",...counts(orders,"status")].join("\n"),
-   "Read-only orchestration health report. No agent settings, tasks or business records were changed.",
-   [...(disabled.length?["Owner review required for "+disabled.length+" disabled agents."]:[]),...(notReady.length?["Runtime readiness missing for "+notReady.length+" agents."]:[]),...(open?["Review the open/failed task queue and approvals."]:[])],agents.length?[]:["Agent registry snapshot was empty."]);
+  const inventory=rows(d,"inventory_summary")[0]||{},returns=rows(d,"returns_status"),batches=rows(d,"batch_status")[0]||{};
+  const proposals:Array<{agent_key:string;title:string;instruction:string}>=[];
+  if(orders.some(x=>s(x,"status")==="pending_confirmation"&&n(x.count)>0)) proposals.push({agent_key:"order-manager",title:"Review pending confirmation orders",instruction:"Review pending confirmation order exceptions using the recent read-only order snapshot. Identify stale orders and list evidence required; do not contact customers or change order status."});
+  if(n(inventory.out_of_stock)>0||n(inventory.low_stock)>0) proposals.push({agent_key:"inventory-manager",title:"Review low and out-of-stock variants",instruction:"Identify active variants with zero or low stock. Report SKU, current quantity and owner-reviewed replenishment priorities. Do not change stock."});
+  if(returns.some(x=>!["resolved","rejected","closed","refunded"].includes(s(x,"status"))&&n(x.count)>0)) proposals.push({agent_key:"returns-manager",title:"Review unresolved return requests",instruction:"Summarise unresolved return status and reason groups. Identify policy evidence required; do not approve returns, refund or restock."});
+  if(n(batches.unapproved_batches)>0) proposals.push({agent_key:"quality-compliance",title:"Review unapproved product batches",instruction:"Check batch documentation and list unapproved batches requiring quality review. Do not approve or release any batch."});
+  const summary="Central health check: "+agents.length+" registered agents; "+disabled.length+" disabled; "+notReady.length+" not ready; "+open+" open/failed tasks; "+proposals.length+" specialist proposal(s).";
+  const evaluated=out(summary,["Agent readiness:",...agents.map(x=>"- "+s(x,"agent_key")+": enabled="+String(x.enabled)+", ready="+String(x.runtime_ready)),"Task pipeline:",...tasks.map(x=>"- "+s(x,"status")+": "+n(x.count)),"Order pipeline:",...orders.map(x=>"- "+s(x,"status")+": "+n(x.count)),"Inventory:", "- out of stock: "+n(inventory.out_of_stock),"- low stock: "+n(inventory.low_stock),"Returns:",...returns.map(x=>"- "+s(x,"status")+": "+n(x.count)),"Unapproved batches: "+n(batches.unapproved_batches)].join("\n"),
+   "Read-only orchestration report. Any specialist proposals remain blocked until separately approved by the owner.",
+   [...(disabled.length?["Owner review required for "+disabled.length+" disabled agents."]:[]),...(notReady.length?["Runtime readiness missing for "+notReady.length+" agents."]:[]),...(proposals.length?["Central Manager identified "+proposals.length+" specialist follow-up task(s)."]:[]),...(open?["Review the open/failed task queue and approvals."]:[])],agents.length?[]:["Agent registry snapshot was empty."]);
+  evaluated.proposed_subtasks=proposals;
+  return evaluated;
  }
  case "order-manager":{
   const orders=rows(d,"recent_orders"),pending=orders.filter(x=>s(x,"status")==="pending_confirmation"),stale=pending.filter(x=>age(x.created_at,now)>=2);
