@@ -3,13 +3,15 @@ import { readFile } from "node:fs/promises";
 import { classifyCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [planner, migration, route, ui, page, roadmap] = await Promise.all([
+const [planner, migration, route, ui, page, roadmap, shell, palette] = await Promise.all([
   read("src/lib/central-ai-platform.ts"),
   read("db/migrations/042_central_ai_mission_control.sql"),
   read("src/app/api/admin/ai/control-plane/route.ts"),
   read("src/components/AdminAIMissionControl.tsx"),
   read("src/app/admin/ai/mission-control/page.tsx"),
   read("docs/CENTRAL_AI_ULTIMATE_ROADMAP.md"),
+  read("src/components/AdminShell.tsx"),
+  read("src/components/AdminCommandPalette.tsx"),
 ]);
 
 assert.match(planner, /planCentralAIMission/);
@@ -43,6 +45,8 @@ assert.match(ui, /Owner verification requires a source reference/);
 assert.match(ui, /Execution boundaries/);
 assert.match(ui, /No agent or external action was executed/);
 assert.match(page, /AdminAIMissionControl/);
+assert.ok(shell.includes("/admin/ai/mission-control"));
+assert.ok(palette.includes("/admin/ai/mission-control"));
 assert.match(roadmap, /Non-negotiable safety contract/);
 assert.match(roadmap, /Acceptance gates/);
 
