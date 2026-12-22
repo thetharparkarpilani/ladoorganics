@@ -357,7 +357,7 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         </label>
         <label className="block text-xs font-semibold text-[#3b473a]">
           Phone number *
-          <input required type="tel" maxLength={20} autoComplete="tel" inputMode="tel" pattern="(?:\\+?91[\\s.-]?)?[6-9][0-9\\s.-]{9,14}" title="Enter a valid 10-digit Indian mobile number, optionally with +91." value={details.phone} onChange={(e) => update("phone", e.target.value)} className={inputClass} />
+          <input required type="tel" maxLength={20} autoComplete="tel" inputMode="tel" title="Enter a valid 10-digit Indian mobile number, optionally with +91." value={details.phone} onChange={(e) => update("phone", e.target.value)} className={inputClass} />
         </label>
         <label className="block text-xs font-semibold text-[#3b473a]">
           PIN code *
