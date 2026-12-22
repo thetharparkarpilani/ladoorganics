@@ -164,12 +164,12 @@ export default function ShareButton({
   const connectPageUrl = buildShareTargetUrl({ path: "/connect", referralCode });
   const trackedTargetUrl = addShareTracking(targetUrl, "native_share");
   const trackedConnectUrl = (source: string) => addShareTracking(connectPageUrl, source);
-  const whatsappText = `${shareBody}\\n\\nOpen the Lado Connect Card: ${trackedConnectUrl("whatsapp")}`;
+  const whatsappText = `${shareBody}\n\nOpen the Lado Connect Card: ${trackedConnectUrl("whatsapp")}`;
   const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(trackedConnectUrl("telegram"))}&text=${encodeURIComponent(shareBody)}`;
   const threadsShareUrl = `https://www.threads.com/intent/post?text=${encodeURIComponent(shareBody)}&url=${encodeURIComponent(trackedConnectUrl("threads"))}`;
   const pinterestMediaUrl = buildConnectCardImageUrl({ title, subtitle: cardSubtitle, tag: cardTag, referralCode, path: path || "/connect", origin });
   const pinterestShareUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(trackedConnectUrl("pinterest"))}&media=${encodeURIComponent(pinterestMediaUrl)}&description=${encodeURIComponent(shareBody)}`;
-  const emailShareUrl = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(shareBody + "\\n\\nOpen the Lado Connect Card: " + trackedConnectUrl("email"))}`;
+  const emailShareUrl = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(shareBody + "\n\nOpen the Lado Connect Card: " + trackedConnectUrl("email"))}`;
 
   const variantClasses =
     variant === "gold"
