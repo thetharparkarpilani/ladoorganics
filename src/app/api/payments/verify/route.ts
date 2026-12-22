@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { waitUntil } from "@vercel/functions";
+import { triggerAutomationEvent } from "@/lib/admin-automation";
 import crypto from "crypto";
 import Razorpay from "razorpay";
 import { db } from "@/lib/db";
@@ -78,6 +80,7 @@ export async function POST(req: NextRequest) {
         [found.rows[0].order_id]
       );
       await client.query("COMMIT");
+      waitUntil(triggerAutomationEvent("order_paid", String(paymentId), "system:payment-verification", { orderId: found.rows[0].order_id, orderNumber: found.rows[0].order_number, amountInr: Number(payment.amount) / 100 }).catch((error) => console.error("Paid-order automation failed:", error)));
       return NextResponse.json({ verified: true, orderNumber: found.rows[0].order_number });
     } catch (err) {
       await client.query("ROLLBACK").catch(() => undefined);
