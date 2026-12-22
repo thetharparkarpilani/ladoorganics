@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { metric, waitUntil } from "@vercel/functions";
+import { triggerAutomationEvent } from "@/lib/admin-automation";
 import { db } from "@/lib/db";
 import { enqueueOrderNotifications } from "@/lib/notification-outbox";
 import { getCustomerIdentity } from "@/lib/customer-auth";
@@ -310,6 +311,7 @@ export async function POST(req: NextRequest) {
 
     await enqueueOrderNotifications(client, { orderId, orderNumber, customerName, customerEmail: email, customerPhone: phone, totalInr: total, paymentMethod: method === "cash_on_delivery" ? "Cash on Delivery" : method === "razorpay" ? "Online Gateway (Razorpay)" : "Manual UPI", paymentStatus });
     await client.query("COMMIT");
+    waitUntil(triggerAutomationEvent("stock_low", String(orderId), "system:order-created", { orderId, orderNumber, affectedSkuCount: skus.length }).catch((error) => console.error("Stock event automation failed:", error)));
     metric("orders.created", 1, { outcome: "success", method, coupon: appliedCoupon ? "applied" : "none" });
     metric("orders.duration_ms", performance.now() - startedAt, { outcome: "success" });
 
