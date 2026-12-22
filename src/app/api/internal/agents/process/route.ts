@@ -63,6 +63,15 @@ async function claimTasks(): Promise<ClaimedTask[]> {
         [JSON.stringify(expired.rows)],
       );
     }
+    const invalidated = await client.query(
+      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Approval integrity check failed: the task target or payload changed after owner approval. Create a new task and request fresh approval.',updated_at=NOW() WHERE t.status IN ('queued','needs_approval') AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW()) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW() AND a.action_fingerprint=a.approved_fingerprint AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) RETURNING t.id::text,t.assigned_agent_key",
+    );
+    if (invalidated.rows.length) {
+      await client.query(
+        "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) SELECT assigned_agent_key,task_id::uuid,'approval.payload_mismatch','Task cancelled because its target or payload no longer matches the owner-approved fingerprint.',jsonb_build_object('reason','approval_fingerprint_mismatch'),'system:agent-worker' FROM jsonb_to_recordset($1::jsonb) AS x(task_id text,assigned_agent_key text)",
+        [JSON.stringify(invalidated.rows)],
+      );
+    }
     await client.query(
       "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE (t.status IN ('queued','needs_approval') OR (t.status='running' AND t.started_at<NOW()-INTERVAL '10 minutes')) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status IN ('pending','approved') AND a.expires_at>NOW())",
     );
