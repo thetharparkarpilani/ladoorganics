@@ -23,6 +23,7 @@ const navigation = [
   { href: "/admin/content", label: "Website Content", icon: "▧", badgeKey: "" },
   { href: "/admin/community", label: "Community Moderation", icon: "✿", badgeKey: "pendingCommunity" },
   { href: "/admin/ai-knowledge", label: "Lado AI Knowledge", icon: "✦", badgeKey: "" },
+  { href: "/admin/agents", label: "Lado Central AI", icon: "◉", badgeKey: "" },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
