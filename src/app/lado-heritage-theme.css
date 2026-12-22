@@ -663,3 +663,7 @@
 .product-detail-variant.is-active :where(strong, span, small) {
   color: inherit !important;
 }
+
+
+/* Keep the storefront inside narrow mobile viewports despite legacy padding rules. */
+.store-page { box-sizing: border-box; max-width: 100%; }
