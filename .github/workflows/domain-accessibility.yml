@@ -50,6 +50,8 @@ jobs:
       - name: Install browser audit tools without changing project dependencies
         run: npm install --no-save --package-lock=false playwright @axe-core/playwright
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Validate browser audit script syntax
+        run: node --check scripts/check-browser-experience.mjs
       - name: Run responsive, accessibility and browser performance checks
         run: npm run check:browser-experience
