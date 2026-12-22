@@ -37,3 +37,12 @@ The admin workspace contract test checks all 16 routes, keyboard controls, recen
 - Infrastructure dashboards must not expose secrets, raw environment values, or privileged database credentials to the browser.
 
 These are integration gates, not tasks that can be truthfully marked complete by adding placeholder UI.
+
+
+## Developer Studio (read-only foundation)
+- `/admin/developer-studio` is the source-backed engineering cockpit for repository metadata, branches, open pull requests, recent GitHub Actions runs and commits.
+- The server API uses a short-lived GitHub App installation token. Private keys stay server-side; no provider secret is returned to the browser.
+- Required configuration: `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, and `GITHUB_APP_PRIVATE_KEY`. `GITHUB_REPOSITORY` is optional and defaults to `thetharparkarpilani/ladoorganics`.
+- Required read permissions: repository contents, pull requests and Actions. Write permission is not used by this workspace.
+- This phase deliberately does not edit source, create branches, run workflows, merge pull requests or deploy. Those actions require a separate owner-approved change workflow with a preview, exact diff, test evidence, audit entry and rollback plan.
+- If GitHub App credentials are absent, the workspace reports the missing configuration and does not fall back to browser-held or public unauthenticated credentials.
