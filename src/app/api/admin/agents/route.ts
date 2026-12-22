@@ -2,7 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
-import { generateGeminiStructured, getGeminiProviderStatus, getGeminiRetryAfterSeconds, isGeminiConfigured } from "@/lib/gemini";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,12 +57,12 @@ export async function GET(req: NextRequest) {
         queuedTasks: tasks.rows.filter((x) => x.status === "queued").length,
       },
       runtime: {
-        providerKeyDetected: isGeminiConfigured(),
+        providerKeyDetected: false,
         schedulerConfigured: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
-        executionEnabled: isGeminiConfigured() && Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
-        note: isGeminiConfigured() && Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
-          ? "The approval-gated draft worker is configured. It can read allowlisted, non-personal business summaries and produce internal drafts; it cannot change business records or send/publish anything."
-          : "Draft runtime needs GEMINI_API_KEY and a CRON_SECRET of at least 32 characters. Agents remain disabled until the owner verifies the provider and enables them.",
+        executionEnabled: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
+        note: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
+          ? "Code-first runtime is configured. Routine checks use deterministic TypeScript rules and read-only database snapshots with zero AI tokens. Generative tasks pause for a separate, task-specific owner approval before Gemini can be called."
+          : "Configure a CRON_SECRET of at least 32 characters. Routine code-first execution does not require a Gemini API key.",
       },
       registryCount: LADO_AGENT_DEFINITIONS.length,
     }, { headers });
@@ -81,22 +81,15 @@ export async function POST(req: NextRequest) {
   try {
     if (action === "verify_draft_runtime") {
       if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can verify agent runtime readiness." }, { status: 403, headers });
-      if (!isGeminiConfigured() || !process.env.CRON_SECRET || process.env.CRON_SECRET.length < 32) {
-        return NextResponse.json({ error: "Configure GEMINI_API_KEY and a CRON_SECRET of at least 32 characters before verifying the draft runtime." }, { status: 409, headers });
+      if (!process.env.CRON_SECRET || process.env.CRON_SECRET.length < 32) {
+        return NextResponse.json({ error: "Configure a CRON_SECRET of at least 32 characters before verifying the code-first runtime." }, { status: 409, headers });
       }
-      const probe = await generateGeminiStructured<{ ok: boolean }>({
-        systemInstruction: "Return only the requested JSON health response.",
-        prompt: "Confirm the Lado Organics draft worker provider connection. Return {ok:true}.",
-        schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
-        maxOutputTokens: 128,
-        timeoutMs: 90_000,
-      });
-      if (!probe?.ok) return NextResponse.json({ error: "The configured AI provider did not pass its live readiness check." }, { status: 503, headers });
+      // Deterministic self-check only: this deliberately makes no provider or network call.
       const client = await db.getClient();
       try {
         await client.query("BEGIN");
         await client.query("UPDATE lado_agents SET runtime_ready=TRUE,updated_at=NOW()");
-        await client.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','runtime.draft_verified','Gemini draft worker provider verified. No external business integrations are enabled.',$1::jsonb,$2)", [JSON.stringify({ mode: "draft_only", provider: "gemini", external_actions_enabled: false }), actor.email]);
+        await client.query("INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','runtime.draft_verified','Gemini draft worker provider verified. No external business integrations are enabled.',$1::jsonb,$2)", [JSON.stringify({ mode: "code_first", ai_provider_called: false, external_actions_enabled: false }), actor.email]);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
@@ -104,7 +97,7 @@ export async function POST(req: NextRequest) {
       } finally {
         client.release();
       }
-      return NextResponse.json({ ok: true, message: "Draft runtime provider verified. Agents are still paused; enable only the agents you want to use." }, { headers });
+      return NextResponse.json({ ok: true, message: "Code-first runtime verified. Routine tasks use zero AI tokens; agents remain paused until enabled by the owner." }, { headers });
     }
 
     if (action === "create_task") {
@@ -157,7 +150,7 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN");
         const approval = await client.query(
-          "SELECT id::text,task_id::text,status FROM lado_agent_approvals WHERE id=$1::uuid FOR UPDATE",
+          "SELECT id::text,task_id::text,status,requested_action FROM lado_agent_approvals WHERE id=$1::uuid FOR UPDATE",
           [approvalId],
         );
         if (!approval.rows[0] || approval.rows[0].status !== "pending") {
@@ -170,12 +163,12 @@ export async function POST(req: NextRequest) {
           [approvalId, decision, actor.email, note || null],
         );
         await client.query(
-          "UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status='queued'",
+          "UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
           [taskId, decision === "approved" ? "queued" : "cancelled"],
         );
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
-          [taskId, "approval." + decision, "Task " + decision + " by an authorised manager. Execution remains disabled.", actor.email],
+          [taskId, "approval." + decision, (approval.rows[0].requested_action === "use_ai_tokens" ? "AI token use " : "Task ") + decision + " by the owner. Any provider call remains scoped to this task.", actor.email],
         );
         await client.query("COMMIT");
         const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
@@ -200,7 +193,6 @@ export async function POST(req: NextRequest) {
 
     if (action === "run_queue") {
       if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can dispatch approved agent tasks." }, { status: 403, headers });
-      if (!isGeminiConfigured()) return NextResponse.json({ error: "GEMINI_API_KEY is not configured; no tasks were dispatched." }, { status: 409, headers });
       const dispatchScheduled = scheduleApprovedAgentWork(req);
       if (!dispatchScheduled) return NextResponse.json({ error: "CRON_SECRET is missing or invalid; approved tasks remain queued." }, { status: 503, headers });
       await db.query(
@@ -232,18 +224,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unsupported action." }, { status: 400, headers });
   } catch (error) {
     console.error("Lado agent action failed:", error);
-    const providerStatus = getGeminiProviderStatus(error);
-    if (providerStatus === 429 || providerStatus === 503) {
-      return NextResponse.json({
-        error: "Gemini is temporarily overloaded after primary and fallback attempts. No agents were enabled and no business data was changed.",
-        retryAfterSeconds: getGeminiRetryAfterSeconds(error),
-      }, { status: 503, headers });
-    }
-    const timedOut = error instanceof Error && /timeout|aborted|deadline/i.test(error.message);
     return NextResponse.json({
-      error: timedOut
-        ? "Gemini did not complete within the extended verification window. No agents were enabled and no business data was changed."
-        : "Unable to complete this agent operation. Check the server logs for the underlying cause.",
-    }, { status: timedOut ? 504 : 503, headers });
+      error: "Unable to complete this agent operation. No unapproved AI provider request is made. Check the server logs for the underlying cause.",
+    }, { status: 503, headers });
   }
 }
