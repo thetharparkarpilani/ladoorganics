@@ -1476,3 +1476,56 @@ html { scroll-padding-top: 5.5rem; }
 }
 @media(max-width:390px){.lado-connect-edition{display:none}.lado-connect-wordmark{font-size:22px}.lado-connect-scene{aspect-ratio:.76/1}.lado-connect-social-node{width:80px;min-height:55px}.lado-connect-social-orbit{width:100%}.lado-connect-card-story{font-size:7px}.lado-connect-card-product-list{font-size:4.5px}}
 @media(prefers-reduced-motion:reduce){.lado-connect-orb,.lado-connect-face:after,.lado-connect-card-emblem-halo,.lado-connect-orbit-ring{animation:none!important}.lado-connect-card-rotor{transition:none!important}.lado-connect-quick-link,.lado-connect-social-node,.lado-connect-flip-control button{transition:none!important}}
+
+
+/* Share-first Connect Card: make sharing and the four next actions immediately visible. */
+.lado-connect-share-panel{margin-top:25px;padding:20px 21px;border:1px solid rgba(225,193,119,.32);border-radius:19px;background:linear-gradient(135deg,rgba(220,181,96,.105),rgba(255,255,255,.026) 56%,rgba(24,99,65,.12));box-shadow:0 16px 45px rgba(0,0,0,.14)}
+.lado-connect-share-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.lado-connect-share-kicker{margin:0;color:#e3c47e;font-size:8px;font-weight:900;letter-spacing:.2em}
+.lado-connect-share-heading h2{margin:8px 0 0;color:#fff7e5;font-family:Georgia,"Times New Roman",serif;font-size:clamp(21px,2.4vw,29px);font-weight:500;letter-spacing:-.035em;line-height:1.12}
+.lado-connect-share-heading p{max-width:480px;margin:8px 0 0;color:rgba(245,239,224,.61);font-size:11px;line-height:1.7}
+.lado-connect-share-mark{display:grid;width:40px;height:40px;flex:none;place-items:center;border:1px solid rgba(226,194,122,.35);border-radius:13px;color:#f1d48f;font-size:22px;box-shadow:0 0 24px rgba(225,187,103,.09)}
+.lado-connect-share-primary{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:17px}
+.lado-connect-share-primary>div{display:inline-flex}
+.lado-connect-share-primary>div>button{min-height:43px;padding:11px 19px!important;border:1px solid rgba(255,231,169,.75)!important;border-radius:999px!important;background:linear-gradient(110deg,#d5ae58,#f2d995)!important;color:#112719!important;font-size:11px!important;font-weight:900!important;letter-spacing:.02em;box-shadow:0 7px 22px rgba(191,148,63,.17)}
+.lado-connect-share-pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 15px;border:1px solid rgba(225,193,119,.31);border-radius:999px;background:rgba(4,24,15,.68);color:#f5e7c3;font-size:10px;font-weight:800;text-decoration:none;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.lado-connect-share-pill:hover{transform:translateY(-2px);border-color:rgba(237,207,137,.75);box-shadow:0 0 20px rgba(219,185,105,.1)}
+.lado-connect-share-pill--whatsapp{border-color:rgba(105,231,158,.4);background:linear-gradient(120deg,rgba(34,135,79,.35),rgba(7,38,23,.76));color:#b9f0cb}
+.lado-connect-share-pill--copy{cursor:pointer}
+.lado-connect-share-networks{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.lado-connect-share-networks a{display:inline-flex;align-items:center;gap:8px;min-height:31px;padding:6px 10px;border:1px solid rgba(225,193,119,.17);border-radius:9px;background:rgba(255,255,255,.025);color:rgba(247,238,216,.76);font-size:9px;font-weight:750;text-decoration:none}
+.lado-connect-share-networks a:hover{border-color:rgba(225,193,119,.58);color:#f3d895}
+.lado-connect-share-networks a span{color:#dbbd77}
+.lado-connect-share-note{margin:11px 0 0;color:rgba(238,229,207,.48);font-size:9px;line-height:1.6}
+.lado-connect-share-note strong{color:#e7cb8e}
+.lado-connect-primary-actions{margin-top:22px}
+.lado-connect-primary-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.lado-connect-primary-action{display:flex;align-items:center;gap:11px;min-width:0;min-height:72px;padding:12px;border:1px solid rgba(225,193,119,.2);border-radius:13px;background:linear-gradient(130deg,rgba(255,255,255,.048),rgba(255,255,255,.015));color:#fff3d8;text-decoration:none;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.lado-connect-primary-action:hover{transform:translateY(-2px);border-color:rgba(232,198,119,.62);background:rgba(225,193,119,.075)}
+.lado-connect-primary-action--whatsapp{border-color:rgba(105,231,158,.34);background:linear-gradient(125deg,rgba(24,112,64,.26),rgba(255,255,255,.018))}
+.lado-connect-primary-action-icon{display:grid;width:34px;height:34px;flex:none;place-items:center;border:1px solid rgba(225,193,119,.28);border-radius:10px;color:#e9cb84;font-size:17px;box-shadow:0 0 17px rgba(225,193,119,.07)}
+.lado-connect-primary-action--whatsapp .lado-connect-primary-action-icon{border-color:rgba(105,231,158,.4);color:#a9e9bd;box-shadow:0 0 18px rgba(95,221,142,.1)}
+.lado-connect-primary-action>span:nth-child(2){display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.lado-connect-primary-action strong{overflow:hidden;color:#fff3d8;font-size:11px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
+.lado-connect-primary-action small{overflow:hidden;color:rgba(244,235,214,.5);font-size:8px;line-height:1.45;text-overflow:ellipsis;white-space:nowrap}
+.lado-connect-primary-action>b{color:#ddbd76;font-size:17px;font-weight:400}
+@media(max-width:620px){
+ .lado-connect-share-panel{margin-top:19px;padding:15px 13px;border-radius:15px}
+ .lado-connect-share-heading h2{font-size:23px}
+ .lado-connect-share-heading p{font-size:10px}
+ .lado-connect-share-mark{width:34px;height:34px;border-radius:11px}
+ .lado-connect-share-primary{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .lado-connect-share-primary>div{grid-column:1/-1}
+ .lado-connect-share-primary>div>button{width:100%;justify-content:center;min-height:46px!important}
+ .lado-connect-share-pill{min-height:41px;padding:9px 10px;font-size:9px}
+ .lado-connect-share-networks{gap:5px}
+ .lado-connect-share-networks a{flex:1 1 calc(25% - 5px);justify-content:center;padding:6px 7px;font-size:8px}
+ .lado-connect-share-note{font-size:8px}
+ .lado-connect-primary-action-grid{gap:7px}
+ .lado-connect-primary-action{gap:8px;min-height:68px;padding:9px}
+ .lado-connect-primary-action-icon{width:29px;height:29px;border-radius:8px;font-size:14px}
+ .lado-connect-primary-action strong{font-size:9px}
+ .lado-connect-primary-action small{font-size:7px}
+}
+@media(max-width:360px){.lado-connect-primary-action-grid{grid-template-columns:1fr}.lado-connect-share-networks a{flex-basis:calc(50% - 5px)}}
+@media(prefers-reduced-motion:reduce){.lado-connect-share-pill,.lado-connect-primary-action{transition:none!important}}
