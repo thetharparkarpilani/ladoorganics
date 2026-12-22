@@ -25,7 +25,7 @@ The control plane registers 16 logical roles: one Central Manager and 15 special
 ## Runtime readiness and scheduling
 - Runtime verification is a local deterministic self-check and does not call Gemini.
 - A random `CRON_SECRET` of at least 32 characters protects the worker endpoint.
-- The admin console can dispatch approved work immediately. Vercel Cron creates one daily read-only task per enabled agent and the bounded worker chain drains the approved queue. Vercel Hobby Cron is not a 24/7 guarantee; missed runs are not guaranteed to be backfilled.
+- The owner can click **Schedule daily checks now** in the admin console; the operation is idempotent for the UTC day and also dispatches any existing approved queue. Vercel Cron creates one daily read-only task per enabled agent and the bounded worker chain drains the approved queue. Vercel Cron runs only on production deployments; Preview can be tested through the owner-only manual trigger when `CRON_SECRET` is configured. Hobby Cron is not a 24/7 guarantee; missed runs are not guaranteed to be backfilled.
 - All agents remain owner-controlled. Enabling an agent does not grant it permission to use AI or perform external actions.
 
 ## Rollout and validation
