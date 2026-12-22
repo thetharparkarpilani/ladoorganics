@@ -9,6 +9,7 @@ import { useCart } from "@/context/CartContext";
 import type { LocaleCode } from "@/types/domain";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
+import SocialLinks from "@/components/SocialLinks";
 
 export default function GlobalSiteChrome() {
   const pathname = usePathname();
@@ -109,6 +110,7 @@ export function GlobalSiteFooter() {
           <Link href="/store">Shop</Link><Link href="/knowledge">Knowledge</Link><Link href="/community">Community</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/connect">Connect Card</Link><Link href="/dashboard/rewards">Rewards &amp; Refer</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("lado:open-consent"))} className="bg-transparent border-0 p-0 text-inherit cursor-pointer underline-offset-4 hover:underline">Privacy &amp; cookies</button>
         </nav>
       </div>
+      <SocialLinks variant="global" />
       <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>
     </footer>
   );
