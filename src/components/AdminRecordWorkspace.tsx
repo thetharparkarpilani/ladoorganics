@@ -25,7 +25,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const config = CONFIG[kind];
   const [token, setToken] = useState("");
   const [records, setRecords] = useState<RecordItem[]>([]);
-  const [query, setQuery] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("search") || "" : "");
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -34,6 +34,8 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
+
+  useEffect(() => { const initial = new URLSearchParams(window.location.search).get("search"); if (initial) setQuery(initial); }, []);
 
   const load = useCallback(async (adminToken: string, nextPage = page, searchText = query, statusFilter = filter) => {
     setLoading(true); setError("");
