@@ -33,6 +33,9 @@ const worker=await readFile(new URL("../src/app/api/internal/agents/process/rout
 const rules=await readFile(new URL("../src/lib/lado-agent-rules.ts",import.meta.url),"utf8");
 assert.ok(worker.includes("evaluateLadoAgentTask"));
 assert.ok(worker.includes("taskRequiresAi"));
+assert.ok(worker.includes("singleAttempt: true"));
+assert.ok(worker.includes("AI tasks are not automatically retried"));
+assert.ok(scheduler.includes("taskRequiresAi(check.title,check.instruction)"));
 assert.ok(worker.includes("requested_action='execute_task'"));
 assert.ok(rules.includes("export function evaluateLadoAgentTask"));
 assert.ok(rules.includes("case \"finance-analyst\""));
