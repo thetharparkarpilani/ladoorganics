@@ -98,6 +98,8 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const facebookShareUrl = buildLadoShareIntentUrl("facebook", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "facebook" }));
   const telegramShareUrl = buildLadoShareIntentUrl("telegram", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "telegram" }));
   const xShareUrl = buildLadoShareIntentUrl("x", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "x" }));
+  const threadsShareUrl = buildLadoShareIntentUrl("threads", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "threads" }));
+  const pinterestShareUrl = buildLadoShareIntentUrl("pinterest", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "pinterest" }));
   const emailShareUrl = buildLadoShareIntentUrl("email", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "email" }));
   const whatsappContactUrl = whatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Namaste Lado Organics! I found your Connect Card and would like to get in touch.") : "/contact";
 
@@ -171,6 +173,8 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
               <a href={facebookShareUrl} target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span></a>
               <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer">Telegram <span aria-hidden="true">↗</span></a>
               <a href={xShareUrl} target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>
+              <a href={threadsShareUrl} target="_blank" rel="noopener noreferrer">Threads <span aria-hidden="true">↗</span></a>
+              <a href={pinterestShareUrl} target="_blank" rel="noopener noreferrer">Pinterest <span aria-hidden="true">↗</span></a>
               <a href={emailShareUrl}>Email <span aria-hidden="true">↗</span></a>
               <button type="button" onClick={copyInstagramCaption}>Instagram caption <span aria-hidden="true">⧉</span></button>
             </div>
