@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { getAdminClientToken } from "@/lib/admin-client";
+import AdminCommandPalette from "@/components/AdminCommandPalette";
 
 type QueueCounts = Record<string, number>;
 
@@ -146,11 +147,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <div className="lado-ide-main">
         <div className="lado-ide-topbar">
           <div className="lado-ide-breadcrumb"><span>lado-organics</span><span className="separator">/</span><strong>{routeName(pathname)}</strong><span className="lado-ide-branch">⌁ main</span></div>
-          <div className="lado-ide-topbar-right"><span className="lado-ide-runtime"><i /> SYSTEM ONLINE</span><span className="lado-ide-topbar-divider" /><Link href="/admin/agents" className="lado-ide-ai-link"><span>✳</span> AGENT CONTROL</Link><Link href="/" className="lado-ide-open-site">↗ Storefront</Link></div>
+          <div className="lado-ide-topbar-right"><button type="button" onClick={() => window.dispatchEvent(new Event("lado:open-admin-command-palette"))} className="lado-ide-command-trigger" aria-label="Open command palette">⌕ <span>COMMANDS</span> <kbd>⌘ K</kbd></button><span className="lado-ide-runtime"><i /> SYSTEM ONLINE</span><span className="lado-ide-topbar-divider" /><Link href="/admin/agents" className="lado-ide-ai-link"><span>✳</span> AGENT CONTROL</Link><Link href="/" className="lado-ide-open-site">↗ Storefront</Link></div>
         </div>
         <main className="lado-ide-content"><div className="lado-ide-content-inner">{children}</div></main>
         <footer className="lado-ide-statusbar"><span><i /> LADO CORE <b>●</b> SECURE</span><span>OWNER WORKSPACE</span><span>DETERMINISTIC RUNTIME · NO AI API REQUIRED FOR ROUTINE TASKS</span><span>INDIA / IST</span></footer>
       </div>
+      <AdminCommandPalette />
     </div>
   );
 }
