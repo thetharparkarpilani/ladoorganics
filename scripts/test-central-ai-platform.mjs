@@ -69,6 +69,8 @@ assert.match(worker, /verified_business_knowledge/);
 assert.match(worker, /Verified owner-approved knowledge matches/);
 assert.match(worker, /verification_status='verified'/);
 assert.match(worker, /external_actions_taken: false/);
+assert.match(worker, /dependency_step.status<>'completed'/);
+assert.match(worker, /unnest\(current_step.depends_on\)/);
 assert.match(worker, /central_ai_mission_steps SET status='completed'/);
 assert.match(worker, /mission.step_completed/);
 assert.match(worker, /missionId/);
