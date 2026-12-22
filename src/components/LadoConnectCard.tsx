@@ -29,7 +29,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const [flipped, setFlipped] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
-  const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919636100337").replace(/\D/g, "");
+  const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
   const cardImageUrl = buildConnectCardImageUrl({
     title: "Lado Organics",
     subtitle: "Lado Love Pure · Pilani, Jhunjhunu, Rajasthan",
@@ -101,7 +101,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const connectShareUrl = "https://ladoorganics.in/connect" + (referralCode ? "?ref=" + encodeURIComponent(referralCode) : "");
   const shareMessage = "Thought you might like Lado Organics — a family-rooted farm story from Pilani, Rajasthan. Save the contact, find the farm or explore our 3D tour.";
   const whatsappShareUrl = "https://wa.me/?text=" + encodeURIComponent(shareMessage + "\n\n" + connectShareUrl);
-  const whatsappContactUrl = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Namaste Lado Organics! I found your Connect Card and would like to get in touch.");
+  const whatsappContactUrl = whatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Namaste Lado Organics! I found your Connect Card and would like to get in touch.") : "/contact";
   const facebookShareUrl = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(connectShareUrl);
   const telegramShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(connectShareUrl) + "&text=" + encodeURIComponent(shareMessage);
   const xShareUrl = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareMessage) + "&url=" + encodeURIComponent(connectShareUrl);
@@ -179,11 +179,19 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
               <span>CONTACT · LOCATION · 3D FARM</span>
             </div>
             <div className="lado-connect-primary-action-grid">
-              <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" className="lado-connect-primary-action lado-connect-primary-action--whatsapp">
-                <span className="lado-connect-primary-action-icon" aria-hidden="true">◉</span>
-                <span><strong>Chat with Lado</strong><small>WhatsApp our team directly</small></span>
-                <b aria-hidden="true">↗</b>
-              </a>
+              {whatsappNumber ? (
+                <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" className="lado-connect-primary-action lado-connect-primary-action--whatsapp">
+                  <span className="lado-connect-primary-action-icon" aria-hidden="true">◉</span>
+                  <span><strong>Chat with Lado</strong><small>WhatsApp our team directly</small></span>
+                  <b aria-hidden="true">↗</b>
+                </a>
+              ) : (
+                <Link href="/contact" className="lado-connect-primary-action lado-connect-primary-action--whatsapp">
+                  <span className="lado-connect-primary-action-icon" aria-hidden="true">◉</span>
+                  <span><strong>Contact Lado</strong><small>Open our contact options</small></span>
+                  <b aria-hidden="true">↗</b>
+                </Link>
+              )}
               <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="lado-connect-primary-action">
                 <span className="lado-connect-primary-action-icon" aria-hidden="true">⌖</span>
                 <span><strong>Find our farm</strong><small>Directions to Pilani, Rajasthan</small></span>
@@ -194,11 +202,19 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                 <span><strong>Explore the 3D farm</strong><small>Take an interactive farm tour</small></span>
                 <b aria-hidden="true">↗</b>
               </Link>
-              <a href={"tel:+" + whatsappNumber} className="lado-connect-primary-action">
-                <span className="lado-connect-primary-action-icon" aria-hidden="true">☎</span>
-                <span><strong>Call Lado</strong><small>Speak with our team directly</small></span>
-                <b aria-hidden="true">↗</b>
-              </a>
+              {whatsappNumber ? (
+                <a href={"tel:+" + whatsappNumber} className="lado-connect-primary-action">
+                  <span className="lado-connect-primary-action-icon" aria-hidden="true">☎</span>
+                  <span><strong>Call Lado</strong><small>Speak with our team directly</small></span>
+                  <b aria-hidden="true">↗</b>
+                </a>
+              ) : (
+                <Link href="/contact" className="lado-connect-primary-action">
+                  <span className="lado-connect-primary-action-icon" aria-hidden="true">☎</span>
+                  <span><strong>Call Lado</strong><small>Open contact options</small></span>
+                  <b aria-hidden="true">↗</b>
+                </Link>
+              )}
               <a href="mailto:contact@ladoorganics.in" className="lado-connect-primary-action">
                 <span className="lado-connect-primary-action-icon" aria-hidden="true">✉</span>
                 <span><strong>Email Lado</strong><small>contact@ladoorganics.in</small></span>
