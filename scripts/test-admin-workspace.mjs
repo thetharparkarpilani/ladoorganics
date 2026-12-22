@@ -12,7 +12,7 @@ const [palette, shell, styles, searchApi] = await Promise.all([
 const workspaces = [
   "/admin", "/admin/3d", "/admin/orders", "/admin/inventory", "/admin/bookings",
   "/admin/sponsorships", "/admin/customers", "/admin/communications", "/admin/support",
-  "/admin/analytics", "/admin/agents", "/admin/ai-knowledge", "/admin/operations",
+  "/admin/analytics", "/admin/agents", "/admin/ai-knowledge", "/admin/operations", "/admin/automations", "/admin/system",
   "/admin/staff", "/admin/content", "/admin/community",
 ];
 for (const route of workspaces) assert.ok(palette.includes('href: "' + route + '"'), "Command palette missing " + route);
