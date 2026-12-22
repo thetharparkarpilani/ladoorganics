@@ -27,6 +27,32 @@ function authorized(req: NextRequest): boolean {
   return timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
 }
 
+
+async function evaluateTaskPolicy(task: ClaimedTask) {
+  const instruction = (task.title + " " + task.instruction).toLowerCase();
+  const policyKey = /\b(secret|credential|grant access|permission grant)\b/.test(instruction) ? "secrets_and_permissions"
+    : /\b(refund|payment|charge|transfer money)\b/.test(instruction) ? "payments_refunds"
+    : /\b(change price|update price|pricing change|edit catalogue|edit catalog|change product details)\b/.test(instruction) ? "catalogue_price_change"
+    : /\b(send|email customer|whatsapp|message customer|contact customer)\b/.test(instruction) ? "customer_communication"
+    : /\b(publish|post to|social media post)\b/.test(instruction) ? "public_publishing"
+    : /\b(deploy|merge|production code|push code|edit code|modify code)\b/.test(instruction) ? "production_code_change"
+    : "draft_internal_content";
+  const policy = await db.query("SELECT decision,enabled,risk_level FROM public.central_ai_policy_rules WHERE policy_key=$1 LIMIT 1", [policyKey]);
+  const row = policy.rows[0] as { decision: "allow" | "require_approval" | "deny"; enabled: boolean; risk_level: string } | undefined;
+  if (!row || !row.enabled) throw new Error("Central AI policy is missing or disabled; task stopped fail-closed.");
+  if (row.decision === "deny") throw new Error("Central AI policy denied this task category. No work was executed.");
+  let ownerApprovalVerified = false;
+  if (row.decision === "require_approval") {
+    const approval = await db.query(
+      "SELECT 1 FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action='execute_task' AND status='approved' AND expires_at>NOW() LIMIT 1",
+      [task.id],
+    );
+    ownerApprovalVerified = approval.rows.length === 1;
+    if (!ownerApprovalVerified) throw new Error("A current owner approval is required by Central AI policy.");
+  }
+  return { policyKey, decision: row.decision, riskLevel: row.risk_level, ownerApprovalVerified, executionMode: "draft_only" as const };
+}
+
 async function claimTasks(): Promise<ClaimedTask[]> {
   const client = await db.getClient();
   try {
@@ -225,6 +251,7 @@ async function createProposedSubtasks(
 async function executeDraft(task: ClaimedTask) {
   const agent = LADO_AGENT_DEFINITIONS.find((item) => item.key === task.assigned_agent_key);
   if (!agent) throw new Error("Agent definition is unavailable.");
+  const policyEvaluation = await evaluateTaskPolicy(task);
   const businessContext = await loadAgentContext(agent.key);
   const result: DraftResult = evaluateLadoAgentTask({
     agentKey: agent.key, agentName: agent.name, title: task.title,
@@ -239,12 +266,12 @@ async function executeDraft(task: ClaimedTask) {
       : [];
     const updated = await client.query(
       "UPDATE public.lado_agent_tasks SET status='completed',result=$2::jsonb,last_error=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND status='running' RETURNING id",
-      [task.id, JSON.stringify({ ...result, delegated_tasks: delegatedTasks, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false })],
+      [task.id, JSON.stringify({ ...result, policy_evaluation: policyEvaluation, delegated_tasks: delegatedTasks, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false })],
     );
     if (!updated.rowCount) throw new Error("Task lease was lost before result commit.");
     await client.query(
       "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.draft_completed',$3,$4::jsonb,'system:agent-worker')",
-      [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false, delegated_task_count: delegatedTasks.length })],
+      [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ policy_evaluation: policyEvaluation, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false, delegated_task_count: delegatedTasks.length })],
     );
     await client.query("COMMIT");
     return true;
