@@ -23,6 +23,80 @@ type AppliedCoupon = {
 const inputClass = "mt-1 w-full rounded-xl border border-[#d7ccb0] bg-white p-3 text-sm text-[#123320]";
 const RAZORPAY_PUBLIC_ENABLED = process.env.NEXT_PUBLIC_ENABLE_RAZORPAY === "true";
 
+type RazorpaySuccess = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+type RazorpayInstance = { open: () => void };
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+type RazorpayGateway = { keyId: string; razorpayOrderId: string; amountPaise: number; currency: string; orderNumber: string };
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+// Opens the Razorpay payment window and resolves only after the server has verified the payment signature.
+async function collectRazorpayPayment(
+  gateway: RazorpayGateway,
+  customer: { name: string; email: string; phone: string }
+): Promise<void> {
+  const loaded = await loadRazorpayScript();
+  const Razorpay = window.Razorpay;
+  if (!loaded || !Razorpay) {
+    throw new Error("Could not load the secure payment window. Your order is saved; press Place Order again to retry payment.");
+  }
+  await new Promise<void>((resolve, reject) => {
+    let handled = false;
+    const instance = new Razorpay({
+      key: gateway.keyId,
+      amount: gateway.amountPaise,
+      currency: gateway.currency,
+      name: "Lado Organics",
+      description: `Order ${gateway.orderNumber}`,
+      order_id: gateway.razorpayOrderId,
+      prefill: { name: customer.name, email: customer.email, contact: customer.phone },
+      theme: { color: "#123320" },
+      handler: (response: RazorpaySuccess) => {
+        handled = true;
+        fetch("/api/payments/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          }),
+        })
+          .then(async (res) => {
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.verified) {
+              throw new Error(data?.error || "We could not verify the payment. Please contact support before paying again.");
+            }
+            resolve();
+          })
+          .catch((err) => reject(err instanceof Error ? err : new Error("We could not verify the payment. Please contact support before paying again.")));
+      },
+      modal: {
+        ondismiss: () => {
+          if (!handled) reject(new Error("Payment was not completed. Your order is saved; press Place Order again to retry payment."));
+        },
+      },
+    });
+    instance.open();
+  });
+}
+
 export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Props) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_on_delivery");
   const idempotencyKey = useRef<string | null>(null);
@@ -97,7 +171,7 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, subtotalInr: Math.max(1, subtotalInr) }),
+        body: JSON.stringify({ code, subtotalInr: Math.max(1, subtotalInr), email: details.email.trim() || undefined }),
       });
       const data = await res.json();
       if (!res.ok || !data?.valid || !data?.coupon) {
@@ -156,7 +230,11 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         );
       }
 
-      if (confirmedMethod === "razorpay" && result.orderId) {
+      let paidOnline = false;
+      if (confirmedMethod === "razorpay") {
+        if (!result.orderId) {
+          throw new Error("Order recorded, but online payment could not start. Please contact WhatsApp support.");
+        }
         const gwRes = await fetch("/api/payments/create-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -166,6 +244,12 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         if (!gwRes.ok) {
           throw new Error(gwData?.error || "Order recorded, but online gateway initiation failed. Contact WhatsApp support.");
         }
+        await collectRazorpayPayment(gwData as RazorpayGateway, {
+          name: details.customerName,
+          email: details.email,
+          phone: details.phone,
+        });
+        paidOnline = true;
       }
 
       setPlaced({
@@ -174,16 +258,16 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         discountInr: Number(result.discountInr || 0),
         couponCode: typeof result.couponCode === "string" ? result.couponCode : null,
         paymentMethod: confirmedMethod,
-        message: typeof result.message === "string" ? result.message : "Your order has been recorded.",
+        message: paidOnline
+          ? "Payment received and verified. Thank you! Our Pilani team will now prepare your order."
+          : typeof result.message === "string" ? result.message : "Your order has been recorded.",
       });
-      if (confirmedMethod !== "razorpay") {
-        trackPurchaseConfirmed({
-          transactionId: result.orderNumber,
-          valueInr: confirmedTotal,
-          coupon: typeof result.couponCode === "string" ? result.couponCode : null,
-          items: items.map((item) => ({ item_id: item.sku, item_name: item.sku, quantity: item.quantity })),
-        });
-      }
+      trackPurchaseConfirmed({
+        transactionId: result.orderNumber,
+        valueInr: confirmedTotal,
+        coupon: typeof result.couponCode === "string" ? result.couponCode : null,
+        items: items.map((item) => ({ item_id: item.sku, item_name: item.sku, quantity: item.quantity })),
+      });
       onSuccess(result.orderNumber, confirmedMethod, confirmedTotal);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to place your order.");

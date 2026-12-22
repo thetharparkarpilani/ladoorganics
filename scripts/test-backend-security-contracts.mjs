@@ -54,4 +54,37 @@ for (const indexName of [
   assert.match(migration, new RegExp(`CREATE INDEX IF NOT EXISTS ${indexName}`, "i"));
 }
 
+// Bug-review regressions (2026-12): keep these fixes from silently reverting.
+const [middlewareSrc, customerAuth, records, worker, cart, checkoutClient] = await Promise.all([
+  read("src/middleware.ts"),
+  read("src/lib/customer-auth.ts"),
+  read("src/app/api/admin/records/route.ts"),
+  read("src/app/api/internal/notifications/process/route.ts"),
+  read("src/context/CartContext.tsx"),
+  read("src/components/ManualCheckout.tsx"),
+]);
+// A transient Supabase failure must not clear the customer's session cookies.
+assert.match(middlewareSrc, /transientFailure/);
+// Webhook never swallows a mismatched or non-payable capture silently.
+assert.match(webhook, /PAYMENT_AMOUNT_MISMATCH/);
+assert.match(webhook, /PAYMENT_CAPTURED_ORDER_NOT_PAYABLE/);
+// Stock rows are locked in a stable order so concurrent checkouts cannot deadlock.
+assert.match(orders, /ORDER BY pv\.sku\s+FOR UPDATE OF pv/);
+// Fire-and-forget pushes must be registered with waitUntil on serverless.
+assert.doesNotMatch(orders, /void sendCustomerWebPush/);
+assert.doesNotMatch(records, /void sendCustomerWebPush/);
+// Customer identity requires a verified email and a bounded Supabase call.
+assert.match(customerAuth, /AbortSignal\.timeout/);
+assert.match(customerAuth, /email_confirmed_at/);
+// Only owner/manager may modify an already-published traceability batch.
+assert.match(records, /already published\. Only the owner or a manager can change it/);
+assert.match(records, /UUID_PATTERN\.test\(id\) \|\| !BOOKING_STATUSES/);
+// The notification worker drains a useful batch, retires stuck rows and keeps subjects as plain text.
+assert.match(worker, /LIMIT 25/);
+assert.match(worker, /Worker stopped during the final delivery attempt/);
+assert.match(worker, /renderSubject/);
+// Cart ceiling matches the order API limit; Razorpay checkout verifies on the server.
+assert.match(cart, /MAX_UNITS_PER_ITEM = 20/);
+assert.match(checkoutClient, /\/api\/payments\/verify/);
+
 console.log("Backend security contracts passed: least-privilege grants, profile RLS, private order history, admin authorization, rate limits, checkout idempotency, webhook signatures and FK indexes.");

@@ -25,6 +25,9 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 const CART_STORAGE_KEY = "lado_cart_v3";
+// The order API accepts at most 20 units of one variant, so the cart enforces the same ceiling.
+const MAX_UNITS_PER_ITEM = 20;
+const capStock = (maxStock: number) => Math.min(Math.max(1, Math.floor(maxStock)), MAX_UNITS_PER_ITEM);
 
 function isCartItem(value: unknown): value is CartItem {
   if (!value || typeof value !== "object") return false;
@@ -40,8 +43,8 @@ function normalizeCart(value: unknown): CartItem[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isCartItem).map(item => ({
     ...item,
-    quantity: Math.min(item.quantity, Math.floor(item.maxStock)),
-    maxStock: Math.floor(item.maxStock),
+    quantity: Math.min(item.quantity, capStock(item.maxStock)),
+    maxStock: capStock(item.maxStock),
   })).filter(item => item.quantity > 0);
 }
 
@@ -74,13 +77,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (!isCartItem(newItem)) return;
     const safeItem = {
       ...newItem,
-      maxStock: Math.max(1, Math.floor(newItem.maxStock)),
-      quantity: Math.min(Math.max(1, Math.floor(newItem.quantity)), Math.max(1, Math.floor(newItem.maxStock))),
+      maxStock: capStock(newItem.maxStock),
+      quantity: Math.min(Math.max(1, Math.floor(newItem.quantity)), capStock(newItem.maxStock)),
     };
     setItems(previous => {
       const existing = previous.find(item => item.variantId === safeItem.variantId);
       if (existing) {
-        const maxStock = Math.max(1, Math.floor(safeItem.maxStock));
+        const maxStock = capStock(safeItem.maxStock);
         return previous.map(item => item.variantId === safeItem.variantId
           ? { ...item, maxStock, quantity: Math.min(item.quantity + safeItem.quantity, maxStock) }
           : item);
@@ -93,7 +96,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const updateQuantity = useCallback((variantId: string, delta: number) => {
     if (!Number.isFinite(delta) || !Number.isInteger(delta)) return;
     setItems(previous => previous.map(item => item.variantId === variantId
-      ? { ...item, quantity: Math.max(1, Math.min(item.quantity + delta, Math.max(1, Math.floor(item.maxStock)))) }
+      ? { ...item, quantity: Math.max(1, Math.min(item.quantity + delta, capStock(item.maxStock))) }
       : item));
   }, []);
 
