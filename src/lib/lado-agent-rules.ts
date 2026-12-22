@@ -119,7 +119,7 @@ export function evaluateLadoAgentTask(input:AgentTaskInput,now=Date.now()):Agent
  case "supplier-manager":{
   const suppliers=rows(d,"supplier_directory"),active=suppliers.filter(x=>x.is_active===true);
   return out("Supplier directory sample: "+suppliers.length+" records; "+active.length+" active; "+(suppliers.length-active.length)+" inactive.",
-   suppliers.map(x=>"- "+s(x,"name")+": "+s(x,"category")+" ("+(x.is_active===true?"active":"inactive")+")").join("\n")||"No supplier rows.",
+   suppliers.map(x=>"- "+s(x,"name")+": "+s(x,"category")+": "+(x.is_active===true?"active":"inactive")).join("\n")||"No supplier rows.",
    "Supplier directory review only. No supplier was contacted and no purchase order was created.",
    ["Verify credentials, current pricing, lead time and food-safety documentation before procurement.","Require owner approval before purchase commitments."],suppliers.length?[]:["No supplier records returned."]);
  }
