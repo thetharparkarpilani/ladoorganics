@@ -110,7 +110,7 @@ export default function AdminAIWorkspace() {
   return <div className="space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="text-[10px] font-bold uppercase tracking-[.24em] text-emerald-400">LADO INTELLIGENCE / CODE-FIRST</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Central AI Workspace</h1><p className="mt-2 max-w-2xl text-sm text-white/55">Ask live business questions or delegate a task to the Central Agent. Deterministic TypeScript workflows; no external AI API key or model tokens for supported requests.</p></div>
-      <button onClick={fresh} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm text-white hover:bg-white/10">＋ New conversation</button>
+      <div className="flex flex-wrap gap-2"><a href="/admin/ai/mission-control" className="rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-100 hover:bg-emerald-300/15">Mission Control ↗</a><button onClick={fresh} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm text-white hover:bg-white/10">＋ New conversation</button></div>
     </header>
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
       <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#101a19] shadow-2xl">
