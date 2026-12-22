@@ -37,6 +37,28 @@ function scheduleApprovedAgentWork(req: NextRequest) {
   return true;
 }
 
+function scheduleDailyAgentChecks(req: NextRequest) {
+  const secret = process.env.CRON_SECRET || "";
+  if (secret.length < 32) return false;
+  const schedulerUrl = new URL("/api/internal/agents/schedule", req.url);
+  after(async () => {
+    try {
+      const response = await fetch(schedulerUrl, {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
+        signal: AbortSignal.timeout(110_000),
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) console.error("Lado daily scheduler returned:", response.status, payload);
+      else console.info("Lado daily checks scheduled:", payload);
+    } catch (error) {
+      console.error("Lado daily scheduler dispatch failed:", error);
+    }
+  });
+  return true;
+}
+
 export async function GET(req: NextRequest) {
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
@@ -65,6 +87,7 @@ export async function GET(req: NextRequest) {
           : "Configure a CRON_SECRET of at least 32 characters. Routine code-first execution does not require a Gemini API key.",
       },
       registryCount: LADO_AGENT_DEFINITIONS.length,
+      permissions: { isOwner: actor.role === "owner" },
     }, { headers });
   } catch (error) {
     console.error("Lado agent dashboard read failed:", error);
@@ -189,6 +212,17 @@ export async function POST(req: NextRequest) {
       } finally {
         client.release();
       }
+    }
+
+    if (action === "run_daily_checks") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can schedule daily agent checks." }, { status: 403, headers });
+      const dispatchScheduled = scheduleDailyAgentChecks(req);
+      if (!dispatchScheduled) return NextResponse.json({ error: "CRON_SECRET is missing or invalid; no daily checks were scheduled." }, { status: 503, headers });
+      await db.query(
+        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES('central-manager','daily.schedule_requested','Owner requested daily deterministic checks for enabled agents.',$1)",
+        [actor.email],
+      );
+      return NextResponse.json({ ok: true, dispatchScheduled: true, message: "Daily read-only checks requested for enabled agents. Routine checks use zero AI tokens." }, { headers });
     }
 
     if (action === "run_queue") {
