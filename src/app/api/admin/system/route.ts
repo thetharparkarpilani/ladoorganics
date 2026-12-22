@@ -7,6 +7,14 @@ export async function GET(req:NextRequest){
  const checks:Record<string,{status:"ready"|"missing"|"degraded";detail:string}>={};
  try{const r=await db.query("SELECT NOW() AS checked_at,current_setting('server_version_num') AS postgres_version");checks.database={status:"ready",detail:"PostgreSQL reachable; version "+String(r.rows[0].postgres_version)+". Checked "+new Date(r.rows[0].checked_at).toISOString()};}
  catch{checks.database={status:"degraded",detail:"Database connection failed. Check DATABASE_URL and certificate settings in the deployment environment."};}
+ try {
+  const agents=await db.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled)::int AS enabled,COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM public.lado_agents");
+  const row=agents.rows[0];
+  const healthy=Number(row.total)>0&&Number(row.enabled)===Number(row.total)&&Number(row.ready)===Number(row.total);
+  checks.agent_runtime={status:healthy?"ready":"degraded",detail:String(row.enabled)+"/"+String(row.total)+" agents enabled; "+String(row.ready)+"/"+String(row.total)+" runtime-ready. Routine workflows use deterministic code; generative work still requires explicit permission."};
+ } catch {
+  checks.agent_runtime={status:"missing",detail:"Agent control tables are not available to this deployment."};
+ }
  const has=(v:string|undefined)=>Boolean(v?.trim());
  const cron=has(process.env.CRON_SECRET)&&String(process.env.CRON_SECRET).length>=32;
  const smtp=has(process.env.SMTP_HOST)&&has(process.env.SMTP_USER)&&has(process.env.SMTP_PASS);
