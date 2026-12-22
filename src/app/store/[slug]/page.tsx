@@ -190,10 +190,22 @@ export default async function ProductDetailPage(props: PageProps) {
                 offerCount: initialProduct.variants.length,
                 availability: inStockCount ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
                 url: canonicalUrl,
+                offers: initialProduct.variants.map((variant) => ({
+                  "@type": "Offer",
+                  name: variant.label,
+                  priceCurrency: "INR",
+                  price: Number(variant.priceInr).toFixed(2),
+                  availability: Number(variant.stockQty) > 0
+                    ? "https://schema.org/InStock"
+                    : "https://schema.org/OutOfStock",
+                  url: canonicalUrl,
+                  itemCondition: "https://schema.org/NewCondition",
+                })),
               }
             : defaultVariant
               ? {
                   "@type": "Offer",
+                  name: defaultVariant.label,
                   priceCurrency: "INR",
                   price: Number(defaultVariant.priceInr).toFixed(2),
                   availability:
