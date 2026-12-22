@@ -34,6 +34,8 @@ try {
   await run(migration028);
   await run(migration029);
   await run(migration036);
+  const migration038 = await readFile(new URL("../db/migrations/038_workflow_automation.sql", import.meta.url), "utf8");
+  await run(migration038);
   const agentRegistry = await run("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE enabled)::int AS enabled, COUNT(*) FILTER (WHERE runtime_ready)::int AS runtime_ready FROM public.lado_agents");
   assert.deepEqual(agentRegistry.rows[0], { total: 16, enabled: 0, runtime_ready: 0 });
   const agentCapabilities = await run("SELECT agent_key,allowed_actions FROM public.lado_agents ORDER BY agent_key");
@@ -44,6 +46,9 @@ try {
   ));
   const agentAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.lado_agents','SELECT') AS auth_select, has_table_privilege('anon','public.lado_agent_tasks','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.lado_agents'::regclass");
   assert.deepEqual(agentAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
+
+  const workflowAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.automation_workflows','SELECT') AS auth_select, has_table_privilege('anon','public.automation_runs','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.automation_workflows'::regclass");
+  assert.deepEqual(workflowAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
 
   const privileges = await run("SELECT " +
     "has_table_privilege('authenticated','public.customer_profiles','SELECT') AS profile_select, " +
