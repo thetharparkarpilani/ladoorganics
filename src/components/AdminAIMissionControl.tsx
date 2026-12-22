@@ -105,6 +105,21 @@ export default function AdminAIMissionControl() {
     finally { setBusy(false); }
   };
 
+  const checkEmailConnection = async () => {
+    if (busy || !isOwner) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired. Sign in again.");
+      const response = await fetch("/api/admin/ai/control-plane", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action: "check_email_connection" }), cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Email connection verification failed.");
+      setNotice(data.message || "SMTP connection verified. No email was sent.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Email connection verification failed."); await load(); }
+    finally { setBusy(false); }
+  };
+
   const verifyKnowledge = async (id: string) => {
     if (busy || !isOwner) return;
     setBusy(true); setError(""); setNotice("");
@@ -156,7 +171,7 @@ export default function AdminAIMissionControl() {
     </section>}
 
     <section className="grid gap-5 xl:grid-cols-2">
-      <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Integration readiness</h2><p className="mt-1 text-xs text-white/40">Connection state only. Credentials are never displayed here.</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{integrations.map((item) => <div key={item.provider_key} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{item.display_name}</p><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (statusTone[item.connection_status] || statusTone.disabled)}>{item.connection_status.replaceAll("_", " ")}</span></div><p className="mt-2 text-[11px] text-white/40">{item.capability}</p>{item.last_error && <p className="mt-2 text-[10px] text-rose-200">{item.last_error}</p>}</div>)}</div></div>
+      <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Integration readiness</h2><p className="mt-1 text-xs text-white/40">Connection state only. Credentials are never displayed here.</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{integrations.map((item) => <div key={item.provider_key} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{item.display_name}</p><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (statusTone[item.connection_status] || statusTone.disabled)}>{item.connection_status.replaceAll("_", " ")}</span></div><p className="mt-2 text-[11px] text-white/40">{item.capability}</p>{item.last_error && <p className="mt-2 text-[10px] text-rose-200">{item.last_error}</p>}{isOwner && item.provider_key === "email" && <button type="button" disabled={busy} onClick={() => void checkEmailConnection()} className="mt-3 rounded-lg border border-emerald-200/20 px-3 py-1.5 text-[10px] font-semibold text-emerald-100 disabled:opacity-40">{busy ? "Checking…" : "Verify SMTP (no email sent)"}</button>}</div>)}</div></div>
       <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Recent system events</h2><p className="mt-1 text-xs text-white/40">Operational events and warnings recorded by Central AI.</p><div className="mt-4 space-y-3">{events.length ? events.map((item) => <div key={item.id} className="flex gap-3 border-b border-white/5 pb-3 last:border-0"><span className={"mt-1 h-2 w-2 shrink-0 rounded-full " + (item.severity === "critical" || item.severity === "error" ? "bg-rose-300" : item.severity === "warning" ? "bg-amber-200" : "bg-emerald-300")} /><div className="min-w-0"><p className="text-sm">{item.summary}</p><p className="mt-1 text-[10px] text-white/35">{item.event_type} · {new Date(item.created_at).toLocaleString()}</p></div></div>) : <p className="text-sm text-white/35">{loading ? "Loading events…" : "No system events recorded yet."}</p>}</div></div>
     </section>
 
