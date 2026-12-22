@@ -51,8 +51,6 @@ type HeroSlide = {
   title: Record<LocaleCode, string>;
   subtitle: Record<LocaleCode, string>;
   chips: Record<LocaleCode, string[]>;
-  defaultPack: string;
-  defaultPriceInr: number;
   iconKind: "ghee" | "dhoop" | "soil" | "farm";
   href: string;
 };
@@ -84,8 +82,6 @@ const HERO_SLIDES: HeroSlide[] = [
       hi: ["थारपारकर A2 दूध", "लकड़ी की बिलोना विधि", "पिलानी छोटा बैच", "बैच ट्रेसबिलिटी"],
       ma: ["थारपारकर A2 दूध", "लकड़ी री बिलोना", "पिलानी ताजा बैच", "बैच जांच"],
     },
-    defaultPack: "1 Liter",
-    defaultPriceInr: 5000,
     iconKind: "ghee",
     href: "/store/a2-bilona-ghee",
   },
@@ -115,8 +111,6 @@ const HERO_SLIDES: HeroSlide[] = [
       hi: ["चारकोल-रहित", "देसी गाय का गोबर", "प्राकृतिक वनस्पति", "अखाद्य पूजा उपयोग"],
       ma: ["बिना कोयला", "देसी गाय रो गोबर", "कुदरती जड़ी-बूटी", "पूजा खातर"],
     },
-    defaultPack: "Box",
-    defaultPriceInr: 1000,
     iconKind: "dhoop",
     href: "/store/tharparkar-dhoop",
   },
@@ -146,8 +140,6 @@ const HERO_SLIDES: HeroSlide[] = [
       hi: ["बायोगैस स्लरी समृद्ध", "बगीचा व गमला देखभाल", "चक्रीय खेत चक्र", "अखाद्य मिट्टी उपयोग"],
       ma: ["बायोगैस स्लरी खाद", "बगीचा-खेत खातर", "चक्रीय खेती", "माटी खातर"],
     },
-    defaultPack: "5kg Bag",
-    defaultPriceInr: 2000,
     iconKind: "soil",
     href: "/store/pure-kechua-khad",
   },
@@ -177,8 +169,6 @@ const HERO_SLIDES: HeroSlide[] = [
       hi: ["थारपारकर गौशाला", "मिट्टी की भुंगा वास्तुकला", "3D खेत अनुभव", "पिलानी भ्रमण"],
       ma: ["थारपारकर गौशाला", "माटी रो भुंगा घर", "3D खेत सैर", "पिलानी आओ"],
     },
-    defaultPack: "Night",
-    defaultPriceInr: 4000,
     iconKind: "farm",
     href: "/experience-3d",
   },
@@ -212,6 +202,8 @@ const translations = {
     addToBag: "Add to bag +",
     quickAdd: "Quick Add",
     unavailable: "Currently unavailable",
+    catalogueUnavailable: "Our live catalogue is temporarily unavailable.",
+    catalogueUnavailableBody: "We will not show estimated prices or stock. Please contact the Lado team to confirm current product details.",
     farmTitle: "From milk to curd, curd to butter, butter to golden ghee.",
     farmBody: "Rooted in Pilani, Rajasthan, Lado Organics brings together indigenous Tharparkar cows, wooden Bilona churning, circular composting and honest batch records.",
     approach: "THE PILANI WAY",
@@ -271,6 +263,8 @@ const translations = {
     addToBag: "बैग में जोड़ें +",
     quickAdd: "तुरंत जोड़ें",
     unavailable: "अभी उपलब्ध नहीं",
+    catalogueUnavailable: "हमारा लाइव उत्पाद कैटलॉग अभी उपलब्ध नहीं है।",
+    catalogueUnavailableBody: "हम अनुमानित कीमत या स्टॉक नहीं दिखाएँगे। मौजूदा जानकारी के लिए Lado टीम से संपर्क करें।",
     farmTitle: "दूध से दही, दही से मक्खन, मक्खन से सुनहरा बिलोना घी।",
     farmBody: "पिलानी, राजस्थान में स्थित Lado Organics देसी थारपारकर गायों, लकड़ी की बिलोना मथनी, चक्रीय खाद और सत्यापित बैच जानकारी को जोड़ता है।",
     approach: "पिलानी की परंपरा",
@@ -330,6 +324,8 @@ const translations = {
     addToBag: "थैली में जोड़ो +",
     quickAdd: "झट जोड़ो",
     unavailable: "अभी उपलब्ध कोनी",
+    catalogueUnavailable: "म्हारो लाइव सामान रो कैटलॉग अभी उपलब्ध कोनी।",
+    catalogueUnavailableBody: "हम अनुमानित भाव अर स्टॉक नीं दिखावां। ताजा जानकारी खातर Lado टीम सूं संपर्क करो।",
     farmTitle: "दूध सूं दही, दही सूं मक्खण, मक्खण सूं सुणहरो घी।",
     farmBody: "पिलानी, राजस्थान रो Lado Organics देसी थारपारकर गायां, लकड़ी री बिलोना, चक्रीय खाद अर पक्की बैच जानकारी नै जोड़ै है।",
     approach: "पिलानी री रीति",
@@ -498,10 +494,8 @@ export default function HomePage() {
     [matchedLiveProduct]
   );
 
-  const spotlightPrice = matchedVariant && matchedVariant.priceInr > 0
-    ? matchedVariant.priceInr
-    : activeSlide.defaultPriceInr;
-  const spotlightPack = matchedVariant ? matchedVariant.label : activeSlide.defaultPack;
+  const spotlightPrice = matchedVariant && matchedVariant.priceInr > 0 ? matchedVariant.priceInr : null;
+  const spotlightPack = spotlightPrice !== null && matchedVariant ? matchedVariant.label : null;
   const spotlightTitle = matchedLiveProduct
     ? ((locale === "hi" ? matchedLiveProduct.nameHi : locale === "ma" ? matchedLiveProduct.nameMa : matchedLiveProduct.nameEn) || matchedLiveProduct.nameEn)
     : activeSlide.title[locale];
@@ -510,18 +504,6 @@ export default function HomePage() {
     () => products.filter((product) => product.slug !== "deep-work-bhunga-stay").slice(0, 6),
     [products]
   );
-
-  const fallbackProducts = [
-    { slug: "a2-bilona-ghee", name: "A2 Bilona Ghee", pack: "1 Liter", price: 5000, description: "Traditional Bilona ghee made from indigenous Tharparkar cow curd in Pilani, Rajasthan." },
-    { slug: "tharparkar-dhoop", name: "Tharparkar Dhoop", pack: "Box", price: 1000, description: "Traditional dhoop prepared in Pilani using desi cow dung and natural botanical ingredients." },
-    { slug: "pure-kechua-khad", name: "Pure Kechua Khad", pack: "5kg Bag", price: 2000, description: "Vermicompost for home gardens, terraces and soil care." },
-  ];
-
-  const orderFallbackProduct = (product: typeof fallbackProducts[number]) => {
-    if (!whatsappNumber) return;
-    const message = `Namaste Lado Organics! I would like to order ${product.name} ( ${product.pack} ) at the listed price ₹${product.price.toLocaleString("en-IN")}. Please confirm current stock, delivery and payment details.`;
-    window.open(`https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-  };
 
   const addHomeProduct = (product: ProductDTO) => {
     const variant = product.variants.find((item) => item.isDefault) || product.variants[0];
@@ -769,7 +751,7 @@ export default function HomePage() {
                   </div>
                   <div className="lado-cine-spotlight-caption">
                     <strong>{spotlightTitle}</strong>
-                    <span>₹{spotlightPrice.toLocaleString("en-IN")} · {spotlightPack}</span>
+                    <span>{spotlightPrice !== null && spotlightPack ? "₹" + spotlightPrice.toLocaleString("en-IN") + " · " + spotlightPack : copy.pricePending}</span>
                   </div>
                 </Link>
               </motion.div>
@@ -852,17 +834,17 @@ export default function HomePage() {
 
             <div className="lado-cine-info-right">
               <div className="lado-cine-info-price">
-                ₹{spotlightPrice.toLocaleString("en-IN")} <small>/ {spotlightPack}</small>
+                {spotlightPrice !== null && spotlightPack ? <>₹{spotlightPrice.toLocaleString("en-IN")} <small>/ {spotlightPack}</small></> : <small>{copy.pricePending}</small>}
               </div>
               <div className="lado-cine-info-actions">
-                {matchedLiveProduct && matchedVariant && matchedVariant.stockQty > 0 ? (
+                {matchedLiveProduct && matchedVariant && matchedVariant.stockQty > 0 && matchedVariant.priceInr > 0 ? (
                   <>
                     <button
                       type="button"
                       className="lado-cine-btn-forest"
                       onClick={() => addHomeProduct(matchedLiveProduct)}
                     >
-                      ⚡ {copy.quickAdd} · ₹{spotlightPrice.toLocaleString("en-IN")}
+                      ⚡ {copy.quickAdd} · ₹{matchedVariant.priceInr.toLocaleString("en-IN")}
                     </button>
                     <Link href={activeSlide.href} className="lado-cine-btn-forest-outline">
                       {copy.viewProduct} ↗
@@ -912,36 +894,10 @@ export default function HomePage() {
                 {copy.loading}
               </div>
             ) : catalogState === "error" ? (
-              <div className="lado-cine-product-grid" aria-label="Lado products available to order">
-                {fallbackProducts.map((product) => (
-                  <article className="lado-cine-product-card" key={product.slug}>
-                    <Link href={`/store/${product.slug}`} className="flex flex-1 flex-col text-inherit">
-                      <div className="lado-cine-card-media">
-                        <span className="lado-cine-card-badge">{categoryBadgeForSlug(product.slug, locale)}</span>
-                        <div className="absolute inset-0 grid place-items-center p-6 text-center text-[#102a1b]">
-                          <div>
-                            <span className="block text-[10px] font-extrabold tracking-[0.2em] opacity-70">LADO · PILANI</span>
-                            <strong className="mt-2 block font-serif text-2xl">{product.name}</strong>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="lado-cine-card-body">
-                        <h3>{product.name}</h3>
-                        <p>{product.description}</p>
-                        <div className="lado-cine-card-meta">
-                          <span>{product.pack}</span>
-                          <strong>₹{product.price.toLocaleString("en-IN")}</strong>
-                        </div>
-                      </div>
-                    </Link>
-                    <div className="lado-cine-card-actions">
-                      <button type="button" className="lado-cine-btn-forest" onClick={() => orderFallbackProduct(product)}>
-                        Order on WhatsApp ↗
-                      </button>
-                      <Link href={`/store/${product.slug}`} className="lado-cine-btn-forest-outline">↗</Link>
-                    </div>
-                  </article>
-                ))}
+              <div className="rounded-3xl border border-[rgba(233,199,107,0.3)] bg-[rgba(11,36,22,0.7)] p-8 text-center text-[#fff3c0] sm:p-10" role="status" aria-live="polite">
+                <h3 className="font-serif text-2xl">{copy.catalogueUnavailable}</h3>
+                <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#fff3c0]/85">{copy.catalogueUnavailableBody}</p>
+                <Link href="/contact" className="lado-cine-btn-forest mt-6">{copy.contact} ↗</Link>
               </div>
             ) : visibleProducts.length ? (
               <div className="lado-cine-product-grid">
@@ -1252,7 +1208,6 @@ export default function HomePage() {
                 name: "Lado Organics · Pilani Heritage Farm",
                 url: "https://ladoorganics.in",
                 image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
-                priceRange: "₹1,000 - ₹5,000",
                 address: {
                   "@type": "PostalAddress",
                   addressLocality: "Pilani",
