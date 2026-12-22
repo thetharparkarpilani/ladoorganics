@@ -84,7 +84,7 @@ export function buildConnectCardImageUrl({
   if (ref) params.set("ref", ref);
   if (p) params.set("path", p);
   if (format === "square") params.set("format", "square");
-  params.set("v", "6");
+  params.set("v", "7");
 
   const prefix = origin ? origin.replace(/\/$/, "") : "";
   const query = params.toString();
