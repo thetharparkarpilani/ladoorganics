@@ -53,6 +53,10 @@ export const metadata: Metadata = {
       "f5aGLH1Dogv0DAoTlKBJFueS8dsw1J5rOq7i16MVT3w",
     ],
   },
+  other: {
+    "business-profile-verification":
+      "iDihkFsBxHUqLI4tAhosJY_Se4vS8y_Hgg8MBpbTVCU",
+  },
   title: "Lado Organics | Lado Love Pure",
   description: "Discover thoughtfully presented farm products and the living farm story of Lado Organics, rooted in Pilani, Rajasthan.",
   manifest: "/manifest.json",
