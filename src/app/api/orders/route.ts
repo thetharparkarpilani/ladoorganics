@@ -87,21 +87,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Maximum 20 units per product variant per order." }, { status: 400 });
   }
 
-  const customerName = clean(body.customerName, 100);
+  const customerName = typeof body.customerName === "string" ? body.customerName.trim() : "";
   const customerIdentity = await getCustomerIdentity(req).catch((error) => {
     console.error("Customer identity lookup failed during checkout:", error);
     return null;
   });
   // Guest email is contact information only. Dashboard ownership is linked
   // exclusively through the verified, signed-in database user id.
-  const email = customerIdentity?.email || clean(body.email, 254).toLowerCase();
+  const email = customerIdentity?.email || (typeof body.email === "string" ? body.email.trim().toLowerCase() : "");
   const userId = customerIdentity?.databaseUserId || null;
-  const phone = clean(body.phone, 30);
-  const address1 = clean(body.addressLine1, 180);
-  const address2 = clean(body.addressLine2, 180);
-  const city = clean(body.city, 80);
-  const state = clean(body.state, 80);
-  const postal = clean(body.postalCode, 20);
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const address1 = typeof body.addressLine1 === "string" ? body.addressLine1.trim() : "";
+  const address2 = typeof body.addressLine2 === "string" ? body.addressLine2.trim() : "";
+  const city = typeof body.city === "string" ? body.city.trim() : "";
+  const state = typeof body.state === "string" ? body.state.trim() : "";
+  const postal = typeof body.postalCode === "string" ? body.postalCode.trim() : "";
   const referralCode = normalizeReferralCode(body.referralCode);
   const requestedCouponCode = normalizeCouponCode(body.couponCode);
   const giftNote = clean(body.giftNote, 240);
