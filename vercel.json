@@ -3,6 +3,10 @@
     {
       "path": "/api/internal/agents/schedule",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/internal/central-ai/monitor",
+      "schedule": "*/15 * * * *"
     }
   ]
 }
