@@ -76,12 +76,11 @@ export async function GET(req: NextRequest) {
         queuedTasks: tasks.rows.filter((x) => x.status === "queued").length,
       },
       runtime: {
-        providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim()),
         schedulerConfigured: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         executionEnabled: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         note: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
-          ? "Code-first runtime is configured. Routine checks use deterministic TypeScript rules and read-only database snapshots with zero AI tokens. Generative tasks pause for a separate, task-specific owner approval before Gemini can be called."
-          : "Configure a CRON_SECRET of at least 32 characters. Routine code-first execution does not require a Gemini API key.",
+          ? "Zero-token runtime is configured. Every registered specialist uses deterministic TypeScript rules and allowlisted read-only database snapshots. Owner-approved tasks are dispatched through the protected worker."
+          : "Configure a CRON_SECRET of at least 32 characters to dispatch owner-approved deterministic tasks.",
       },
       registryCount: LADO_AGENT_DEFINITIONS.length,
       permissions: { isOwner: actor.role === "owner" },
@@ -189,7 +188,7 @@ export async function POST(req: NextRequest) {
         );
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
-          [taskId, "approval." + decision, (approval.rows[0].requested_action === "use_ai_tokens" ? "AI token use " : "Task ") + decision + " by the owner. Any provider call remains scoped to this task.", actor.email],
+          [taskId, "approval." + decision, "Task " + decision + " by the owner in Agent Control. No external AI provider is called.", actor.email],
         );
         await client.query("COMMIT");
         const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
