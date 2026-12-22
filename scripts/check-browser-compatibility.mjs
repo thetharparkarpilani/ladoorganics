@@ -32,7 +32,7 @@ for (const engine of engines) {
   for (const viewport of viewports) {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
-      isMobile: viewport.name === "mobile",
+      isMobile: viewport.name === "mobile" && engine.name !== "firefox",
       deviceScaleFactor: viewport.name === "mobile" ? 2 : 1,
       reducedMotion: "reduce",
     });
