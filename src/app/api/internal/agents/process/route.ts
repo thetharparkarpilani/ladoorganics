@@ -222,7 +222,7 @@ async function requestAiPermission(task: ClaimedTask, risk: string) {
     );
     await client.query(
       "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested',$3,$4::jsonb,'system:agent-worker')",
-      [task.assigned_agent_key, task.id, "This task needs generative AI. No provider request was made; waiting for separate owner permission.", JSON.stringify({ provider: "Gemini", max_output_tokens: 1800, input_tokens: "variable by task", estimated_cost: "not available; check provider billing", token_use: "zero until approved" })],
+      [task.assigned_agent_key, task.id, "This task needs generative AI. No provider request was made; waiting for separate owner permission.", JSON.stringify({ provider: "Gemini", reason: "Task intent matched a generative-content or free-text interpretation rule.", max_output_tokens: 1800, input_tokens: "variable by task", estimated_cost: "not available; check provider billing", token_use: "zero until approved" })],
     );
     await client.query(
       "UPDATE public.lado_agent_tasks SET status='needs_approval',last_error=NULL,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
