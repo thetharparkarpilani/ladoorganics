@@ -114,10 +114,10 @@ export async function POST(req: NextRequest) {
       const missing = Array.isArray(mission.missing_information) ? mission.missing_information : [];
       if (missing.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Resolve the mission's missing information before queueing it.", missingInformation: missing }, { status: 409, headers }); }
       const stepsResult = await client.query(
-        "SELECT s.id::text,s.step_order,s.title,s.description,s.agent_key,s.execution_mode,s.status,a.enabled,a.runtime_ready FROM public.central_ai_mission_steps s LEFT JOIN public.lado_agents a ON a.agent_key=s.agent_key WHERE s.mission_id=$1::uuid ORDER BY s.step_order FOR UPDATE OF s",
+        "SELECT s.id::text,s.step_order,s.title,s.description,s.agent_key,s.execution_mode,s.status,s.risk_level,a.enabled,a.runtime_ready FROM public.central_ai_mission_steps s LEFT JOIN public.lado_agents a ON a.agent_key=s.agent_key WHERE s.mission_id=$1::uuid ORDER BY s.step_order FOR UPDATE OF s",
         [missionId],
       );
-      const steps = stepsResult.rows as Array<{ id: string; step_order: number; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; enabled: boolean | null; runtime_ready: boolean | null }>;
+      const steps = stepsResult.rows as Array<{ id: string; step_order: number; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; risk_level: string; enabled: boolean | null; runtime_ready: boolean | null }>;
       if (!steps.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "This mission has no executable steps." }, { status: 409, headers }); }
       const unsupported = steps.filter((step) => step.execution_mode !== "plan_only" || !step.agent_key || step.enabled !== true || step.runtime_ready !== true);
       if (unsupported.length) {
