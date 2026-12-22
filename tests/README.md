@@ -10,7 +10,7 @@
 
 ## Current unit-test coverage
 
-Customer-input tests cover valid/invalid Indian mobile formats (including +91, leading 0, spaces and hyphens), malformed/short/long phone values, Unicode names, email syntax and length, six-digit Indian PIN codes, required address fields, oversized values and markup/control characters. The shared validation helper is used by both checkout order creation and customer profile updates. Phone format checks do not verify number ownership; no SMS OTP is sent.
+Customer-input tests cover valid/invalid Indian mobile formats (including +91, leading 0, spaces and hyphens), malformed/short/long phone values, Unicode names, email syntax and length, six-digit Indian PIN codes, required address fields, oversized values and markup/control characters. The shared validation helper is used by checkout order creation, customer profile updates, Bhunga stay booking requests, Gau Seva sponsorship requests (phone optional) and support tickets (phone optional). API handlers enforce validation independently of browser controls. Phone formatting checks do not prove number ownership; SMS verification is not enabled. Phone format checks do not verify number ownership; no SMS OTP is sent.
 
 The initial native Node test suite covers connect-card context and URL generation, vCard formatting, post-auth redirect sanitization, community text and image URL sanitization, user-owned storage paths, external-anchor classification, original product image mapping, loyalty tier boundaries, locale completeness and motion design tokens.
 
