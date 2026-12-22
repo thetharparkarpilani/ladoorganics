@@ -305,6 +305,9 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
           </p>
         )}
         <p className="font-semibold">Order total: ₹{placed.totalInr.toLocaleString("en-IN")}</p>
+        {/^\\d{4}-\\d{2}-\\d{2}$/.test(placed.estimatedDeliveryDate) && (
+          <p className="text-xs text-emerald-900">Estimated delivery: {new Date(placed.estimatedDeliveryDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} (10 days after order)</p>
+        )}
         {whatsapp ? (
           <a
             href={`https://wa.me/${whatsapp}?text=${message}`}
