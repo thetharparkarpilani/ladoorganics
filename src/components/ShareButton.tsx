@@ -74,17 +74,11 @@ export default function ShareButton({
   const [open, setOpen] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<"" | "link" | "photo" | "error">("");
   const [sharingPhoto, setSharingPhoto] = useState(false);
-  const [preparedShareFile, setPreparedShareFile] = useState<File | null>(null);
-  const [preparingShareFile, setPreparingShareFile] = useState(false);
-  const [canNativeShare, setCanNativeShare] = useState(false);
+  const [preparedShareAsset, setPreparedShareAsset] = useState<{ url: string; file: File | null } | null>(null);
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 16 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-
-  useEffect(() => {
-    setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
 
   const updateMenuPosition = useCallback(() => {
     const btn = triggerRef.current;
@@ -172,35 +166,29 @@ export default function ShareButton({
   const pinterestMediaUrl = buildConnectCardImageUrl({ title, subtitle: cardSubtitle, tag: cardTag, referralCode, path: path || "/connect", origin });
   const pinterestShareUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(trackedConnectUrl("pinterest"))}&media=${encodeURIComponent(pinterestMediaUrl)}&description=${encodeURIComponent(shareBody)}`;
   const emailShareUrl = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(shareBody + "\n\nOpen the Lado Connect Card: " + trackedConnectUrl("email"))}`;
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const shareAssetReady = preparedShareAsset?.url === cardImageUrl;
+  const preparedShareFile = shareAssetReady ? preparedShareAsset.file : null;
+  const preparingShareFile = open && !shareAssetReady;
 
   useEffect(() => {
-    if (!open) {
-      setPreparedShareFile(null);
-      setPreparingShareFile(false);
-      return;
-    }
-
+    if (!open || shareAssetReady) return;
     let active = true;
-    setPreparedShareFile(null);
-    setPreparingShareFile(true);
     fetch(cardImageUrl, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error("Connect Card image could not be prepared.");
         return response.blob();
       })
       .then((blob) => {
-        if (!active || typeof File === "undefined") return;
-        setPreparedShareFile(new File([blob], "lado-organics-connect-card.png", { type: blob.type || "image/png" }));
+        if (!active) return;
+        const file = typeof File === "undefined" ? null : new File([blob], "lado-organics-connect-card.png", { type: blob.type || "image/png" });
+        setPreparedShareAsset({ url: cardImageUrl, file });
       })
       .catch(() => {
-        if (active) setPreparedShareFile(null);
-      })
-      .finally(() => {
-        if (active) setPreparingShareFile(false);
+        if (active) setPreparedShareAsset({ url: cardImageUrl, file: null });
       });
-
     return () => { active = false; };
-  }, [open, cardImageUrl]);
+  }, [open, cardImageUrl, shareAssetReady]);
 
   const variantClasses =
     variant === "gold"
