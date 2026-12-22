@@ -14,7 +14,7 @@ type StudioData = {
 };
 
 const shortSha = (sha: string) => sha.slice(0, 7);
-const tone = (status: string) => status === "success" || status === "completed" && status !== "failure" ? "text-emerald-300" : status === "failure" || status === "cancelled" ? "text-rose-300" : status === "in_progress" || status === "queued" ? "text-amber-200" : "text-white/55";
+const tone = (status: string) => status === "success" || status === "completed" ? "text-emerald-300" : status === "failure" || status === "cancelled" ? "text-rose-300" : status === "in_progress" || status === "queued" ? "text-amber-200" : "text-white/55";
 
 export default function DeveloperStudioPage() {
   const [data, setData] = useState<StudioData | null>(null);
