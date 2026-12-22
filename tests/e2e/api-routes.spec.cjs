@@ -23,7 +23,7 @@ const apiRoutes = inventory.routes
 
 test.describe("API handler runtime coverage", () => {
   for (const item of apiRoutes) {
-    test(\`\${item.method} \${item.url} responds safely without credentials\`, async ({ request }) => {
+    test(`${item.method} ${item.url} responds safely without credentials`, async ({ request }) => {
       const options = {
         method: item.method,
         headers: { "content-type": "application/json", accept: "application/json" },
@@ -32,11 +32,11 @@ test.describe("API handler runtime coverage", () => {
       const response = await request.fetch(item.url, options);
       const status = response.status();
       const acceptable = [200, 201, 202, 204, 400, 401, 403, 404, 405, 409, 410, 413, 415, 422, 429, 503];
-      expect(acceptable, \`\${item.method} \${item.url} returned unexpected HTTP \${status}\`).toContain(status);
+      expect(acceptable, `${item.method} ${item.url} returned unexpected HTTP ${status}`).toContain(status);
 
       if (protectedAreas.has(item.area)) {
         expect([400, 401, 403, 404, 405, 429, 503],
-          \`\${item.method} \${item.url} unexpectedly allowed an anonymous request\`).toContain(status);
+          `${item.method} ${item.url} unexpectedly allowed an anonymous request`).toContain(status);
       }
 
       const body = await response.text();
