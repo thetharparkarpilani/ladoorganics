@@ -6,7 +6,7 @@ export async function GET(req:NextRequest){
  const actor=await getAdminActor(req,"staff");if(!actor)return NextResponse.json({error:"Owner or manager access required."},{status:401});
  const checks:Record<string,{status:"ready"|"missing"|"degraded";detail:string}>={};
  try{const r=await db.query("SELECT NOW() AS checked_at,current_setting('server_version_num') AS postgres_version");checks.database={status:"ready",detail:"PostgreSQL reachable; version "+String(r.rows[0].postgres_version)+". Checked "+new Date(r.rows[0].checked_at).toISOString()};}
- catch(e){checks.database={status:"degraded",detail:e instanceof Error?e.message.slice(0,180):"Database health check failed."};}
+ catch{checks.database={status:"degraded",detail:"Database connection failed. Check DATABASE_URL and certificate settings in the deployment environment."};}
  const has=(v:string|undefined)=>Boolean(v?.trim());
  const cron=has(process.env.CRON_SECRET)&&String(process.env.CRON_SECRET).length>=32;
  const smtp=has(process.env.SMTP_HOST)&&has(process.env.SMTP_USER)&&has(process.env.SMTP_PASS);
