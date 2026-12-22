@@ -11,7 +11,7 @@ test("accepts valid Indian mobile numbers in common display formats", () => {
   }
 });
 test("rejects invalid, incomplete, non-mobile and malformed phone numbers", () => {
-  for (const input of ["", "1234567890", "5876543210", "987654321", "98765432100", "+1 9876543210", "91 98765", "98765abc10", "++++++++++", "0000000000", null, 9876543210]) {
+  for (const input of ["", "1234567890", "5876543210", "987654321", "98765432100", "+1 9876543210", "91 98765", "98765abc10", "++++++++++", "0000000000", " ".repeat(30)+"9876543210", null, 9876543210]) {
     assert.equal(normalizeIndianMobile(input), null, String(input));
   }
 });
@@ -39,6 +39,7 @@ test("validates all checkout fields and identifies each invalid field", () => {
 test("rejects oversized and markup/control characters in address fields", () => {
   const valid = {customerName:"Aarav",email:"a@example.com",phone:"9876543210",addressLine1:"12 Main Road",city:"Pilani",state:"Rajasthan",postalCode:"333031"};
   assert.ok(validateCustomerInputs({...valid,addressLine1:"x".repeat(181)}).addressLine1);
+  assert.ok(validateCustomerInputs({...valid,addressLine2:"x".repeat(181)}).addressLine2);
   assert.ok(validateCustomerInputs({...valid,addressLine2:"<img src=x>"}).addressLine2);
   assert.ok(validateCustomerInputs({...valid,city:"Pilani\nRajasthan"}).city);
 });
