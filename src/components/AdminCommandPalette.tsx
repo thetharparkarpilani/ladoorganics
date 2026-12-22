@@ -91,8 +91,8 @@ export default function AdminCommandPalette() {
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     const items = commands.filter((item) => !term || (item.title + " " + item.group + " " + item.keywords).toLowerCase().includes(term));
-    return items.sort((a, b) => Number(recent.includes(b.href)) - Number(recent.includes(a.href)));
-  }, [query, recent]);
+    return items.sort((a, b) => (Number(favorites.includes(b.href)) - Number(favorites.includes(a.href))) || (Number(recent.includes(b.href)) - Number(recent.includes(a.href))));
+  }, [query, recent, favorites]);
 
   const toggleFavorite = (href: string) => {
     setFavorites((current) => {
