@@ -37,9 +37,9 @@ function scheduleApprovedAgentWork(req: NextRequest) {
   return true;
 }
 
-async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean; created: number; skipped: number; error?: string }> {
+async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean; created: number; skipped: number; dispatchScheduled: boolean; error?: string }> {
   const secret = process.env.CRON_SECRET || "";
-  if (secret.length < 32) return { ok: false, created: 0, skipped: 0, error: "CRON_SECRET is missing or invalid." };
+  if (secret.length < 32) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: "CRON_SECRET is missing or invalid." };
   try {
     const schedulerUrl = new URL("/api/internal/agents/schedule", req.url);
     const response = await fetch(schedulerUrl, {
@@ -48,11 +48,11 @@ async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean
       signal: AbortSignal.timeout(25_000),
       cache: "no-store",
     });
-    const payload = await response.json().catch(() => ({})) as { created?: number; skipped?: number; error?: string };
-    if (!response.ok) return { ok: false, created: 0, skipped: 0, error: payload.error || "Daily scheduler request failed." };
-    return { ok: true, created: Number(payload.created || 0), skipped: Number(payload.skipped || 0) };
+    const payload = await response.json().catch(() => ({})) as { created?: number; skipped?: number; dispatchScheduled?: boolean; error?: string };
+    if (!response.ok) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: payload.error || "Daily scheduler request failed." };
+    return { ok: true, created: Number(payload.created || 0), skipped: Number(payload.skipped || 0), dispatchScheduled: payload.dispatchScheduled === true };
   } catch (error) {
-    return { ok: false, created: 0, skipped: 0, error: error instanceof Error ? error.message : "Daily scheduler request failed." };
+    return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: error instanceof Error ? error.message : "Daily scheduler request failed." };
   }
 }
 
@@ -217,11 +217,13 @@ export async function POST(req: NextRequest) {
       if (!scheduled.ok) return NextResponse.json({ error: scheduled.error || "Daily scheduler request failed; no tasks were dispatched." }, { status: 503, headers });
       await db.query(
         "INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','daily.schedule_requested',$1,$2::jsonb,$3)",
-        [scheduled.created ? "Owner scheduled " + scheduled.created + " daily deterministic checks." : "Owner requested daily checks; no new work was needed.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, ai_provider_called: false }), actor.email],
+        [scheduled.created ? "Owner scheduled " + scheduled.created + " daily deterministic checks." : "Owner requested daily checks; no new work was needed.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, dispatch_scheduled: scheduled.dispatchScheduled, ai_provider_called: false }), actor.email],
       );
-      return NextResponse.json({ ok: true, created: scheduled.created, skipped: scheduled.skipped, message: scheduled.created
-        ? "Scheduled " + scheduled.created + " daily read-only checks. Routine checks use zero AI tokens."
-        : "No new checks created; " + scheduled.skipped + " agents already have an active task or have completed today's check." }, { headers });
+      return NextResponse.json({ ok: true, created: scheduled.created, skipped: scheduled.skipped, dispatchScheduled: scheduled.dispatchScheduled, message: scheduled.created
+        ? "Scheduled " + scheduled.created + " daily read-only checks; the approved queue is being dispatched. Routine checks use zero AI tokens."
+        : scheduled.dispatchScheduled
+          ? "No new checks were needed; existing approved work has been dispatched."
+          : "No new checks created; " + scheduled.skipped + " agents already have active work or completed today's check." }, { headers });
     }
 
     if (action === "run_queue") {
