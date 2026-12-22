@@ -71,11 +71,13 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
       - name: Install isolated browser test runner
-        run: npm install --no-save --package-lock=false @playwright/test@1.66.1
-      - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
+        run: npm install --no-save --package-lock=false @playwright/test@1.66.1 @axe-core/playwright@4.11.0
+      - name: Install Chromium, Firefox and WebKit for browser tests
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Test every website page, API handler and core customer journey
         run: npm run test:website-e2e
+      - name: Test cross-browser rendering in Chromium, Firefox and WebKit
+        run: npx playwright test --config=playwright.cross-browser.config.cjs
       - name: Upload browser diagnostics
         if: always()
         uses: actions/upload-artifact@v4
