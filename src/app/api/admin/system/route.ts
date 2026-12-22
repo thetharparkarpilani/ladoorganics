@@ -1,0 +1,21 @@
+import {NextRequest,NextResponse} from "next/server";
+import {db} from "@/lib/db";
+import {getAdminActor} from "@/lib/admin-auth";
+export const runtime="nodejs";export const dynamic="force-dynamic";
+export async function GET(req:NextRequest){
+ const actor=await getAdminActor(req,"staff");if(!actor)return NextResponse.json({error:"Owner or manager access required."},{status:401});
+ const checks:Record<string,{status:"ready"|"missing"|"degraded";detail:string}>={};
+ try{const r=await db.query("SELECT NOW() AS checked_at,current_setting('server_version_num') AS postgres_version");checks.database={status:"ready",detail:"PostgreSQL reachable; version "+String(r.rows[0].postgres_version)+". Checked "+new Date(r.rows[0].checked_at).toISOString()};}
+ catch(e){checks.database={status:"degraded",detail:e instanceof Error?e.message.slice(0,180):"Database health check failed."};}
+ const has=(v:string|undefined)=>Boolean(v?.trim());
+ const cron=has(process.env.CRON_SECRET)&&String(process.env.CRON_SECRET).length>=32;
+ const smtp=has(process.env.SMTP_HOST)&&has(process.env.SMTP_USER)&&has(process.env.SMTP_PASS);
+ checks.cron={status:cron?"ready":"missing",detail:cron?"Protected scheduled worker secret is configured.":"CRON_SECRET is missing or too short."};
+ checks.email={status:smtp?"ready":"missing",detail:smtp?"SMTP credentials are present; delivery still depends on provider acceptance.":"SMTP_HOST, SMTP_USER or SMTP_PASS is missing."};
+ checks.analytics={status:has(process.env.NEXT_PUBLIC_GTM_ID)||has(process.env.GTM_ID)||has(process.env.GA_MEASUREMENT_ID)?"ready":"missing",detail:"Configuration presence only; no visitor identity or event payload is exposed."};
+ checks.supabase_auth={status:has(process.env.NEXT_PUBLIC_SUPABASE_URL)&&has(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)?"ready":"missing",detail:"Supabase URL and publishable-key presence only; privileged keys are never returned."};
+ checks.payment_gateway={status:has(process.env.RAZORPAY_KEY_ID)&&has(process.env.RAZORPAY_KEY_SECRET)?"ready":"missing",detail:"Gateway key presence only; live collection still obeys the application's payment safety gate."};
+ checks.storage={status:has(process.env.NEXT_PUBLIC_SUPABASE_URL)&&has(process.env.SUPABASE_SERVICE_ROLE_KEY)?"ready":"missing",detail:"Storage configuration presence only; secret values are never returned."};
+ const values=Object.values(checks);
+ return NextResponse.json({checkedAt:new Date().toISOString(),environment:process.env.NODE_ENV||"unknown",runtime:"Next.js server / Node.js",checks,summary:{ready:values.filter(x=>x.status==="ready").length,total:values.length,missing:values.filter(x=>x.status==="missing").length,degraded:values.filter(x=>x.status==="degraded").length}},{headers:{"Cache-Control":"private,no-store,max-age=0"}});
+}
