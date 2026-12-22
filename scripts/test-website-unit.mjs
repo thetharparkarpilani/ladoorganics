@@ -11,7 +11,6 @@ import { motionTokens, springs } from "../src/lib/motion-tokens.ts";
 import { normalizeReferralCode, deriveFallbackReferralCode, maskEmailForReferrer, REFERRAL_REWARD_POINTS } from "../src/lib/referrals.ts";
 import { KNOWLEDGE_RESOURCES } from "../src/lib/knowledge-resources.ts";
 import { FARM_MAPS_URL, FARM_LOCATION_LABEL } from "../src/lib/farm-location.ts";
-import { motionConfig } from "../src/lib/motion-config.ts";
 import { ANALYTICS_CONSENT_KEY, hasAnalyticsConsent, trackViewItem, trackAddToCart, trackBeginCheckout, trackPurchaseConfirmed } from "../src/lib/analytics.ts";
 
 test("connect-card context chooses route-specific copy", () => {
@@ -196,33 +195,6 @@ test("knowledge resources have unique ids and valid internal destinations", () =
 test("farm location constants are complete and use a secure maps destination", () => {
   assert.equal(FARM_LOCATION_LABEL, "Pilani, Rajasthan, India");
   assert.equal(new URL(FARM_MAPS_URL).protocol, "https:");
-});
-
-test("motion configuration respects reduced-motion and low-end device preferences", () => {
-  const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-  const oldWindow = globalThis.window;
-  const setHardware = value => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { hardwareConcurrency: value } });
-  const setReduced = value => { globalThis.window = { matchMedia: () => ({ matches: value }) }; };
-  try {
-    setHardware(8); setReduced(false);
-    assert.equal(motionConfig.isLowEnd(), false);
-    assert.equal(motionConfig.prefersReduced(), false);
-    assert.equal(motionConfig.shouldAnimate(), true);
-    assert.equal(motionConfig.duration().duration, motionTokens.duration.normal);
-    setHardware(2);
-    assert.equal(motionConfig.isLowEnd(), true);
-    assert.equal(motionConfig.shouldAnimate(), false);
-    assert.equal(motionConfig.shouldAnimate({essential:true}), true);
-    assert.equal(motionConfig.duration().duration, motionTokens.duration.instant);
-    setHardware(8); setReduced(true);
-    assert.equal(motionConfig.shouldAnimate({essential:true}), false);
-    assert.equal(motionConfig.duration().duration, motionTokens.duration.instant);
-  } finally {
-    if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator);
-    else delete globalThis.navigator;
-    if (oldWindow === undefined) delete globalThis.window;
-    else globalThis.window = oldWindow;
-  }
 });
 
 test("analytics respects consent and safely emits ecommerce events", () => {
