@@ -152,11 +152,12 @@ export function evaluateLadoAgentTask(input:AgentTaskInput,now=Date.now()):Agent
 /** AI is reserved for original language generation or ambiguous free-text interpretation. */
 export function taskRequiresAi(title:string,instruction:string):boolean{
  const normalized=(title+" "+instruction).toLowerCase();
+ const actionable=normalized.replace(/\b(?:do not|don't|never|avoid|without)\s+(?:write|rewrite|compose|brainstorm|translate|create|generate|draft|prepare|produce|make)\b/g,"");
  const patterns=[
   /\b(?:write|rewrite|compose|brainstorm|translate)\b(?=.{0,120}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|content|report|plan|calendar|text)\b)/,
   /\b(?:create|generate|draft|prepare|produce|make)\b(?=.{0,100}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|calendar)\b)/,
   /\b(?:social media post|instagram caption|facebook post|ad copy|marketing copy|customer-facing reply)\b/,
   /\b(?:summari[sz]e|interpret)\b(?=.{0,80}\b(?:this|message|free.?text|complaint|question|customer request)\b)/
  ];
- return patterns.some(pattern=>pattern.test(normalized));
+ return patterns.some(pattern=>pattern.test(actionable));
 }
