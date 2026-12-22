@@ -169,6 +169,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
               <a href={xShareUrl} target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>
               <a href={emailShareUrl}>Email <span aria-hidden="true">↗</span></a>
             </div>
+            {feedback && <p role="status" className="lado-connect-share-status">{feedback}</p>}
             <p className="lado-connect-share-note">On phones, use <strong>Share Lado</strong> to open your device’s share sheet and choose from the apps available on your phone. You can also send the card photo from the share menu.</p>
           </section>
 
@@ -193,12 +194,23 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                 <span><strong>Explore the 3D farm</strong><small>Take an interactive farm tour</small></span>
                 <b aria-hidden="true">↗</b>
               </Link>
-              <Link href="/contact" className="lado-connect-primary-action">
-                <span className="lado-connect-primary-action-icon" aria-hidden="true">✉</span>
-                <span><strong>Contact & details</strong><small>Call, email and customer support</small></span>
+              <a href={"tel:+" + whatsappNumber} className="lado-connect-primary-action">
+                <span className="lado-connect-primary-action-icon" aria-hidden="true">☎</span>
+                <span><strong>Call Lado</strong><small>Speak with our team directly</small></span>
                 <b aria-hidden="true">↗</b>
-              </Link>
+              </a>
+              <a href="mailto:contact@ladoorganics.in" className="lado-connect-primary-action">
+                <span className="lado-connect-primary-action-icon" aria-hidden="true">✉</span>
+                <span><strong>Email Lado</strong><small>contact@ladoorganics.in</small></span>
+                <b aria-hidden="true">↗</b>
+              </a>
+              <button type="button" onClick={downloadVCard} className="lado-connect-primary-action lado-connect-primary-action--save">
+                <span className="lado-connect-primary-action-icon" aria-hidden="true">＋</span>
+                <span><strong>Save Lado contact</strong><small>Add our farm details to your contacts</small></span>
+                <b aria-hidden="true">↓</b>
+              </button>
             </div>
+            <Link href="/contact" className="lado-connect-support-link">More contact options and customer support ↗</Link>
           </section>
 
           <div className="lado-connect-range-panel">
