@@ -6,17 +6,11 @@ import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
 import { buildConnectCardImageUrl, buildLadoVCard } from "@/lib/connect-card";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
+import { LADO_CONNECT_SHARE_MESSAGE, LADO_CONNECT_SHARE_TITLE, LADO_INSTAGRAM_SHARE_CAPTION, LADO_SOCIAL_LINKS, buildLadoConnectShareUrl, buildLadoShareIntentUrl } from "@/lib/lado-social-links";
 
 type LadoConnectCardProps = { referralCode?: string; compact?: boolean };
 
-const socialLinks = [
-  { name: "Instagram", url: "https://www.instagram.com/ladoorganics/", glyph: "◎", detail: "Farm moments & stories" },
-  { name: "Facebook", url: "https://www.facebook.com/ladoorganics", glyph: "f", detail: "News from Lado" },
-  { name: "YouTube", url: "https://www.youtube.com/@ladoorganics", glyph: "▶", detail: "Videos & experiences" },
-  { name: "Pinterest", url: "https://www.pinterest.com/ladoorganics/", glyph: "P", detail: "Ideas & inspiration" },
-  { name: "Threads", url: "https://www.threads.com/@ladoorganics", glyph: "@", detail: "Everyday conversations" },
-  { name: "X", url: "https://x.com/ladoorganics", glyph: "𝕏", detail: "Updates & announcements" },
-] as const;
+const socialLinks = LADO_SOCIAL_LINKS;
 
 const destinations = [
   { number: "01", title: "Shop the Lado Store", detail: "Explore A2 Bilona Ghee, milk, Kesar and our farm range.", href: "/store", glyph: "↗", kind: "internal" },
@@ -96,16 +90,26 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
     flashFeedback("Lado Organics contact card saved.");
   };
 
-  const shareTitle = "Lado Organics Connect Card — Pilani, Rajasthan";
-  const shareText = "Connect with Lado Organics — discover our Pilani farm, A2 Bilona Ghee, Tharparkar Dhoop, the 3D farm tour and our official channels.";
-  const connectShareUrl = "https://ladoorganics.in/connect" + (referralCode ? "?ref=" + encodeURIComponent(referralCode) : "");
-  const shareMessage = "Thought you might like Lado Organics — a family-rooted farm story from Pilani, Rajasthan. Save the contact, find the farm or explore our 3D tour.";
-  const whatsappShareUrl = "https://wa.me/?text=" + encodeURIComponent(shareMessage + "\n\n" + connectShareUrl);
+  const shareTitle = LADO_CONNECT_SHARE_TITLE;
+  const shareText = LADO_CONNECT_SHARE_MESSAGE;
+  const shareOrigin = typeof window !== "undefined" ? window.location.origin : "https://ladoorganics.in";
+  const connectShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode });
+  const whatsappShareUrl = buildLadoShareIntentUrl("whatsapp", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "whatsapp" }));
+  const facebookShareUrl = buildLadoShareIntentUrl("facebook", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "facebook" }));
+  const telegramShareUrl = buildLadoShareIntentUrl("telegram", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "telegram" }));
+  const xShareUrl = buildLadoShareIntentUrl("x", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "x" }));
+  const emailShareUrl = buildLadoShareIntentUrl("email", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "email" }));
   const whatsappContactUrl = whatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Namaste Lado Organics! I found your Connect Card and would like to get in touch.") : "/contact";
-  const facebookShareUrl = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(connectShareUrl);
-  const telegramShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(connectShareUrl) + "&text=" + encodeURIComponent(shareMessage);
-  const xShareUrl = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareMessage) + "&url=" + encodeURIComponent(connectShareUrl);
-  const emailShareUrl = "mailto:?subject=" + encodeURIComponent(shareTitle) + "&body=" + encodeURIComponent(shareMessage + "\n\n" + connectShareUrl);
+
+  const copyInstagramCaption = async () => {
+    const caption = LADO_INSTAGRAM_SHARE_CAPTION + "\n\n" + connectShareUrl;
+    try {
+      await navigator.clipboard.writeText(caption);
+      flashFeedback("Instagram caption copied. Add the downloaded card photo to your post or story.");
+    } catch {
+      window.prompt("Copy this Instagram caption:", caption);
+    }
+  };
 
   const copyConnectLink = async () => {
     try {
