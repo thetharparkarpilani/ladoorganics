@@ -24,7 +24,7 @@ async function getRoutes(request) {
   const response = await request.get(new URL("/sitemap.xml", origin).href, { timeout: timeoutMs });
   if (!response.ok()) throw new Error(`Sitemap returned HTTP ${response.status()}`);
   const xml = await response.text();
-  const urls = [...xml.matchAll(/<loc>\\s*([\\s\\S]*?)\\s*<\\/loc>/gi)]
+  const urls = [...xml.matchAll(/<loc>\s*([\s\S]*?)\s*<\/loc>/gi)]
     .map((match) => match[1].trim().replaceAll("&amp;", "&"))
     .filter(Boolean);
   const routes = ["/", "/store", "/our-story", "/knowledge", "/contact"];
