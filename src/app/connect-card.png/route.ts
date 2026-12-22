@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
         alt: "Lado Organics emblem",
         width: isSquare ? 576 : 480,
         height: isSquare ? 576 : 480,
-        style: { objectFit: "contain", maxWidth: "none" },
+        style: { width: isSquare ? "576px" : "480px", height: isSquare ? "576px" : "480px", objectFit: "contain", maxWidth: "none", flexShrink: 0 },
       })
     : h("div", {
         style: {
