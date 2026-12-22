@@ -73,7 +73,16 @@ export async function GET(req: NextRequest) {
   try {
     const conversations = await db.query("SELECT id::text,title,created_at,updated_at FROM ai_conversations WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]);
     const recent = await db.query("SELECT id::text,title,status,assigned_agent_key,created_at,completed_at,last_error FROM lado_agent_tasks WHERE requested_by=$1 ORDER BY created_at DESC LIMIT 12", [actor.email]);
-    return NextResponse.json({ conversations: conversations.rows, recentTasks: recent.rows }, { headers });
+    const selectedId = clean(req.nextUrl.searchParams.get("conversationId"), 40);
+    let messages: Array<Record<string, unknown>> = [];
+    if (selectedId) {
+      if (!uuid(selectedId)) return NextResponse.json({ error: "Invalid conversation." }, { status: 400, headers });
+      const owned = await db.query("SELECT id FROM ai_conversations WHERE id=$1::uuid AND owner_email=$2", [selectedId, actor.email]);
+      if (!owned.rows[0]) return NextResponse.json({ error: "Conversation not found." }, { status: 404, headers });
+      const history = await db.query("SELECT role,content,metadata,created_at FROM ai_messages WHERE conversation_id=$1::uuid AND owner_email=$2 ORDER BY created_at ASC LIMIT 100", [selectedId, actor.email]);
+      messages = history.rows as Array<Record<string, unknown>>;
+    }
+    return NextResponse.json({ conversations: conversations.rows, recentTasks: recent.rows, messages }, { headers });
   } catch (error) {
     console.error("Central AI history load failed:", error);
     return NextResponse.json({ error: "Central AI storage is unavailable. Check migration 040 and database connectivity." }, { status: 503, headers });
