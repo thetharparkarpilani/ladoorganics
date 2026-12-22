@@ -153,10 +153,10 @@ export function evaluateLadoAgentTask(input:AgentTaskInput,now=Date.now()):Agent
 export function taskRequiresAi(title:string,instruction:string):boolean{
  const normalized=(title+" "+instruction).toLowerCase();
  const patterns=[
-  /\b(?:write|rewrite|compose|brainstorm|translate)\b/,
-  /\b(?:create|generate|draft)\b(?=.{0,100}\b(?:copy|caption|post|social|campaign|email|message|reply|article|blog|script|description|creative|calendar)\b)/,
+  /\b(?:write|rewrite|compose|brainstorm|translate)\b(?=.{0,120}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|content|report|plan|calendar|text)\b)/,
+  /\b(?:create|generate|draft|prepare|produce|make)\b(?=.{0,100}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|calendar)\b)/,
   /\b(?:social media post|instagram caption|facebook post|ad copy|marketing copy|customer-facing reply)\b/,
-  /\binterpret\s+(?:this|the)\s+(?:message|free.?text|complaint|question)\b/
+  /\b(?:summari[sz]e|interpret)\b(?=.{0,80}\b(?:this|message|free.?text|complaint|question|customer request)\b)/
  ];
  return patterns.some(pattern=>pattern.test(normalized));
 }
