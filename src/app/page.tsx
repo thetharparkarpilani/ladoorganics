@@ -190,7 +190,7 @@ const translations = {
     close: "Close",
     morning: "Morning",
     night: "Night",
-    headline: "A little closer to the farm. A little closer to what matters.",
+    headline: "Welcome to Lado Organics – Lado Love Pure.",
     subhead: "Traditional Bilona craftsmanship & living Tharparkar farm heritage from Pilani, Rajasthan.",
     explore: "Shop Collection",
     explore3d: "Explore 3D Farm",
