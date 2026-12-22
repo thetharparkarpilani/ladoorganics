@@ -52,7 +52,7 @@ assert.ok(worker.includes("taskNeedsAi"));
 assert.ok(worker.includes("requested_action='use_ai_tokens'"));
 assert.ok(worker.includes("No provider request was made"));
 assert.ok(worker.includes("deterministic_no_ai"));
-assert.ok(worker.includes("Code-first execution: no model SDK, network request or token consumption"));
+assert.ok(worker.includes("evaluateLadoAgentTask"));
 assert.ok(!worker.includes("isGeminiConfigured"));
 assert.ok(route.includes("code-first runtime"));
 assert.ok(!route.includes("GEMINI_API_KEY"));
