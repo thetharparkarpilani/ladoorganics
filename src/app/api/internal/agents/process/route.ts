@@ -80,6 +80,19 @@ async function claimTasks(): Promise<ClaimedTask[]> {
         JOIN public.lado_agents ag ON ag.agent_key=t.assigned_agent_key
         WHERE a.status='approved' AND a.expires_at>NOW()
           AND ag.enabled=TRUE AND ag.runtime_ready=TRUE
+          AND (
+            t.input->>'source' NOT IN ('central-ai-mission','central-ai-mission-recovery')
+            OR NOT EXISTS (
+              SELECT 1
+              FROM public.central_ai_mission_steps current_step
+              CROSS JOIN LATERAL unnest(current_step.depends_on) AS dependency(step_order)
+              JOIN public.central_ai_mission_steps dependency_step
+                ON dependency_step.mission_id=current_step.mission_id
+               AND dependency_step.step_order=dependency.step_order
+              WHERE current_step.id=(t.input->>'mission_step_id')::uuid
+                AND dependency_step.status<>'completed'
+            )
+          )
           AND t.attempts<$1 AND (
             (t.status='queued' AND t.scheduled_at<=NOW())
             OR (t.status='running' AND t.started_at<NOW()-INTERVAL '10 minutes')
