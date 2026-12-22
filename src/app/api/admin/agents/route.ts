@@ -6,6 +6,7 @@ import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 export const maxDuration = 120;
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 
