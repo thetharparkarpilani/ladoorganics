@@ -1,7 +1,7 @@
 # Lado OS — Roadmap implementation
 
 ## Delivered workspaces
-- Cinematic IDE shell, searchable grouped navigation, command palette and recent-route history.
+- Cinematic IDE shell, searchable grouped navigation, command palette, pinned favorites, recent-route history and authenticated universal search across orders, customers and products.
 - 3D command centre with authenticated business snapshots and operational activity.
 - Existing commerce, inventory, batches, suppliers, expenses, customer, support, communication, analytics, community, content, staff, knowledge and agent workspaces.
 - Workflow Studio for deterministic manual/daily automation.
@@ -25,6 +25,7 @@
 ## Security
 - Automation tables have RLS enabled and direct anon/authenticated access revoked.
 - Reads and writes go through server routes guarded by admin capability checks.
+- Universal search requires operations capability, uses parameterized queries and returns only a bounded set of order/customer/product records; it does not expose a public search endpoint.
 - Metric SQL is selected from a closed allowlist; user input never becomes SQL.
 - Workflow runs are persisted and audited.
 - Workflows are disabled by default and outcomes are internal-only.
