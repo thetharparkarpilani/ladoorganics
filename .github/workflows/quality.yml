@@ -70,6 +70,23 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+      - name: Install isolated browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Test every website page, API handler and core customer journey
+        run: npm run test:website-e2e
+      - name: Upload browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lado-organics-browser-test-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   migration-tests:
     name: PostgreSQL migration integration tests
     runs-on: ubuntu-latest
