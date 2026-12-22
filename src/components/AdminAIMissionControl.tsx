@@ -92,7 +92,7 @@ export default function AdminAIMissionControl() {
   return <main className="space-y-7 text-emerald-50">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="text-[10px] font-bold tracking-[.28em] text-emerald-300/60">LADO INTELLIGENCE / MISSION CONTROL</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">AI Mission Control</h1><p className="mt-2 max-w-3xl text-sm text-emerald-50/55">Plan business objectives, inspect the agent workforce, review policy boundaries and see integration readiness. Planning is deterministic and does not call an external AI provider.</p></div>
-      <a href="/admin/ai" className="rounded-xl border border-white/15 px-4 py-2 text-sm hover:bg-white/5">← Central AI chat</a>
+      <div className="flex flex-wrap gap-2"><a href="/admin/automations" className="rounded-xl border border-white/15 px-3 py-2 text-xs hover:bg-white/5">Automation Studio ↗</a><a href="/admin/agents" className="rounded-xl border border-white/15 px-3 py-2 text-xs hover:bg-white/5">Agent Workforce ↗</a><a href="/admin/system" className="rounded-xl border border-white/15 px-3 py-2 text-xs hover:bg-white/5">System Health ↗</a><a href="/admin/ai" className="rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-100 hover:bg-emerald-300/15">← Central AI chat</a></div>
     </header>
 
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
