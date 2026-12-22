@@ -38,11 +38,6 @@ const rules: Array<{ pattern: RegExp; agent: string; title: string; description:
 const highRisk = /send|email customer|whatsapp|publish|deploy|merge|refund|payment|change price|update price|delete|remove|production|grant access|secret|credential/i;
 const criticalRisk = /refund|payment|change price|update price|delete|remove|production deploy|grant access|secret|credential/i;
 
-function maxRisk(values: CentralRisk[]): CentralRisk {
-  const rank: Record<CentralRisk, number> = { low: 0, medium: 1, high: 2, critical: 3 };
-  return values.reduce<CentralRisk>((best, item) => rank[item] > rank[best] ? item : best, "low");
-}
-
 export function classifyCentralRisk(instruction: string): CentralRisk {
   if (criticalRisk.test(instruction)) return "critical";
   if (highRisk.test(instruction)) return "high";
