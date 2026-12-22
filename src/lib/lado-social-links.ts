@@ -92,7 +92,7 @@ export function buildLadoConnectShareUrl({
 }
 
 export function buildLadoShareIntentUrl(
-  channel: Exclude<LadoShareChannel, "instagram" | "native">,
+  channel: Exclude<LadoShareChannel, "instagram" | "native" | "copy_link">,
   shareUrl: string,
   message = LADO_CONNECT_SHARE_MESSAGE,
 ): string {
