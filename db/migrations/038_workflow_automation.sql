@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS public.automation_runs (
  workflow_id UUID NOT NULL REFERENCES public.automation_workflows(id) ON DELETE CASCADE,
  status TEXT NOT NULL CHECK (status IN ('running','completed','skipped','failed')),
  trigger_source TEXT NOT NULL CHECK (trigger_source IN ('manual','daily_scheduler')),
+ idempotency_key TEXT UNIQUE,
  metric_value NUMERIC,
  result JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(result)='object'),
  error_message TEXT,
