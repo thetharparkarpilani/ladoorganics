@@ -29,7 +29,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const [flipped, setFlipped] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
-  const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919636100337").replace(/\D/g, "");
   const cardImageUrl = buildConnectCardImageUrl({
     title: "Lado Organics",
     subtitle: "Lado Love Pure · Pilani, Jhunjhunu, Rajasthan",
@@ -97,7 +97,24 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   };
 
   const shareTitle = "Lado Organics Connect Card — Pilani, Rajasthan";
-  const shareText = "Connect with Lado Organics — explore A2 Bilona Ghee, Tharparkar Dhoop, our Pilani heritage farm, 3D farm tour and batch QR traceability.";
+  const shareText = "Connect with Lado Organics — discover our Pilani farm, A2 Bilona Ghee, Tharparkar Dhoop, the 3D farm tour and our official channels.";
+  const connectShareUrl = "https://ladoorganics.in/connect" + (referralCode ? "?ref=" + encodeURIComponent(referralCode) : "");
+  const shareMessage = "Thought you might like Lado Organics — a family-rooted farm story from Pilani, Rajasthan. Save the contact, find the farm or explore our 3D tour.";
+  const whatsappShareUrl = "https://wa.me/?text=" + encodeURIComponent(shareMessage + "\n\n" + connectShareUrl);
+  const whatsappContactUrl = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Namaste Lado Organics! I found your Connect Card and would like to get in touch.");
+  const facebookShareUrl = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(connectShareUrl);
+  const telegramShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(connectShareUrl) + "&text=" + encodeURIComponent(shareMessage);
+  const xShareUrl = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareMessage) + "&url=" + encodeURIComponent(connectShareUrl);
+  const emailShareUrl = "mailto:?subject=" + encodeURIComponent(shareTitle) + "&body=" + encodeURIComponent(shareMessage + "\n\n" + connectShareUrl);
+
+  const copyConnectLink = async () => {
+    try {
+      await navigator.clipboard.writeText(connectShareUrl);
+      flashFeedback("Lado Connect Card link copied. Share it with anyone.");
+    } catch {
+      window.prompt("Copy the Lado Connect Card link:", connectShareUrl);
+    }
+  };
 
   return (
     <article className={`lado-connect-shell ${compact ? "lado-connect-shell--compact" : ""}`}>
@@ -126,11 +143,67 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
         <section className="lado-connect-intro">
           <p className="lado-connect-overline">A DIRECT CONNECTION TO OUR FARM</p>
           <h1>Tradition, goodness<br /><em>and the Lado story.</em></h1>
-          <p className="lado-connect-description">Save or share Lado Organics in one tap. Discover our Pilani store, experience the heritage farm in 3D, explore our traditional craft, trace a product batch and connect directly with our team.</p>
+          <p className="lado-connect-description">Send the Lado card to a friend in one tap. They can open it to message our team, find our Pilani farm, explore the 3D tour, discover our products and follow our journey.</p>
+
+          <section className="lado-connect-share-panel" aria-label="Share Lado Organics">
+            <div className="lado-connect-share-heading">
+              <div>
+                <p className="lado-connect-share-kicker">01 / PASS THE LADO STORY ON</p>
+                <h2>Share Lado with someone.</h2>
+                <p>Send this card as a link or a ready-made photo. It opens the same easy-to-use contact card.</p>
+              </div>
+              <span className="lado-connect-share-mark" aria-hidden="true">↗</span>
+            </div>
+            <div className="lado-connect-share-primary">
+              <ShareButton title={shareTitle} text={shareText} path="/connect" referralCode={referralCode || undefined} cardTag="LADO ORGANICS CONNECT CARD" cardSubtitle="Lado Love Pure · Pilani, Rajasthan · WhatsApp, farm location & 3D tour" label="Share Lado" variant="gold" />
+              <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" className="lado-connect-share-pill lado-connect-share-pill--whatsapp">
+                <span aria-hidden="true">◉</span> Share on WhatsApp
+              </a>
+              <button type="button" onClick={copyConnectLink} className="lado-connect-share-pill lado-connect-share-pill--copy">
+                <span aria-hidden="true">⧉</span> Copy card link
+              </button>
+            </div>
+            <div className="lado-connect-share-networks" aria-label="More ways to share">
+              <a href={facebookShareUrl} target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span></a>
+              <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer">Telegram <span aria-hidden="true">↗</span></a>
+              <a href={xShareUrl} target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>
+              <a href={emailShareUrl}>Email <span aria-hidden="true">↗</span></a>
+            </div>
+            <p className="lado-connect-share-note">On phones, use <strong>Share Lado</strong> to open your device’s share sheet and choose from the apps available on your phone. You can also send the card photo from the share menu.</p>
+          </section>
+
+          <section className="lado-connect-primary-actions" aria-label="Quick ways to connect with Lado">
+            <div className="lado-connect-section-heading">
+              <span>02 / OPEN DOORS TO LADO</span>
+              <span>CONTACT · LOCATION · 3D FARM</span>
+            </div>
+            <div className="lado-connect-primary-action-grid">
+              <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" className="lado-connect-primary-action lado-connect-primary-action--whatsapp">
+                <span className="lado-connect-primary-action-icon" aria-hidden="true">◉</span>
+                <span><strong>Chat with Lado</strong><small>WhatsApp our team directly</small></span>
+                <b aria-hidden="true">↗</b>
+              </a>
+              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="lado-connect-primary-action">
+                <span className="lado-connect-primary-action-icon" aria-hidden="true">⌖</span>
+                <span><strong>Find our farm</strong><small>Directions to Pilani, Rajasthan</small></span>
+                <b aria-hidden="true">↗</b>
+              </a>
+              <Link href="/experience-3d" className="lado-connect-primary-action">
+                <span className="lado-connect-primary-action-icon" aria-hidden="true">✧</span>
+                <span><strong>Explore the 3D farm</strong><small>Take an interactive farm tour</small></span>
+                <b aria-hidden="true">↗</b>
+              </Link>
+              <Link href="/contact" className="lado-connect-primary-action">
+                <span className="lado-connect-primary-action-icon" aria-hidden="true">✉</span>
+                <span><strong>Contact & details</strong><small>Call, email and customer support</small></span>
+                <b aria-hidden="true">↗</b>
+              </Link>
+            </div>
+          </section>
 
           <div className="lado-connect-range-panel">
             <div className="lado-connect-section-heading">
-              <span>01 / THE LADO RANGE</span>
+              <span>03 / THE LADO RANGE</span>
               <span>ROOTED IN PILANI</span>
             </div>
             <div className="lado-connect-range-chips">
@@ -145,7 +218,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
 
           <div className="lado-connect-destinations">
             <div className="lado-connect-section-heading">
-              <span>02 / EXPLORE LADO</span>
+              <span>04 / EXPLORE LADO</span>
               <span>YOUR SHORTCUTS</span>
             </div>
             <div className="lado-connect-actions-grid">
@@ -179,11 +252,10 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
 
           <div className="lado-connect-utility-panel">
             <div className="lado-connect-section-heading">
-              <span>03 / KEEP LADO CLOSE</span>
+              <span>05 / KEEP LADO CLOSE</span>
               <span>SHARE · SAVE · CONNECT</span>
             </div>
             <div className="lado-connect-utility-actions">
-              <ShareButton title={shareTitle} text={shareText} path="/connect" referralCode={referralCode || undefined} cardTag="LADO ORGANICS CONNECT CARD" cardSubtitle="Lado Love Pure · Pilani, Rajasthan · Farm Store, 3D Tour & Batch QR" label="Share Connect Card" variant="gold" />
               <button type="button" onClick={downloadCardImage} disabled={busy}>↓ Download Card PNG</button>
               <button type="button" onClick={copyCardImage} disabled={busy}>▣ Copy Card Photo</button>
               <button type="button" onClick={downloadVCard}>＋ Save Contact (.vcf)</button>
