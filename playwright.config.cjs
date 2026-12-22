@@ -30,7 +30,9 @@ module.exports = defineConfig({
       PORT: "3100",
       HOSTNAME: "127.0.0.1",
       DATABASE_URL: "postgresql://lado_test:lado_test@127.0.0.1:1/lado_e2e_isolated",
-      ENABLE_RAZORPAY_CHECKOUT: "false"
+      ENABLE_RAZORPAY_CHECKOUT: "false",
+      CI: "true",
+      LADO_E2E_TEST_MODE: "true"
     }
   }
 });
