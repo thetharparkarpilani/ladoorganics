@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -9,30 +9,42 @@ import { getAdminClientToken } from "@/lib/admin-client";
 type QueueCounts = Record<string, number>;
 
 const navigation = [
-  { href: "/admin", label: "Overview", icon: "◫", badgeKey: "" },
-  { href: "/admin/3d", label: "3D Command Centre", icon: "✧", badgeKey: "" },
-  { href: "/admin/orders", label: "Orders & Payments", icon: "▤", badgeKey: "openOrders" },
-  { href: "/admin/inventory", label: "Products & Inventory", icon: "◈", badgeKey: "" },
-  { href: "/admin/operations", label: "Business Operations", icon: "▦", badgeKey: "" },
-  { href: "/admin/bookings", label: "Bhunga Stays", icon: "⌂", badgeKey: "pendingBookings" },
-  { href: "/admin/sponsorships", label: "Gau Seva", icon: "♡", badgeKey: "pendingSponsorships" },
-  { href: "/admin/communications", label: "Communications", icon: "✉", badgeKey: "" },
-  { href: "/admin/analytics", label: "Analytics", icon: "▥", badgeKey: "" },
-  { href: "/admin/staff", label: "Staff Access", icon: "♙", badgeKey: "" },
-  { href: "/admin/customers", label: "Customers", icon: "♙", badgeKey: "" },
-  { href: "/admin/support", label: "Support Centre", icon: "?", badgeKey: "openTickets" },
-  { href: "/admin/content", label: "Website Content", icon: "▧", badgeKey: "" },
-  { href: "/admin/community", label: "Community Moderation", icon: "✿", badgeKey: "pendingCommunity" },
-  { href: "/admin/ai-knowledge", label: "Lado AI Knowledge", icon: "✦", badgeKey: "" },
-  { href: "/admin/agents", label: "Lado Central AI", icon: "◉", badgeKey: "" },
+  { href: "/admin", label: "Overview", icon: "⌘", badgeKey: "", group: "WORKSPACE" },
+  { href: "/admin/3d", label: "3D Command Centre", icon: "◈", badgeKey: "", group: "WORKSPACE" },
+  { href: "/admin/orders", label: "Orders & Payments", icon: "⇄", badgeKey: "openOrders", group: "COMMERCE" },
+  { href: "/admin/inventory", label: "Products & Inventory", icon: "▤", badgeKey: "", group: "COMMERCE" },
+  { href: "/admin/bookings", label: "Bhunga Stays", icon: "⌂", badgeKey: "pendingBookings", group: "COMMERCE" },
+  { href: "/admin/sponsorships", label: "Gau Seva", icon: "♡", badgeKey: "pendingSponsorships", group: "COMMERCE" },
+  { href: "/admin/customers", label: "Customers", icon: "♙", badgeKey: "", group: "RELATIONSHIPS" },
+  { href: "/admin/communications", label: "Communications", icon: "✉", badgeKey: "", group: "RELATIONSHIPS" },
+  { href: "/admin/support", label: "Support Centre", icon: "?", badgeKey: "openTickets", group: "RELATIONSHIPS" },
+  { href: "/admin/analytics", label: "Analytics", icon: "⌁", badgeKey: "", group: "INTELLIGENCE" },
+  { href: "/admin/agents", label: "Lado Central AI", icon: "✳", badgeKey: "", group: "INTELLIGENCE" },
+  { href: "/admin/ai-knowledge", label: "AI Knowledge", icon: "✧", badgeKey: "", group: "INTELLIGENCE" },
+  { href: "/admin/operations", label: "Business Operations", icon: "⚙", badgeKey: "", group: "SYSTEM" },
+  { href: "/admin/staff", label: "Staff Access", icon: "♧", badgeKey: "", group: "SYSTEM" },
+  { href: "/admin/content", label: "Website Content", icon: "▧", badgeKey: "", group: "SYSTEM" },
+  { href: "/admin/community", label: "Community Moderation", icon: "❋", badgeKey: "pendingCommunity", group: "SYSTEM" },
 ];
+
+const routeName = (pathname: string) => {
+  const match = [...navigation].sort((a, b) => b.href.length - a.href.length).find((item) =>
+    item.href === "/admin" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/")
+  );
+  return match?.label || "Admin workspace";
+};
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [queues, setQueues] = useState<QueueCounts>({});
+  const [search, setSearch] = useState("");
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+
+  const filteredNavigation = useMemo(() => navigation.filter((item) =>
+    (item.label + " " + item.group).toLowerCase().includes(search.trim().toLowerCase())
+  ), [search]);
 
   useEffect(() => {
     let active = true;
@@ -54,12 +66,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           pendingCommunity: Number(data.pendingCommunity || 0),
         });
       } catch {
-        // Silent queue badge fallback when offline
+        // Queue indicators remain neutral when the network is unavailable.
       }
     });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [pathname]);
 
   const logout = async () => {
@@ -68,79 +78,79 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     window.location.href = "/login";
   };
 
+  const navigationContent = (mobile = false) => {
+    let lastGroup = "";
+    return filteredNavigation.map((item) => {
+      const count = item.badgeKey ? queues[item.badgeKey] || 0 : 0;
+      const showGroup = item.group !== lastGroup;
+      lastGroup = item.group;
+      return (
+        <React.Fragment key={item.href}>
+          {showGroup && <p className={"lado-ide-group " + (mobile ? "mobile" : "")}>{item.group}</p>}
+          <Link
+            href={item.href}
+            onClick={() => mobile && setMenuOpen(false)}
+            aria-current={isActive(item.href) ? "page" : undefined}
+            className={"lado-ide-link " + (isActive(item.href) ? "is-active" : "")}
+          >
+            <span className="lado-ide-link-icon" aria-hidden="true">{item.icon}</span>
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {count > 0 && <span className="lado-ide-count">{count}</span>}
+            {isActive(item.href) && <span className="lado-ide-active-dot" />}
+          </Link>
+        </React.Fragment>
+      );
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex flex-col md:flex-row">
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-        <Link href="/admin" aria-label="Lado Organics Admin home" className="inline-flex items-center gap-3">
-          <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={112} height={58} priority className="h-11 w-auto object-contain" />
-          <span className="font-serif text-base font-bold text-[var(--mud)]">Admin</span>
+    <div className="lado-coder-admin min-h-screen">
+      <div className="lado-ide-ambient" aria-hidden="true"><span /><span /><span /></div>
+      <header className="lado-ide-mobilebar md:hidden">
+        <Link href="/admin" aria-label="Lado Organics Admin home" className="flex items-center gap-2">
+          <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={104} height={54} priority className="h-9 w-auto object-contain" />
+          <span className="lado-ide-mobile-title">CONTROL ROOM</span>
         </Link>
-        <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-bold">
-          {menuOpen ? "Close" : "Menu"}
+        <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} className="lado-ide-mobile-toggle">
+          {menuOpen ? "Close" : "☷"}
         </button>
       </header>
-      <aside className="hidden md:flex w-64 shrink-0 bg-[var(--surface)] border-r border-[var(--border)] flex-col min-h-screen sticky top-0 h-screen">
-        <div className="p-6 border-b border-[var(--border)]">
-          <Link href="/admin" aria-label="Lado Organics Admin home" className="inline-flex flex-col items-start gap-2">
-            <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={156} height={82} priority className="h-[68px] w-auto object-contain object-left" />
-            <span className="text-[10px] uppercase tracking-[.2em] font-bold opacity-60">Admin Workspace</span>
+
+      <aside className="lado-ide-sidebar hidden md:flex">
+        <div className="lado-ide-brand">
+          <Link href="/admin" aria-label="Lado Organics Admin home">
+            <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={142} height={76} priority className="h-[54px] w-auto object-contain object-left" />
           </Link>
+          <div className="lado-ide-brand-meta"><span className="lado-ide-brand-led" /> PRIVATE BUSINESS OS <span>v2.6</span></div>
         </div>
-        <nav aria-label="Admin navigation" className="lado-admin-sidebar-nav min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-2 text-sm font-medium">
-          {navigation.map((item) => {
-            const count = item.badgeKey ? queues[item.badgeKey] || 0 : 0;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive(item.href) ? "page" : undefined}
-                className={"lado-admin-nav-link flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--mud)] transition " + (isActive(item.href) ? "is-active" : "")}
-              >
-                <span className="flex items-center gap-3 min-w-0">
-                  <span aria-hidden="true" className="w-5 shrink-0 text-center text-[var(--terracotta)]">{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {count > 0 && (
-                  <span className="shrink-0 rounded-full bg-[var(--terracotta)] px-2 py-0.5 text-[10px] font-bold text-white">
-                    {count}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="p-4 border-t border-[var(--border)] space-y-2">
-          <Link href="/" className="block px-4 py-2 text-xs font-bold text-[var(--muted)]">View live website ↗</Link>
-          <button type="button" onClick={logout} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg transition">Secure Logout</button>
+        <div className="lado-ide-sidebar-caption"><span>EXPLORER</span><span>⌘</span></div>
+        <div className="lado-ide-search">
+          <span aria-hidden="true">⌕</span>
+          <input aria-label="Filter admin workspaces" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a workspace…" />
+          <kbd>⌘ K</kbd>
+        </div>
+        <nav aria-label="Admin navigation" className="lado-ide-navigation">{navigationContent()}</nav>
+        <div className="lado-ide-sidebar-bottom">
+          <div className="lado-ide-secure-card"><span className="lado-ide-secure-icon">⌑</span><div><strong>Secure session</strong><small>Staff access protected</small></div><span className="lado-ide-secure-led" /></div>
+          <Link href="/" className="lado-ide-bottom-link">↗ <span>Open storefront</span></Link>
+          <button type="button" onClick={logout} className="lado-ide-logout">⇥ <span>Sign out securely</span></button>
         </div>
       </aside>
-      {menuOpen && (
-        <nav aria-label="Mobile admin navigation" className="md:hidden border-b border-[var(--border)] bg-[var(--surface)] p-3 space-y-1">
-          {navigation.map((item) => {
-            const count = item.badgeKey ? queues[item.badgeKey] || 0 : 0;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                aria-current={isActive(item.href) ? "page" : undefined}
-                className={"lado-admin-nav-link flex items-center justify-between rounded-lg px-4 py-3 text-sm font-semibold hover:bg-[var(--bg)] " + (isActive(item.href) ? "is-active" : "")}
-              >
-                <span>{item.label}</span>
-                {count > 0 && (
-                  <span className="rounded-full bg-[var(--terracotta)] px-2 py-0.5 text-[10px] font-bold text-white">
-                    {count}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-          <button type="button" onClick={logout} className="w-full text-left rounded-lg px-4 py-3 text-sm font-bold text-red-600">Secure Logout</button>
-        </nav>
-      )}
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="p-4 sm:p-7 lg:p-10 max-w-[1500px] mx-auto">{children}</div>
-      </main>
+
+      {menuOpen && <nav aria-label="Mobile admin navigation" className="lado-ide-mobile-menu md:hidden">
+        <div className="lado-ide-search"><span>⌕</span><input aria-label="Filter admin workspaces" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a workspace…" /></div>
+        {navigationContent(true)}
+        <button type="button" onClick={logout} className="lado-ide-logout">⇥ Sign out securely</button>
+      </nav>}
+
+      <div className="lado-ide-main">
+        <div className="lado-ide-topbar">
+          <div className="lado-ide-breadcrumb"><span>lado-organics</span><span className="separator">/</span><strong>{routeName(pathname)}</strong><span className="lado-ide-branch">⌁ main</span></div>
+          <div className="lado-ide-topbar-right"><span className="lado-ide-runtime"><i /> SYSTEM ONLINE</span><span className="lado-ide-topbar-divider" /><Link href="/admin/agents" className="lado-ide-ai-link"><span>✳</span> AGENT CONTROL</Link><Link href="/" className="lado-ide-open-site">↗ Storefront</Link></div>
+        </div>
+        <main className="lado-ide-content"><div className="lado-ide-content-inner">{children}</div></main>
+        <footer className="lado-ide-statusbar"><span><i /> LADO CORE <b>●</b> SECURE</span><span>OWNER WORKSPACE</span><span>DETERMINISTIC RUNTIME · NO AI API REQUIRED FOR ROUTINE TASKS</span><span>INDIA / IST</span></footer>
+      </div>
     </div>
   );
 }
