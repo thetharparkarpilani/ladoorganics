@@ -16,9 +16,9 @@ concurrency:
 
 jobs:
   public-domain-check:
-    name: DNS, redirects, HTTPS and public routes
+    name: DNS, redirects, SEO, mobile delivery and public routes
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -28,3 +28,5 @@ jobs:
           node-version: 22
       - name: Verify public domain entry points
         run: npm run check:domain-accessibility
+      - name: Audit sitemap pages, mobile delivery and internal links
+        run: npm run check:site-journeys
