@@ -1,0 +1,28 @@
+name: Lado Organics domain accessibility
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: domain-accessibility
+  cancel-in-progress: true
+
+jobs:
+  public-domain-check:
+    name: DNS, redirects, HTTPS and public routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Verify public domain entry points
+        run: npm run check:domain-accessibility
