@@ -80,7 +80,8 @@ async function measurePage(page) {
 }
 
 async function auditPage(browser, route, viewport, runAxe, engineName) {
-  const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: viewport.width < 500 ? 2 : 1 });
+  const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: viewport.width < 500 ? 2 : 1 });
+  const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
@@ -132,7 +133,7 @@ async function auditPage(browser, route, viewport, runAxe, engineName) {
   } catch (error) {
     report("FAIL", `${route} @ ${viewport.name}: ${error.message}`);
   } finally {
-    await page.close();
+    await context.close();
   }
 }
 
