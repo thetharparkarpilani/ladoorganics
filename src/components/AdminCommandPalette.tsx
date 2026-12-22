@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { getAdminClientToken, STAFF_SESSION_TOKEN } from "@/lib/admin-client";
 
 const commands = [
   { href: "/admin", title: "Command centre overview", group: "Workspace", keywords: "home dashboard metrics" },
@@ -26,6 +27,7 @@ const commands = [
 
 const RECENT_KEY = "lado_admin_recent_routes";
 const FAVORITES_KEY = "lado_admin_favorite_routes";
+type BusinessSearchResult = { id: string; type: "order" | "customer" | "product"; title: string; subtitle: string; href: string };
 
 export default function AdminCommandPalette() {
   const router = useRouter();
@@ -35,6 +37,9 @@ export default function AdminCommandPalette() {
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [businessResults, setBusinessResults] = useState<BusinessSearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -88,6 +93,42 @@ export default function AdminCommandPalette() {
     }
   }, [open]);
 
+  useEffect(() => {
+    const term = query.trim();
+    if (!open || term.length < 2) {
+      setBusinessResults([]);
+      setSearchLoading(false);
+      setSearchError("");
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSearchLoading(true);
+      setSearchError("");
+      try {
+        const token = await getAdminClientToken() || STAFF_SESSION_TOKEN;
+        const response = await fetch("/api/admin/search?q=" + encodeURIComponent(term), {
+          headers: { Authorization: "Bearer " + token },
+          cache: "no-store",
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Business search is unavailable.");
+        if (!cancelled) setBusinessResults(Array.isArray(data.results) ? data.results : []);
+      } catch (error) {
+        if (!cancelled) {
+          setBusinessResults([]);
+          setSearchError(error instanceof Error ? error.message : "Business search is unavailable.");
+        }
+      } finally {
+        if (!cancelled) setSearchLoading(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, query]);
+
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     const items = commands.filter((item) => !term || (item.title + " " + item.group + " " + item.keywords).toLowerCase().includes(term));
@@ -135,10 +176,26 @@ export default function AdminCommandPalette() {
       <section role="dialog" aria-modal="true" aria-label="Admin command palette" onMouseDown={(event) => event.stopPropagation()} className="w-full max-w-2xl overflow-hidden rounded-2xl border border-emerald-300/20 bg-[#101815] text-emerald-50 shadow-[0_30px_120px_rgba(0,0,0,.65)]">
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
           <span className="text-xl text-emerald-300" aria-hidden="true">⌘</span>
-          <input ref={inputRef} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onInputKeyDown} placeholder="Search workspaces, orders, analytics, agents…" aria-label="Search admin commands" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-emerald-100/35" />
+          <input ref={inputRef} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onInputKeyDown} placeholder="Search workspaces, orders, customers, products…" aria-label="Search admin commands" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-emerald-100/35" />
           <kbd className="rounded border border-white/15 px-2 py-1 text-[10px] text-white/50">ESC</kbd>
         </div>
-        <div className="flex items-center justify-between px-5 py-2 text-[9px] font-bold uppercase tracking-[.2em] text-emerald-100/40"><span>Navigate to workspace</span><span>{filtered.length} commands</span></div>
+        {query.trim().length >= 2 && (
+          <div className="border-b border-white/10 px-3 py-3">
+            <div className="flex items-center justify-between px-2 pb-2 text-[9px] font-bold uppercase tracking-[.2em] text-emerald-100/40">
+              <span>Business records</span><span>{searchLoading ? "Searching…" : businessResults.length + " results"}</span>
+            </div>
+            {searchError && <p role="status" className="px-2 py-2 text-xs text-amber-200/80">{searchError}</p>}
+            {!searchLoading && !searchError && businessResults.length === 0 && <p className="px-2 py-2 text-xs text-white/35">No matching orders, customers or products.</p>}
+            {businessResults.map((result) => (
+              <button key={result.type + ":" + result.id} type="button" onClick={() => execute(result.href)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-emerald-300/10">
+                <span className="grid h-7 w-7 place-items-center rounded-md border border-white/10 text-xs text-emerald-300">{result.type === "order" ? "₹" : result.type === "customer" ? "◎" : "◇"}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-white">{result.title}</span><span className="mt-0.5 block truncate text-[10px] text-white/40">{result.subtitle}</span></span>
+                <span className="text-[9px] uppercase text-white/30">{result.type}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center justify-between px-5 py-2 text-[9px] font-bold uppercase tracking-[.2em] text-emerald-100/40"><span>Workspaces</span><span>{filtered.length} commands</span></div>
         <div className="max-h-[55vh] overflow-y-auto p-2">
           {filtered.length ? filtered.map((item, index) => (
             <div key={item.href} className={"flex items-center rounded-xl transition " + (active === index ? "bg-emerald-300/15 text-white" : "text-emerald-50/75 hover:bg-white/5")}><button type="button" onMouseEnter={() => setActive(index)} onClick={() => execute(item.href)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left">

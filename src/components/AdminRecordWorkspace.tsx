@@ -35,6 +35,8 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
 
+  useEffect(() => { const initial = new URLSearchParams(window.location.search).get("search"); if (initial) setQuery(initial); }, []);
+
   const load = useCallback(async (adminToken: string, nextPage = page, searchText = query, statusFilter = filter) => {
     setLoading(true); setError("");
     try {
