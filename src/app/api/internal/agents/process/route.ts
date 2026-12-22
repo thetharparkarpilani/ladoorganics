@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { generateGeminiStructured } from "@/lib/gemini";
@@ -342,6 +342,26 @@ async function executeDraft(task: ClaimedTask) {
   }
 }
 
+function scheduleQueueDrain(req: NextRequest): boolean {
+  const secret = process.env.CRON_SECRET || "";
+  if (secret.length < 32) return false;
+  const workerUrl = new URL("/api/internal/agents/process", req.url);
+  after(async () => {
+    try {
+      const response = await fetch(workerUrl, {
+        method: "POST",
+        headers: { authorization: "Bearer " + secret, "cache-control": "no-store" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(110_000),
+      });
+      if (!response.ok) console.error("Lado agent queue continuation returned:", response.status);
+    } catch (error) {
+      console.error("Lado agent queue continuation failed; remaining tasks stay queued:", error);
+    }
+  });
+  return true;
+}
+
 async function processQueue(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized." }, { status: 401, headers });
   let tasks: ClaimedTask[];
@@ -369,7 +389,8 @@ async function processQueue(req: NextRequest) {
       }
     }
   }
-  return NextResponse.json({ claimed: tasks.length, completed, retried, failed, mode: "draft_only", external_actions_taken: false }, { headers });
+  const queueDrainScheduled = tasks.length > 0 ? scheduleQueueDrain(req) : false;
+  return NextResponse.json({ claimed: tasks.length, completed, retried, failed, mode: "draft_only", queueDrainScheduled, external_actions_taken: false }, { headers });
 }
 
 export async function GET(req: NextRequest) { return processQueue(req); }
