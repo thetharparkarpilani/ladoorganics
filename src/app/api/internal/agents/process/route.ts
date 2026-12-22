@@ -279,11 +279,11 @@ async function executeDraft(task: ClaimedTask) {
     return terms.some((term) => searchable.includes(term));
   }).slice(0, 5);
   if (relevantKnowledge.length) {
-    result.analysis += "\\n\\nVerified owner-approved knowledge matches (source-backed):\\n" + relevantKnowledge.map((item) =>
+    result.analysis += "\n\nVerified owner-approved knowledge matches (source-backed):\n" + relevantKnowledge.map((item) =>
       "- " + (item.title || "Untitled") + " [" + (item.category || "business") + "]: " + (item.content || "") +
       " | Source: " + (item.source_label || item.source_url || "source label not recorded") +
       " | Verified: " + (item.verified_at || "timestamp unavailable")
-    ).join("\\n");
+    ).join("\n");
     result.recommendations.push("Use the verified knowledge matches as source material; do not extend beyond their stated facts.");
   }
 
