@@ -60,6 +60,12 @@ assert.equal(trackedUrl.searchParams.get("ref"), "FRIEND42");
 assert.equal(trackedUrl.searchParams.get("utm_source"), "whatsapp");
 assert.equal(trackedUrl.searchParams.get("utm_medium"), "social");
 assert.equal(trackedUrl.searchParams.get("utm_campaign"), "connect_card");
+const instagramTracked = new URL(buildLadoConnectShareUrl({ origin: "https://ladoorganics.in", source: "instagram" }));
+const copiedTracked = new URL(buildLadoConnectShareUrl({ origin: "https://ladoorganics.in", source: "copy_link" }));
+assert.equal(instagramTracked.searchParams.get("utm_source"), "instagram");
+assert.equal(copiedTracked.searchParams.get("utm_source"), "copy_link");
+assert.match(card, /instagramShareUrl/);
+assert.match(card, /copiedShareUrl/);
 
 const channels = ["whatsapp", "facebook", "telegram", "x", "threads", "pinterest", "email"];
 for (const channel of channels) {
