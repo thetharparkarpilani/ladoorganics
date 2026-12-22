@@ -159,11 +159,11 @@ export function evaluateLadoAgentTask(input:AgentTaskInput,now=Date.now()):Agent
 /** AI is reserved for original language generation or ambiguous free-text interpretation. */
 export function taskRequiresAi(title:string,instruction:string):boolean{
  const normalized=(title+" "+instruction).toLowerCase();
- const actionable=normalized.replace(/\b(?:do not|don't|never|avoid|without)\s+(?:write|rewrite|compose|brainstorm|translate|create|generate|draft|prepare|produce|make)\b/g,"");
+ const actionable=normalized.replace(/\b(?:do not|don't|never|avoid|without)\s+(?:write|rewrite|compose|brainstorm|translate|create|generate|draft|prepare|produce|make|plan|design|build|develop)\b/g,"");
  const patterns=[
-  /\b(?:write|rewrite|compose|brainstorm|translate)\b(?=.{0,120}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|content|report|plan|calendar|text)\b)/,
-  /\b(?:create|generate|draft|prepare|produce|make)\b(?=.{0,100}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|calendar)\b)/,
-  /\b(?:social media post|instagram caption|facebook post|ad copy|marketing copy|customer-facing reply)\b/,
+  /\b(?:write|rewrite|compose|brainstorm|translate)\b(?=.{0,140}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|content|report|plan|calendar|text|story|slogan|tagline|headline|faq|newsletter|reel|voiceover|press release|brand voice|product narrative|packaging copy)\b)/,
+  /\b(?:create|generate|draft|prepare|produce|make|plan|design|build|develop)\b(?=.{0,120}\b(?:copy|caption|post|social|campaign|email|message|reply|response|article|blog|script|description|creative|calendar|story|slogan|tagline|headline|faq|newsletter|reel|voiceover|press release|brand voice|brand identity|product narrative|packaging copy|strategy|logo concept)\b)/,
+  /\b(?:social media post|instagram caption|facebook post|ad copy|marketing copy|customer-facing reply|campaign strategy|content calendar|brand identity|product story|press release|logo concept)\b/,
   /\b(?:summari[sz]e|interpret)\b(?=.{0,80}\b(?:this|message|free.?text|complaint|question|customer request)\b)/
  ];
  return patterns.some(pattern=>pattern.test(actionable));
