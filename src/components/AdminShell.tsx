@@ -23,6 +23,8 @@ const navigation = [
   { href: "/admin/agents", label: "Lado Central AI", icon: "✳", badgeKey: "", group: "INTELLIGENCE" },
   { href: "/admin/ai-knowledge", label: "AI Knowledge", icon: "✧", badgeKey: "", group: "INTELLIGENCE" },
   { href: "/admin/operations", label: "Business Operations", icon: "⚙", badgeKey: "", group: "SYSTEM" },
+  { href: "/admin/automations", label: "Workflow Studio", icon: "⌘", badgeKey: "", group: "SYSTEM" },
+  { href: "/admin/system", label: "System Health", icon: "⌁", badgeKey: "", group: "SYSTEM" },
   { href: "/admin/staff", label: "Staff Access", icon: "♧", badgeKey: "", group: "SYSTEM" },
   { href: "/admin/content", label: "Website Content", icon: "▧", badgeKey: "", group: "SYSTEM" },
   { href: "/admin/community", label: "Community Moderation", icon: "❋", badgeKey: "pendingCommunity", group: "SYSTEM" },
