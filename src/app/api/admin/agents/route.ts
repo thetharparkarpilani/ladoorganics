@@ -37,26 +37,23 @@ function scheduleApprovedAgentWork(req: NextRequest) {
   return true;
 }
 
-function scheduleDailyAgentChecks(req: NextRequest) {
+async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean; created: number; skipped: number; error?: string }> {
   const secret = process.env.CRON_SECRET || "";
-  if (secret.length < 32) return false;
-  const schedulerUrl = new URL("/api/internal/agents/schedule", req.url);
-  after(async () => {
-    try {
-      const response = await fetch(schedulerUrl, {
-        method: "POST",
-        headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
-        signal: AbortSignal.timeout(110_000),
-        cache: "no-store",
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) console.error("Lado daily scheduler returned:", response.status, payload);
-      else console.info("Lado daily checks scheduled:", payload);
-    } catch (error) {
-      console.error("Lado daily scheduler dispatch failed:", error);
-    }
-  });
-  return true;
+  if (secret.length < 32) return { ok: false, created: 0, skipped: 0, error: "CRON_SECRET is missing or invalid." };
+  try {
+    const schedulerUrl = new URL("/api/internal/agents/schedule", req.url);
+    const response = await fetch(schedulerUrl, {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
+      signal: AbortSignal.timeout(25_000),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({})) as { created?: number; skipped?: number; error?: string };
+    if (!response.ok) return { ok: false, created: 0, skipped: 0, error: payload.error || "Daily scheduler request failed." };
+    return { ok: true, created: Number(payload.created || 0), skipped: Number(payload.skipped || 0) };
+  } catch (error) {
+    return { ok: false, created: 0, skipped: 0, error: error instanceof Error ? error.message : "Daily scheduler request failed." };
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -216,13 +213,15 @@ export async function POST(req: NextRequest) {
 
     if (action === "run_daily_checks") {
       if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can schedule daily agent checks." }, { status: 403, headers });
-      const dispatchScheduled = scheduleDailyAgentChecks(req);
-      if (!dispatchScheduled) return NextResponse.json({ error: "CRON_SECRET is missing or invalid; no daily checks were scheduled." }, { status: 503, headers });
+      const scheduled = await scheduleDailyAgentChecks(req);
+      if (!scheduled.ok) return NextResponse.json({ error: scheduled.error || "Daily scheduler request failed; no tasks were dispatched." }, { status: 503, headers });
       await db.query(
-        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES('central-manager','daily.schedule_requested','Owner requested daily deterministic checks for enabled agents.',$1)",
-        [actor.email],
+        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','daily.schedule_requested',$1,$2::jsonb,$3)",
+        [scheduled.created ? "Owner scheduled " + scheduled.created + " daily deterministic checks." : "Owner requested daily checks; no new work was needed.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, ai_provider_called: false }), actor.email],
       );
-      return NextResponse.json({ ok: true, dispatchScheduled: true, message: "Daily read-only checks requested for enabled agents. Routine checks use zero AI tokens." }, { headers });
+      return NextResponse.json({ ok: true, created: scheduled.created, skipped: scheduled.skipped, message: scheduled.created
+        ? "Scheduled " + scheduled.created + " daily read-only checks. Routine checks use zero AI tokens."
+        : "No new checks created; " + scheduled.skipped + " agents already have an active task or have completed today's check." }, { headers });
     }
 
     if (action === "run_queue") {
