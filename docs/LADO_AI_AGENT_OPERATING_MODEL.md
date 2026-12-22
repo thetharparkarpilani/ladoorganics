@@ -1,45 +1,42 @@
 # Lado Central AI — operating model
 
 ## Registered system
-The first release registers 16 logical agents: one Central Manager and 15 specialist agents. These are role definitions sharing one Gemini provider, not 16 separately billed model processes.
+The control plane registers 16 logical roles: one Central Manager and 15 specialist agents. They share a queue and execution engine; they are not 16 separately billed model processes.
 
-## Draft-only runtime now implemented
-- `/api/internal/agents/process` is a server-side worker invoked by Vercel Cron.
-- The worker claims only tasks with an unexpired owner approval, an enabled agent and a verified runtime.
-- PostgreSQL `FOR UPDATE SKIP LOCKED` prevents two invocations claiming the same task.
-- The worker is limited to a 10-second function duration and processes one task per invocation to fit the current Vercel Hobby plan; the model call is time-bounded to eight seconds.
-- A task is limited to three attempts with exponential backoff and a stale-running lease recovery window.
-- The worker uses the existing server-side Gemini integration to produce structured drafts.
-- Results and activity events are committed transactionally and shown in the admin console.
-- The Central Manager can read agent/business status summaries and create specialist subtask records from its structured plan. Every delegated subtask receives its own pending owner approval and cannot run until separately approved and its specialist agent is enabled.
-- Each specialist has a fixed, allowlisted PostgreSQL read-only adapter for its domain (e.g. order status, stock summaries, published product knowledge, enquiry aggregates, batch records and financial aggregates). Queries run inside a `BEGIN READ ONLY` transaction and deliberately exclude customer names, emails, phone numbers, addresses, user IDs and payment identifiers.
-- The worker cannot modify live orders, inventory, customer data, payments, supplier records or website content. It cannot send, publish, purchase, refund, change prices or deploy.
-- All outputs are explicitly marked draft-only and require human review.
+## Code-first by default — zero AI tokens
+- Routine monitoring, counting, validation, aggregate analysis, exception detection and checklist generation run in deterministic TypeScript using allowlisted, read-only database snapshots.
+- The standard agent worker does not require a Gemini API key and does not call an AI provider for routine tasks.
+- Each result records its execution mode and whether an AI provider was called.
+- No agent may infer missing business facts. If a required data source is unavailable, the result identifies the missing evidence rather than inventing it.
+- The worker processes one task per invocation, uses bounded retries, and claims only owner-approved tasks for enabled/runtime-ready agents.
+- PostgreSQL row locking prevents duplicate task claims. Read queries run in read-only transactions with a bounded statement timeout.
+- Customer names, emails, phone numbers, addresses, user IDs and payment identifiers are excluded from agent snapshots.
+- Agents cannot change live orders, inventory, customer data, payments, supplier records or website content. They cannot send, publish, purchase, refund, change prices or deploy.
 
-## Safe initial state
-- Every agent is seeded with enabled=false and runtime_ready=false.
-- Owner must verify the Gemini provider connection and cron configuration from the admin console before runtime_ready is set.
-- Owner must separately enable each agent. Managers cannot verify runtime or enable agents.
-- Every task requires a separate owner approval before the worker may generate a draft.
-- Runtime credentials remain server-side. The worker endpoint requires a CRON_SECRET bearer token of at least 32 characters.
+## AI is opt-in, per task
+- Tasks involving original copy, creative concepts, translation, ambiguous free-text interpretation or other generative work pause before any provider request.
+- The worker creates a separate approval with `requested_action='use_ai_tokens'` and marks the task `needs_approval`.
+- The owner must approve that exact AI permission separately from the original task execution approval.
+- Rejection cancels the task. Pending permission means zero provider requests and zero tokens.
+- Only an approved, task-specific AI permission allows the Gemini gateway call. The provider key remains server-side.
+- AI outputs remain drafts for owner review; approval to use AI is not approval to publish or perform an external action.
+- No automatic provider fallback, alternate paid provider, or unapproved retry is permitted by this agent workflow.
 
-## Scheduler
-Vercel Cron is configured at `/api/internal/agents/process` once daily (00:00 UTC). The current schedule is deliberately conservative and compatible with low-cost hosting tiers. More frequent schedules require confirming the hosting plan's cron limits and monitoring budget before changing it.
+## Runtime readiness and scheduling
+- Runtime verification is a local deterministic self-check and does not call Gemini.
+- A random `CRON_SECRET` of at least 32 characters protects the worker endpoint.
+- The admin console can dispatch approved work immediately; Vercel Cron is a safety-net schedule, not a 24/7 guarantee on Hobby hosting.
+- All agents remain owner-controlled. Enabling an agent does not grant it permission to use AI or perform external actions.
 
-## Approval boundaries
-Owner approval is required for refunds, payments, bank or payout changes, price changes, publishing campaigns or social posts, supplier purchase commitments, customer-data exports, deletion, production code changes and compliance claims. Those external action adapters are not implemented in this draft-only release.
-
-## Integration prerequisites for broader autonomy
-Before connecting a specialist to a live business system, implement and test its explicit least-privilege tool adapters, idempotency, retry policy, rate limits, audit events, consent checks, data minimisation and failure escalation. Confirm provider credentials and account permissions for email, WhatsApp, payment, shipping, analytics and social platforms individually. A key being present does not prove an integration works.
-
-## Rollout
-1. Apply migration 036 to an isolated preview database and run the PostgreSQL migration integration test.
-2. Configure `GEMINI_API_KEY` and a random `CRON_SECRET` (at least 32 characters) in the intended Vercel environment.
-3. Verify the draft runtime from the owner-only admin console.
-4. Enable only the draft agents intended for use.
-5. Queue a low-risk task, approve it as owner, wait for the scheduled worker and inspect the result/audit event.
-6. Validate retry and stale-task recovery, then inspect the preview in a browser.
-7. Add live business integrations only as separate reviewed work with individual permission scopes and approval gates.
+## Rollout and validation
+1. Keep the existing migration 036 tables and approval history; this code-first change does not require a schema migration.
+2. Configure the server-side `CRON_SECRET`.
+3. Verify the code-first runtime in the owner console; no AI key is needed for this check.
+4. Enable only the agents intended for use.
+5. Queue a routine task and approve execution. Confirm the result says `deterministic_no_ai` and `ai_provider_called=false`.
+6. Queue a genuinely generative task. Confirm it pauses with a separate `use_ai_tokens` approval and makes no provider call.
+7. Reject that approval and confirm no provider call occurs. For a positive test, explicitly approve a test task's AI permission and inspect its audit record.
+8. Run typecheck, agent contract tests, lint, production build and the repository's security/migration checks before merging.
 
 ## Emergency controls
-Pause an agent immediately on unexpected output, repeated failures, permission drift or unapproved external communication. Disable the Vercel Cron schedule and rotate the CRON_SECRET if the worker endpoint is suspected to be exposed.
+Pause an agent immediately on unexpected output, repeated failures, permission drift or unapproved external communication. Disable the Vercel Cron schedule and rotate `CRON_SECRET` if the worker endpoint is suspected to be exposed.
