@@ -44,6 +44,7 @@ Central AI is the owner-controlled operating system for Lado Organics. It coordi
 - Existing approval rows were backfilled and validated; rows without a recoverable fingerprint are expired fail-closed. A PostgreSQL integration test proves a task instruction changed after approval no longer matches its approved fingerprint.
 - Owner-triggered SMTP verification performs a TLS-capable SMTP connection/authentication handshake with bounded timeouts, updates the integration registry and health events, and explicitly sends no email. Credentials remain in Vercel environment secrets.
 - Owner-triggered GitHub App verification signs a short-lived RS256 app JWT, exchanges it for an installation token, checks access to the configured repository and verifies Contents: write, Pull requests: write and Actions: read permissions. The installation token is never persisted or returned, and the check performs no repository writes.
+- Owner-triggered Supabase verification uses the server-side secret to run an authenticated read-only REST query against the Central AI mission table, records health telemetry and never changes business data.
 - Static impact preview with affected-area estimates, explicit non-execution notice and rollback considerations.
 - Database-backed health heartbeat and scheduled daily monitor for database, agent queue, workforce and integration registry, with deduplicated alert events.
 - Integration readiness is explicitly reported from connection state; seeded providers are not claimed as connected.
@@ -98,3 +99,7 @@ Configure the following as encrypted Vercel Production environment variables; ne
 - Optional `GITHUB_REPOSITORY=thetharparkarpilani/ladoorganics`
 
 Mission Control's GitHub verification mints a short-lived installation token in memory, checks repository access and permissions, then discards the token. It does not create branches, commits, pull requests or deployments.
+
+
+### Supabase runtime verification
+Mission Control → Integration readiness → Verify Supabase API performs a single authenticated read-only request to `central_ai_missions`. It uses `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and the server-only `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`). The key is never returned to the browser or stored in integration metadata.
