@@ -63,9 +63,9 @@ export async function GET(req: NextRequest) {
     ? h("img", {
         src: logoSrc,
         alt: "Lado Organics emblem",
-        width: isSquare ? 576 : 480,
-        height: isSquare ? 576 : 480,
-        style: { width: isSquare ? "576px" : "480px", height: isSquare ? "576px" : "480px", objectFit: "contain", maxWidth: "none", flexShrink: 0 },
+        width: isSquare ? 240 : 220,
+        height: isSquare ? 240 : 220,
+        style: { width: isSquare ? "240px" : "220px", height: isSquare ? "240px" : "220px", objectFit: "contain", flexShrink: 0 },
       })
     : h("div", {
         style: {
@@ -181,8 +181,8 @@ export async function GET(req: NextRequest) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          width: isSquare ? "360px" : "300px",
-          height: isSquare ? "360px" : "300px",
+          width: isSquare ? "260px" : "220px",
+          height: isSquare ? "260px" : "220px",
           borderRadius: "42px",
           border: "3px solid #e9c76b",
           background: "#0a1f14",
