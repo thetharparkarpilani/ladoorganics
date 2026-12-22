@@ -43,7 +43,7 @@ export function validateEmail(value: unknown): string | null {
   const email = text(value);
   if (!email) return "Please enter your email address.";
   if (email.length > limits.email) return "Email must be 254 characters or fewer.";
-  if (!/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(email)) {
+  if (!/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(email) || email.split("@")[0].startsWith(".") || email.split("@")[0].endsWith(".") || email.split("@")[0].includes("..")) {
     return "Please enter a valid email address.";
   }
   return null;
