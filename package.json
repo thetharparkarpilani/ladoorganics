@@ -22,7 +22,8 @@
     "test:central-ai-platform": "node --experimental-strip-types scripts/test-central-ai-platform.mjs",
     "check:domain-accessibility": "node scripts/check-domain-accessibility.mjs",
     "check:site-journeys": "node scripts/check-site-journeys.mjs",
-    "check:accessibility-performance": "node scripts/check-accessibility-performance.mjs"
+    "check:accessibility-performance": "node scripts/check-accessibility-performance.mjs",
+    "check:browser-compatibility": "node scripts/check-browser-compatibility.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
