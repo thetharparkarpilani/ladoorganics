@@ -16,9 +16,9 @@ export async function GET(req:NextRequest){
    db.query("SELECT p.id::text,p.name_en,p.slug,v.sku,v.price_inr,v.stock_qty FROM products p LEFT JOIN product_variants v ON v.product_id=p.id WHERE position(lower($1) in lower(COALESCE(p.name_en,'')))>0 OR position(lower($1) in lower(COALESCE(p.slug,'')))>0 OR position(lower($1) in lower(COALESCE(v.sku,'')))>0 ORDER BY p.created_at DESC LIMIT 5",[query])
   ]);
   const results:SearchResult[]=[
-   ...orders.rows.map(row=>({id:String(row.id),type:"order" as const,title:String(row.order_number),subtitle:[row.guest_name,row.status,"₹"+Number(row.total_inr||0).toLocaleString("en-IN")].filter(Boolean).join(" · "),href:"/admin/orders"})),
-   ...customers.rows.map(row=>({id:String(row.id),type:"customer" as const,title:String(row.full_name||"Customer"),subtitle:String(row.email||"Customer profile"),href:"/admin/customers"})),
-   ...products.rows.map(row=>({id:String(row.id)+":"+String(row.sku||""),type:"product" as const,title:String(row.name_en||row.slug),subtitle:[row.sku,"₹"+Number(row.price_inr||0).toLocaleString("en-IN"),"Stock "+Number(row.stock_qty||0)].filter(Boolean).join(" · "),href:"/admin/inventory"}))
+   ...orders.rows.map(row=>({id:String(row.id),type:"order" as const,title:String(row.order_number),subtitle:[row.guest_name,row.status,"₹"+Number(row.total_inr||0).toLocaleString("en-IN")].filter(Boolean).join(" · "),href:"/admin/orders?search="+encodeURIComponent(String(row.order_number))})),
+   ...customers.rows.map(row=>({id:String(row.id),type:"customer" as const,title:String(row.full_name||"Customer"),subtitle:String(row.email||"Customer profile"),href:"/admin/customers?search="+encodeURIComponent(String(row.email||row.full_name||""))})),
+   ...products.rows.map(row=>({id:String(row.id)+":"+String(row.sku||""),type:"product" as const,title:String(row.name_en||row.slug),subtitle:[row.sku,"₹"+Number(row.price_inr||0).toLocaleString("en-IN"),"Stock "+Number(row.stock_qty||0)].filter(Boolean).join(" · "),href:"/admin/inventory?search="+encodeURIComponent(String(row.sku||row.slug||""))}))
   ];
   return NextResponse.json({query,results:results.slice(0,12),counts:{orders:orders.rows.length,customers:customers.rows.length,products:products.rows.length}},{headers:{"Cache-Control":"private,no-store,max-age=0"}});
  }catch(error){
