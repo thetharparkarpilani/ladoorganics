@@ -31,7 +31,8 @@ async function getRoutes(request) {
   for (const value of urls) {
     try {
       const parsed = new URL(value);
-      if (parsed.origin === origin && !routes.includes(parsed.pathname)) routes.push(parsed.pathname);
+      const localAudit = new URL(origin).hostname === "127.0.0.1" || new URL(origin).hostname === "localhost";
+      if ((localAudit || parsed.origin === origin) && !routes.includes(parsed.pathname)) routes.push(parsed.pathname);
     } catch {}
   }
   return routes.slice(0, maxRoutes);
@@ -111,7 +112,8 @@ async function auditPage(browser, route, viewport, runAxe, engineName) {
     if (!layout.metaViewport) report("FAIL", `${route} @ ${viewport.name}: missing viewport metadata`);
     if (layout.main < 1) report("WARN", `${route} @ ${viewport.name}: no main landmark detected`);
     if (layout.h1 !== 1) report("WARN", `${route} @ ${viewport.name}: expected one H1, found ${layout.h1}`);
-    if (layout.canonical && new URL(layout.canonical).origin !== origin) report("FAIL", `${route}: canonical points outside primary domain`);
+    const canonicalOrigin = process.env.LADO_CANONICAL_ORIGIN || "https://ladoorganics.in";
+    if (layout.canonical && new URL(layout.canonical).origin !== canonicalOrigin && new URL(layout.canonical).origin !== origin) report("FAIL", `${route}: canonical points outside primary domain`);
     if (pageErrors.length) report("WARN", `${route} @ ${viewport.name}: ${pageErrors.length} browser console/page error(s): ${pageErrors.slice(0, 2).join(" | ")}`);
 
     const perf = await measurePage(page);
