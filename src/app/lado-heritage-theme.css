@@ -667,3 +667,7 @@
 
 /* Keep the storefront inside narrow mobile viewports despite legacy padding rules. */
 .store-page { box-sizing: border-box; max-width: 100%; }
+
+
+/* Store page width uses border-box sizing; avoid double-counting the page gutter on phones. */
+.store-page { width: min(1280px, 100%); max-width: 100%; margin-inline: auto; box-sizing: border-box; }
