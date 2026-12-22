@@ -113,6 +113,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       const result = await client.query(sql);
       context[key] = result.rows;
     };
+    await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
     switch (agentKey) {
       case "central-manager":
         await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready FROM public.lado_agents ORDER BY agent_key");
@@ -269,6 +270,22 @@ async function executeDraft(task: ClaimedTask) {
     agentKey: agent.key, agentName: agent.name, title: task.title,
     instruction: task.instruction, context: businessContext.data as Record<string, unknown>,
   });
+  const verifiedKnowledge = Array.isArray(businessContext.data.verified_business_knowledge)
+    ? businessContext.data.verified_business_knowledge as Array<{ title?: string; category?: string; content?: string; source_label?: string; source_url?: string; verified_at?: string }>
+    : [];
+  const terms = (task.title + " " + task.instruction).toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 4);
+  const relevantKnowledge = verifiedKnowledge.filter((item) => {
+    const searchable = ((item.title || "") + " " + (item.content || "")).toLowerCase();
+    return terms.some((term) => searchable.includes(term));
+  }).slice(0, 5);
+  if (relevantKnowledge.length) {
+    result.analysis += "\\n\\nVerified owner-approved knowledge matches (source-backed):\\n" + relevantKnowledge.map((item) =>
+      "- " + (item.title || "Untitled") + " [" + (item.category || "business") + "]: " + (item.content || "") +
+      " | Source: " + (item.source_label || item.source_url || "source label not recorded") +
+      " | Verified: " + (item.verified_at || "timestamp unavailable")
+    ).join("\\n");
+    result.recommendations.push("Use the verified knowledge matches as source material; do not extend beyond their stated facts.");
+  }
 
   const client = await db.getClient();
   try {
