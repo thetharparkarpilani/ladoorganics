@@ -179,16 +179,25 @@ export async function POST(req: NextRequest) {
       const agentKey = routeAgent(message);
       const definition = LADO_AGENT_DEFINITIONS.find((agent) => agent.key === agentKey) || LADO_AGENT_DEFINITIONS[0];
       const title = message.slice(0, 160);
-      const inserted = await db.query(
-        "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
-        [agentKey, title, message, actor.email, JSON.stringify({ source: "central-ai-chat", conversation_id: conversationId, routed_by: "deterministic_intent_router" })],
-      );
-      task = inserted.rows[0] as Record<string, unknown>;
-      const taskId = String(task.id);
-      const approvalResult = await db.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3) RETURNING id::text", [taskId, definition.risk, actor.email]);
-      const approvalId = String(approvalResult.rows[0]?.id || "");
-      task.approval_id = approvalId;
-      await db.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
+      let taskId = "";
+      let approvalId = "";
+      await client.query("BEGIN");
+      try {
+        const inserted = await client.query(
+          "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
+          [agentKey, title, message, actor.email, JSON.stringify({ source: "central-ai-chat", conversation_id: conversationId, routed_by: "deterministic_intent_router" })],
+        );
+        task = inserted.rows[0] as Record<string, unknown>;
+        taskId = String(task.id);
+        const approvalResult = await client.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3) RETURNING id::text", [taskId, definition.risk, actor.email]);
+        approvalId = String(approvalResult.rows[0]?.id || "");
+        task.approval_id = approvalId;
+        await client.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      }
       responseText = `I assigned this request to **Lado Central AI → ${definition.name}**. Review the task below and approve or reject it here in chat. Once approved, the deterministic worker will run and return its evidence-based result. No external AI provider is called.`;
       metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, task_title: title, approval_id: approvalId, risk_level: definition.risk, approval_required: true };
     } else {
