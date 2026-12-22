@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { generateGeminiStructured } from "@/lib/gemini";
+import { evaluateLadoAgentTask, taskRequiresAi } from "@/lib/lado-agent-rules";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 
 export const runtime = "nodejs";
@@ -35,7 +36,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
       `WITH due AS (
         SELECT t.id
         FROM public.lado_agent_tasks t
-        JOIN public.lado_agent_approvals a ON a.task_id=t.id
+        JOIN public.lado_agent_approvals a ON a.task_id=t.id AND a.requested_action='execute_task'
         JOIN public.lado_agents ag ON ag.agent_key=t.assigned_agent_key
         WHERE a.status='approved' AND a.expires_at>NOW()
           AND ag.enabled=TRUE AND ag.runtime_ready=TRUE
@@ -128,7 +129,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
         await read("expense_totals", "SELECT category,SUM(amount_inr)::numeric AS expense_inr,COUNT(*)::int AS expense_count FROM public.business_expenses GROUP BY category ORDER BY category");
         break;
       case "quality-compliance":
-        await read("batch_records", "SELECT batch_code,product_slug,product_name,production_date,packaging_date,best_before_date,is_approved,quality_checks,quantity_produced FROM public.product_batches ORDER BY created_at DESC LIMIT 30");
+        await read("batch_records", "SELECT batch_code,product_slug,product_name,production_date,packaging_date,best_before_date,is_approved,quality_checks,lab_report_url,quantity_produced FROM public.product_batches ORDER BY created_at DESC LIMIT 30");
         break;
       case "website-operations":
         await read("published_content_health", "SELECT content_key,title,is_published,updated_at FROM public.site_content ORDER BY updated_at DESC LIMIT 30");
@@ -170,12 +171,7 @@ async function saveFailure(task: ClaimedTask, error: unknown) {
 }
 
 function taskNeedsAi(task: ClaimedTask): boolean {
-  // Routine monitoring, validation, counting and exception detection stay deterministic.
-  // AI is reserved for genuinely generative or ambiguous work and requires a second,
-  // task-specific owner approval before the provider is contacted.
-  return /\\b(write|rewrite|compose|brainstorm|create copy|generate content|social post|caption|campaign concept|creative concept|personalised reply|personalized reply|translate|summari[sz]e this free.?text)\\b/i.test(
-    `${task.title} ${task.instruction}`,
-  );
+  return taskRequiresAi(task.title, task.instruction);
 }
 
 async function requestAiPermission(task: ClaimedTask, risk: string) {
@@ -183,19 +179,30 @@ async function requestAiPermission(task: ClaimedTask, risk: string) {
   try {
     await client.query("BEGIN");
     const existing = await client.query(
-      "SELECT status FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action='use_ai_tokens' ORDER BY created_at DESC LIMIT 1",
+      "SELECT id::text,status,(expires_at>NOW()) AS active FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action='use_ai_tokens' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [task.id],
     );
-    if (!existing.rows[0]) {
-      await client.query(
-        "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'use_ai_tokens',$2,'system:agent-worker')",
-        [task.id, risk],
-      );
-      await client.query(
-        "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested',$3,$4::jsonb,'system:agent-worker')",
-        [task.assigned_agent_key, task.id, "This task needs generative AI. No provider request was made; waiting for separate owner permission.", JSON.stringify({ provider: "Gemini", token_use: "zero until approved" })],
-      );
+    if (existing.rows[0]?.status === "approved" && existing.rows[0]?.active === true) {
+      await client.query("UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'", [task.id]);
+      await client.query("COMMIT");
+      return "approved";
     }
+    if (existing.rows[0]?.status === "pending" && existing.rows[0]?.active === true) {
+      await client.query("UPDATE public.lado_agent_tasks SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid AND status='running'", [task.id]);
+      await client.query("COMMIT");
+      return "pending";
+    }
+    if (existing.rows[0]?.id && existing.rows[0]?.active !== true && existing.rows[0]?.status === "pending") {
+      await client.query("UPDATE public.lado_agent_approvals SET status='expired' WHERE id=$1::uuid", [existing.rows[0].id]);
+    }
+    await client.query(
+      "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'use_ai_tokens',$2,'system:agent-worker')",
+      [task.id, risk],
+    );
+    await client.query(
+      "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested',$3,$4::jsonb,'system:agent-worker')",
+      [task.assigned_agent_key, task.id, "This task needs generative AI. No provider request was made; waiting for separate owner permission.", JSON.stringify({ provider: "Gemini", token_use: "zero until approved" })],
+    );
     await client.query(
       "UPDATE public.lado_agent_tasks SET status='needs_approval',last_error=NULL,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
       [task.id],
@@ -218,7 +225,7 @@ async function executeDraft(task: ClaimedTask) {
 
   if (taskNeedsAi(task)) {
     const permission = await db.query(
-      "SELECT status FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action='use_ai_tokens' ORDER BY created_at DESC LIMIT 1",
+      "SELECT status FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action='use_ai_tokens' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1",
       [task.id],
     );
     if (permission.rows[0]?.status !== "approved") {
@@ -258,30 +265,14 @@ async function executeDraft(task: ClaimedTask) {
     if (!aiResult?.summary?.trim()) throw new Error("AI provider returned no usable structured draft.");
     result = aiResult;
   } else {
-    // Code-first execution: no model SDK, network request or token consumption.
-    const data = (businessContext.data || {}) as Record<string, unknown>;
-    const evidence = Object.entries(data).map(([key, value]) => {
-      const rows = Array.isArray(value) ? value : [];
-      return `${key}: ${rows.length} record(s)`;
+    // Code-first execution: deterministic domain rules only; no model SDK, network request or tokens.
+    result = evaluateLadoAgentTask({
+      agentKey: agent.key,
+      agentName: agent.name,
+      title: task.title,
+      instruction: task.instruction,
+      context: businessContext.data as Record<string, unknown>,
     });
-    const snapshotAt = typeof businessContext.snapshot_at === "string" ? businessContext.snapshot_at : "unknown";
-    const evidenceText = evidence.length ? evidence.join("; ") : "No domain snapshot was available.";
-    result = {
-      summary: `${agent.name} completed a deterministic review of "${task.title}". No AI provider was called.`,
-      analysis: `Read-only evidence snapshot captured at ${snapshotAt}. ${evidenceText}`,
-      draft: [
-        `Task: ${task.title}`,
-        `Agent: ${agent.name}`,
-        "Execution: deterministic rules and allowlisted read-only data only.",
-        `Evidence: ${evidenceText}`,
-        "No business records were changed and no external action was taken.",
-      ].join("\\n"),
-      recommendations: evidence.length
-        ? ["Review the listed evidence and resolve any exceptions before taking a business action."]
-        : ["Connect and verify the approved read-only data source for this agent before relying on business findings."],
-      missing_information: ["This deterministic pass does not infer intent or create original marketing/customer-facing copy. Rephrase as a measurable check, or request separate AI permission for generative work."],
-      proposed_subtasks: [],
-    };
   }
 
   const client = await db.getClient();
