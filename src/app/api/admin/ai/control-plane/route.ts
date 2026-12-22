@@ -56,9 +56,71 @@ export async function POST(req: NextRequest) {
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const body = await req.json().catch(() => null);
   const action = clean(body?.action, 40);
-  if (!["plan_mission","save_knowledge","verify_knowledge"].includes(action)) return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
+  if (!["plan_mission","save_knowledge","verify_knowledge","queue_mission"].includes(action)) return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
   const objective = clean(body?.objective, 5000);
   if (action === "plan_mission" && objective.length < 12) return NextResponse.json({ error: "Describe the objective in at least 12 characters." }, { status: 400, headers });
+
+  if (action === "queue_mission") {
+    if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can queue a mission for execution approval." }, { status: 403, headers });
+    const missionId = clean(body?.missionId, 50);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(missionId)) return NextResponse.json({ error: "Invalid mission reference." }, { status: 400, headers });
+    const client = await db.getClient();
+    try {
+      await client.query("BEGIN");
+      const missionResult = await client.query(
+        "SELECT id::text,status,missing_information FROM public.central_ai_missions WHERE id=$1::uuid AND owner_email=$2 FOR UPDATE",
+        [missionId, actor.email],
+      );
+      const mission = missionResult.rows[0] as { id: string; status: string; missing_information: unknown } | undefined;
+      if (!mission) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Mission not found." }, { status: 404, headers }); }
+      if (!["planned","needs_approval"].includes(mission.status)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "This mission is not eligible for queueing." }, { status: 409, headers }); }
+      const missing = Array.isArray(mission.missing_information) ? mission.missing_information : [];
+      if (missing.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Resolve the mission's missing information before queueing it.", missingInformation: missing }, { status: 409, headers }); }
+      const stepsResult = await client.query(
+        "SELECT s.id::text,s.step_order,s.title,s.description,s.agent_key,s.execution_mode,s.status,a.enabled,a.runtime_ready FROM public.central_ai_mission_steps s LEFT JOIN public.lado_agents a ON a.agent_key=s.agent_key WHERE s.mission_id=$1::uuid ORDER BY s.step_order FOR UPDATE OF s",
+        [missionId],
+      );
+      const steps = stepsResult.rows as Array<{ id: string; step_order: number; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; enabled: boolean | null; runtime_ready: boolean | null }>;
+      if (!steps.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "This mission has no executable steps." }, { status: 409, headers }); }
+      const unsupported = steps.filter((step) => step.execution_mode !== "plan_only" || !step.agent_key || step.enabled !== true || step.runtime_ready !== true);
+      if (unsupported.length) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Mission cannot be queued yet. Every step must be a plan-only deterministic task assigned to an enabled, runtime-ready specialist.", blockedSteps: unsupported.map((step) => ({ order: step.step_order, title: step.title, agent: step.agent_key, mode: step.execution_mode, enabled: step.enabled, runtimeReady: step.runtime_ready })) }, { status: 409, headers });
+      }
+      const queued: Array<{ taskId: string; title: string; agentKey: string; approvalStatus: string }> = [];
+      for (const step of steps) {
+        if (step.status === "needs_approval" || step.status === "queued" || step.status === "running" || step.status === "completed") continue;
+        const instruction = (step.description || step.title).slice(0, 5000);
+        if (instruction.trim().length < 5) throw new Error("A mission step does not contain enough instruction to execute safely.");
+        const taskResult = await client.query(
+          "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text",
+          [step.agent_key, step.title.slice(0,180), instruction, actor.email, JSON.stringify({ source: "central-ai-mission", mission_id: missionId, mission_step_id: step.id, mission_step_order: step.step_order, execution_mode: "deterministic_draft_only", external_actions_enabled: false })],
+        );
+        const taskId = String(taskResult.rows[0].id);
+        await client.query(
+          "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task','low',$2)",
+          [taskId, actor.email],
+        );
+        await client.query(
+          "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_queued','Mission step queued and awaiting separate owner approval.',$3::jsonb,$4)",
+          [step.agent_key, taskId, JSON.stringify({ missionId, missionStepId: step.id, stepOrder: step.step_order, externalActionsEnabled: false }), actor.email],
+        );
+        await client.query("UPDATE public.central_ai_mission_steps SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid", [step.id]);
+        queued.push({ taskId, title: step.title, agentKey: step.agent_key, approvalStatus: "pending" });
+      }
+      await client.query("UPDATE public.central_ai_missions SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid", [missionId]);
+      await client.query(
+        "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('mission.queued_for_approval','info','central-ai','Mission steps were queued; no step has executed.',$1::jsonb)",
+        [JSON.stringify({ missionId, owner: actor.email, queuedCount: queued.length })],
+      );
+      await client.query("COMMIT");
+      return NextResponse.json({ ok: true, missionId, queued, message: "Mission steps are queued for separate owner approval. No agent has executed." }, { status: 201, headers });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      console.error("Central AI mission queue failed:", error);
+      return NextResponse.json({ error: "Mission steps could not be queued. No work was executed." }, { status: 503, headers });
+    } finally { client.release(); }
+  }
 
   if (action === "save_knowledge") {
     if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can add business knowledge." }, { status: 403, headers });
