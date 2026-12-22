@@ -8,7 +8,9 @@
 - System Health for safe runtime and integration diagnostics.
 
 ## Deterministic Workflow Studio
-- Configure manual or daily rules against a strict allowlist: pending orders, low-stock variants, open support tickets, pending agent approvals and unapproved batches.
+- Configure manual, daily, order-paid and stock-low rules against a strict metric allowlist: pending orders, paid orders today, low-stock variants, open support tickets, pending agent approvals and unapproved batches.
+- Paid-order events are emitted after successful server-side payment verification or a valid Razorpay capture webhook. Stock-low evaluation is emitted after a committed order deducts inventory.
+- Event runs are idempotent by workflow, event type and payment/order event ID, so duplicate gateway webhooks cannot duplicate workflow execution.
 - Conditions support greater-than, greater-than-or-equal, less-than, less-than-or-equal and equality.
 - Workflows start disabled; owner/manager must explicitly enable them.
 - Allowed outcomes are internal owner-review alerts and report drafts, recorded in an execution history.
