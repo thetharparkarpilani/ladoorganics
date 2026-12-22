@@ -101,6 +101,8 @@ assert.ok(worker.includes("INSERT INTO public.lado_agent_approvals"));
 assert.ok(route.includes("verify_draft_runtime"));
 assert.ok(route.includes('action === "run_daily_checks"'));
 assert.ok(route.includes("scheduleDailyAgentChecks"));
+assert.ok(route.includes("created: scheduled.created"));
+assert.ok(route.includes("maxDuration = 60"));
 assert.ok(route.includes("permissions: { isOwner: actor.role === \"owner\" }"));
 assert.ok(scheduler.includes("input->>'source'='daily-enabled-agent-schedule'"));
 assert.ok(ui.includes("Schedule daily checks now"));
