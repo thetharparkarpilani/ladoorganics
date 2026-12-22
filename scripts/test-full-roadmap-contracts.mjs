@@ -87,6 +87,18 @@ assert.match(email, /notification was not sent/);
 assert.match(config, /CRON_SECRET/);
 assert.match(payment, /status: 410/);
 
+const analyticsProvider = await read("src/components/AnalyticsProvider.tsx");
+const analyticsLibrary = await read("src/lib/analytics.ts");
+const rootLayout = await read("src/app/layout.tsx");
+assert.ok(rootLayout.includes("gtmContainerId={gtmContainerId}"), "Root layout must pass the configured GTM container id to analytics.");
+assert.match(rootLayout, /GA_MEASUREMENT_ID/, "Support the existing GA_MEASUREMENT_ID deployment variable when it contains a GTM id.");
+assert.ok(analyticsProvider.includes("/^GTM-[A-Z0-9]+$/"), "GTM container ids must be validated.");
+assert.match(analyticsProvider, /consent === "granted" && gtmId/, "GTM must load only after explicit analytics consent.");
+assert.match(analyticsProvider, /google-tag-manager/, "Load the official GTM script.");
+assert.ok(analyticsLibrary.includes("dataLayer.push"), "Ecommerce events must flow through GTM dataLayer.");
+assert.ok(analyticsLibrary.includes("hasAnalyticsConsent()"), "Ecommerce tracking must require explicit analytics consent.");
+
+
 const productImages = await read("src/lib/product-images.ts");
 const publicCatalogApi = await read("src/app/api/catalog/route.ts");
 const storeCatalog = await read("src/components/StoreCatalogExperience.tsx");

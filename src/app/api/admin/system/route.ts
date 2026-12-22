@@ -20,7 +20,7 @@ export async function GET(req:NextRequest){
  const smtp=has(process.env.SMTP_HOST)&&has(process.env.SMTP_USER)&&has(process.env.SMTP_PASS);
  checks.cron={status:cron?"ready":"missing",detail:cron?"Protected scheduled worker secret is configured.":"CRON_SECRET is missing or too short."};
  checks.email={status:smtp?"ready":"missing",detail:smtp?"SMTP credentials are present; delivery still depends on provider acceptance.":"SMTP_HOST, SMTP_USER or SMTP_PASS is missing."};
- checks.analytics={status:has(process.env.NEXT_PUBLIC_GTM_ID)||has(process.env.GTM_ID)||has(process.env.GA_MEASUREMENT_ID)?"ready":"missing",detail:"Configuration presence only; no visitor identity or event payload is exposed."};
+ checks.analytics={status:has(process.env.NEXT_PUBLIC_GTM_ID)||has(process.env.GTM_CONTAINER_ID)||has(process.env.GTM_ID)||has(process.env.GA_MEASUREMENT_ID)?"ready":"missing",detail:"Configuration presence only; no visitor identity or event payload is exposed."};
  checks.supabase_auth={status:has(process.env.NEXT_PUBLIC_SUPABASE_URL)&&has(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)?"ready":"missing",detail:"Supabase URL and publishable-key presence only; privileged keys are never returned."};
  checks.payment_gateway={status:has(process.env.RAZORPAY_KEY_ID)&&has(process.env.RAZORPAY_KEY_SECRET)?"ready":"missing",detail:"Gateway key presence only; live collection still obeys the application's payment safety gate."};
  checks.storage={status:has(process.env.NEXT_PUBLIC_SUPABASE_URL)&&has(process.env.SUPABASE_SERVICE_ROLE_KEY)?"ready":"missing",detail:"Storage configuration presence only; secret values are never returned."};

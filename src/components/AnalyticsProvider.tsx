@@ -4,12 +4,15 @@ import React, { useEffect, useState } from "react";
 import Script from "next/script";
 import { ANALYTICS_CONSENT_KEY } from "@/lib/analytics";
 
-export default function AnalyticsProvider({ children }: { children: React.ReactNode }) {
+export default function AnalyticsProvider({ children, gtmContainerId = "" }: { children: React.ReactNode; gtmContainerId?: string }) {
   const configuredGaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "";
   const configuredPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID || "";
   const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID || "788a5311-f012-4f3a-8797-8e36d38e5792";
-  const gaId = /^G-[A-Z0-9]+$/.test(configuredGaId) ? configuredGaId : "";
+  const normalizedGtmId = gtmContainerId.trim();
+  const gtmId = /^GTM-[A-Z0-9]+$/.test(normalizedGtmId) ? normalizedGtmId : "";
+  const gaId = !gtmId && /^G-[A-Z0-9]+$/.test(configuredGaId) ? configuredGaId : "";
   const pixelId = /^\d{5,30}$/.test(configuredPixelId) ? configuredPixelId : "";
+  const hasOptionalAnalytics = Boolean(gaId || gtmId || pixelId || umamiWebsiteId);
   const [consent, setConsent] = useState<"unknown" | "granted" | "denied">("unknown");
   const [infoOpen, setInfoOpen] = useState(false);
 
@@ -22,12 +25,12 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
       setConsent("denied");
     }
     const reopen = () => {
-      if (gaId || pixelId || umamiWebsiteId) setConsent("unknown");
+      if (hasOptionalAnalytics) setConsent("unknown");
       else setInfoOpen(true);
     };
     window.addEventListener("lado:open-consent", reopen);
     return () => window.removeEventListener("lado:open-consent", reopen);
-  }, [gaId, pixelId, umamiWebsiteId]);
+  }, [gaId, gtmId, pixelId, umamiWebsiteId, hasOptionalAnalytics]);
 
   const chooseConsent = (value: "granted" | "denied") => {
     try { window.localStorage.setItem(ANALYTICS_CONSENT_KEY, value); } catch { /* Keep this choice for this page only. */ }
@@ -44,6 +47,19 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
           src="https://cloud.umami.is/script.js"
           data-website-id={umamiWebsiteId}
         />
+      )}
+      {consent === "granted" && gtmId && (
+        <>
+          <Script id="google-tag-manager-init" strategy="afterInteractive">
+            {`window.dataLayer = window.dataLayer || [];
+              window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });`}
+          </Script>
+          <Script
+            id="google-tag-manager"
+            strategy="afterInteractive"
+            src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`}
+          />
+        </>
       )}
       {consent === "granted" && gaId && (
         <>
@@ -66,7 +82,7 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
             fbq('init','${pixelId}');fbq('track','PageView');`}
         </Script>
       )}
-      {consent === "unknown" && (gaId || pixelId || umamiWebsiteId) && (
+      {consent === "unknown" && hasOptionalAnalytics && (
         <aside role="dialog" aria-label="Analytics preferences" aria-live="polite"
           className="fixed inset-x-3 bottom-20 z-[9996] mx-auto max-w-lg rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4 text-[#123320] shadow-2xl sm:bottom-6">
           <p className="text-sm font-semibold text-[#123320]">Your privacy choices</p>
