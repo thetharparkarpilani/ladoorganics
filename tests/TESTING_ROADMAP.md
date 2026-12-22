@@ -1,0 +1,55 @@
+# Lado Organics full-website test strategy
+
+## Objective
+
+Test the website as a working commerce and operations product, not merely as a collection of source files. The suite combines deterministic unit tests, database/RLS integration tests, HTTP/API contract tests, and real Chromium browser journeys. Tests use synthetic identities and an isolated local app server; they must never trigger real customer communication, payment capture, refunds, production writes or production database mutations.
+
+## Coverage map
+
+| Product area | Required behaviour | Automated coverage |
+|---|---|---|
+| Public shell and navigation | Home, global navigation, footer, canonical route rendering | Browser smoke for every inventoried App Router page |
+| Store and catalogue | Catalogue fallback, search, category filters, empty states, sort controls | Browser interaction tests + API handler checks |
+| Product details and traceability | Dynamic product and batch routes, missing-record states | Dynamic route smoke tests; expand with seeded fixture tests |
+| Cart and checkout | Cart persistence, quantity limits, required fields, invalid customer data, order success/error | Browser checkout journey + live API validation |
+| Authentication | Google sign-in setup failure, callback routes, session boundaries, redirect safety | Browser auth setup test + existing redirect unit tests + API security tests |
+| Customer dashboard | Anonymous access blocked, account data not leaked | Browser and API tests |
+| Community | Anonymous access boundaries, post/comment/like/review/upload routes | API method smoke/security tests; add authenticated seeded journey |
+| Farm stays and Gau Seva | Booking/sponsorship endpoints, invalid payload handling | API runtime tests + domain validation tests |
+| Support and waitlist | Invalid and unauthenticated requests fail safely | API runtime tests; add delivery-provider sandbox tests when configured |
+| Payments | Gateway disabled behaviour, signature and webhook boundaries | Payment API negative tests; signed provider sandbox tests remain separate |
+| Admin workspace | Anonymous users cannot access staff records or admin APIs | Browser admin boundary + every admin API handler unauthenticated |
+| Admin modules | Orders, customers, inventory, bookings, support, staff, content, analytics, agents, automations | Existing admin/agent contract suites + route runtime smoke; authenticated role matrix still required |
+| Database | Migrations, constraints, RLS, role access | Isolated PostgreSQL migration/RLS CI suite |
+| AI and deterministic agents | Retrieval, routing, token-safe rules, control plane and safe operations | Existing deterministic AI/agent contract suites |
+| Responsive UX | Key journeys at mobile viewport; no horizontal overflow | Chromium mobile viewport journey |
+| Build and static quality | TypeScript, lint, production build | Required CI checks |
+
+## Commands
+
+- npm run test:website-unit — deterministic domain/helper unit tests.
+- npm run test:customer-inputs — detailed customer-input boundary tests.
+- npm run test:route-inventory — detects missing or malformed App Router entries.
+- npm run test:website-e2e — runs the full Chromium page, API and customer-journey suite against the production build.
+- npm run test:all — all deterministic unit/contract suites.
+- npm run test:full-site — deterministic suites followed by browser/API E2E.
+- npm run test:db-migrations — isolated PostgreSQL migration/RLS integration suite.
+
+The CI browser job installs a pinned Playwright runner and Chromium after the production build. Browser traces, screenshots and the HTML report are retained as workflow artifacts on failure.
+
+## Important coverage boundaries
+
+A route smoke test proves that a route responds safely to the tested request; it does not prove every valid business workflow or role-specific outcome. A route inventory proves source completeness, not runtime behaviour. This phase exercises every inventoried page and every exported API method with unauthenticated/invalid requests, plus key public customer journeys. The following still need dedicated isolated fixtures or provider sandboxes before they can be called fully covered:
+
+1. Authenticated customer journeys with synthetic Supabase users and seeded database fixtures.
+2. Admin role/capability matrix for every staff role and each admin mutation.
+3. Complete order lifecycle, stock reservation, idempotency/retry and notification outbox processing.
+4. Razorpay test-mode order creation, captured/failed webhook, replay, signature mismatch, amount mismatch and refund reconciliation.
+5. Google OAuth end-to-end in a dedicated test Supabase project.
+6. Community media upload, moderation, ownership and storage policy integration.
+7. Visual regression screenshots and WCAG axe-core scans.
+8. Cross-browser/device coverage (Firefox, WebKit, real iOS/Android).
+9. Load, concurrency, rate-limit and resilience testing.
+10. Scheduled synthetic production monitoring that uses read-only probes only.
+
+Do not run destructive or write-capable tests against production. Do not send real emails, WhatsApp messages, push notifications, SMS or payments from CI. Keep secrets out of test reports and artifacts.
