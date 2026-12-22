@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 
 const origin = process.env.LADO_SITE_ORIGIN || "https://ladoorganics.in";
@@ -79,7 +79,7 @@ async function measurePage(page) {
   }));
 }
 
-async function auditPage(browser, route, viewport, runAxe) {
+async function auditPage(browser, route, viewport, runAxe, engineName) {
   const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: viewport.width < 500 ? 2 : 1 });
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -128,7 +128,7 @@ async function auditPage(browser, route, viewport, runAxe) {
         else report("WARN", message);
       }
     }
-    report("PASS", `${route} @ ${viewport.name}: HTTP ${response.status()}, ${layout.width}x viewport ${layout.viewport}`);
+    report("PASS", `${engineName}: ${route} @ ${viewport.name}: HTTP ${response.status()}, ${layout.width}x viewport ${layout.viewport}`);
   } catch (error) {
     report("FAIL", `${route} @ ${viewport.name}: ${error.message}`);
   } finally {
@@ -137,25 +137,39 @@ async function auditPage(browser, route, viewport, runAxe) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const routesBrowser = await chromium.launch({ headless: true });
   try {
-    const request = await browser.newPage();
+    const request = await routesBrowser.newPage();
     const routes = await getRoutes(request.request);
     await request.close();
-    report("INFO", `Running real Chromium audits for ${routes.length} public routes`);
+    report("INFO", `Running real-browser audits for ${routes.length} public routes`);
 
-    for (const route of routes) {
-      const core = ["/", "/store"].includes(route);
-      const sizes = core ? viewports : [viewports[1], viewports[3]];
-      for (const viewport of sizes) {
-        await auditPage(browser, route, viewport, viewport.width === 390 || viewport.width === 1440);
+    const engines = [
+      { name: "Chromium", launch: chromium, routes, coreViewports: viewports, otherViewports: [viewports[1], viewports[3]] },
+      { name: "Firefox", launch: firefox, routes: routes.filter((route) => ["/", "/store", "/our-story", "/contact"].includes(route)), coreViewports: viewports },
+      { name: "WebKit", launch: webkit, routes: routes.filter((route) => ["/", "/store", "/our-story", "/contact"].includes(route)), coreViewports: viewports },
+    ];
+
+    for (const engine of engines) {
+      const browser = await engine.launch.launch({ headless: true });
+      try {
+        for (const route of engine.routes) {
+          const core = ["/", "/store"].includes(route);
+          const sizes = core ? engine.coreViewports : (engine.otherViewports || [viewports[1], viewports[3]]);
+          for (const viewport of sizes) {
+            const runAxe = engine.name === "Chromium" && (viewport.width === 390 || viewport.width === 1440);
+            await auditPage(browser, route, viewport, runAxe, engine.name);
+          }
+        }
+      } finally {
+        await browser.close();
       }
     }
     const avgLcp = metrics.filter((item) => item.lcp !== null).map((item) => item.lcp);
     const avgCls = metrics.map((item) => item.cls);
     report("INFO", `Browser audit complete: ${metrics.length} page/viewport runs; mean LCP ${avgLcp.length ? Math.round(avgLcp.reduce((a,b)=>a+b,0)/avgLcp.length) : "n/a"}ms; mean CLS ${avgCls.length ? (avgCls.reduce((a,b)=>a+b,0)/avgCls.length).toFixed(3) : "n/a"}; ${warnings.length} warning(s), ${failures.length} failure(s)`);
   } finally {
-    await browser.close();
+    await routesBrowser.close();
   }
   if (failures.length) process.exitCode = 1;
 }
