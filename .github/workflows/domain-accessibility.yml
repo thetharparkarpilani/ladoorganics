@@ -49,9 +49,24 @@ jobs:
         run: npm ci
       - name: Install browser audit tools without changing project dependencies
         run: npm install --no-save --package-lock=false playwright @axe-core/playwright
-      - name: Install Chromium
+      - name: Build the current branch for local browser testing
+        run: npm run build
+      - name: Install Chromium, Firefox and WebKit
         run: npx playwright install --with-deps chromium firefox webkit
+      - name: Start the local production build
+        run: npm run start -- --hostname 127.0.0.1 > /tmp/lado-next.log 2>&1 & echo $! > /tmp/lado-next.pid
+      - name: Wait for the local site
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/lado-next.log
+          exit 1
       - name: Validate browser audit script syntax
         run: node --check scripts/check-browser-experience.mjs
       - name: Run responsive, accessibility and browser performance checks
+        env:
+          LADO_SITE_ORIGIN: http://127.0.0.1:3000
+          LADO_CANONICAL_ORIGIN: https://ladoorganics.in
         run: npm run check:browser-experience
