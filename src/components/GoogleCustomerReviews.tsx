@@ -53,7 +53,7 @@ export function GoogleCustomerReviewsBadge() {
 
 export function GoogleCustomerReviewsOptIn({ orderId, email, estimatedDeliveryDate }: { orderId: string; email: string; estimatedDeliveryDate: string }) {
   useEffect(() => {
-    if (!orderId.trim() || !email.trim() || !/^\\d{4}-\\d{2}-\\d{2}$/.test(estimatedDeliveryDate)) return;
+    if (!orderId.trim() || !email.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(estimatedDeliveryDate)) return;
     let active = true;
     void loadGooglePlatform().then(() => {
       if (!active || !window.gapi) return;
