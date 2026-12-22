@@ -288,9 +288,6 @@ async function processQueue(req: NextRequest) {
   let completed = 0, retried = 0, failed = 0;
   for (const task of tasks) {
     try {
-      if (false && task.attempts > 1) {
-        throw new Error("AI tasks are not automatically retried. A new task and fresh owner permission are required.");
-      }
       const finished = await executeDraft(task);
       if (finished) completed++; else retried++;
     } catch (error) {
