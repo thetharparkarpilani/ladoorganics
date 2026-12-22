@@ -113,6 +113,6 @@ export function buildLadoShareIntentUrl(
       return `https://www.pinterest.com/pin/create/button/?url=${encodedUrl}&media=${encodeURIComponent(mediaUrl)}&description=${encodedMessage}`;
     }
     case "email":
-      return `mailto:?subject=${encodeURIComponent(LADO_CONNECT_SHARE_TITLE)}&body=${encodeURIComponent(message + "\\n\\nOpen the Lado Connect Card: " + shareUrl)}`;
+      return `mailto:?subject=${encodeURIComponent(LADO_CONNECT_SHARE_TITLE)}&body=${encodeURIComponent(message + "\n\nOpen the Lado Connect Card: " + shareUrl)}`;
   }
 }
