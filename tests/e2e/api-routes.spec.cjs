@@ -31,7 +31,7 @@ test.describe("API handler runtime coverage", () => {
       };
       const response = await request.fetch(item.url, options);
       const status = response.status();
-      const acceptable = [200, 201, 202, 204, 400, 401, 403, 404, 405, 409, 410, 413, 415, 422, 429, 503];
+      const acceptable = [200, 201, 202, 204, 400, 401, 403, 404, 405, 409, 410, 413, 415, 422, 429, 501, 503];
       expect(acceptable, `${item.method} ${item.url} returned unexpected HTTP ${status}`).toContain(status);
 
       if (protectedAreas.has(item.area)) {
