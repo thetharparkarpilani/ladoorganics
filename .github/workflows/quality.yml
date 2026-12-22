@@ -31,6 +31,10 @@ jobs:
         run: npm ci
       - name: Check TypeScript
         run: npm run typecheck
+      - name: Validate domain monitor syntax
+        run: node --check scripts/check-domain-accessibility.mjs
+      - name: Validate site journey monitor syntax
+        run: node --check scripts/check-site-journeys.mjs
       - name: Test Lado AI multilingual retrieval
         run: npm run test:lado-ai
       - name: Test Lado autonomous-agent control plane
@@ -60,7 +64,6 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-  
   migration-tests:
     name: PostgreSQL migration integration tests
     runs-on: ubuntu-latest

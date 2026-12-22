@@ -1,0 +1,34 @@
+name: Lado Organics domain accessibility
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: domain-accessibility
+  cancel-in-progress: true
+
+jobs:
+  public-domain-check:
+    name: DNS, redirects, SEO, mobile delivery and public routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Verify public domain entry points
+        run: npm run check:domain-accessibility
+      - name: Audit sitemap pages, mobile delivery and internal links
+        run: npm run check:site-journeys
+      - name: Audit accessibility signals and performance budgets
+        run: npm run check:accessibility-performance
