@@ -99,6 +99,12 @@ assert.ok(worker.includes("INSERT INTO public.lado_agent_approvals"));
 
 
 assert.ok(route.includes("verify_draft_runtime"));
+assert.ok(route.includes('action === "run_daily_checks"'));
+assert.ok(route.includes("scheduleDailyAgentChecks"));
+assert.ok(route.includes("permissions: { isOwner: actor.role === \"owner\" }"));
+assert.ok(scheduler.includes("input->>'source'='daily-enabled-agent-schedule'"));
+assert.ok(ui.includes("Schedule daily checks now"));
+assert.ok(ui.includes("data.permissions.isOwner"));
 assert.ok(route.includes("Deterministic self-check"));
 assert.ok(route.includes("providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim())"));
 assert.ok(!route.includes("generateGeminiStructured"));
