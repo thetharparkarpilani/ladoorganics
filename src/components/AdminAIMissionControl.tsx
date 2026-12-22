@@ -1,0 +1,95 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { getAdminClientToken } from "@/lib/admin-client";
+
+type Mission = { id: string; title: string; objective: string; status: string; risk_level: string; missing_information: string[]; created_at: string };
+type Integration = { provider_key: string; display_name: string; capability: string; connection_status: string; last_checked_at?: string | null; last_error?: string | null };
+type Policy = { policy_key: string; title: string; description: string; risk_level: string; decision: string; enabled: boolean };
+type EventItem = { id: string; event_type: string; severity: string; source: string; summary: string; created_at: string };
+type Summary = { agents: { total: number; enabled: number; ready: number }; tasks: { queued: number; running: number; failed: number; completed: number }; missions: number; connectedIntegrations: number; totalIntegrations: number };
+
+const statusTone: Record<string, string> = { connected: "text-emerald-300 bg-emerald-300/10", healthy: "text-emerald-300 bg-emerald-300/10", not_configured: "text-amber-200 bg-amber-200/10", degraded: "text-amber-200 bg-amber-200/10", down: "text-rose-300 bg-rose-300/10", disabled: "text-white/45 bg-white/5" };
+
+export default function AdminAIMissionControl() {
+  const [objective, setObjective] = useState("");
+  const [missions, setMissions] = useState<Mission[]>([]);
+  const [integrations, setIntegrations] = useState<Integration[]>([]);
+  const [policies, setPolicies] = useState<Policy[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [latestPlan, setLatestPlan] = useState<{ title: string; riskLevel: string; steps: Array<{ order: number; title: string; description: string; agentKey: string; executionMode: string; requiresOwnerApproval: boolean }>; missingInformation: string[]; safeguards: string[] } | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired. Sign in again.");
+      const response = await fetch("/api/admin/ai/control-plane", { headers: { "x-admin-token": token }, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Mission Control is unavailable.");
+      setMissions(data.missions || []); setIntegrations(data.integrations || []); setPolicies(data.policies || []); setEvents(data.events || []); setSummary(data.summary || null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Mission Control is unavailable."); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(timer); }, [load]);
+
+  const planMission = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || objective.trim().length < 12) return;
+    setBusy(true); setError(""); setNotice(""); setLatestPlan(null);
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired. Sign in again.");
+      const response = await fetch("/api/admin/ai/control-plane", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action: "plan_mission", objective }), cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Mission planning failed.");
+      setLatestPlan(data.plan); setObjective(""); setNotice("Mission plan saved. No agent or external action was executed."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Mission planning failed."); }
+    finally { setBusy(false); }
+  };
+
+  return <main className="space-y-7 text-emerald-50">
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div><p className="text-[10px] font-bold tracking-[.28em] text-emerald-300/60">LADO INTELLIGENCE / MISSION CONTROL</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">AI Mission Control</h1><p className="mt-2 max-w-3xl text-sm text-emerald-50/55">Plan business objectives, inspect the agent workforce, review policy boundaries and see integration readiness. Planning is deterministic and does not call an external AI provider.</p></div>
+      <a href="/admin/ai" className="rounded-xl border border-white/15 px-4 py-2 text-sm hover:bg-white/5">← Central AI chat</a>
+    </header>
+
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {[{ label: "Agents ready", value: summary ? summary.agents.ready + " / " + summary.agents.total : "—", detail: "Enabled " + (summary?.agents.enabled ?? "—") }, { label: "Task queue", value: summary ? summary.tasks.queued + " queued" : "—", detail: (summary?.tasks.running ?? "—") + " running · " + (summary?.tasks.failed ?? "—") + " failed" }, { label: "Missions", value: summary?.missions ?? "—", detail: "Owner-scoped plans" }, { label: "Integrations", value: summary ? summary.connectedIntegrations + " / " + summary.totalIntegrations : "—", detail: "Provider connections verified" }].map((item) => <article key={item.label} className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-4"><p className="text-[10px] uppercase tracking-[.2em] text-emerald-100/40">{item.label}</p><p className="mt-2 text-2xl font-semibold">{item.value}</p><p className="mt-1 text-xs text-white/40">{item.detail}</p></article>)}
+    </section>
+
+    {error && <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-100">{error}</p>}
+    {notice && <p role="status" className="rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{notice}</p>}
+
+    <section className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]">
+      <form onSubmit={planMission} className="space-y-4 rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
+        <div><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300/60">OBJECTIVE PLANNER</p><h2 className="mt-2 text-xl font-semibold">Create a business mission</h2><p className="mt-1 text-xs text-white/45">Describe the outcome. Central AI will produce a dependency-aware plan, risk classification, specialist assignments and missing-information checklist.</p></div>
+        <textarea value={objective} onChange={(event) => setObjective(event.target.value)} minLength={12} maxLength={5000} rows={5} placeholder="Example: Audit the storefront checkout, identify conversion blockers, prepare a tested fix proposal and report the evidence." className="w-full resize-y rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white outline-none focus:border-emerald-300/40" />
+        <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-[11px] text-white/35">Deterministic planner · zero model API calls</span><button disabled={busy || objective.trim().length < 12} className="rounded-xl bg-emerald-300 px-5 py-2.5 text-sm font-bold text-[#07110c] disabled:opacity-40">{busy ? "Planning…" : "Generate mission plan"}</button></div>
+      </form>
+      <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
+        <p className="text-[10px] font-bold tracking-[.22em] text-emerald-300/60">POLICY GUARDRAILS</p><h2 className="mt-2 text-xl font-semibold">Execution boundaries</h2>
+        <div className="mt-4 space-y-3">{policies.map((policy) => <div key={policy.policy_key} className="flex items-start justify-between gap-3 border-b border-white/5 pb-3 last:border-0"><div><p className="text-sm font-medium">{policy.title}</p><p className="mt-1 text-xs text-white/40">{policy.description}</p></div><span className={"shrink-0 rounded-full px-2 py-1 text-[9px] uppercase tracking-wider " + (policy.decision === "deny" ? "bg-rose-300/10 text-rose-200" : policy.decision === "require_approval" ? "bg-amber-200/10 text-amber-100" : "bg-emerald-300/10 text-emerald-200")}>{policy.decision.replaceAll("_", " ")}</span></div>)}</div>
+      </section>
+    </section>
+
+    {latestPlan && <section className="space-y-4 rounded-2xl border border-emerald-300/20 bg-[#0c1b15] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] tracking-[.2em] text-emerald-300/60">NEW MISSION PLAN</p><h2 className="mt-1 text-lg font-semibold">{latestPlan.title}</h2></div><span className="rounded-full bg-amber-200/10 px-3 py-1 text-xs text-amber-100">{latestPlan.riskLevel} risk</span></div>
+      <ol className="space-y-3">{latestPlan.steps.map((step) => <li key={step.order} className="flex gap-3 rounded-xl border border-white/5 bg-black/15 p-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-300/10 text-xs text-emerald-200">{step.order}</span><div className="min-w-0"><p className="text-sm font-medium">{step.title}</p><p className="mt-1 text-xs text-white/45">{step.description}</p><p className="mt-2 text-[10px] uppercase tracking-wider text-emerald-200/60">{step.agentKey} · {step.executionMode.replaceAll("_", " ")}{step.requiresOwnerApproval ? " · owner approval required" : ""}</p></div></li>)}</ol>
+      {latestPlan.missingInformation.length > 0 && <div className="rounded-xl border border-amber-200/15 bg-amber-200/5 p-3"><p className="text-xs font-semibold text-amber-100">Missing information</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-50/70">{latestPlan.missingInformation.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+      <p className="text-xs text-white/45">{latestPlan.safeguards.join(" ")}</p>
+    </section>}
+
+    <section className="grid gap-5 xl:grid-cols-2">
+      <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Integration readiness</h2><p className="mt-1 text-xs text-white/40">Connection state only. Credentials are never displayed here.</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{integrations.map((item) => <div key={item.provider_key} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{item.display_name}</p><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (statusTone[item.connection_status] || statusTone.disabled)}>{item.connection_status.replaceAll("_", " ")}</span></div><p className="mt-2 text-[11px] text-white/40">{item.capability}</p>{item.last_error && <p className="mt-2 text-[10px] text-rose-200">{item.last_error}</p>}</div>)}</div></div>
+      <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Recent system events</h2><p className="mt-1 text-xs text-white/40">Operational events and warnings recorded by Central AI.</p><div className="mt-4 space-y-3">{events.length ? events.map((item) => <div key={item.id} className="flex gap-3 border-b border-white/5 pb-3 last:border-0"><span className={"mt-1 h-2 w-2 shrink-0 rounded-full " + (item.severity === "critical" || item.severity === "error" ? "bg-rose-300" : item.severity === "warning" ? "bg-amber-200" : "bg-emerald-300")} /><div className="min-w-0"><p className="text-sm">{item.summary}</p><p className="mt-1 text-[10px] text-white/35">{item.event_type} · {new Date(item.created_at).toLocaleString()}</p></div></div>) : <p className="text-sm text-white/35">{loading ? "Loading events…" : "No system events recorded yet."}</p>}</div></div>
+    </section>
+
+    <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Mission history</h2><span className="text-[10px] text-white/35">Refreshes every 15 seconds</span></div><div className="mt-4 space-y-2">{missions.length ? missions.map((mission) => <article key={mission.id} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{mission.title}</p><span className="rounded-full bg-white/5 px-2 py-1 text-[9px] uppercase text-white/55">{mission.status} · {mission.risk_level}</span></div><p className="mt-1 text-xs text-white/40">{mission.objective}</p>{Array.isArray(mission.missing_information) && mission.missing_information.length > 0 && <p className="mt-2 text-xs text-amber-100/70">Needs information: {mission.missing_information.join(" · ")}</p>}</article>) : <p className="text-sm text-white/35">{loading ? "Loading missions…" : "No missions created yet."}</p>}</div></section>
+  </main>;
+}
