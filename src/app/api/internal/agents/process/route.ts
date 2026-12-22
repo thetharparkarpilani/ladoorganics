@@ -203,6 +203,12 @@ async function savePolicyBlock(task: ClaimedTask, error: unknown) {
     "UPDATE public.lado_agent_tasks SET status='cancelled',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
     [task.id, message],
   );
+  const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
+  const missionStepId = typeof task.input?.mission_step_id === "string" ? task.input.mission_step_id : "";
+  if (/^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
+    await db.query("UPDATE public.central_ai_mission_steps SET status='blocked',updated_at=NOW() WHERE id=$1::uuid AND mission_id=$2::uuid", [missionStepId, missionId]);
+    await db.query("UPDATE public.central_ai_missions SET status='blocked',updated_at=NOW() WHERE id=$1::uuid", [missionId]);
+  }
   await db.query(
     "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.policy_blocked',$3,$4::jsonb,'system:agent-worker')",
     [task.assigned_agent_key, task.id, "Task stopped by Central AI policy; no action was performed.", JSON.stringify({ policy_blocked: true, reason: message })],
@@ -220,6 +226,12 @@ async function saveFailure(task: ClaimedTask, error: unknown) {
      WHERE id=$1::uuid AND status='running'`,
     [task.id, terminal ? "failed" : "queued", message, 60 * 2 ** (task.attempts - 1)],
   );
+  const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
+  const missionStepId = typeof task.input?.mission_step_id === "string" ? task.input.mission_step_id : "";
+  if (terminal && /^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
+    await db.query("UPDATE public.central_ai_mission_steps SET status='blocked',updated_at=NOW() WHERE id=$1::uuid AND mission_id=$2::uuid", [missionStepId, missionId]);
+    await db.query("UPDATE public.central_ai_missions SET status='blocked',updated_at=NOW() WHERE id=$1::uuid", [missionId]);
+  }
   await db.query(
     "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.attempt_failed',$3,$4::jsonb,'system:agent-worker')",
     [task.assigned_agent_key, task.id, terminal ? "Agent task failed after retry limit." : "Agent task will be retried after a temporary failure.", JSON.stringify({ attempt: task.attempts })],
@@ -299,6 +311,22 @@ async function executeDraft(task: ClaimedTask) {
       [task.id, JSON.stringify({ ...result, policy_evaluation: policyEvaluation, delegated_tasks: delegatedTasks, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false })],
     );
     if (!updated.rowCount) throw new Error("Task lease was lost before result commit.");
+    const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
+    const missionStepId = typeof task.input?.mission_step_id === "string" ? task.input.mission_step_id : "";
+    if (/^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
+      await client.query(
+        "UPDATE public.central_ai_mission_steps SET status='completed',evidence=evidence || jsonb_build_array(jsonb_build_object('task_id',$2,'summary',$3,'completed_at',NOW())),updated_at=NOW() WHERE id=$1::uuid AND mission_id=$4::uuid",
+        [missionStepId, task.id, result.summary.slice(0,1000), missionId],
+      );
+      await client.query(
+        "UPDATE public.central_ai_missions m SET status=CASE WHEN NOT EXISTS (SELECT 1 FROM public.central_ai_mission_steps s WHERE s.mission_id=m.id AND s.status NOT IN ('completed','skipped')) THEN 'completed' ELSE 'in_progress' END,completed_at=CASE WHEN NOT EXISTS (SELECT 1 FROM public.central_ai_mission_steps s WHERE s.mission_id=m.id AND s.status NOT IN ('completed','skipped')) THEN NOW() ELSE NULL END,updated_at=NOW() WHERE m.id=$1::uuid",
+        [missionId],
+      );
+      await client.query(
+        "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('mission.step_completed','info','agent-worker','A deterministic mission step completed with recorded evidence.',$1::jsonb)",
+        [JSON.stringify({ missionId, missionStepId, taskId: task.id, agentKey: task.assigned_agent_key })],
+      );
+    }
     await client.query(
       "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.draft_completed',$3,$4::jsonb,'system:agent-worker')",
       [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ policy_evaluation: policyEvaluation, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false, delegated_task_count: delegatedTasks.length })],
