@@ -44,6 +44,7 @@ export default function AdminAIWorkspace() {
   }, [token]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { const timer = window.setInterval(() => { void load(); }, 5000); return () => window.clearInterval(timer); }, [load]);
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
 
   const openConversation = async (id: string) => {
