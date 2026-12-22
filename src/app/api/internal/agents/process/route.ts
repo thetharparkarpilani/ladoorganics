@@ -33,7 +33,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
   try {
     await client.query("BEGIN");
     const expired = await client.query(
-      "UPDATE public.lado_agent_approvals SET status='expired' WHERE status IN ('pending','approved') AND expires_at<=NOW() RETURNING task_id::text,requested_action",
+      "UPDATE public.lado_agent_approvals a SET status='expired' WHERE a.status IN ('pending','approved') AND a.expires_at<=NOW() AND EXISTS (SELECT 1 FROM public.lado_agent_tasks t WHERE t.id=a.task_id AND t.status IN ('queued','needs_approval','running')) RETURNING a.task_id::text,a.requested_action",
     );
     if (expired.rows.length) {
       await client.query(
@@ -42,7 +42,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
       );
     }
     await client.query(
-      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE t.status IN ('queued','needs_approval') AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW())",
+      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE (t.status IN ('queued','needs_approval') OR (t.status='running' AND t.started_at<NOW()-INTERVAL '10 minutes')) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW())",
     );
     await client.query(
       "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='AI permission expired before use. Create a new task and request fresh owner permission.',updated_at=NOW() WHERE t.status='needs_approval' AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='use_ai_tokens' AND a.status='expired')",
