@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { waitUntil } from "@vercel/functions";
+import { triggerAutomationEvent } from "@/lib/admin-automation";
 import crypto from "crypto";
 import { db } from "@/lib/db";
 
@@ -23,6 +25,7 @@ export async function POST(req: NextRequest) {
     const paymentId = payment?.id;
 
     if (event.event === "payment.captured" && gatewayOrderId && paymentId) {
+      let foundOrderId: string | null = null;
       const client = await db.getClient();
       try {
         await client.query("BEGIN");
@@ -50,6 +53,7 @@ export async function POST(req: NextRequest) {
               "UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = $1 AND status IN ('pending_confirmation', 'paid') RETURNING id",
               [found.rows[0].order_id]
             );
+            if (orderUpdate.rows[0]) foundOrderId = String(found.rows[0].order_id);
             if (!orderUpdate.rows[0]) {
               // Payment arrived for an order that is no longer payable (e.g. cancelled).
               console.error("Razorpay webhook: payment captured for a non-payable order", { gatewayOrderId, paymentId });
@@ -61,6 +65,9 @@ export async function POST(req: NextRequest) {
           }
         }
         await client.query("COMMIT");
+        if (event.event === "payment.captured" && foundOrderId) {
+          waitUntil(triggerAutomationEvent("order_paid", String(paymentId), "system:razorpay-webhook", { orderId: foundOrderId, gatewayOrderId }).catch((error) => console.error("Paid-order webhook automation failed:", error)));
+        }
       } catch (err) {
         await client.query("ROLLBACK").catch(() => undefined);
         throw err;
