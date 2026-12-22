@@ -146,8 +146,9 @@ export default function FarmCalculatorsSuite({ locale }: FarmCalculatorsSuitePro
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 space-y-4">
             <h3 className="text-xl font-serif font-bold">3. Pure Kechua Khad Estimator</h3>
             <div>
-              <label className="block font-bold uppercase mb-1">Garden / Terrace Area (sq. ft.): {gardenSqFt}</label>
+              <label htmlFor="farm-garden-area" className="block font-bold uppercase mb-1">Garden / Terrace Area (sq. ft.): {gardenSqFt}</label>
               <input
+                id="farm-garden-area"
                 type="range"
                 min={50}
                 max={2000}
