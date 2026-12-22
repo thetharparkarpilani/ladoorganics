@@ -4,7 +4,7 @@ import {getAdminActor} from "@/lib/admin-auth";
 import {executeAutomationWorkflow,type AutomationAction,type AutomationMetric,type AutomationOperator} from "@/lib/admin-automation";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private,no-store,max-age=0"};
-const metrics=new Set<AutomationMetric>(["pending_orders","low_stock_variants","open_support_tickets","pending_agent_approvals","unapproved_batches"]);
+const metrics=new Set<AutomationMetric>(["pending_orders","paid_orders_today","low_stock_variants","open_support_tickets","pending_agent_approvals","unapproved_batches"]);
 const operators=new Set<AutomationOperator>(["gt","gte","lt","lte","eq"]);
 const actions=new Set<AutomationAction>(["create_owner_alert","draft_report"]);
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
@@ -27,7 +27,7 @@ export async function POST(req:NextRequest){
    const id=clean(body?.id,50),name=clean(body?.name,120),description=clean(body?.description,1000),trigger=clean(body?.triggerType,20);
    const metric=clean(body?.metricKey,50) as AutomationMetric,operator=clean(body?.operator,10) as AutomationOperator;
    const threshold=Number(body?.threshold),actionType=clean(body?.actionType,40) as AutomationAction;
-   if(name.length<3||!["manual","daily"].includes(trigger)||!metrics.has(metric)||!operators.has(operator)||!Number.isFinite(threshold)||threshold<0||threshold>100000000||!actions.has(actionType))return NextResponse.json({error:"Enter a valid workflow name, trigger, metric, condition and safe action."},{status:400,headers});
+   if(name.length<3||!["manual","daily","order_paid","stock_low"].includes(trigger)||!metrics.has(metric)||!operators.has(operator)||!Number.isFinite(threshold)||threshold<0||threshold>100000000||!actions.has(actionType))return NextResponse.json({error:"Enter a valid workflow name, trigger, metric, condition and safe action."},{status:400,headers});
    if(action==="create"){
     const saved=await db.query("INSERT INTO public.automation_workflows(name,description,trigger_type,metric_key,operator,threshold,action_type,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id::text",[name,description,trigger,metric,operator,threshold,actionType,actor.email]);
     await db.query("INSERT INTO public.audit_logs(action,entity_type,entity_id,metadata) VALUES('AUTOMATION_WORKFLOW_CREATED','automation_workflow',$1,$2::jsonb)",[saved.rows[0].id,JSON.stringify({name,trigger,metric,actionType,actor:actor.email})]);
