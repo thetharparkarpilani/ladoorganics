@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import ShareButton from "@/components/ShareButton";
 import { getSavedReferralCode, saveReferralCode } from "@/components/ReferralTracker";
 import { trackPurchaseConfirmed } from "@/lib/analytics";
+import { GoogleCustomerReviewsOptIn } from "@/components/GoogleCustomerReviews";
 
 type PaymentMethod = "cash_on_delivery" | "manual_upi" | "razorpay";
 
@@ -109,6 +110,8 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
     couponCode: string | null;
     paymentMethod: PaymentMethod;
     message: string;
+    customerEmail: string;
+    estimatedDeliveryDate: string;
   } | null>(null);
   const [details, setDetails] = useState({
     customerName: "",
@@ -261,6 +264,8 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         message: paidOnline
           ? "Payment received and verified. Thank you! Our Pilani team will now prepare your order."
           : typeof result.message === "string" ? result.message : "Your order has been recorded.",
+        customerEmail: typeof result.customer?.email === "string" ? result.customer.email : details.email.trim().toLowerCase(),
+        estimatedDeliveryDate: typeof result.estimatedDeliveryDate === "string" ? result.estimatedDeliveryDate : "",
       });
       trackPurchaseConfirmed({
         transactionId: result.orderNumber,
@@ -289,6 +294,9 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
     return (
       <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-sm text-green-900 space-y-3">
         <h3 className="text-lg font-serif font-bold">Thank you! Your order is placed.</h3>
+        {placed.customerEmail && /^\\d{4}-\\d{2}-\\d{2}$/.test(placed.estimatedDeliveryDate) && (
+          <GoogleCustomerReviewsOptIn orderId={placed.orderNumber} email={placed.customerEmail} estimatedDeliveryDate={placed.estimatedDeliveryDate} />
+        )}
         <p className="font-mono font-bold">Order #{placed.orderNumber}</p>
         <p>{placed.message}</p>
         {placed.discountInr > 0 && placed.couponCode && (
