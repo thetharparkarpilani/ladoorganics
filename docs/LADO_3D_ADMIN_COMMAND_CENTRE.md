@@ -44,3 +44,12 @@ The first release uses CSS 3D/isometric rendering rather than adding a heavy Web
 ## Known boundaries
 
 The existing application does not expose verified real-time database subscriptions for every business domain. This release therefore uses authenticated 30-second polling. It does not claim sub-second Supabase Realtime updates. Department panels link to existing workspaces rather than inventing new CRUD operations. Agent task approvals and side effects continue to be controlled by the existing agent console.
+
+
+## Phase 2 operational visibility
+
+The command centre now includes a 14-day collected-revenue trend from the authenticated admin analytics endpoint and a recent agent-activity/approval summary from the authenticated agent endpoint. The specialist agent console refreshes its status every 20 seconds while the page is visible and refreshes on window focus. The 3D command centre retains its 30-second refresh interval. Both interfaces continue to use the existing server-side admin authorization; no browser database credentials or direct table access are introduced.
+
+**Freshness model:** this release uses bounded HTTP refresh, not Supabase Realtime/WebSocket subscriptions. The production application currently reads through its server-side PostgreSQL pool and admin APIs; switching to Realtime would require a separately reviewed authenticated subscription and publication/RLS design. The interface must not label periodic refresh as instantaneous realtime.
+
+**Analytics interpretation:** the chart shows recorded paid-order revenue over the prior 14 calendar days. It is historical reporting, not a forecast, attribution model, or financial reconciliation.
