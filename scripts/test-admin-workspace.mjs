@@ -63,7 +63,6 @@ assert.ok(developerApi.includes("/pulls?state=open"));
 assert.ok(developerApi.includes("/actions/runs"));
 assert.match(developerApi, /No repository changes were made/);
 assert.ok(!developerApi.includes('method: "PUT"'));
-assert.ok(!developerApi.includes('method: "PUT"'));
 assert.match(shell, /lado:open-admin-command-palette/);
 assert.match(shell, /aria-label="Open command palette"/);
 assert.match(styles, /\.lado-ide-command-trigger/);
