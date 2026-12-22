@@ -71,7 +71,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
       - name: Install isolated browser test runner
-        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+        run: npm install --no-save --package-lock=false @playwright/test@1.66.1
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
       - name: Test every website page, API handler and core customer journey
