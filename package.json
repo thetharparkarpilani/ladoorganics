@@ -16,7 +16,8 @@
     "test:full-roadmap": "node scripts/test-full-roadmap-contracts.mjs",
     "test:db-migrations": "node scripts/test-db-migrations.mjs",
     "test:production-readiness": "node scripts/test-production-readiness.mjs",
-    "test:gemini-transport": "node --experimental-strip-types scripts/test-gemini-transport.mjs"
+    "test:gemini-transport": "node --experimental-strip-types scripts/test-gemini-transport.mjs",
+    "test:admin-workspace": "node scripts/test-admin-workspace.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
