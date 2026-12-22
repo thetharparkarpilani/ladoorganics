@@ -86,7 +86,7 @@ export async function GET(req:NextRequest){
   console.error("Lado daily agent scheduler failed:",error);
   return NextResponse.json({error:"Unable to schedule daily agent checks. No external action was performed."},{status:503,headers});
  }finally{client.release();}
- const dispatchScheduled=created>0?dispatchWorker(req):false;
+ const dispatchScheduled=dispatchWorker(req);
  return NextResponse.json({ok:true,created,skipped,dispatchScheduled,mode:"daily_deterministic_read_only",ai_provider_called:false,external_actions_taken:false},{headers});
 }
 
