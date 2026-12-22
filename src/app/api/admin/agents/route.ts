@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
         queuedTasks: tasks.rows.filter((x) => x.status === "queued").length,
       },
       runtime: {
-        providerKeyDetected: false,
+        providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim()),
         schedulerConfigured: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         executionEnabled: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         note: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
