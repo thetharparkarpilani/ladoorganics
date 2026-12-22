@@ -196,6 +196,18 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
   }
 }
 
+async function savePolicyBlock(task: ClaimedTask, error: unknown) {
+  const message = error instanceof Error ? error.message.slice(0, 300) : "Central AI policy blocked this task.";
+  await db.query(
+    "UPDATE public.lado_agent_tasks SET status='cancelled',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
+    [task.id, message],
+  );
+  await db.query(
+    "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.policy_blocked',$3,$4::jsonb,'system:agent-worker')",
+    [task.assigned_agent_key, task.id, "Task stopped by Central AI policy; no action was performed.", JSON.stringify({ policy_blocked: true, reason: message })],
+  );
+}
+
 async function saveFailure(task: ClaimedTask, error: unknown) {
   const terminal = task.attempts >= MAX_ATTEMPTS;
   const message = error instanceof Error ? error.message.slice(0, 300) : "Agent task failed.";
@@ -320,8 +332,14 @@ async function processQueue(req: NextRequest) {
     } catch (error) {
       console.error("Lado agent draft failed:", task.id, error);
       try {
-        await saveFailure(task, error);
-        if (task.attempts >= MAX_ATTEMPTS) failed++; else retried++;
+        const message = error instanceof Error ? error.message : "";
+        if (/Central AI policy|owner approval is required/i.test(message)) {
+          await savePolicyBlock(task, error);
+          failed++;
+        } else {
+          await saveFailure(task, error);
+          if (task.attempts >= MAX_ATTEMPTS) failed++; else retried++;
+        }
       } catch (saveError) {
         console.error("Could not persist Lado agent failure state:", task.id, saveError);
       }
