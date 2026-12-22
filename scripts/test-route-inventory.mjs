@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import inventory from "../tests/route-inventory.json" with { type: "json" };
+const inventory = JSON.parse(await readFile(new URL("../tests/route-inventory.json", import.meta.url), "utf8"));
 
 const all = [...inventory.pages, ...inventory.routes];
 test("route inventory has no duplicate source entries", () => {
@@ -30,6 +30,6 @@ test("inventory classifies all routes into a known test domain", () => {
   for (const item of all) assert.ok(allowed.has(item.area), item.path + " has no valid test domain");
 });
 test("route inventory baseline covers the existing application surface", () => {
-  assert.equal(inventory.pages.length, 53);
-  assert.equal(inventory.routes.length, 68);
+  assert.equal(inventory.pages.length, 54);
+  assert.equal(inventory.routes.length, 69);
 });
