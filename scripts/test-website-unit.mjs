@@ -8,6 +8,11 @@ import { productImageFallback } from "../src/lib/product-images.ts";
 import { getLoyaltyTier, tierRank } from "../src/lib/loyalty-tiers.ts";
 import { TRANSLATIONS } from "../src/lib/i18n.ts";
 import { motionTokens, springs } from "../src/lib/motion-tokens.ts";
+import { normalizeReferralCode, deriveFallbackReferralCode, maskEmailForReferrer, REFERRAL_REWARD_POINTS } from "../src/lib/referrals.ts";
+import { KNOWLEDGE_RESOURCES } from "../src/lib/knowledge-resources.ts";
+import { FARM_MAPS_URL, FARM_LOCATION_LABEL } from "../src/lib/farm-location.ts";
+import { motionConfig } from "../src/lib/motion-config.ts";
+import { ANALYTICS_CONSENT_KEY, hasAnalyticsConsent, trackViewItem, trackAddToCart, trackBeginCheckout, trackPurchaseConfirmed } from "../src/lib/analytics.ts";
 
 test("connect-card context chooses route-specific copy", () => {
   assert.equal(deriveCardContext("/experience-3d").tag, "3D HERITAGE FARM TOUR");
@@ -154,4 +159,99 @@ test("motion design tokens are finite, ordered and include required spring prese
     assert.equal(spring.type, "spring");
     assert.ok(spring.stiffness > 0 && spring.damping > 0);
   }
+});
+
+test("referral codes normalize, validate and remain deterministic", () => {
+  assert.equal(normalizeReferralCode(" lado-2026 "), "LADO-2026");
+  assert.equal(normalizeReferralCode("a!b@c#d"), "ABCD");
+  assert.equal(normalizeReferralCode("abc"), "");
+  assert.equal(normalizeReferralCode(""), "");
+  assert.equal(normalizeReferralCode(null), "");
+  assert.equal(normalizeReferralCode("A".repeat(30)).length, 24);
+  assert.equal(REFERRAL_REWARD_POINTS, 100);
+  const first = deriveFallbackReferralCode("user-123", "Lado Owner");
+  assert.equal(first, deriveFallbackReferralCode("user-123", "Lado Owner"));
+  assert.notEqual(first, deriveFallbackReferralCode("user-456", "Lado Owner"));
+  assert.match(first, /^LADO-[A-F0-9]{5}$/);
+});
+
+test("referral email masking never returns the full local part", () => {
+  assert.equal(maskEmailForReferrer("alice@example.com"), "al***@example.com");
+  assert.equal(maskEmailForReferrer("a@example.com"), "a**@example.com");
+  assert.equal(maskEmailForReferrer(null), "Friend");
+  assert.equal(maskEmailForReferrer("invalid"), "Friend");
+});
+
+test("knowledge resources have unique ids and valid internal destinations", () => {
+  const ids = KNOWLEDGE_RESOURCES.map(item => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(KNOWLEDGE_RESOURCES.length >= 4);
+  for (const item of KNOWLEDGE_RESOURCES) {
+    assert.ok(item.title.trim().length > 0);
+    assert.ok(item.description.trim().length > 0);
+    assert.ok(item.href.startsWith("/"));
+  }
+});
+
+test("farm location constants are complete and use a secure maps destination", () => {
+  assert.equal(FARM_LOCATION_LABEL, "Pilani, Rajasthan, India");
+  assert.equal(new URL(FARM_MAPS_URL).protocol, "https:");
+});
+
+test("motion configuration respects reduced-motion and low-end device preferences", () => {
+  const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const oldWindow = globalThis.window;
+  const setHardware = value => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { hardwareConcurrency: value } });
+  const setReduced = value => { globalThis.window = { matchMedia: () => ({ matches: value }) }; };
+  try {
+    setHardware(8); setReduced(false);
+    assert.equal(motionConfig.isLowEnd(), false);
+    assert.equal(motionConfig.prefersReduced(), false);
+    assert.equal(motionConfig.shouldAnimate(), true);
+    assert.equal(motionConfig.duration().duration, motionTokens.duration.normal);
+    setHardware(2);
+    assert.equal(motionConfig.isLowEnd(), true);
+    assert.equal(motionConfig.shouldAnimate(), false);
+    assert.equal(motionConfig.shouldAnimate({essential:true}), true);
+    assert.equal(motionConfig.duration().duration, motionTokens.duration.instant);
+    setHardware(8); setReduced(true);
+    assert.equal(motionConfig.shouldAnimate({essential:true}), false);
+    assert.equal(motionConfig.duration().duration, motionTokens.duration.instant);
+  } finally {
+    if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator);
+    else delete globalThis.navigator;
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  }
+});
+
+test("analytics respects consent and safely emits ecommerce events", () => {
+  const calls = [];
+  globalThis.window = {
+    localStorage: { getItem: key => key === ANALYTICS_CONSENT_KEY ? "denied" : null },
+    gtag: (...args) => calls.push(["gtag", ...args]),
+    fbq: (...args) => calls.push(["fbq", ...args]),
+    dataLayer: [],
+  };
+  assert.equal(hasAnalyticsConsent(), false);
+  const item = { item_id:"ghee-1", item_name:"A2 Bilona Ghee", price:1200, quantity:2 };
+  trackViewItem(item, 2400);
+  trackAddToCart(item);
+  trackBeginCheckout([item], 2400);
+  trackPurchaseConfirmed({transactionId:"TEST-ORDER-1",valueInr:2400,items:[item]});
+  assert.equal(calls.length, 0);
+  globalThis.window.localStorage.getItem = () => "granted";
+  assert.equal(hasAnalyticsConsent(), true);
+  trackViewItem(item, 2400);
+  trackAddToCart(item);
+  trackBeginCheckout([item], 2400);
+  trackPurchaseConfirmed({transactionId:"TEST-ORDER-1",valueInr:2400,items:[item]});
+  assert.equal(calls.filter(call => call[0] === "gtag").length, 4);
+  assert.equal(calls.filter(call => call[0] === "fbq").length, 4);
+  const addToCart = calls.find(call => call[0] === "gtag" && call[2] === "add_to_cart");
+  assert.equal(addToCart[3].value, 2400);
+  assert.equal(addToCart[3].items[0].quantity, 2);
+  const purchase = calls.find(call => call[0] === "gtag" && call[2] === "purchase");
+  assert.equal(purchase[3].transaction_id, "TEST-ORDER-1");
+  delete globalThis.window;
 });
