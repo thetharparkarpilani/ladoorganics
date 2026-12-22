@@ -82,8 +82,11 @@ assert.ok(pinterest.searchParams.get("description")?.includes("follow our journe
 assert.match(buildLadoShareIntentUrl("email", tracked), /^mailto:/);
 
 // Native sharing remains progressive enhancement; file sharing is feature-detected.
-assert.match(shareButton, /navigator\.canShare\(\{ files: \[file\] \}\)/);
-assert.match(shareButton, /navigator\.share\(/);
+assert.match(shareButton, /navigator\.canShare\(\{ files: \[preparedShareFile\] \}\)/);
+assert.match(shareButton, /const triggerNativeShare = \(\) =>/);
+assert.match(shareButton, /const shareResult = navigator\.share\(shareData\)/);
+assert.doesNotMatch(shareButton, /await navigator\.share\(/, "Native share must be invoked directly from the user click.");
+assert.match(shareButton, /preparingShareFile/);
 assert.match(shareButton, /trackedTargetUrl/);
 for (const channel of ["telegramShareUrl", "threadsShareUrl", "pinterestShareUrl", "emailShareUrl"]) {
   assert.ok(shareButton.includes(channel), `Share menu is missing ${channel}`);
