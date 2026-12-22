@@ -149,10 +149,11 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
           <div className="lg:col-span-7 space-y-6">
             <div className="grid sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-bold uppercase mb-1">
+                <label htmlFor="lado-stay-nights" className="block font-bold uppercase mb-1">
                   Bhunga Stay Nights: {nights}
                 </label>
                 <input
+                  id="lado-stay-nights"
                   type="range"
                   min={1}
                   max={10}
@@ -162,8 +163,9 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
                 />
               </div>
               <div>
-                <label className="block font-bold uppercase mb-1">Guests (1–4): {guests}</label>
+                <label htmlFor="lado-stay-guests" className="block font-bold uppercase mb-1">Guests (1–4): {guests}</label>
                 <input
+                  id="lado-stay-guests"
                   type="range"
                   min={1}
                   max={4}
@@ -217,8 +219,9 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block font-bold uppercase mb-1">Check-In Date</label>
+                <label htmlFor="lado-stay-check-in" className="block font-bold uppercase mb-1">Check-In Date</label>
                 <input
+                  id="lado-stay-check-in"
                   type="date"
                   required
                   value={checkIn}
@@ -227,8 +230,9 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
                 />
               </div>
               <div>
-                <label className="block font-bold uppercase mb-1">Auto Check-Out</label>
+                <label htmlFor="lado-stay-check-out" className="block font-bold uppercase mb-1">Auto Check-Out</label>
                 <input
+                  id="lado-stay-check-out"
                   type="text"
                   readOnly
                   value={computedCheckOut || "Select check-in"}
@@ -238,8 +242,9 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
             </div>
 
             <div>
-              <label className="block font-bold uppercase mb-1">Guest Full Name</label>
+              <label htmlFor="lado-stay-guest-name" className="block font-bold uppercase mb-1">Guest Full Name</label>
               <input
+                id="lado-stay-guest-name"
                 type="text"
                 required
                 value={guestName}
@@ -251,8 +256,9 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block font-bold uppercase mb-1">Email</label>
+                <label htmlFor="lado-stay-guest-email" className="block font-bold uppercase mb-1">Email</label>
                 <input
+                  id="lado-stay-guest-email"
                   type="email"
                   required
                   value={guestEmail}
@@ -262,8 +268,9 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
                 />
               </div>
               <div>
-                <label className="block font-bold uppercase mb-1">Phone</label>
+                <label htmlFor="lado-stay-guest-phone" className="block font-bold uppercase mb-1">Phone</label>
                 <input
+                  id="lado-stay-guest-phone"
                   type="tel"
                   required
                   value={guestPhone}
