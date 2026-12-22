@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
       task.approval_id = approvalId;
       await db.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
       responseText = `I assigned this request to **Lado Central AI → ${definition.name}**. Review the task below and approve or reject it here in chat. Once approved, the deterministic worker will run and return its evidence-based result. No external AI provider is called.`;
-      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, approval_id: approvalId, approval_required: true };
+      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, approval_id: approvalId, risk_level: definition.risk, approval_required: true };
     } else {
       const result = await answerQuestion(message);
       responseText = result.answer;
