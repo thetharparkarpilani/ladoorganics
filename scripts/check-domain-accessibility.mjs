@@ -8,13 +8,35 @@ const entryPoints = [
   "http://www.ladoorganics.in/",
   "https://www.ladoorganics.in/",
 ];
-const publicPaths = ["/", "/robots.txt", "/sitemap.xml", "/api/health"];
+const publicPaths = ["/", "/store", "/our-story", "/knowledge", "/contact", "/experience-3d", "/robots.txt", "/sitemap.xml", "/api/health"];
+const dnsResolvers = [
+  { name: "Google Public DNS", endpoint: "https://dns.google/resolve" },
+  { name: "Cloudflare DNS", endpoint: "https://cloudflare-dns.com/dns-query" },
+];
 const failures = [];
 
 function report(ok, message) {
   const prefix = ok ? "PASS" : "FAIL";
   console.log(`[${prefix}] ${message}`);
   if (!ok) failures.push(message);
+}
+
+async function checkPublicResolver(host, resolver) {
+  try {
+    const endpoint = new URL(resolver.endpoint);
+    endpoint.searchParams.set("name", host);
+    endpoint.searchParams.set("type", "A");
+    const response = await fetch(endpoint, {
+      headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    const body = await response.json();
+    const answers = Array.isArray(body.Answer) ? body.Answer.filter((answer) => answer.type === 1) : [];
+    report(response.ok && body.Status === 0 && answers.length > 0,
+      `${resolver.name} resolves ${host}: ${answers.map((answer) => answer.data).join(", ") || "no A answer"}`);
+  } catch (error) {
+    report(false, `${resolver.name} DNS lookup for ${host} failed: ${error.message}`);
+  }
 }
 
 async function checkDns(host) {
@@ -85,10 +107,32 @@ async function checkPublicPath(path) {
       signal: AbortSignal.timeout(15000),
     });
     report(response.status === 200, `${canonical}${path} returned HTTP ${response.status}`);
+    console.log(`[INFO] ${path} response time: ${Date.now() - started} ms`);
 
-    if (path === "/api/health" && response.ok) {
+    if (path === "/" && response.ok) {
+      for (const [header, expected] of [
+        ["strict-transport-security", null],
+        ["content-security-policy", null],
+        ["x-content-type-options", "nosniff"],
+        ["x-frame-options", "DENY"],
+      ]) {
+        const value = response.headers.get(header);
+        report(Boolean(value) && (expected === null || value.toLowerCase() === expected.toLowerCase()),
+          `Homepage security header ${header}: ${value || "missing"}`);
+      }
+      await response.text();
+    } else if (path === "/api/health" && response.ok) {
       const body = await response.json();
       report(body.status === "ok" && (body.service === undefined || body.service === "lado-organics-web"), "Public health endpoint is healthy and exposes no unexpected service identity");
+    } else if (path === "/robots.txt" && response.ok) {
+      const body = await response.text();
+      report(body.includes(`${canonical}/sitemap.xml`), "robots.txt advertises the canonical sitemap URL");
+    } else if (path === "/sitemap.xml" && response.ok) {
+      const body = await response.text();
+      report(body.includes(`<loc>${canonical}/</loc>`), "sitemap.xml contains the canonical homepage URL");
+      report(!body.includes("ladoorganics.vercel.app"), "sitemap.xml does not leak the staging hostname");
+    } else if (response.ok) {
+      await response.arrayBuffer();
     }
   } catch (error) {
     report(false, `${canonical}${path} failed: ${error.message}`);
