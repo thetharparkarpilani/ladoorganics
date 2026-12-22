@@ -12,11 +12,12 @@ export async function GET(req: NextRequest) {
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
-    const [missions, integrations, policies, events, agents, tasks] = await Promise.all([
-      db.query("SELECT id::text,title,objective,status,risk_level,missing_information,created_at,updated_at FROM public.central_ai_missions WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]),
+    const [missions, integrations, policies, events, knowledge, agents, tasks] = await Promise.all([
+      db.query("SELECT id::text,title,objective,status,risk_level,plan,missing_information,created_at,updated_at FROM public.central_ai_missions WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]),
       db.query("SELECT provider_key,display_name,capability,connection_status,last_checked_at,last_error FROM public.central_ai_integrations ORDER BY display_name"),
       db.query("SELECT policy_key,title,description,risk_level,decision,enabled,updated_at FROM public.central_ai_policy_rules ORDER BY risk_level DESC,title"),
       db.query("SELECT id::text,event_type,severity,source,summary,details,created_at FROM public.central_ai_events ORDER BY created_at DESC LIMIT 20"),
+      db.query("SELECT id::text,title,category,source_label,source_url,verification_status,verified_at,updated_at FROM public.central_ai_knowledge_items WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 40", [actor.email]),
       db.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled)::int AS enabled,COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM public.lado_agents"),
       db.query("SELECT COUNT(*) FILTER (WHERE status='queued')::int AS queued,COUNT(*) FILTER (WHERE status='running')::int AS running,COUNT(*) FILTER (WHERE status='failed')::int AS failed,COUNT(*) FILTER (WHERE status='completed')::int AS completed FROM public.lado_agent_tasks WHERE requested_by=$1", [actor.email]),
     ]);
@@ -26,6 +27,7 @@ export async function GET(req: NextRequest) {
       integrations: integrations.rows,
       policies: policies.rows,
       events: events.rows,
+      knowledge: knowledge.rows,
       summary: {
         agents: agents.rows[0] || { total: 0, enabled: 0, ready: 0 },
         tasks: tasks.rows[0] || { queued: 0, running: 0, failed: 0, completed: 0 },
@@ -51,6 +53,33 @@ export async function POST(req: NextRequest) {
   const objective = clean(body?.objective, 5000);
   if (objective.length < 12) return NextResponse.json({ error: "Describe the objective in at least 12 characters." }, { status: 400, headers });
 
+  if (action === "save_knowledge") {
+    if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can add business knowledge." }, { status: 403, headers });
+    const title = clean(body?.title, 180);
+    const content = clean(body?.content, 20000);
+    const category = clean(body?.category, 40);
+    const sourceLabel = clean(body?.sourceLabel, 180);
+    const sourceUrl = clean(body?.sourceUrl, 1000);
+    if (title.length < 2 || content.length < 5 || !["business","product","policy","technical","customer_support","compliance","decision"].includes(category)) {
+      return NextResponse.json({ error: "Enter a title, useful content and a valid category." }, { status: 400, headers });
+    }
+    if (sourceUrl && !/^https:\/\//i.test(sourceUrl)) return NextResponse.json({ error: "Knowledge source URLs must use HTTPS." }, { status: 400, headers });
+    const saved = await db.query(
+      "INSERT INTO public.central_ai_knowledge_items(owner_email,title,category,content,source_label,source_url,verification_status) VALUES($1,$2,$3,$4,$5,$6,'unverified') RETURNING id::text,title,category,verification_status,created_at",
+      [actor.email,title,category,content,sourceLabel || null,sourceUrl || null],
+    );
+    await db.query("INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('knowledge.created','info','central-ai','An unverified knowledge item was added for owner review.',$1::jsonb)", [JSON.stringify({ knowledgeId: saved.rows[0].id, owner: actor.email })]);
+    return NextResponse.json({ ok: true, item: saved.rows[0] }, { status: 201, headers });
+  }
+  if (action === "verify_knowledge") {
+    if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can verify business knowledge." }, { status: 403, headers });
+    const id = clean(body?.id, 50);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: "Invalid knowledge item." }, { status: 400, headers });
+    const verified = await db.query("UPDATE public.central_ai_knowledge_items SET verification_status='verified',verified_by=$2,verified_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND owner_email=$2 AND verification_status IN ('unverified','stale') AND (source_label IS NOT NULL OR source_url IS NOT NULL) RETURNING id::text,title", [id,actor.email]);
+    if (!verified.rows[0]) return NextResponse.json({ error: "Item not found, already reviewed, or missing a source reference. Add a source before verification." }, { status: 409, headers });
+    await db.query("INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('knowledge.verified','info','central-ai','The owner verified a knowledge item.',$1::jsonb)", [JSON.stringify({ knowledgeId: id, owner: actor.email })]);
+    return NextResponse.json({ ok: true, item: verified.rows[0] }, { headers });
+  }
   const plan = planCentralAIMission(objective);
   const client = await db.getClient();
   try {
