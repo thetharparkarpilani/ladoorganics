@@ -68,6 +68,7 @@ export type LadoShareChannel =
   | "pinterest"
   | "email"
   | "instagram"
+  | "copy_link"
   | "native";
 
 export function buildLadoConnectShareUrl({
