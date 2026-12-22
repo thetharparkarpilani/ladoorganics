@@ -12,7 +12,7 @@ const context = {
   order_status:[{status:"pending_confirmation",count:3}],
   recent_orders:[{order_number:"LO-TEST-001",status:"pending_confirmation",payment_method:"COD",total_inr:1000,created_at:"2026-12-18T00:00:00Z"}],
   inventory:[{slug:"ghee",name_en:"A2 Ghee",label:"500g",sku:"GHEE-500",stock_qty:2,price_inr:1200}],
-  published_knowledge:[{category:"shipping",title:"Shipping policy",question_patterns:["shipping"],answer:"Approved shipping policy."}],
+  published_knowledge:[{category:"shipping",title:"Shipping policy",question_patterns:"shipping | delivery policy",answer:"Approved shipping policy."}],
   published_products:[{name_en:"A2 Ghee",production_method:"Bilona"}],
   contact_consent_aggregates:[{whatsapp_opt_in:true,customer_count:5},{whatsapp_opt_in:false,customer_count:2}],
   waitlist_status_aggregates:[{status:"active",entry_count:4}],
