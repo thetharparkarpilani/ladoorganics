@@ -1,0 +1,143 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getAdminActor } from "@/lib/admin-auth";
+import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const headers = { "Cache-Control": "private, no-store, max-age=0" };
+const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const uuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+function routeAgent(message: string) {
+  const text = message.toLowerCase();
+  if (/\b(stock|inventory|replenish|out of stock)\b/.test(text)) return "inventory-manager";
+  if (/\b(order|payment|checkout|fulfil|fulfill)\b/.test(text)) return "order-manager";
+  if (/\b(customer|support|complaint|reply)\b/.test(text)) return "customer-support";
+  if (/\b(marketing|campaign|promotion)\b/.test(text)) return "marketing-manager";
+  if (/\b(instagram|social|facebook|reel|post)\b/.test(text)) return "social-media-manager";
+  if (/\b(seo|search ranking|metadata)\b/.test(text)) return "seo-manager";
+  if (/\b(sales|wholesale|b2b|lead)\b/.test(text)) return "sales-manager";
+  if (/\b(product|catalogue|catalog|pricing|description)\b/.test(text)) return "product-manager";
+  if (/\b(ship|dispatch|delivery|tracking)\b/.test(text)) return "shipping-manager";
+  if (/\b(return|refund)\b/.test(text)) return "returns-manager";
+  if (/\b(supplier|purchase|procurement)\b/.test(text)) return "supplier-manager";
+  if (/\b(finance|revenue|expense|profit|accounts)\b/.test(text)) return "finance-analyst";
+  if (/\b(quality|compliance|fssai|batch|lab report)\b/.test(text)) return "quality-compliance";
+  if (/\b(website|code|bug|github|deploy|build|program|developer)\b/.test(text)) return "website-operations";
+  return "central-manager";
+}
+
+function isWorkRequest(message: string) {
+  return /^(please\s+)?(assign|ask|tell|delegate|make|create|build|fix|update|review|audit|check|prepare|run|investigate|implement|develop|deploy|publish|send|delete|change|do)\b/i.test(message)
+    || /\b(assign this|give this work|give .* task|central agent|central ai)\b/i.test(message);
+}
+
+async function answerQuestion(message: string) {
+  const q = message.toLowerCase();
+  if (/\b(order|orders|revenue|sales|paid|pending)\b/.test(q)) {
+    const r = await db.query(`SELECT COUNT(*)::int AS orders,
+      COUNT(*) FILTER (WHERE status='pending_confirmation')::int AS pending,
+      COUNT(*) FILTER (WHERE payment_status='paid')::int AS paid_orders,
+      COALESCE(SUM(total_inr) FILTER (WHERE payment_status='paid'),0)::bigint AS collected
+      FROM orders WHERE status <> 'cancelled'`);
+    const x = r.rows[0] || {};
+    return { answer: `Order snapshot: ${Number(x.orders || 0)} non-cancelled orders, ${Number(x.pending || 0)} awaiting confirmation, ${Number(x.paid_orders || 0)} marked paid, and ₹${Number(x.collected || 0).toLocaleString("en-IN")} recorded as collected revenue. This is a live database snapshot, not a settlement reconciliation.`, source: "orders" };
+  }
+  if (/\b(stock|inventory|variant|out of stock)\b/.test(q)) {
+    const r = await db.query(`SELECT COUNT(*)::int AS variants,
+      COUNT(*) FILTER (WHERE v.stock_qty<=0)::int AS out_of_stock,
+      COUNT(*) FILTER (WHERE v.stock_qty BETWEEN 1 AND 5)::int AS low_stock,
+      COALESCE(SUM(v.stock_qty),0)::int AS units
+      FROM product_variants v JOIN products p ON p.id=v.product_id WHERE p.is_active=TRUE`);
+    const x = r.rows[0] || {};
+    return { answer: `Inventory snapshot: ${Number(x.variants || 0)} active product variants, ${Number(x.units || 0)} units recorded, ${Number(x.out_of_stock || 0)} out of stock and ${Number(x.low_stock || 0)} at low stock (1–5 units). No stock was changed.`, source: "inventory" };
+  }
+  if (/\b(customer|customers)\b/.test(q)) {
+    const r = await db.query("SELECT COUNT(*)::int AS total FROM users WHERE role='customer'");
+    return { answer: `There are ${Number(r.rows[0]?.total || 0)} customer accounts recorded. I have not exposed personal contact details.`, source: "customers" };
+  }
+  if (/\b(agent|agents|task|tasks|approval|approvals|central)\b/.test(q)) {
+    const r = await db.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE enabled)::int AS enabled,
+      COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM lado_agents`);
+    const t = await db.query(`SELECT COUNT(*) FILTER (WHERE status='queued')::int AS queued,
+      COUNT(*) FILTER (WHERE status='needs_approval')::int AS approval FROM lado_agent_tasks`);
+    return { answer: `Agent control plane: ${Number(r.rows[0]?.total || 0)} registered agents, ${Number(r.rows[0]?.enabled || 0)} enabled, ${Number(r.rows[0]?.ready || 0)} runtime-ready. Task queue: ${Number(t.rows[0]?.queued || 0)} queued and ${Number(t.rows[0]?.approval || 0)} waiting for approval. Routine worker rules are deterministic; no model API is called for this answer.`, source: "agents" };
+  }
+  return { answer: "I can answer live questions about orders and collected revenue, inventory and low stock, customer totals, and agent/task status. I can also turn a clear instruction into a Central Agent task for owner approval. I do not invent missing facts, send messages, publish content, change prices, refund payments, edit production code, or deploy from this chat.", source: "help" };
+}
+
+export async function GET(req: NextRequest) {
+  const actor = await getAdminActor(req, "staff");
+  if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
+  try {
+    const conversations = await db.query("SELECT id::text,title,created_at,updated_at FROM ai_conversations WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]);
+    const recent = await db.query("SELECT id::text,title,status,assigned_agent_key,created_at,completed_at,last_error FROM lado_agent_tasks WHERE requested_by=$1 ORDER BY created_at DESC LIMIT 12", [actor.email]);
+    return NextResponse.json({ conversations: conversations.rows, recentTasks: recent.rows }, { headers });
+  } catch (error) {
+    console.error("Central AI history load failed:", error);
+    return NextResponse.json({ error: "Central AI storage is unavailable. Check migration 040 and database connectivity." }, { status: 503, headers });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const actor = await getAdminActor(req, "staff");
+  if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
+  const body = await req.json().catch(() => null);
+  const message = clean(body?.message, 5000);
+  let conversationId = clean(body?.conversationId, 40);
+  if (message.length < 2) return NextResponse.json({ error: "Enter a message of at least two characters." }, { status: 400, headers });
+  if (conversationId && !uuid(conversationId)) return NextResponse.json({ error: "Invalid conversation." }, { status: 400, headers });
+
+  const client = await db.getClient();
+  try {
+    await client.query("BEGIN");
+    if (conversationId) {
+      const found = await client.query("SELECT id FROM ai_conversations WHERE id=$1::uuid AND owner_email=$2 FOR UPDATE", [conversationId, actor.email]);
+      if (!found.rows[0]) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Conversation not found." }, { status: 404, headers }); }
+    } else {
+      const created = await client.query("INSERT INTO ai_conversations(owner_email,title) VALUES($1,$2) RETURNING id::text", [actor.email, message.slice(0, 72)]);
+      conversationId = created.rows[0].id as string;
+    }
+    await client.query("INSERT INTO ai_messages(conversation_id,owner_email,role,content) VALUES($1::uuid,$2,'user',$3)", [conversationId, actor.email, message]);
+    await client.query("UPDATE ai_conversations SET updated_at=NOW() WHERE id=$1::uuid", [conversationId]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    client.release();
+    console.error("Central AI message save failed:", error);
+    return NextResponse.json({ error: "Unable to save this message." }, { status: 503, headers });
+  }
+
+  try {
+    let responseText = "";
+    let metadata: Record<string, unknown> = { mode: "deterministic_code_first", ai_provider_called: false };
+    let task: Record<string, unknown> | null = null;
+    if (isWorkRequest(message)) {
+      const agentKey = routeAgent(message);
+      const definition = LADO_AGENT_DEFINITIONS.find((agent) => agent.key === agentKey) || LADO_AGENT_DEFINITIONS[0];
+      const title = message.slice(0, 160);
+      const inserted = await db.query(
+        "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
+        [agentKey, title, message, actor.email, JSON.stringify({ source: "central-ai-chat", conversation_id: conversationId, routed_by: "deterministic_intent_router" })],
+      );
+      task = inserted.rows[0] as Record<string, unknown>;
+      await db.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)", [task.id, definition.risk, actor.email]);
+      await db.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, task.id, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
+      responseText = `I assigned this request to **Lado Central AI → ${definition.name}** and saved it in the agent queue. It is waiting for owner approval in **Agent Control → Approval inbox**. Nothing has executed yet. The current specialist runtime is read-only and draft-oriented; it cannot modify live business records or perform external actions.`;
+      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: task.id, approval_required: true };
+    } else {
+      const result = await answerQuestion(message);
+      responseText = result.answer;
+      metadata = { ...metadata, intent: "answer_question", source: result.source };
+    }
+    await db.query("INSERT INTO ai_messages(conversation_id,owner_email,role,content,metadata) VALUES($1::uuid,$2,'assistant',$3,$4::jsonb)", [conversationId, actor.email, responseText, JSON.stringify(metadata)]);
+    await db.query("UPDATE ai_conversations SET updated_at=NOW() WHERE id=$1::uuid", [conversationId]);
+    client.release();
+    return NextResponse.json({ conversationId, response: { role: "assistant", content: responseText, metadata }, task }, { headers });
+  } catch (error) {
+    client.release();
+    console.error("Central AI request failed:", error);
+    return NextResponse.json({ error: "I saved your message, but could not complete the request. No external action or AI provider call was made." }, { status: 503, headers });
+  }
+}
