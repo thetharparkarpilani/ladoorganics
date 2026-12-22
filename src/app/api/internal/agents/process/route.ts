@@ -235,7 +235,7 @@ async function createProposedSubtasks(
     const instruction = typeof proposal.instruction === "string" ? proposal.instruction.trim().slice(0, 5000) : "";
     if (!agent || title.length < 3 || instruction.length < 5) continue;
     const duplicate = await client.query(
-      "SELECT id::text FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND title=$2 AND status IN ('queued','needs_approval','running') AND created_at>NOW()-INTERVAL '24 hours' LIMIT 1",
+      "SELECT id::text FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND status IN ('queued','needs_approval','running') AND created_at>NOW()-INTERVAL '24 hours' LIMIT 1",
       [agent.key, title],
     );
     if (duplicate.rows[0]) continue;
