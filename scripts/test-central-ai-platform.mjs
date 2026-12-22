@@ -3,9 +3,10 @@ import { readFile } from "node:fs/promises";
 import { classifyCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [planner, migration, route, ui, page, roadmap, shell, palette, worker, monitor, vercelConfig] = await Promise.all([
+const [planner, migration, approvalMigration, route, ui, page, roadmap, shell, palette, worker, monitor, vercelConfig] = await Promise.all([
   read("src/lib/central-ai-platform.ts"),
   read("db/migrations/042_central_ai_mission_control.sql"),
+  read("db/migrations/043_approval_action_fingerprints.sql"),
   read("src/app/api/admin/ai/control-plane/route.ts"),
   read("src/components/AdminAIMissionControl.tsx"),
   read("src/app/admin/ai/mission-control/page.tsx"),
@@ -63,6 +64,12 @@ assert.match(route, /No work was executed/);
 assert.match(worker, /evaluateTaskPolicy/);
 assert.match(worker, /central_ai_policy_rules/);
 assert.match(worker, /ownerApprovalVerified/);
+assert.match(worker, /action_fingerprint=a.approved_fingerprint/);
+assert.match(worker, /lado_agent_approval_fingerprint/);
+assert.match(approvalMigration, /lado_agent_approval_fingerprint/);
+assert.match(approvalMigration, /approved_fingerprint/);
+assert.match(approvalMigration, /BEFORE INSERT OR UPDATE/);
+assert.match(approvalMigration, /Approval invalidated/);
 assert.match(worker, /savePolicyBlock/);
 assert.match(worker, /task.policy_blocked/);
 assert.match(worker, /verified_business_knowledge/);
