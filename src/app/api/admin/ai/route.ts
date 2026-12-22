@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
     let responseText = "";
     let metadata: Record<string, unknown> = { mode: "deterministic_code_first", ai_provider_called: false };
     let task: Record<string, unknown> | null = null;
-    const approvalCommand = message.match(/^(?:please\\s+)?(approve|reject)(?:\\s+(?:that|this))?(?:\\s+task)?(?:\\s+([0-9a-f-]{36}))?\\s*[.!]?$/i);
+    const approvalCommand = message.match(/^(?:please\s+)?(approve|reject)(?:\s+(?:that|this))?(?:\s+task)?(?:\s+([0-9a-f-]{36}))?\s*[.!]?$/i);
     if (approvalCommand) {
       if (actor.role !== "owner") {
         client.release();
