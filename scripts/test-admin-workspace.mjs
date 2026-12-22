@@ -55,6 +55,7 @@ assert.match(developerPage, /Pull requests/);
 assert.match(developerPage, /Repository explorer/);
 assert.match(developerPage, /filePreview\.content/);
 assert.match(developerApi, /requestedPath\.includes/);
+assert.match(developerApi, /requestedPath\.length > 0/);
 assert.match(developerApi, /60000/);
 assert.match(developerPage, /Read-only inspection/);
 assert.match(developerApi, /getAdminActor\(req, "staff"\)/);
