@@ -94,7 +94,19 @@ export default function AdminCommandPalette() {
     return items.sort((a, b) => Number(recent.includes(b.href)) - Number(recent.includes(a.href)));
   }, [query, recent]);
 
-  const toggleFavorite = (href: string) => {\n    setFavorites((current) => {\n      const next = current.includes(href) ? current.filter((item) => item !== href) : [...current, href];\n      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(next)); } catch { /* Favorites are optional local convenience. */ }\n      return next;\n    });\n  };\n\n  const execute = (href: string) => {
+  const toggleFavorite = (href: string) => {
+    setFavorites((current) => {
+      const next = current.includes(href) ? current.filter((item) => item !== href) : [...current, href];
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // Favorites are an optional local convenience.
+      }
+      return next;
+    });
+  };
+
+  const execute = (href: string) => {
     setOpen(false);
     if (href === pathname) {
       router.refresh();
