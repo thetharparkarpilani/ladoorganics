@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+import { taskRequiresAi } from "@/lib/lado-agent-rules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +58,7 @@ export async function GET(req:NextRequest){
   for(const row of enabled.rows as Array<{agent_key:string}>){
    const check=DAILY_CHECKS[row.agent_key];
    const definition=LADO_AGENT_DEFINITIONS.find(agent=>agent.key===row.agent_key);
-   if(!check||!definition){skipped++;continue;}
+   if(!check||!definition||taskRequiresAi(check.title,check.instruction)){skipped++;continue;}
    const existing=await client.query(
     "SELECT id FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND status IN ('queued','needs_approval','running') LIMIT 1",
     [row.agent_key,check.title],
