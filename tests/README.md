@@ -3,11 +3,14 @@
 ## Commands
 
 - `npm run test:website-unit` — deterministic unit tests for reusable domain and presentation helpers.
+- `npm run test:customer-inputs` — checkout/customer field validation, including Indian mobile numbers, email, name, PIN code and address boundaries.
 - `npm run test:route-inventory` — checks the tracked App Router inventory, page exports and API handler exports.
 - `npm run test:all` — runs the new tests and the repository's existing deterministic/contract test scripts.
 - `npm run test:db-migrations` — PostgreSQL migration/RLS integration suite; requires an isolated disposable `DATABASE_URL`.
 
 ## Current unit-test coverage
+
+Customer-input tests cover valid/invalid Indian mobile formats (including +91, leading 0, spaces and hyphens), malformed/short/long phone values, Unicode names, email syntax and length, six-digit Indian PIN codes, required address fields, oversized values and markup/control characters. The shared validation helper is used by both checkout order creation and customer profile updates. Phone format checks do not verify number ownership; no SMS OTP is sent.
 
 The initial native Node test suite covers connect-card context and URL generation, vCard formatting, post-auth redirect sanitization, community text and image URL sanitization, user-owned storage paths, external-anchor classification, original product image mapping, loyalty tier boundaries, locale completeness and motion design tokens.
 
