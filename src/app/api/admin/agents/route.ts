@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
     const [agents, tasks, approvals, activity] = await Promise.all([
       db.query("SELECT agent_key,name,description,agent_type,domain,risk_level,enabled,runtime_ready,last_heartbeat_at,updated_at FROM lado_agents ORDER BY CASE WHEN agent_type='central' THEN 0 ELSE 1 END,name"),
       db.query("SELECT id::text,assigned_agent_key,title,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 30"),
-      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at ASC LIMIT 30"),
+      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action='execute_task' ORDER BY a.created_at ASC LIMIT 30"),
       db.query("SELECT id,agent_key,event_type,summary,actor,created_at FROM lado_agent_activity ORDER BY created_at DESC LIMIT 30"),
     ]);
     const rows = agents.rows as Array<{ enabled: boolean; runtime_ready: boolean }>;
@@ -76,12 +76,11 @@ export async function GET(req: NextRequest) {
         queuedTasks: tasks.rows.filter((x) => x.status === "queued").length,
       },
       runtime: {
-        providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim()),
         schedulerConfigured: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         executionEnabled: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32),
         note: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 32)
-          ? "Code-first runtime is configured. Routine checks use deterministic TypeScript rules and read-only database snapshots with zero AI tokens. Generative tasks pause for a separate, task-specific owner approval before Gemini can be called."
-          : "Configure a CRON_SECRET of at least 32 characters. Routine code-first execution does not require a Gemini API key.",
+          ? "Zero-token runtime is configured. Every registered specialist uses deterministic TypeScript rules and allowlisted read-only database snapshots. Owner-approved tasks are dispatched through the protected worker."
+          : "Configure a CRON_SECRET of at least 32 characters to dispatch owner-approved deterministic tasks.",
       },
       registryCount: LADO_AGENT_DEFINITIONS.length,
       permissions: { isOwner: actor.role === "owner" },
@@ -189,7 +188,7 @@ export async function POST(req: NextRequest) {
         );
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
-          [taskId, "approval." + decision, (approval.rows[0].requested_action === "use_ai_tokens" ? "AI token use " : "Task ") + decision + " by the owner. Any provider call remains scoped to this task.", actor.email],
+          [taskId, "approval." + decision, "Task " + decision + " by the owner in Agent Control. No external AI provider is called.", actor.email],
         );
         await client.query("COMMIT");
         const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;

@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { getAdminClientToken } from "@/lib/admin-client";
 
 type Message = { role: "user" | "assistant"; content: string; metadata?: Record<string, unknown> };
+type Approval = { approval_id: string; task_id: string; requested_action: string; risk_level: string; expires_at: string; title: string; instruction: string; assigned_agent_key: string };
 type Conversation = { id: string; title: string; updated_at: string };
-type Task = { id: string; title: string; status: string; assigned_agent_key: string; created_at: string; completed_at?: string | null; last_error?: string | null };
+type Task = { id: string; title: string; status: string; assigned_agent_key: string; created_at: string; completed_at?: string | null; last_error?: string | null; result?: { summary?: string; analysis?: string; draft?: string; missing_information?: string[]; recommendations?: string[] } | null };
 
 const starters = ["How many orders and how much revenue have we collected?", "Show me low-stock inventory", "How many agents are active?", "Assign the Central Agent to audit the website"];
 
@@ -13,6 +14,9 @@ export default function AdminAIWorkspace() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [isOwner, setIsOwner] = useState(false);
+  const [actingApproval, setActingApproval] = useState("");
   const [conversationId, setConversationId] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,10 +38,13 @@ export default function AdminAIWorkspace() {
       if (!response.ok) throw new Error(data.error || "Unable to load AI workspace.");
       setConversations(data.conversations || []);
       setTasks(data.recentTasks || []);
+      setApprovals(data.pendingApprovals || []);
+      setIsOwner(data.isOwner === true);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load AI workspace."); }
   }, [token]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { const timer = window.setInterval(() => { void load(); }, 5000); return () => window.clearInterval(timer); }, [load]);
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
 
   const openConversation = async (id: string) => {
@@ -65,12 +72,38 @@ export default function AdminAIWorkspace() {
       if (!response.ok) throw new Error(data.error || "Central AI could not complete this request.");
       if (data.conversationId) setConversationId(data.conversationId);
       setMessages((old) => [...old, { role: "assistant", content: data.response.content, metadata: data.response.metadata }]);
-      if (data.task) setNotice("Task recorded. Review it in Agent Control → Approval inbox.");
+      if (data.task) setNotice("Task created. Approve or reject it directly below this message.");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Request failed.");
       setMessages((old) => [...old, { role: "assistant", content: "I couldn't complete that request. Please check the connection and try again." }]);
     } finally { setBusy(false); }
+  };
+
+  const reviewApproval = async (approvalId: string, decision: "approve" | "reject") => {
+    if (!approvalId || actingApproval) return;
+    setActingApproval(approvalId); setError(""); setNotice("");
+    try {
+      const auth = await token();
+      const response = await fetch("/api/admin/agents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": auth },
+        body: JSON.stringify({ action: "review_task", approvalId, decision, note: "Reviewed and decided in Central AI chat." }),
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Approval action failed.");
+      setNotice(data.message || (decision === "approve" ? "Approved." : "Rejected."));
+      await load();
+      if (decision === "approve") {
+        setMessages((old) => old.map((item) => item.metadata?.approval_id === approvalId
+          ? { ...item, metadata: { ...item.metadata, approval_status: "approved" } } : item));
+      } else {
+        setMessages((old) => old.map((item) => item.metadata?.approval_id === approvalId
+          ? { ...item, metadata: { ...item.metadata, approval_status: "rejected" } } : item));
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : "Approval action failed."); }
+    finally { setActingApproval(""); }
   };
 
   const fresh = () => { setConversationId(""); setMessages([]); setNotice("New conversation ready."); setError(""); };
@@ -84,7 +117,7 @@ export default function AdminAIWorkspace() {
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><p className="text-sm font-semibold text-white">Lado Central</p><p className="mt-1 text-[11px] text-emerald-300">● Deterministic runtime · AI provider calls: disabled</p></div><span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] text-emerald-200">LOCAL RULE ENGINE</span></div>
         <div className="min-h-[420px] max-h-[62vh] space-y-4 overflow-y-auto p-5">
           {!messages.length && <div className="mx-auto max-w-xl py-12 text-center"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-300/10 text-2xl text-emerald-200">✳</div><h2 className="text-xl font-semibold text-white">What should Lado work on?</h2><p className="mt-2 text-sm text-white/50">Ask about live business data or give the Central Agent a clear instruction.</p><div className="mt-6 grid gap-2 sm:grid-cols-2">{starters.map((item) => <button key={item} onClick={() => void send(undefined, item)} className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-left text-xs text-white/70 transition hover:border-emerald-300/40 hover:bg-emerald-300/5">{item}</button>)}</div></div>}
-          {messages.map((item, index) => <div key={index} className={item.role === "user" ? "ml-auto max-w-[88%]" : "mr-auto max-w-[94%]"}><p className="mb-1 text-[10px] uppercase tracking-wider text-white/35">{item.role === "user" ? "YOU" : "LADO CENTRAL · CODE-FIRST"}</p><div className={item.role === "user" ? "rounded-2xl rounded-tr-sm bg-emerald-300 px-4 py-3 text-sm text-[#10201b]" : "rounded-2xl rounded-tl-sm border border-white/10 bg-white/[.045] px-4 py-3 text-sm leading-6 text-white/85"}><p className="whitespace-pre-wrap">{item.content}</p></div></div>)}
+          {messages.map((item, index) => <div key={index} className={item.role === "user" ? "ml-auto max-w-[88%]" : "mr-auto max-w-[94%]"}><p className="mb-1 text-[10px] uppercase tracking-wider text-white/35">{item.role === "user" ? "YOU" : "LADO CENTRAL · CODE-FIRST"}</p><div className={item.role === "user" ? "rounded-2xl rounded-tr-sm bg-emerald-300 px-4 py-3 text-sm text-[#10201b]" : "rounded-2xl rounded-tl-sm border border-white/10 bg-white/[.045] px-4 py-3 text-sm leading-6 text-white/85"}><p className="whitespace-pre-wrap">{item.content}</p></div>{Boolean(item.metadata?.approval_id) && <div className="mt-2 rounded-xl border border-amber-300/20 bg-amber-300/[.06] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-amber-100">Owner approval · {String(item.metadata?.risk_level || "high").toUpperCase()} RISK</p><span className="text-[10px] text-white/45">{String(item.metadata?.approval_status || "pending").toUpperCase()}</span></div><p className="mt-1 text-[11px] text-white/60">{String(item.metadata?.task_title || "Delegated task")} · #{String(item.metadata?.task_id || "").slice(0,8)} · {String(item.metadata?.agent_key || "central-manager")}</p>{!item.metadata?.approval_status && isOwner && <div className="mt-3 flex gap-2"><button disabled={Boolean(actingApproval)} onClick={() => void reviewApproval(String(item.metadata?.approval_id), "approve")} className="rounded-lg bg-emerald-300 px-3 py-2 text-xs font-bold text-[#10201b] disabled:opacity-40">{actingApproval === item.metadata?.approval_id ? "Working…" : "Approve & run"}</button><button disabled={Boolean(actingApproval)} onClick={() => void reviewApproval(String(item.metadata?.approval_id), "reject")} className="rounded-lg border border-red-300/25 px-3 py-2 text-xs text-red-200 disabled:opacity-40">Reject</button></div>}{!isOwner && <p className="mt-2 text-[10px] text-white/40">Only the account owner can approve this task.</p>}</div>}</div>)}
           {busy && <div className="text-xs text-emerald-200/70">Central Agent is processing your request…</div>}
           <div ref={bottom} />
         </div>
@@ -94,8 +127,8 @@ export default function AdminAIWorkspace() {
       </section>
       <aside className="space-y-4">
         <section className="rounded-2xl border border-white/10 bg-[#101a19] p-4"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-white">Recent conversations</h2><button onClick={() => void load()} className="text-[10px] text-emerald-300">Refresh</button></div><div className="mt-3 space-y-1">{conversations.length ? conversations.map((item) => <button key={item.id} onClick={() => void openConversation(item.id)} className={"block w-full truncate rounded-lg px-3 py-2 text-left text-xs " + (conversationId === item.id ? "bg-emerald-300/10 text-emerald-200" : "text-white/55 hover:bg-white/5")}>{item.title}</button>) : <p className="text-xs text-white/35">No saved conversations yet.</p>}</div></section>
-        <section className="rounded-2xl border border-white/10 bg-[#101a19] p-4"><h2 className="text-sm font-semibold text-white">Agent task queue</h2><div className="mt-3 space-y-3">{tasks.length ? tasks.map((task) => <div key={task.id} className="border-b border-white/5 pb-3 last:border-0"><p className="line-clamp-2 text-xs text-white/75">{task.title}</p><p className="mt-1 text-[10px] text-white/35">{task.assigned_agent_key} · {task.status.replaceAll("_", " ")}</p></div>) : <p className="text-xs text-white/35">No tasks recorded.</p>}</div><a href="/admin/agents" className="mt-3 inline-block text-xs text-emerald-300 hover:text-emerald-200">Open Agent Control ↗</a></section>
-        <section className="rounded-2xl border border-amber-300/15 bg-amber-300/[.045] p-4"><h2 className="text-xs font-semibold text-amber-100">Execution boundaries</h2><ul className="mt-2 space-y-2 text-[11px] leading-5 text-white/50"><li>• Live data answers are read-only.</li><li>• Delegated tasks wait for owner approval.</li><li>• Existing agents produce deterministic reports and drafts.</li><li>• Code editing, external messages, publishing, payments and production deploys are not executed by this chat runtime.</li></ul></section>
+        <section className="rounded-2xl border border-white/10 bg-[#101a19] p-4"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-white">Awaiting your approval</h2><span className="rounded-full bg-amber-300/10 px-2 py-1 text-[10px] text-amber-200">{approvals.length}</span></div><div className="mt-3 space-y-3">{approvals.length ? approvals.map((approval) => <div key={approval.approval_id} className="rounded-xl border border-amber-300/15 bg-amber-300/[.04] p-3"><p className="text-xs font-semibold text-white">{approval.title}</p><p className="mt-1 text-[10px] text-white/45">{approval.assigned_agent_key} · {approval.risk_level} risk</p><p className="mt-2 line-clamp-3 text-[11px] text-white/55">{approval.instruction}</p>{isOwner && <div className="mt-3 flex gap-2"><button disabled={Boolean(actingApproval)} onClick={() => void reviewApproval(approval.approval_id,"approve")} className="rounded-lg bg-emerald-300 px-3 py-2 text-[11px] font-bold text-[#10201b] disabled:opacity-40">Approve & run</button><button disabled={Boolean(actingApproval)} onClick={() => void reviewApproval(approval.approval_id,"reject")} className="rounded-lg border border-red-300/25 px-3 py-2 text-[11px] text-red-200 disabled:opacity-40">Reject</button></div>}</div>) : <p className="text-xs text-white/35">No pending task approvals.</p>}</div></section><section className="rounded-2xl border border-white/10 bg-[#101a19] p-4"><h2 className="text-sm font-semibold text-white">Agent task queue</h2><div className="mt-3 space-y-3">{tasks.length ? tasks.map((task) => <div key={task.id} className="border-b border-white/5 pb-3 last:border-0"><p className="line-clamp-2 text-xs text-white/75">{task.title}</p><p className="mt-1 text-[10px] text-white/35">{task.assigned_agent_key} · {task.status.replaceAll("_", " ")}</p>{task.result?.summary && <p className="mt-2 text-[11px] leading-5 text-emerald-200/75">{task.result.summary}</p>}{task.last_error && <p className="mt-2 text-[10px] text-red-200">{task.last_error}</p>}</div>) : <p className="text-xs text-white/35">No tasks recorded.</p>}</div><a href="/admin/agents" className="mt-3 inline-block text-xs text-emerald-300 hover:text-emerald-200">Open Agent Control ↗</a></section>
+        <section className="rounded-2xl border border-amber-300/15 bg-amber-300/[.045] p-4"><h2 className="text-xs font-semibold text-amber-100">Execution boundaries</h2><ul className="mt-2 space-y-2 text-[11px] leading-5 text-white/50"><li>• Live data answers are read-only.</li><li>• Owner can approve or reject directly in this chat.</li><li>• Approved specialist tasks run deterministic reports and drafts without model tokens.</li><li>• External publishing, messages, payments and production deploys remain separately gated; no model API key is used.</li></ul></section>
       </aside>
     </div>
   </div>;
