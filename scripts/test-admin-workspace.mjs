@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [palette, shell, styles, searchApi] = await Promise.all([
+const [palette, shell, styles, searchApi, orderWorkspace, customerWorkspace, productWorkspace, inventoryPage] = await Promise.all([
   read("src/components/AdminCommandPalette.tsx"),
   read("src/components/AdminShell.tsx"),
   read("src/app/globals.css"),
   read("src/app/api/admin/search/route.ts"),
+  read("src/components/AdminRecordWorkspace.tsx"),
+  read("src/components/AdminCustomerDirectory.tsx"),
+  read("src/components/AdminProductInventory.tsx"),
+  read("src/app/admin/inventory/page.tsx"),
 ]);
 
 const workspaces = [
@@ -33,6 +37,13 @@ assert.match(searchApi, /FROM users/);
 assert.match(searchApi, /FROM products/);
 assert.match(searchApi, /position\(lower\(\$1\)/);
 assert.match(searchApi, /LIMIT 5/);
+assert.match(searchApi, /admin\\/orders\\?search=/);
+assert.match(searchApi, /admin\\/customers\\?search=/);
+assert.match(searchApi, /admin\\/inventory\\?search=/);
+assert.match(orderWorkspace, /window\\.location\\.search/);
+assert.match(customerWorkspace, /window\\.location\\.search/);
+assert.match(inventoryPage, /initialSearch/);
+assert.match(productWorkspace, /initialSearch/);
 assert.match(shell, /<AdminCommandPalette \/>/);
 assert.match(shell, /lado:open-admin-command-palette/);
 assert.match(shell, /aria-label="Open command palette"/);
