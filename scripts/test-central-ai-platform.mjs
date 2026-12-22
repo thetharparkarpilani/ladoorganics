@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { classifyCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [planner, migration, route, ui, page, roadmap, shell, palette, worker] = await Promise.all([
+const [planner, migration, route, ui, page, roadmap, shell, palette, worker, monitor, vercelConfig] = await Promise.all([
   read("src/lib/central-ai-platform.ts"),
   read("db/migrations/042_central_ai_mission_control.sql"),
   read("src/app/api/admin/ai/control-plane/route.ts"),
@@ -13,6 +13,8 @@ const [planner, migration, route, ui, page, roadmap, shell, palette, worker] = a
   read("src/components/AdminShell.tsx"),
   read("src/components/AdminCommandPalette.tsx"),
   read("src/app/api/internal/agents/process/route.ts"),
+  read("src/app/api/internal/central-ai/monitor/route.ts"),
+  read("vercel.json"),
 ]);
 
 assert.match(planner, /planCentralAIMission/);
@@ -52,6 +54,11 @@ assert.match(worker, /verified_business_knowledge/);
 assert.match(worker, /Verified owner-approved knowledge matches/);
 assert.match(worker, /verification_status='verified'/);
 assert.match(worker, /external_actions_taken: false/);
+assert.match(monitor, /central_ai_health_checks/);
+assert.match(monitor, /central_ai_events/);
+assert.match(monitor, /stale_running/);
+assert.match(monitor, /externalActionsTaken: false/);
+assert.equal(JSON.parse(vercelConfig).crons.find((item) => item.path === "/api/internal/central-ai/monitor")?.schedule, "*/15 * * * *");
 assert.match(ui, /Generate mission plan/);
 assert.match(ui, /Integration readiness/);
 assert.match(ui, /KNOWLEDGE VAULT/);
