@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     const [agents, tasks, approvals, activity] = await Promise.all([
       db.query("SELECT agent_key,name,description,agent_type,domain,risk_level,enabled,runtime_ready,last_heartbeat_at,updated_at FROM lado_agents ORDER BY CASE WHEN agent_type='central' THEN 0 ELSE 1 END,name"),
       db.query("SELECT id::text,assigned_agent_key,title,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 30"),
-      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at ASC LIMIT 30"),
+      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at ASC LIMIT 30"),
       db.query("SELECT id,agent_key,event_type,summary,actor,created_at FROM lado_agent_activity ORDER BY created_at DESC LIMIT 30"),
     ]);
     const rows = agents.rows as Array<{ enabled: boolean; runtime_ready: boolean }>;
