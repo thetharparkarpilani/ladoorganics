@@ -126,7 +126,7 @@ async function runInteractionWithFallback(
         const status = getGeminiProviderStatus(firstError);
         const remainingMs = candidate.timeoutMs - (Date.now() - startedAt);
         const delayMs = getRetryAfterDelayMs(firstError);
-        if ((status === 429 || status === 503) && delayMs > 0 && delayMs + 2_500 < remainingMs) {
+        if (!params.singleAttempt && (status === 429 || status === 503) && delayMs > 0 && delayMs + 2_500 < remainingMs) {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
           interaction = await request(Math.max(2_500, remainingMs - delayMs));
         } else {
