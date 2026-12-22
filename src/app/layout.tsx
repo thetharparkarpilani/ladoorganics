@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
+import "./lado-cinematic-home.css";
 import "./lado-release.css";
 import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
