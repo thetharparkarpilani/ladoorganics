@@ -80,6 +80,7 @@ async function runInteractionWithFallback(
     responseFormat?: Parameters<GoogleGenAI["interactions"]["create"]>[0]["response_format"];
     maxOutputTokens: number;
     timeoutMs?: number;
+    singleAttempt?: boolean;
   },
 ): Promise<string | null> {
   const client = getClient();
@@ -88,8 +89,8 @@ async function runInteractionWithFallback(
   const primaryModel = getGeminiModel();
   // timeoutMs is the total provider budget shared by primary and fallback.
   // Short probes previously gave each model only 3.5 seconds, causing avoidable client timeouts.
-  const probeTimeoutMs = params.timeoutMs ? Math.max(2_500, Math.floor(params.timeoutMs / 2)) : undefined;
-  const candidates = primaryModel === FAST_GEMINI_FALLBACK_MODEL
+  const probeTimeoutMs = params.timeoutMs ? Math.max(2_500, Math.floor(params.singleAttempt ? params.timeoutMs : params.timeoutMs / 2)) : undefined;
+  const candidates = params.singleAttempt || primaryModel === FAST_GEMINI_FALLBACK_MODEL
     ? [{ model: primaryModel, timeoutMs: probeTimeoutMs ?? PRIMARY_TIMEOUT_MS }]
     : [
         { model: primaryModel, timeoutMs: probeTimeoutMs ?? PRIMARY_TIMEOUT_MS },
@@ -234,9 +235,10 @@ export async function generateGeminiStructured<T>(params: {
   schema: Record<string, unknown>;
   maxOutputTokens?: number;
   timeoutMs?: number;
+  singleAttempt?: boolean;
 }): Promise<T | null> {
   const totalBudgetMs = params.timeoutMs ?? 90_000;
-  const interactionBudgetMs = Math.floor(totalBudgetMs * 0.75);
+  const interactionBudgetMs = params.singleAttempt ? totalBudgetMs : Math.floor(totalBudgetMs * 0.75);
   const contentFallbackBudgetMs = totalBudgetMs - interactionBudgetMs;
   let raw: string | null;
 
@@ -251,8 +253,10 @@ export async function generateGeminiStructured<T>(params: {
       },
       maxOutputTokens: params.maxOutputTokens ?? 4096,
       timeoutMs: interactionBudgetMs,
+      singleAttempt: params.singleAttempt,
     });
   } catch (error) {
+    if (params.singleAttempt) throw error;
     const status = getGeminiProviderStatus(error);
     if (status !== 429 && status !== 503) throw error;
 
