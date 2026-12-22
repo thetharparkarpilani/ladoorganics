@@ -266,12 +266,13 @@ async function executeDraft(task: ClaimedTask) {
   if (!agent) throw new Error("Agent definition is unavailable.");
   const policyEvaluation = await evaluateTaskPolicy(task);
   const businessContext = await loadAgentContext(agent.key);
+  const contextData = businessContext.data as Record<string, unknown>;
   const result: DraftResult = evaluateLadoAgentTask({
     agentKey: agent.key, agentName: agent.name, title: task.title,
-    instruction: task.instruction, context: businessContext.data as Record<string, unknown>,
+    instruction: task.instruction, context: contextData,
   });
-  const verifiedKnowledge = Array.isArray(businessContext.data.verified_business_knowledge)
-    ? businessContext.data.verified_business_knowledge as Array<{ title?: string; category?: string; content?: string; source_label?: string; source_url?: string; verified_at?: string }>
+  const verifiedKnowledge = Array.isArray(contextData.verified_business_knowledge)
+    ? contextData.verified_business_knowledge as Array<{ title?: string; category?: string; content?: string; source_label?: string; source_url?: string; verified_at?: string }>
     : [];
   const terms = (task.title + " " + task.instruction).toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 4);
   const relevantKnowledge = verifiedKnowledge.filter((item) => {
