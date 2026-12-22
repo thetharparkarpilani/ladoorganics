@@ -74,4 +74,4 @@ assert.match(centralApi, /approval_id: approvalId/);
 assert.match(centralApi, /review_approval/);
 assert.match(agentWorker, /evaluateLadoAgentTask/);
 assert.doesNotMatch(agentWorker, /generateGeminiStructured|@\/lib\/gemini/);
-console.log("Admin workspace contracts passed: all 18 routes, keyboard navigation, local favorites and recent history, authenticated order/customer/product search, accessible launcher, and zero AI provider dependency.");
+console.log("Admin workspace contracts passed: all 19 routes, keyboard navigation, local favorites and recent history, authenticated order/customer/product search, accessible launcher, and zero AI provider dependency.");
