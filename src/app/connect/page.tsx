@@ -34,26 +34,22 @@ export const metadata: Metadata = {
 
 export default function ConnectCardPage() {
   return (
-    <main className="min-h-screen px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="text-xs font-bold uppercase tracking-widest text-[#123320] hover:text-[var(--terracotta)] hover:underline"
-          >
-            &larr; Back to Home
+    <main className="relative min-h-screen overflow-hidden bg-[#06150e] px-4 py-7 text-[#f8f1df] sm:px-6 sm:py-10 lg:px-8">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-12%,rgba(188,145,67,.16),transparent_42%),radial-gradient(ellipse_at_100%_85%,rgba(24,91,55,.2),transparent_36%)]" />
+      <div className="relative mx-auto max-w-6xl">
+        <nav className="mb-9 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/" className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#e4d4ae]/70 transition hover:text-[#e8cc87]">
+            ← Lado Organics
           </Link>
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8b6c30]">
-            OFFICIAL CONNECT CARD · PILANI
-          </span>
-        </div>
-
-        <header className="space-y-1">
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#123320]">Lado Organics Connect Card</h1>
-          <p className="text-sm text-[#515e52]">Save our Pilani farm contact, explore our store &amp; 3D tour, or share our photo card.</p>
+          <span className="text-[9px] font-bold uppercase tracking-[.24em] text-[#d9bd78]">The official digital connection</span>
+        </nav>
+        <header className="mb-7 max-w-2xl sm:mb-9">
+          <p className="text-[9px] font-bold uppercase tracking-[.32em] text-[#d9bd78]">Welcome to our world</p>
+          <h1 className="mt-3 font-serif text-3xl leading-tight tracking-[-.035em] text-[#fff8e9] sm:text-4xl">One card. The whole Lado story.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#e8e0d0]/65">Explore the farm, discover our craft, and keep the Lado Organics connection close.</p>
         </header>
-
         <LadoConnectCard />
+        <p className="mt-7 text-center text-[9px] uppercase tracking-[.22em] text-[#e8e0d0]/35">Lado Love Pure · Proudly rooted in Pilani, Rajasthan</p>
       </div>
     </main>
   );
