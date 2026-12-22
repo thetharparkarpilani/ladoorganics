@@ -11,6 +11,9 @@ type AdminStats = {
 };
 type AgentSummary = {
   agents?: Array<{ agent_key: string; name: string; enabled: boolean; runtime_ready: boolean }>;
+  tasks?: Array<{ id: string; title: string; status: string; assigned_agent_key: string; created_at: string }>;
+  approvals?: Array<{ id: string; title: string; assigned_agent_key: string; requested_action: string; risk_level: string; created_at: string }>;
+  activity?: Array<{ id: number; summary: string; agent_key: string | null; actor: string; created_at: string }>;
   summary?: { total: number; enabled: number; runtimeReady: number; pendingApprovals: number; queuedTasks: number };
 };
 type Department = { id: string; title: string; subtitle: string; href: string; icon: string; position: string; detail: string };
@@ -135,6 +138,30 @@ export default function Admin3DCommandCentre() {
           <div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#9b6547]">Selected department</p><h3 className="mt-1 font-serif text-xl font-bold text-[#294331]">{activeDepartment.title}</h3><p className="mt-1 max-w-xl text-xs leading-relaxed text-[#59634e]">{activeDepartment.detail}</p></div>
           <Link href={activeDepartment.href} className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#244b35] px-6 text-xs font-bold text-white transition hover:bg-[#173d2d]">Open workspace ↗</Link>
         </div>
+      </section>
+
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] font-bold uppercase tracking-[.18em] text-[var(--terracotta)]">Business intelligence</p><h2 className="mt-1 font-serif text-xl font-bold text-[var(--mud)]">14-day revenue pulse</h2></div><span className="text-[10px] text-[var(--muted)]">Paid orders · INR</span></div>
+          {stats?.trend?.length ? <div className="mt-5 flex h-36 items-end gap-1.5" role="img" aria-label="Daily collected revenue over the last 14 days">
+            {stats.trend.map((day) => { const value = Number(day.revenue || 0); const max = Math.max(1, ...stats.trend!.map((item) => Number(item.revenue || 0))); return <div key={day.day} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={day.day + ": " + money(value)}><span className="w-full rounded-t-md bg-[#78916a] transition-all" style={{ height: Math.max(3, (value / max) * 100) + "%" }} /><span className="text-[8px] text-[var(--muted)]">{day.day.split(" ")[0]}</span></div>; })}
+          </div> : <p className="mt-5 rounded-xl bg-[var(--bg)] p-4 text-xs text-[var(--muted)]">Revenue trend will appear when the admin analytics service returns daily order data.</p>}
+          <p className="mt-3 text-[10px] text-[var(--muted)]">This is a historical view of recorded paid orders, not a forecast.</p>
+        </article>
+        <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] font-bold uppercase tracking-[.18em] text-[var(--terracotta)]">Agent operations</p><h2 className="mt-1 font-serif text-xl font-bold text-[var(--mud)]">Central Manager pulse</h2></div><Link href="/admin/agents" className="text-[10px] font-bold text-[var(--terracotta)] underline">Full control centre ↗</Link></div>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-[var(--bg)] p-3"><p className="text-[9px] text-[var(--muted)]">Queued</p><p className="mt-1 text-xl font-bold text-[var(--mud)]">{number(agentSummary?.queuedTasks)}</p></div>
+            <div className="rounded-xl bg-[var(--bg)] p-3"><p className="text-[9px] text-[var(--muted)]">Approvals</p><p className="mt-1 text-xl font-bold text-[var(--mud)]">{number(agentSummary?.pendingApprovals)}</p></div>
+            <div className="rounded-xl bg-[var(--bg)] p-3"><p className="text-[9px] text-[var(--muted)]">Enabled</p><p className="mt-1 text-xl font-bold text-[var(--mud)]">{number(agentSummary?.enabled)}</p></div>
+          </div>
+          <div className="mt-4 space-y-3">
+            {agentSummary?.activity?.slice(0, 4).map((item) => <div key={item.id} className="border-b border-[var(--border)] pb-2 last:border-0"><p className="text-xs font-semibold text-[var(--mud)]">{item.summary}</p><p className="mt-1 text-[9px] text-[var(--muted)]">{item.agent_key || "Central Manager"} · {new Date(item.created_at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</p></div>)}
+            {!agentSummary?.activity?.length && <p className="rounded-xl bg-[var(--bg)] p-3 text-xs text-[var(--muted)]">No recent agent activity is recorded yet.</p>}
+          </div>
+          {Boolean(agentSummary?.approvals?.length) && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{agentSummary!.approvals!.length} approval request(s) await owner review. Review them in the full agent control centre.</p>}
+        </article>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
