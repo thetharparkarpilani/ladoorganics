@@ -8,6 +8,7 @@ type Integration = { provider_key: string; display_name: string; capability: str
 type Policy = { policy_key: string; title: string; description: string; risk_level: string; decision: string; enabled: boolean };
 type EventItem = { id: string; event_type: string; severity: string; source: string; summary: string; created_at: string };
 type KnowledgeItem = { id: string; title: string; category: string; source_label?: string | null; source_url?: string | null; verification_status: string; verified_at?: string | null };
+type HealthCheck = { component_key: string; status: string; latency_ms: number | null; checked_at: string; details: Record<string, unknown> };
 type Summary = { agents: { total: number; enabled: number; ready: number }; tasks: { queued: number; running: number; failed: number; completed: number }; missions: number; connectedIntegrations: number; totalIntegrations: number };
 
 const statusTone: Record<string, string> = { connected: "text-emerald-300 bg-emerald-300/10", healthy: "text-emerald-300 bg-emerald-300/10", not_configured: "text-amber-200 bg-amber-200/10", degraded: "text-amber-200 bg-amber-200/10", down: "text-rose-300 bg-rose-300/10", disabled: "text-white/45 bg-white/5" };
@@ -19,6 +20,7 @@ export default function AdminAIMissionControl() {
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [knowledge, setKnowledge] = useState<KnowledgeItem[]>([]);
+  const [healthChecks, setHealthChecks] = useState<HealthCheck[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [knowledgeDraft, setKnowledgeDraft] = useState({ title: "", category: "business", content: "", sourceLabel: "", sourceUrl: "" });
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -35,7 +37,7 @@ export default function AdminAIMissionControl() {
       const response = await fetch("/api/admin/ai/control-plane", { headers: { "x-admin-token": token }, cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Mission Control is unavailable.");
-      setMissions(data.missions || []); setIntegrations(data.integrations || []); setPolicies(data.policies || []); setEvents(data.events || []); setKnowledge(data.knowledge || []); setIsOwner(data.owner === true); setSummary(data.summary || null);
+      setMissions(data.missions || []); setIntegrations(data.integrations || []); setPolicies(data.policies || []); setEvents(data.events || []); setKnowledge(data.knowledge || []); setHealthChecks(data.healthChecks || []); setIsOwner(data.owner === true); setSummary(data.summary || null);
     } catch (e) { setError(e instanceof Error ? e.message : "Mission Control is unavailable."); }
     finally { setLoading(false); }
   }, []);
@@ -122,6 +124,11 @@ export default function AdminAIMissionControl() {
     <section className="grid gap-5 xl:grid-cols-2">
       <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Integration readiness</h2><p className="mt-1 text-xs text-white/40">Connection state only. Credentials are never displayed here.</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{integrations.map((item) => <div key={item.provider_key} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{item.display_name}</p><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (statusTone[item.connection_status] || statusTone.disabled)}>{item.connection_status.replaceAll("_", " ")}</span></div><p className="mt-2 text-[11px] text-white/40">{item.capability}</p>{item.last_error && <p className="mt-2 text-[10px] text-rose-200">{item.last_error}</p>}</div>)}</div></div>
       <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Recent system events</h2><p className="mt-1 text-xs text-white/40">Operational events and warnings recorded by Central AI.</p><div className="mt-4 space-y-3">{events.length ? events.map((item) => <div key={item.id} className="flex gap-3 border-b border-white/5 pb-3 last:border-0"><span className={"mt-1 h-2 w-2 shrink-0 rounded-full " + (item.severity === "critical" || item.severity === "error" ? "bg-rose-300" : item.severity === "warning" ? "bg-amber-200" : "bg-emerald-300")} /><div className="min-w-0"><p className="text-sm">{item.summary}</p><p className="mt-1 text-[10px] text-white/35">{item.event_type} · {new Date(item.created_at).toLocaleString()}</p></div></div>) : <p className="text-sm text-white/35">{loading ? "Loading events…" : "No system events recorded yet."}</p>}</div></div>
+    </section>
+
+    <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.2em] text-emerald-300/60">LIVE TELEMETRY</p><h2 className="mt-2 text-lg font-semibold">Control-plane health</h2><p className="mt-1 text-xs text-white/40">A successful database-backed heartbeat is recorded at most once every five minutes while Mission Control is open.</p></div><span className="rounded-full bg-emerald-300/10 px-3 py-1 text-[10px] text-emerald-200">DB HEALTH CHECK</span></div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{healthChecks.length ? healthChecks.map((item) => <article key={item.component_key} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{item.component_key.replaceAll("-", " ")}</p><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (statusTone[item.status] || statusTone.disabled)}>{item.status}</span></div><p className="mt-2 text-xs text-white/40">{item.latency_ms === null ? "Latency unavailable" : item.latency_ms + " ms"} · {new Date(item.checked_at).toLocaleString()}</p></article>) : <p className="text-sm text-white/35">{loading ? "Loading health telemetry…" : "No health checks recorded yet."}</p>}</div>
     </section>
 
     <section className="grid gap-5 xl:grid-cols-[minmax(300px,.8fr)_minmax(0,1.2fr)]">
