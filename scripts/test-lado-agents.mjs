@@ -4,8 +4,16 @@ const registry=await readFile(new URL("../src/lib/lado-agent-registry.ts",import
 const migration=await readFile(new URL("../db/migrations/036_lado_autonomous_agents.sql",import.meta.url),"utf8");
 const route=await readFile(new URL("../src/app/api/admin/agents/route.ts",import.meta.url),"utf8");
 const ui=await readFile(new URL("../src/components/AdminAgentConsole.tsx",import.meta.url),"utf8");
+const scheduler=await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts",import.meta.url),"utf8");
+const worker=await readFile(new URL("../src/app/api/internal/agents/process/route.ts",import.meta.url),"utf8");
 const keys=[...registry.matchAll(/key:"([a-z0-9-]+)"/g)].map(x=>x[1]);
 assert.equal(keys.length,16);assert.equal(new Set(keys).size,16);assert.ok(keys.includes("central-manager"));
+assert.ok(scheduler.includes("owner-enabled-agent-schedule"));
+assert.ok(scheduler.includes("date_trunc('day',NOW())"));
+assert.ok(scheduler.includes("ai_provider_called:false"));
+assert.ok(!scheduler.includes("generateGeminiStructured"));
+assert.ok(worker.includes("scheduleQueueDrain"));
+assert.ok(worker.includes("createProposedSubtasks"));
 assert.ok(migration.includes("ENABLE ROW LEVEL SECURITY"));assert.ok(migration.includes("REVOKE ALL"));assert.ok(migration.includes("ON CONFLICT(agent_key) DO NOTHING"));assert.ok(migration.includes("DEFAULT FALSE"));
 assert.ok(!migration.includes("write_orders"));
 assert.ok(!migration.includes("adjust_stock"));
