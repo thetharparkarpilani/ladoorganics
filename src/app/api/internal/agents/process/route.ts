@@ -95,7 +95,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
         await read("waitlist_status_aggregates", "SELECT status,COUNT(*)::int AS entry_count FROM public.prelaunch_waitlist GROUP BY status ORDER BY status");
         break;
       case "marketing-manager":
-        await read("weekly_order_aggregates", "SELECT date_trunc('week',created_at)::date AS week,COUNT(*)::int AS order_count,SUM(total_inr)::numeric AS order_total_inr FROM public.orders WHERE created_at>=NOW()-INTERVAL '90 days' GROUP BY 1 ORDER BY 1");
+        await read("weekly_order_aggregates", "SELECT date_trunc('week',created_at)::date AS week,COUNT(*)::int AS order_count,SUM(total_inr)::numeric AS order_total_inr FROM public.orders WHERE created_at>=NOW()-INTERVAL '90 days' GROUP BY 1 ORDER BY 1 DESC");
         await read("popular_order_items", "SELECT item_title,SUM(quantity)::int AS quantity_ordered FROM public.order_items GROUP BY item_title ORDER BY quantity_ordered DESC LIMIT 10");
         break;
       case "social-media-manager":
@@ -154,8 +154,11 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
 }
 
 async function saveFailure(task: ClaimedTask, error: unknown) {
-  const terminal = task.attempts >= MAX_ATTEMPTS;
-  const message = error instanceof Error ? error.message.slice(0, 300) : "Draft generation failed.";
+  const aiTask = taskNeedsAi(task);
+  const terminal = aiTask || task.attempts >= MAX_ATTEMPTS;
+  const message = aiTask
+    ? "AI task stopped without automatic retry to prevent additional token use. Create a new task and approve its AI permission again if a retry is needed."
+    : error instanceof Error ? error.message.slice(0, 300) : "Agent task failed.";
   await db.query(
     `UPDATE public.lado_agent_tasks
      SET status=$2,last_error=$3,
@@ -261,6 +264,7 @@ async function executeDraft(task: ClaimedTask) {
       },
       maxOutputTokens: 1800,
       timeoutMs: 100_000,
+      singleAttempt: true,
     });
     if (!aiResult?.summary?.trim()) throw new Error("AI provider returned no usable structured draft.");
     result = aiResult;
@@ -309,6 +313,9 @@ async function processQueue(req: NextRequest) {
   let completed = 0, retried = 0, failed = 0;
   for (const task of tasks) {
     try {
+      if (taskNeedsAi(task) && task.attempts > 1) {
+        throw new Error("AI tasks are not automatically retried. A new task and fresh owner permission are required.");
+      }
       const finished = await executeDraft(task);
       if (finished) completed++; else retried++;
     } catch (error) {
