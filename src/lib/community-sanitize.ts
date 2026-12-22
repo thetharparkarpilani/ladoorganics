@@ -39,6 +39,23 @@ export function sanitizeCommunityImageUrl(rawUrl: unknown, expectedSupabaseOrigi
   }
 }
 
+/**
+ * Returns the storage path of an uploaded image only when the URL points into
+ * the given member's own upload folder; otherwise null.
+ */
+export function ownCommunityStoragePath(
+  imageUrl: string,
+  supabaseUrl: string,
+  bucket: string,
+  userId: string
+): string | null {
+  const base = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${encodeURIComponent(bucket)}/`;
+  const folder = `posts/${userId}/`;
+  if (!imageUrl.startsWith(base + folder)) return null;
+  const fileName = imageUrl.slice(base.length + folder.length);
+  return /^[A-Za-z0-9-]+\.webp$/.test(fileName) ? folder + fileName : null;
+}
+
 export function isExternalAnchor(anchor: HTMLAnchorElement, currentHostname: string): boolean {
   const rawHref = anchor.getAttribute("href");
   if (!rawHref) return false;

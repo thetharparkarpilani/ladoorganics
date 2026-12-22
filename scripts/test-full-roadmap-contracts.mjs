@@ -109,4 +109,11 @@ assert.ok(publicCatalogApi.includes("productImageFallback(String(product.slug))"
 assert.match(productDetailPage, /generateMetadata/, "PDP server route must provide SEO metadata");
 assert.match(productDetailClient, /className="object-contain"/, "Product detail pages must show complete original packaging without cropping");
 
+const agentWorker = await read("src/app/api/internal/agents/process/route.ts");
+assert.ok(agentWorker.includes("a.status IN ('pending','approved') AND a.expires_at>NOW())"), "Tasks awaiting owner approval must not be cancelled by the worker");
+assert.ok(agentWorker.includes("assigned_agent_key=$1 AND title=$2"), "Subtask duplicate check must bind the title");
+assert.match(await read("src/app/api/admin/agents/route.ts"), /attempts=CASE WHEN \$3::boolean THEN 0/, "AI approval must not count the permission request as an attempt");
+assert.match(await read("src/app/api/dashboard/profile/route.ts"), /resolution=ignore-duplicates/, "Loading a profile must not overwrite saved details");
+assert.doesNotMatch(await read("src/app/api/community/posts/route.ts"), /body\.storagePath/, "Storage paths must not be taken from the client");
+
 console.log("Full-roadmap contracts passed: migration 035, catalogue onboarding, empty-state UX, logo fallback, accessible homepage and 3D keyboard controls, transactional email outbox, worker security/retries, PDP SEO and payment gate.");

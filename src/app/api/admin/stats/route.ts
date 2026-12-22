@@ -27,8 +27,8 @@ export async function GET(req: NextRequest) {
       db.query(`SELECT to_char(day,'DD Mon') AS day,
         COALESCE(SUM(o.total_inr) FILTER (WHERE o.payment_status='paid'),0)::bigint AS revenue,
         COUNT(o.id)::int AS orders
-        FROM generate_series(current_date - INTERVAL '13 days', current_date, INTERVAL '1 day') AS calendar(day)
-        LEFT JOIN orders o ON date_trunc('day',o.created_at)=calendar.day
+        FROM generate_series((NOW() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '13 days', (NOW() AT TIME ZONE 'Asia/Kolkata')::date, INTERVAL '1 day') AS calendar(day)
+        LEFT JOIN orders o ON (o.created_at AT TIME ZONE 'Asia/Kolkata')::date=calendar.day::date
         GROUP BY calendar.day ORDER BY calendar.day`),
       db.query("SELECT COUNT(*)::int AS count FROM community_posts WHERE status = 'pending'").catch(() => ({ rows: [{ count: 0 }] })),
       db.query("SELECT COUNT(*)::int AS count FROM support_tickets WHERE status IN ('open','in_progress')").catch(() => ({ rows: [{ count: 0 }] })),

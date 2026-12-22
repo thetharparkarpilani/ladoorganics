@@ -27,12 +27,14 @@ export async function sendTemplatedNotification(
       return false;
     }
 
-    const replace = (content: string) =>
+    const fill = (content: string, format: (value: unknown) => string) =>
       content.replace(/{{\s*([a-zA-Z0-9_]+)\s*}}/g, (_match, key: string) =>
-        escapeHtml(variables[key] ?? "")
+        format(variables[key] ?? "")
       );
+    // The subject is plain text, so it must not be HTML-escaped.
+    const subject = fill(String(template.subject), (value) => String(value).replace(/[\r\n]+/g, " "));
 
-    return await sendNotification(to, replace(template.subject), replace(template.html_content));
+    return await sendNotification(to, subject, fill(template.html_content, escapeHtml));
   } catch (error) {
     console.error("Templated customer notification failed:", templateId, error);
     return false;
