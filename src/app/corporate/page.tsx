@@ -105,30 +105,30 @@ export default function CorporateGiftingPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Company Name *</label>
-                <input type="text" required value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="company-name">Company Name *</label>
+                <input type="text" id="company-name" required value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
               </div>
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Contact Person *</label>
-                <input type="text" required value={formData.contactName} onChange={e => setFormData({...formData, contactName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Corporate Email *</label>
-                <input type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
-              </div>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Phone Number *</label>
-                <input type="tel" required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="contact-person">Contact Person *</label>
+                <input type="text" id="contact-person" required value={formData.contactName} onChange={e => setFormData({...formData, contactName: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Event / Occasion</label>
-                <select value={formData.eventType} onChange={e => setFormData({...formData, eventType: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="corporate-email">Corporate Email *</label>
+                <input type="email" id="corporate-email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="corporate-phone">Phone Number *</label>
+                <input type="tel" id="corporate-phone" required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full p-3.5 rounded-xl bg-[#fffdf7] border border-[#c9a66b]/45 focus:outline-none focus:border-[#123320] transition" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="corporate-event">Event / Occasion</label>
+                <select id="corporate-event" value={formData.eventType} onChange={e => setFormData({...formData, eventType: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition">
                   <option>Diwali Gifting</option>
                   <option>Corporate Milestone</option>
                   <option>Client Appreciation</option>
@@ -137,8 +137,8 @@ export default function CorporateGiftingPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Estimated Quantity *</label>
-                <select value={formData.estimatedQuantity} onChange={e => setFormData({...formData, estimatedQuantity: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="corporate-quantity">Estimated Quantity *</label>
+                <select id="corporate-quantity" value={formData.estimatedQuantity} onChange={e => setFormData({...formData, estimatedQuantity: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition">
                   <option>25 - 50 Units</option>
                   <option>50 - 100 Units</option>
                   <option>100 - 500 Units</option>
@@ -148,13 +148,13 @@ export default function CorporateGiftingPage() {
             </div>
 
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Target Delivery Date</label>
-              <input type="date" value={formData.targetDate} onChange={e => setFormData({...formData, targetDate: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition" />
+              <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="corporate-date">Target Delivery Date</label>
+              <input type="date" id="corporate-date" value={formData.targetDate} onChange={e => setFormData({...formData, targetDate: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition" />
             </div>
 
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Custom Requirements / Message</label>
-              <textarea rows={3} value={formData.requirements} onChange={e => setFormData({...formData, requirements: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition"></textarea>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block" htmlFor="corporate-requirements">Custom Requirements / Message</label>
+              <textarea id="corporate-requirements" rows={3} value={formData.requirements} onChange={e => setFormData({...formData, requirements: e.target.value})} className="w-full p-3.5 rounded-xl bg-[var(--bg-sand)] border border-[var(--border-light)] focus:outline-none focus:border-[var(--accent-forest)] transition"></textarea>
             </div>
 
             <button type="submit" disabled={loading} className="w-full btn-forest py-4 rounded-xl font-bold text-sm tracking-widest uppercase mt-4 disabled:opacity-50">
