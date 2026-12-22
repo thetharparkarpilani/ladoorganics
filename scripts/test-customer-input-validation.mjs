@@ -11,7 +11,7 @@ test("accepts valid Indian mobile numbers in common display formats", () => {
   }
 });
 test("rejects invalid, incomplete, non-mobile and malformed phone numbers", () => {
-  for (const input of ["", "1234567890", "5876543210", "987654321", "98765432100", "+1 9876543210", "91 98765", "98765abc10", "++++++++++", "0000000000", " ".repeat(30)+"9876543210", null, 9876543210]) {
+  for (const input of ["", "1234567890", "5876543210", "987654321", "98765432100", "+1 9876543210", "91 98765", "98765abc10", "++++++++++", "0000000000", "9"+" ".repeat(25)+"876543210", null, 9876543210]) {
     assert.equal(normalizeIndianMobile(input), null, String(input));
   }
 });
