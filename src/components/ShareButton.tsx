@@ -89,7 +89,7 @@ export default function ShareButton({
     if (!btn || typeof window === "undefined") return;
     const rect = btn.getBoundingClientRect();
     const menuWidth = 288;
-    const estHeight = 415;
+    const estHeight = 520;
     const margin = 12;
 
     const preferredLeft = align === "right" ? rect.right - menuWidth : rect.left;
@@ -148,11 +148,28 @@ export default function ShareButton({
     path: path || "/connect",
     origin,
   });
-  const shareBody = text
-    ? `${text} ${targetUrl}`
-    : `${title} — Rooted in Pilani, Rajasthan. ${targetUrl}`;
+  const shareBody = text || `${title} — Rooted in Pilani, Rajasthan.`;
+  const addShareTracking = (rawUrl: string, source: string) => {
+    try {
+      const tracked = new URL(rawUrl);
+      tracked.searchParams.set("utm_source", source);
+      tracked.searchParams.set("utm_medium", "social");
+      tracked.searchParams.set("utm_campaign", "connect_card");
+      tracked.searchParams.set("utm_content", "share_menu");
+      return tracked.toString();
+    } catch {
+      return rawUrl;
+    }
+  };
   const connectPageUrl = buildShareTargetUrl({ path: "/connect", referralCode });
-  const whatsappText = `${shareBody}\n\nConnect Card: ${connectPageUrl}`;
+  const trackedTargetUrl = addShareTracking(targetUrl, "native_share");
+  const trackedConnectUrl = (source: string) => addShareTracking(connectPageUrl, source);
+  const whatsappText = `${shareBody}\\n\\nOpen the Lado Connect Card: ${trackedConnectUrl("whatsapp")}`;
+  const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(trackedConnectUrl("telegram"))}&text=${encodeURIComponent(shareBody)}`;
+  const threadsShareUrl = `https://www.threads.com/intent/post?text=${encodeURIComponent(shareBody)}&url=${encodeURIComponent(trackedConnectUrl("threads"))}`;
+  const pinterestMediaUrl = buildConnectCardImageUrl({ title, subtitle: cardSubtitle, tag: cardTag, referralCode, path: path || "/connect", origin });
+  const pinterestShareUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(trackedConnectUrl("pinterest"))}&media=${encodeURIComponent(pinterestMediaUrl)}&description=${encodeURIComponent(shareBody)}`;
+  const emailShareUrl = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(shareBody + "\\n\\nOpen the Lado Connect Card: " + trackedConnectUrl("email"))}`;
 
   const variantClasses =
     variant === "gold"
@@ -181,7 +198,7 @@ export default function ShareButton({
   const copyLink = async () => {
     onShare?.();
     try {
-      await navigator.clipboard.writeText(targetUrl);
+      await navigator.clipboard.writeText(addShareTracking(targetUrl, "copy_link"));
       triggerBriefFeedback("link");
     } catch {
       window.prompt("Copy link to share:", targetUrl);
@@ -251,7 +268,7 @@ export default function ShareButton({
             files: [file],
             title,
             text: shareBody,
-            url: targetUrl,
+            url: trackedTargetUrl,
           });
           setOpen(false);
           return;
@@ -260,7 +277,7 @@ export default function ShareButton({
       await navigator.share({
         title,
         text: text || title,
-        url: targetUrl,
+        url: trackedTargetUrl,
       });
       setOpen(false);
     } catch {
@@ -379,7 +396,7 @@ export default function ShareButton({
 
               <div className="mt-0.5 grid grid-cols-2 gap-1 border-t border-[#d4af37]/20 pt-1.5">
                 <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text || title)}&url=${encodeURIComponent(targetUrl)}`}
+                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareBody)}&url=${encodeURIComponent(trackedConnectUrl("x"))}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
@@ -388,7 +405,7 @@ export default function ShareButton({
                   Share on X ↗
                 </a>
                 <a
-                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`}
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(trackedConnectUrl("facebook"))}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
@@ -396,6 +413,10 @@ export default function ShareButton({
                 >
                   Facebook ↗
                 </a>
+                <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Telegram ↗</a>
+                <a href={threadsShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Threads ↗</a>
+                <a href={pinterestShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Pinterest ↗</a>
+                <a href={emailShareUrl} onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Email ↗</a>
               </div>
             </div>
           </div>,
