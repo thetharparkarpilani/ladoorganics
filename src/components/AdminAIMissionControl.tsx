@@ -7,6 +7,7 @@ type Mission = { id: string; title: string; objective: string; status: string; r
 type Integration = { provider_key: string; display_name: string; capability: string; connection_status: string; last_checked_at?: string | null; last_error?: string | null };
 type Policy = { policy_key: string; title: string; description: string; risk_level: string; decision: string; enabled: boolean };
 type EventItem = { id: string; event_type: string; severity: string; source: string; summary: string; created_at: string };
+type KnowledgeItem = { id: string; title: string; category: string; source_label?: string | null; source_url?: string | null; verification_status: string; verified_at?: string | null };
 type Summary = { agents: { total: number; enabled: number; ready: number }; tasks: { queued: number; running: number; failed: number; completed: number }; missions: number; connectedIntegrations: number; totalIntegrations: number };
 
 const statusTone: Record<string, string> = { connected: "text-emerald-300 bg-emerald-300/10", healthy: "text-emerald-300 bg-emerald-300/10", not_configured: "text-amber-200 bg-amber-200/10", degraded: "text-amber-200 bg-amber-200/10", down: "text-rose-300 bg-rose-300/10", disabled: "text-white/45 bg-white/5" };
@@ -17,6 +18,9 @@ export default function AdminAIMissionControl() {
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [knowledge, setKnowledge] = useState<KnowledgeItem[]>([]);
+  const [isOwner, setIsOwner] = useState(false);
+  const [knowledgeDraft, setKnowledgeDraft] = useState({ title: "", category: "business", content: "", sourceLabel: "", sourceUrl: "" });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -31,7 +35,7 @@ export default function AdminAIMissionControl() {
       const response = await fetch("/api/admin/ai/control-plane", { headers: { "x-admin-token": token }, cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Mission Control is unavailable.");
-      setMissions(data.missions || []); setIntegrations(data.integrations || []); setPolicies(data.policies || []); setEvents(data.events || []); setSummary(data.summary || null);
+      setMissions(data.missions || []); setIntegrations(data.integrations || []); setPolicies(data.policies || []); setEvents(data.events || []); setKnowledge(data.knowledge || []); setIsOwner(data.owner === true); setSummary(data.summary || null);
     } catch (e) { setError(e instanceof Error ? e.message : "Mission Control is unavailable."); }
     finally { setLoading(false); }
   }, []);
@@ -50,6 +54,36 @@ export default function AdminAIMissionControl() {
       if (!response.ok) throw new Error(data.error || "Mission planning failed.");
       setLatestPlan(data.plan); setObjective(""); setNotice("Mission plan saved. No agent or external action was executed."); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Mission planning failed."); }
+    finally { setBusy(false); }
+  };
+
+  const saveKnowledge = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || !isOwner) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired. Sign in again.");
+      const response = await fetch("/api/admin/ai/control-plane", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action: "save_knowledge", ...knowledgeDraft }), cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Knowledge item could not be saved.");
+      setKnowledgeDraft({ title: "", category: "business", content: "", sourceLabel: "", sourceUrl: "" });
+      setNotice("Knowledge saved as unverified. Verify its source before agents rely on it."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Knowledge item could not be saved."); }
+    finally { setBusy(false); }
+  };
+
+  const verifyKnowledge = async (id: string) => {
+    if (busy || !isOwner) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired. Sign in again.");
+      const response = await fetch("/api/admin/ai/control-plane", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action: "verify_knowledge", id }), cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Knowledge verification failed.");
+      setNotice("Knowledge source verified by the owner."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Knowledge verification failed."); }
     finally { setBusy(false); }
   };
 
@@ -88,6 +122,21 @@ export default function AdminAIMissionControl() {
     <section className="grid gap-5 xl:grid-cols-2">
       <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Integration readiness</h2><p className="mt-1 text-xs text-white/40">Connection state only. Credentials are never displayed here.</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{integrations.map((item) => <div key={item.provider_key} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{item.display_name}</p><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (statusTone[item.connection_status] || statusTone.disabled)}>{item.connection_status.replaceAll("_", " ")}</span></div><p className="mt-2 text-[11px] text-white/40">{item.capability}</p>{item.last_error && <p className="mt-2 text-[10px] text-rose-200">{item.last_error}</p>}</div>)}</div></div>
       <div className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Recent system events</h2><p className="mt-1 text-xs text-white/40">Operational events and warnings recorded by Central AI.</p><div className="mt-4 space-y-3">{events.length ? events.map((item) => <div key={item.id} className="flex gap-3 border-b border-white/5 pb-3 last:border-0"><span className={"mt-1 h-2 w-2 shrink-0 rounded-full " + (item.severity === "critical" || item.severity === "error" ? "bg-rose-300" : item.severity === "warning" ? "bg-amber-200" : "bg-emerald-300")} /><div className="min-w-0"><p className="text-sm">{item.summary}</p><p className="mt-1 text-[10px] text-white/35">{item.event_type} · {new Date(item.created_at).toLocaleString()}</p></div></div>) : <p className="text-sm text-white/35">{loading ? "Loading events…" : "No system events recorded yet."}</p>}</div></div>
+    </section>
+
+    <section className="grid gap-5 xl:grid-cols-[minmax(300px,.8fr)_minmax(0,1.2fr)]">
+      <form onSubmit={saveKnowledge} className="space-y-3 rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
+        <div><p className="text-[10px] font-bold tracking-[.2em] text-emerald-300/60">KNOWLEDGE VAULT</p><h2 className="mt-2 text-lg font-semibold">Capture verified business context</h2><p className="mt-1 text-xs text-white/40">New records start unverified. Owner verification requires a source reference.</p></div>
+        {isOwner ? <>
+          <input value={knowledgeDraft.title} onChange={(e) => setKnowledgeDraft({ ...knowledgeDraft, title: e.target.value })} required minLength={2} maxLength={180} placeholder="Knowledge title" className="w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm text-white" />
+          <select value={knowledgeDraft.category} onChange={(e) => setKnowledgeDraft({ ...knowledgeDraft, category: e.target.value })} className="w-full rounded-lg border border-white/10 bg-[#14221a] p-2.5 text-sm"><option value="business">Business</option><option value="product">Product</option><option value="policy">Policy</option><option value="technical">Technical</option><option value="customer_support">Customer support</option><option value="compliance">Compliance</option><option value="decision">Decision</option></select>
+          <textarea value={knowledgeDraft.content} onChange={(e) => setKnowledgeDraft({ ...knowledgeDraft, content: e.target.value })} required minLength={5} maxLength={20000} rows={4} placeholder="Record the exact fact, policy or decision. Keep assumptions separate." className="w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm text-white" />
+          <input value={knowledgeDraft.sourceLabel} onChange={(e) => setKnowledgeDraft({ ...knowledgeDraft, sourceLabel: e.target.value })} maxLength={180} placeholder="Source name or document reference" className="w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm text-white" />
+          <input value={knowledgeDraft.sourceUrl} onChange={(e) => setKnowledgeDraft({ ...knowledgeDraft, sourceUrl: e.target.value })} type="url" placeholder="https:// source URL (optional)" className="w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm text-white" />
+          <button disabled={busy} className="w-full rounded-lg bg-emerald-300 px-4 py-2.5 text-sm font-bold text-[#07110c] disabled:opacity-40">{busy ? "Saving…" : "Save unverified knowledge"}</button>
+        </> : <p className="text-xs text-white/45">Owner access is required to add or verify knowledge.</p>}
+      </form>
+      <div className="space-y-3 rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><h2 className="text-lg font-semibold">Knowledge records</h2><p className="text-xs text-white/40">Unverified records are not approved business facts.</p>{knowledge.length ? knowledge.map((item) => <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-black/15 p-3"><div><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-[10px] text-white/40">{item.category.replaceAll("_", " ")} · {item.source_label || item.source_url || "No source reference"}</p></div><div className="flex items-center gap-2"><span className={"rounded-full px-2 py-1 text-[9px] uppercase " + (item.verification_status === "verified" ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-200/10 text-amber-100")}>{item.verification_status}</span>{isOwner && item.verification_status !== "verified" && (item.source_label || item.source_url) && <button disabled={busy} onClick={() => void verifyKnowledge(item.id)} className="rounded-lg border border-emerald-300/20 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Verify</button>}</div></article>) : <p className="text-sm text-white/35">{loading ? "Loading knowledge…" : "No knowledge records yet."}</p>}</div>
     </section>
 
     <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5"><div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Mission history</h2><span className="text-[10px] text-white/35">Refreshes every 15 seconds</span></div><div className="mt-4 space-y-2">{missions.length ? missions.map((mission) => <article key={mission.id} className="rounded-xl border border-white/5 bg-black/15 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{mission.title}</p><span className="rounded-full bg-white/5 px-2 py-1 text-[9px] uppercase text-white/55">{mission.status} · {mission.risk_level}</span></div><p className="mt-1 text-xs text-white/40">{mission.objective}</p>{Array.isArray(mission.missing_information) && mission.missing_information.length > 0 && <p className="mt-2 text-xs text-amber-100/70">Needs information: {mission.missing_information.join(" · ")}</p>}</article>) : <p className="text-sm text-white/35">{loading ? "Loading missions…" : "No missions created yet."}</p>}</div></section>
