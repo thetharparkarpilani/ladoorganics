@@ -22,6 +22,15 @@ assert.ok(ui.includes("Enable agent"));assert.ok(ui.includes("Queue task for rev
 console.log("Lado AI control-plane contract tests passed: 16 unique agents, disabled-by-default, RLS/revokes, admin authorization and approval-first queue.");
 
 const worker=await readFile(new URL("../src/app/api/internal/agents/process/route.ts",import.meta.url),"utf8");
+const rules=await readFile(new URL("../src/lib/lado-agent-rules.ts",import.meta.url),"utf8");
+assert.ok(worker.includes("evaluateLadoAgentTask"));
+assert.ok(worker.includes("taskRequiresAi"));
+assert.ok(worker.includes("requested_action='execute_task'"));
+assert.ok(rules.includes("export function evaluateLadoAgentTask"));
+assert.ok(rules.includes("case \"finance-analyst\""));
+assert.ok(rules.includes("case \"quality-compliance\""));
+assert.ok(rules.includes("export function taskRequiresAi"));
+assert.ok(!rules.includes("/\\\\b"));
 assert.ok(worker.includes("a.status='approved'"));
 assert.ok(worker.includes("ag.enabled=TRUE AND ag.runtime_ready=TRUE"));
 assert.ok(worker.includes("FOR UPDATE OF t SKIP LOCKED"));
