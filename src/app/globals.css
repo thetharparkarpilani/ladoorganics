@@ -1241,3 +1241,10 @@ html { scroll-padding-top: 5.5rem; }
  .lado-coder-admin main .admin-overview-header{align-items:flex-start;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){.lado-ide-ambient span,.lado-ide-link{animation:none!important;transition:none!important}}
+
+
+/* Admin IDE command launcher */
+.lado-ide-command-trigger{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(145,190,155,.2);border-radius:9px;padding:7px 10px;background:rgba(9,25,18,.62);color:#b9d9c0;font-size:10px;font-weight:800;letter-spacing:.1em;transition:background .2s ease,border-color .2s ease}
+.lado-ide-command-trigger:hover{background:rgba(40,91,59,.35);border-color:rgba(145,190,155,.48)}
+.lado-ide-command-trigger kbd{border:1px solid rgba(195,220,199,.2);border-radius:4px;padding:2px 5px;color:rgba(218,239,221,.55);font-size:9px;letter-spacing:0}
+@media(max-width:767px){.lado-ide-command-trigger span,.lado-ide-command-trigger kbd{display:none}.lado-ide-command-trigger{padding:7px 9px}}
