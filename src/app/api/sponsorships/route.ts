@@ -26,10 +26,14 @@ export async function POST(req: NextRequest) {
     if (!ALLOWED_CALVES.has(calfName) || !ALLOWED_PLANS.has(planType)) {
       return NextResponse.json({ error: "Choose the general Gau Seva enquiry and a contribution frequency." }, { status: 400 });
     }
-    if (!sponsorName || sponsorName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sponsorEmail)) {
-      return NextResponse.json({ error: "Enter your name and a valid email address." }, { status: 400 });
+    if (validateCustomerName(sponsorName) || validateEmail(sponsorEmail)) {
+      return NextResponse.json({ error: "Enter a valid name and email address." }, { status: 400 });
     }
-    const normalizedSponsorPhone = sponsorPhone ? normalizeIndianMobile(sponsorPhone) : null;\n    if (sponsorPhone && !normalizedSponsorPhone) {\n      return NextResponse.json({ error: "Enter a valid 10-digit Indian mobile number or leave the phone field blank." }, { status: 400 });\n    }\n    if (!Number.isSafeInteger(amountInr) || amountInr < 1 || amountInr > 1000000) {
+    const normalizedSponsorPhone = sponsorPhone ? normalizeIndianMobile(sponsorPhone) : null;
+    if (sponsorPhone && !normalizedSponsorPhone) {
+      return NextResponse.json({ error: "Enter a valid 10-digit Indian mobile number or leave the phone field blank." }, { status: 400 });
+    }
+    if (!Number.isSafeInteger(amountInr) || amountInr < 1 || amountInr > 1000000) {
       return NextResponse.json({ error: "Enter a contribution amount between ₹1 and ₹10,00,000." }, { status: 400 });
     }
 
