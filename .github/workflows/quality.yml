@@ -79,6 +79,7 @@ jobs:
         run: npm install --no-save --package-lock=false @playwright/test@1.66.1 @axe-core/playwright@4.11.0
       - name: Install Chromium, Firefox and WebKit for browser tests
         run: npx playwright install --with-deps chromium firefox webkit
+      # axe-core catches unlabeled homepage farm-booking controls; keep this suite blocking.
       - name: Test every website page, API handler and core customer journey
         run: npm run test:website-e2e
       - name: Test cross-browser rendering in Chromium, Firefox and WebKit
