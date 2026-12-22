@@ -35,7 +35,8 @@ test("connect-card URL safely trims, bounds and encodes parameters", () => {
   assert.equal(parsed.searchParams.get("v"), "5");
   assert.equal(buildConnectCardImageUrl({format:"square"}).includes("format=square"), true);
   assert.equal(buildConnectCardImageUrl({title:"x".repeat(120)}).length > 0, true);
-  assert.equal(new URL(buildConnectCardImageUrl({title:"x".repeat(120)},"https://ladoorganics.in").searchParams.get("title")?.length, 90);
+  const longUrl = new URL(buildConnectCardImageUrl({title:"x".repeat(120)}), "https://ladoorganics.in");
+  assert.equal(longUrl.searchParams.get("title")?.length, 90);
 });
 
 test("vCard uses normalized Indian phone numbers and stable Lado identity", () => {
