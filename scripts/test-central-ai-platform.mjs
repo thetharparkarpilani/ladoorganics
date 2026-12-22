@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { classifyCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [planner, migration, route, ui, page, roadmap] = await Promise.all([
@@ -38,4 +39,17 @@ assert.match(ui, /No agent or external action was executed/);
 assert.match(page, /AdminAIMissionControl/);
 assert.match(roadmap, /Non-negotiable safety contract/);
 assert.match(roadmap, /Acceptance gates/);
+
+const readOnlyPlan = planCentralAIMission("Audit the storefront checkout and report verified blockers");
+assert.equal(readOnlyPlan.executionMode, "deterministic_plan_only");
+assert.equal(readOnlyPlan.riskLevel, "medium");
+assert.ok(readOnlyPlan.steps.length >= 2);
+assert.ok(readOnlyPlan.steps.every((step) => step.executionMode === "plan_only"));
+const customerPlan = planCentralAIMission("Send customer email about the order");
+assert.equal(customerPlan.riskLevel, "high");
+assert.ok(customerPlan.missingInformation.length > 0);
+assert.ok(customerPlan.steps.some((step) => step.requiresOwnerApproval));
+assert.equal(classifyCentralRisk("Refund payment for an order"), "critical");
+assert.equal(classifyCentralRisk("Publish a social media campaign"), "high");
+assert.equal(classifyCentralRisk("Read current stock levels"), "low");
 console.log("Central AI platform contracts passed.");
