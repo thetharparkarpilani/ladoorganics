@@ -39,6 +39,8 @@ assert.ok(worker.includes("taskRequiresAi"));
 assert.ok(worker.includes("singleAttempt: true"));
 assert.ok(worker.includes("AI tasks are not automatically retried"));
 assert.ok(scheduler.includes("taskRequiresAi(check.title,check.instruction)"));
+assert.ok(scheduler.includes("const dispatchScheduled=dispatchWorker(req)"));
+assert.ok(route.includes("dispatchScheduled: scheduled.dispatchScheduled"));
 assert.ok(worker.includes("requested_action='execute_task'"));
 assert.ok(rules.includes("export function evaluateLadoAgentTask"));
 assert.ok(rules.includes("case \"finance-analyst\""));
