@@ -31,6 +31,13 @@ type Body = {
 const clean = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
+function getEstimatedDeliveryDate(createdAt: Date | string): string {
+  const orderDate = new Date(createdAt);
+  if (Number.isNaN(orderDate.getTime())) throw new Error("The saved order timestamp is invalid.");
+  orderDate.setUTCDate(orderDate.getUTCDate() + 10);
+  return orderDate.toISOString().slice(0, 10);
+}
+
 function isRazorpayEnabled(): boolean {
   return (
     process.env.ENABLE_RAZORPAY_CHECKOUT === "true" &&
@@ -127,7 +134,7 @@ export async function POST(req: NextRequest) {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [idempotencyKey]);
     const existing = await client.query(
-      "SELECT id, order_number, total_inr, payment_method, payment_status FROM orders WHERE idempotency_key = $1 LIMIT 1",
+      "SELECT id, order_number, total_inr, payment_method, payment_status, created_at, guest_email FROM orders WHERE idempotency_key = $1 LIMIT 1",
       [idempotencyKey]
     );
     if (existing.rows[0]) {
@@ -139,6 +146,8 @@ export async function POST(req: NextRequest) {
         totalInr: Number(existing.rows[0].total_inr),
         paymentMethod: existing.rows[0].payment_method,
         paymentStatus: existing.rows[0].payment_status,
+        customer: { email: existing.rows[0].guest_email || email },
+        estimatedDeliveryDate: getEstimatedDeliveryDate(existing.rows[0].created_at),
         message: "This checkout was already submitted. Your original order is shown here."
       }, { headers: { "Cache-Control": "no-store" } });
     }
@@ -223,11 +232,12 @@ export async function POST(req: NextRequest) {
         ? "pay_on_delivery"
         : "awaiting_manual_payment";
 
-    await client.query(
+    const insertedOrder = await client.query(
       `INSERT INTO orders
        (id, order_number, user_id, idempotency_key, guest_name, guest_email, guest_phone, shipping_summary, shipping_address,
         subtotal_inr, discount_inr, total_inr, coupon_code, gift_note, status, payment_method, payment_status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,'pending_confirmation',$14,$15)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,'pending_confirmation',$14,$15)
+       RETURNING created_at`,
       [
         orderId, orderNumber, userId, idempotencyKey, customerName, email, phone, address,
         subtotal, discountInr, total, appliedCoupon?.code || null, giftNote || null, method, paymentStatus,
@@ -334,6 +344,7 @@ export async function POST(req: NextRequest) {
       paymentMethod: method,
       paymentStatus,
       customer: { name: customerName, email, phone },
+      estimatedDeliveryDate: getEstimatedDeliveryDate(insertedOrder.rows[0].created_at),
       message: method === "cash_on_delivery"
         ? "Your order has been placed. Pay when it is delivered."
         : method === "razorpay"
