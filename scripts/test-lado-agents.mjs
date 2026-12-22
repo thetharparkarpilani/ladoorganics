@@ -96,7 +96,7 @@ assert.ok(worker.includes("INSERT INTO public.lado_agent_approvals"));
 
 assert.ok(route.includes("verify_draft_runtime"));
 assert.ok(route.includes("Deterministic self-check"));
-assert.ok(!route.includes("GEMINI_API_KEY"));
+assert.ok(route.includes("providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim())"));
 assert.ok(!route.includes("generateGeminiStructured"));
 
 
