@@ -65,8 +65,27 @@ export async function GET(req: NextRequest) {
       github<{ workflow_runs: Array<{ id: number; name: string; display_title: string; status: string; conclusion: string | null; html_url: string; head_branch: string; head_sha: string; updated_at: string }> }>(token, prefix + "/actions/runs?per_page=12"),
       github<Array<{ sha: string; commit: { message: string; author?: { date?: string } }; html_url: string }>>(token, prefix + "/commits?per_page=8"),
     ]);
+    const requestedPath = req.nextUrl.searchParams.get("path") || "";
+    if (requestedPath.length > 300 || requestedPath.startsWith("/") || requestedPath.split("/").some(part => part === "." || part === ".." || part.length === 0) || /[\\\\\\u0000-\\u001f]/.test(requestedPath)) {
+      return NextResponse.json({ error: "Invalid repository path." }, { status: 400, headers });
+    }
+    type ContentEntry = { name: string; path: string; type: string; size: number; sha: string; html_url?: string };
+    let fileTree: ContentEntry[] = [];
+    let filePreview: { path: string; sha: string; size: number; content: string | null; truncated: boolean } | null = null;
+    if (requestedPath) {
+      const content = await github<ContentEntry | { content?: string; encoding?: string; size: number; sha: string; path: string }>(token, prefix + "/contents/" + requestedPath.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(repo.default_branch));
+      if (Array.isArray(content)) fileTree = content.slice(0, 100);
+      else if (content && "content" in content) {
+        const raw = typeof content.content === "string" && content.encoding === "base64" ? Buffer.from(content.content.replace(/\\s/g, ""), "base64").toString("utf8") : null;
+        filePreview = { path: content.path, sha: content.sha, size: content.size, content: raw && raw.length <= 60000 ? raw : null, truncated: Boolean(raw && raw.length > 60000) };
+      }
+    } else {
+      const content = await github<ContentEntry[]>(token, prefix + "/contents?ref=" + encodeURIComponent(repo.default_branch));
+      fileTree = Array.isArray(content) ? content.slice(0, 100) : [];
+    }
     return NextResponse.json({
       configured: true, repository: repo.full_name, defaultBranch: repo.default_branch,
+      currentPath: requestedPath, fileTree, filePreview,
       permissions: { read: repo.permissions?.pull === true, write: repo.permissions?.push === true },
       checkedAt: new Date().toISOString(),
       branches: branches.map(item => ({ name: item.name, protected: item.protected, sha: item.commit.sha })),
