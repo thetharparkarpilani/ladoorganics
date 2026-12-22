@@ -25,7 +25,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const config = CONFIG[kind];
   const [token, setToken] = useState("");
   const [records, setRecords] = useState<RecordItem[]>([]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("search") || "" : "");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
