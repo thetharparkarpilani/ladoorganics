@@ -76,6 +76,7 @@ try {
   const singleAttemptCalls = calls.slice(beforeSingleAttempt);
   assert.equal(singleAttemptCalls.filter((call) => call.url.includes("/interactions")).length, 1);
   assert.equal(singleAttemptCalls.filter((call) => call.url.includes(":generateContent")).length, 0);
+  assert.equal(singleAttemptCalls.length, 1);
   console.log("Gemini transport integration passed: default fallback works; owner-approved single-attempt mode makes one request and no fallback.");
 } finally {
   globalThis.fetch = originalFetch;
