@@ -87,6 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getServerLocale();
   const documentLanguage = locale === "ma" ? "mwr" : locale;
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
+  const gtmContainerId = process.env.NEXT_PUBLIC_GTM_ID || process.env.GTM_CONTAINER_ID || process.env.GA_MEASUREMENT_ID || "";
   return (
     <html
       lang={documentLanguage}
@@ -97,7 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <LadoMotionProvider>
           <LocaleProvider>
             <ReferralTracker />
-            <AnalyticsProvider>
+            <AnalyticsProvider gtmContainerId={gtmContainerId}>
               <CartProvider>
                 <SiteAnnouncement />
                 <GlobalSiteChrome />
