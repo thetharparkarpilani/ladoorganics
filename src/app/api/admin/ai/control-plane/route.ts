@@ -90,6 +90,7 @@ export async function POST(req: NextRequest) {
       const queued: Array<{ taskId: string; title: string; agentKey: string; approvalStatus: string }> = [];
       for (const step of steps) {
         if (step.status === "needs_approval" || step.status === "queued" || step.status === "running" || step.status === "completed") continue;
+        if (!step.agent_key) throw new Error("A mission step has no assigned specialist.");
         const instruction = (step.description || step.title).slice(0, 5000);
         if (instruction.trim().length < 5) throw new Error("A mission step does not contain enough instruction to execute safely.");
         const taskResult = await client.query(
@@ -98,8 +99,8 @@ export async function POST(req: NextRequest) {
         );
         const taskId = String(taskResult.rows[0].id);
         await client.query(
-          "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task','low',$2)",
-          [taskId, actor.email],
+          "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)",
+          [taskId, step.risk_level, actor.email],
         );
         await client.query(
           "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_queued','Mission step queued and awaiting separate owner approval.',$3::jsonb,$4)",
