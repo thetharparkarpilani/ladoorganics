@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { classifyCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [planner, migration, route, ui, page, roadmap, shell, palette] = await Promise.all([
+const [planner, migration, route, ui, page, roadmap, shell, palette, worker] = await Promise.all([
   read("src/lib/central-ai-platform.ts"),
   read("db/migrations/042_central_ai_mission_control.sql"),
   read("src/app/api/admin/ai/control-plane/route.ts"),
@@ -12,6 +12,7 @@ const [planner, migration, route, ui, page, roadmap, shell, palette] = await Pro
   read("docs/CENTRAL_AI_ULTIMATE_ROADMAP.md"),
   read("src/components/AdminShell.tsx"),
   read("src/components/AdminCommandPalette.tsx"),
+  read("src/app/api/internal/agents/process/route.ts"),
 ]);
 
 assert.match(planner, /planCentralAIMission/);
@@ -37,6 +38,12 @@ assert.match(route, /BEGIN/);
 assert.match(route, /COMMIT/);
 assert.match(route, /ROLLBACK/);
 assert.match(route, /No work was executed/);
+assert.match(worker, /evaluateTaskPolicy/);
+assert.match(worker, /central_ai_policy_rules/);
+assert.match(worker, /ownerApprovalVerified/);
+assert.match(worker, /savePolicyBlock/);
+assert.match(worker, /task.policy_blocked/);
+assert.match(worker, /external_actions_taken: false/);
 assert.match(ui, /Generate mission plan/);
 assert.match(ui, /Integration readiness/);
 assert.match(ui, /KNOWLEDGE VAULT/);
