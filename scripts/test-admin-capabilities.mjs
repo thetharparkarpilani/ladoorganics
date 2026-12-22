@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasAdminCapability, type AdminCapability, type AdminRole } from "../src/lib/admin-capabilities.ts";
+import { hasAdminCapability } from "../src/lib/admin-capabilities.ts";
 
-const capabilities: AdminCapability[] = ["dashboard", "analytics", "operations", "finance", "inventory", "support", "content", "communications", "staff"];
-const expected: Record<AdminRole, AdminCapability[]> = {
+const capabilities = ["dashboard", "analytics", "operations", "finance", "inventory", "support", "content", "communications", "staff"];
+const expected = {
   owner: capabilities,
   manager: capabilities,
   orders: ["dashboard", "analytics", "operations"],
@@ -15,15 +15,15 @@ const expected: Record<AdminRole, AdminCapability[]> = {
 };
 
 test("every staff role receives exactly its approved capability set", () => {
-  for (const [role, allowed] of Object.entries(expected) as [AdminRole, AdminCapability[]][]) {
+  for (const [role, allowed] of Object.entries(expected)) {
     for (const capability of capabilities) {
       assert.equal(hasAdminCapability(role, capability), allowed.includes(capability), `${role} -> ${capability}`);
     }
   }
 });
 
-test("least-privilege roles cannot mutate finance, staff or unrelated modules", () => {
-  for (const role of ["orders", "inventory", "support", "content", "communications", "viewer"] as AdminRole[]) {
+test("least-privilege roles cannot access finance, staff or unrelated modules", () => {
+  for (const role of ["orders", "inventory", "support", "content", "communications", "viewer"]) {
     assert.equal(hasAdminCapability(role, "finance"), false, role);
     assert.equal(hasAdminCapability(role, "staff"), false, role);
   }
