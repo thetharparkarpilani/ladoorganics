@@ -58,7 +58,7 @@ assert.match(monitor, /central_ai_health_checks/);
 assert.match(monitor, /central_ai_events/);
 assert.match(monitor, /stale_running/);
 assert.match(monitor, /externalActionsTaken: false/);
-assert.equal(JSON.parse(vercelConfig).crons.find((item) => item.path === "/api/internal/central-ai/monitor")?.schedule, "*/15 * * * *");
+assert.equal(JSON.parse(vercelConfig).crons.find((item) => item.path === "/api/internal/central-ai/monitor")?.schedule, "0 1 * * *");
 assert.match(ui, /Generate mission plan/);
 assert.match(ui, /Integration readiness/);
 assert.match(ui, /KNOWLEDGE VAULT/);
