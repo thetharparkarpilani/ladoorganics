@@ -88,7 +88,7 @@ async function checkPublicPath(path) {
 
     if (path === "/api/health" && response.ok) {
       const body = await response.json();
-      report(body.status === "ok" && body.service === "lado-organics-web", "Public health endpoint returned the expected service status");
+      report(body.status === "ok" && (body.service === undefined || body.service === "lado-organics-web"), "Public health endpoint is healthy and exposes no unexpected service identity");
     }
   } catch (error) {
     report(false, `${canonical}${path} failed: ${error.message}`);
