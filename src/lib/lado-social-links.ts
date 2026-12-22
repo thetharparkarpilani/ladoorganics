@@ -50,14 +50,14 @@ export const LADO_CONNECT_SHARE_MESSAGE = [
   "A farm-rooted story from Pilani, Rajasthan — traditional goodness, indigenous Tharparkar dairy and the people behind it.",
   "Explore our products, take the interactive 3D farm tour and find our Pilani location.",
   "Do check us out and follow our journey on Instagram, Facebook, YouTube, Pinterest, Threads and X.",
-].join("\\n");
+].join("\n");
 
 export const LADO_INSTAGRAM_SHARE_CAPTION = [
   "Discover Lado Organics ❤️",
   "Rooted in Pilani, Rajasthan. Inspired by farm heritage, traditional Bilona craft and the goodness of indigenous Tharparkar dairy.",
   "Explore our story, products and interactive 3D farm tour. Visit our Connect Card for directions, contact details and all official social links.",
   "#LadoOrganics #LadoLovePure #Pilani #Rajasthan #Tharparkar #FarmHeritage #BilonaGhee",
-].join("\\n\\n");
+].join("\n\n");
 
 export type LadoShareChannel =
   | "whatsapp"
@@ -99,7 +99,7 @@ export function buildLadoShareIntentUrl(
   const encodedMessage = encodeURIComponent(message);
   switch (channel) {
     case "whatsapp":
-      return `https://wa.me/?text=${encodeURIComponent(message + "\\n\\nOpen the Lado Connect Card: " + shareUrl)}`;
+      return `https://wa.me/?text=${encodeURIComponent(message + "\n\nOpen the Lado Connect Card: " + shareUrl)}`;
     case "facebook":
       return `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
     case "telegram":
