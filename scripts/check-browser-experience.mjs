@@ -53,23 +53,27 @@ async function measurePage(page) {
       finished = true;
       resolve(result);
     };
+    const observers = [];
     try {
       const lcpObserver = new PerformanceObserver((list) => {
         const entries = list.getEntries();
         if (entries.length) result.lcp = entries[entries.length - 1].startTime;
       });
       lcpObserver.observe({ type: "largest-contentful-paint", buffered: true });
+      observers.push(lcpObserver);
       const clsObserver = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
           if (!entry.hadRecentInput) result.cls += entry.value;
         }
       });
       clsObserver.observe({ type: "layout-shift", buffered: true });
+      observers.push(clsObserver);
       const taskObserver = new PerformanceObserver((list) => { result.longTasks += list.getEntries().length; });
       taskObserver.observe({ type: "longtask", buffered: true });
+      observers.push(taskObserver);
     } catch {}
     setTimeout(() => {
-      lcpObserver?.disconnect?.();
+      for (const observer of observers) observer.disconnect();
       finish();
     }, 1800);
   }));
