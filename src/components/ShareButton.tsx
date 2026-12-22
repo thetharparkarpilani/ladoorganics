@@ -74,6 +74,8 @@ export default function ShareButton({
   const [open, setOpen] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<"" | "link" | "photo" | "error">("");
   const [sharingPhoto, setSharingPhoto] = useState(false);
+  const [preparedShareFile, setPreparedShareFile] = useState<File | null>(null);
+  const [preparingShareFile, setPreparingShareFile] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 16 });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -171,6 +173,35 @@ export default function ShareButton({
   const pinterestShareUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(trackedConnectUrl("pinterest"))}&media=${encodeURIComponent(pinterestMediaUrl)}&description=${encodeURIComponent(shareBody)}`;
   const emailShareUrl = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(shareBody + "\n\nOpen the Lado Connect Card: " + trackedConnectUrl("email"))}`;
 
+  useEffect(() => {
+    if (!open) {
+      setPreparedShareFile(null);
+      setPreparingShareFile(false);
+      return;
+    }
+
+    let active = true;
+    setPreparedShareFile(null);
+    setPreparingShareFile(true);
+    fetch(cardImageUrl, { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Connect Card image could not be prepared.");
+        return response.blob();
+      })
+      .then((blob) => {
+        if (!active || typeof File === "undefined") return;
+        setPreparedShareFile(new File([blob], "lado-organics-connect-card.png", { type: blob.type || "image/png" }));
+      })
+      .catch(() => {
+        if (active) setPreparedShareFile(null);
+      })
+      .finally(() => {
+        if (active) setPreparingShareFile(false);
+      });
+
+    return () => { active = false; };
+  }, [open, cardImageUrl]);
+
   const variantClasses =
     variant === "gold"
       ? "border-[#e7c56b]/70 bg-gradient-to-r from-[#d4af37] to-[#f4dfa2] text-[#072217] hover:brightness-105"
@@ -254,35 +285,24 @@ export default function ShareButton({
     }
   };
 
-  const triggerNativeShare = async () => {
+  const triggerNativeShare = () => {
     onShare?.();
-    setSharingPhoto(true);
     try {
-      const blob = await fetchCardBlob();
-      if (blob && typeof File !== "undefined") {
-        const file = new File([blob], "lado-organics-connect-card.png", {
-          type: blob.type || "image/png",
-        });
-        if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title,
-            text: shareBody,
-            url: trackedTargetUrl,
-          });
-          setOpen(false);
-          return;
-        }
+      // Invoke the native share UI synchronously during this click. The PNG was
+      // prepared when the menu opened so an async fetch cannot consume activation.
+      const shareData: ShareData = { title, text: shareBody, url: trackedTargetUrl };
+      if (preparedShareFile && typeof navigator.canShare === "function" && navigator.canShare({ files: [preparedShareFile] })) {
+        shareData.files = [preparedShareFile];
       }
-      await navigator.share({
-        title,
-        text: text || title,
-        url: trackedTargetUrl,
-      });
-      setOpen(false);
+      const shareResult = navigator.share(shareData);
+      setSharingPhoto(true);
+      void shareResult
+        .then(() => setOpen(false))
+        .catch(() => {
+          // The user may cancel the share sheet; leave the menu available.
+        })
+        .finally(() => setSharingPhoto(false));
     } catch {
-      // User cancelled share sheet
-    } finally {
       setSharingPhoto(false);
     }
   };
@@ -345,11 +365,11 @@ export default function ShareButton({
               {canNativeShare && (
                 <button
                   type="button"
-                  disabled={sharingPhoto}
+                  disabled={sharingPhoto || preparingShareFile}
                   onClick={triggerNativeShare}
                   className="flex items-center justify-between rounded-xl bg-[#e9c76b] px-3 py-2 text-left text-xs font-extrabold text-[#0b2416] transition hover:brightness-105 disabled:opacity-60"
                 >
-                  <span>{sharingPhoto ? "Preparing Card Photo…" : "Share Card Photo + Message"}</span>
+                  <span>{sharingPhoto ? "Opening Share Sheet…" : preparingShareFile ? "Preparing Card Photo…" : preparedShareFile ? "Share Card Photo + Message" : "Share Link + Message"}</span>
                   <span aria-hidden="true">↗</span>
                 </button>
               )}
