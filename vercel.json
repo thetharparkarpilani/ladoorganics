@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/internal/central-ai/monitor",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 1 * * *"
     }
   ]
 }
