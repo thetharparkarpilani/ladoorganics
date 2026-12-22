@@ -223,7 +223,12 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to place your order.");
+      if (!response.ok) {
+        const fieldErrors = result.fieldErrors && typeof result.fieldErrors === "object"
+          ? Object.values(result.fieldErrors).filter((message): message is string => typeof message === "string").join(" ")
+          : "";
+        throw new Error(fieldErrors || result.error || "Unable to place your order.");
+      }
       const confirmedMethod = result.paymentMethod;
       const confirmedTotal = Number(result.totalInr);
       if (
