@@ -108,6 +108,7 @@ assert.ok(route.includes("maxDuration = 120"));
 assert.ok(route.includes("permissions: { isOwner: actor.role === \"owner\" }"));
 assert.ok(scheduler.includes("input->>'source'='daily-enabled-agent-schedule'"));
 assert.ok(ui.includes("Schedule daily checks now"));
+assert.ok(doc.includes("Preview can be tested"));
 assert.ok(ui.includes("data.permissions.isOwner"));
 assert.ok(route.includes("Deterministic self-check"));
 assert.ok(route.includes("providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim())"));
