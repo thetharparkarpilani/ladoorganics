@@ -40,10 +40,11 @@ for (const agentKey of keys) {
   assert.ok(evaluated.summary.length > 10, agentKey+" summary missing");
   assert.ok(evaluated.analysis.length > 0, agentKey+" analysis missing");
   assert.ok(evaluated.draft.length > 0, agentKey+" draft missing");
-  assert.equal(evaluated.proposed_subtasks.length,0,agentKey+" must not create unapproved child tasks");
+  if (agentKey !== "central-manager") assert.equal(evaluated.proposed_subtasks.length,0,agentKey+" must not create unapproved child tasks");
 }
 assert.match(evaluateLadoAgentTask({agentKey:"order-manager",agentName:"Order Manager",title:"Review pending orders",instruction:"Check pending confirmations",context},Date.parse("2026-12-22T00:00:00Z")).summary,/pending confirmation/);
 assert.match(evaluateLadoAgentTask({agentKey:"inventory-manager",agentName:"Inventory Manager",title:"Review stock",instruction:"Find low stock",context}).summary,/low stock/);
+assert.ok(evaluateLadoAgentTask({agentKey:"central-manager",agentName:"Central",title:"Orchestrate",instruction:"Review business health",context}).proposed_subtasks.some(x=>x.agent_key==="order-manager"));
 assert.match(evaluateLadoAgentTask({agentKey:"customer-support",agentName:"Customer Support",title:"Find answer",instruction:"shipping",context}).draft,/Approved shipping policy/);
 assert.equal(taskRequiresAi("Review inventory","Check current stock quantities"),false);
 assert.equal(taskRequiresAi("Draft an order review","List pending order exceptions"),false);
