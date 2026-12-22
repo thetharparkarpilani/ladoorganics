@@ -19,6 +19,7 @@ export type CentralMissionPlan = {
   steps: CentralMissionStep[];
   safeguards: string[];
   executionMode: "deterministic_plan_only";
+  simulation: { mode: "static_preview"; affectedAreas: string[]; potentialImpacts: string[]; rollbackConsiderations: string[]; externalSideEffects: false };
 };
 
 const rules: Array<{ pattern: RegExp; agent: string; title: string; description: string }> = [
@@ -83,6 +84,31 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
     dependsOn: steps.length ? [steps.length] : [],
   });
 
+  const affectedAreas = [
+    ...( /website|seo|page|code|bug|build|deploy/i.test(objective) ? ["Storefront pages, navigation, metadata and build pipeline"] : []),
+    ...( /order|checkout|payment|refund|shipping/i.test(objective) ? ["Checkout, order state, payment records and fulfilment dependencies"] : []),
+    ...( /product|catalogue|catalog|price|pricing/i.test(objective) ? ["Product catalogue, product detail pages and purchase conversion"] : []),
+    ...( /stock|inventory|warehouse/i.test(objective) ? ["Variant availability, stock ledger and order allocation"] : []),
+    ...( /customer|support|email|whatsapp|message/i.test(objective) ? ["Customer communication records, consent and support workflows"] : []),
+    ...( /marketing|campaign|social|publish|seo/i.test(objective) ? ["Campaign assets, search visibility and public brand surfaces"] : []),
+    ...( /finance|revenue|expense|refund/i.test(objective) ? ["Financial reporting, reconciliation and refund audit trail"] : []),
+    ...( /fssai|compliance|quality|batch/i.test(objective) ? ["Product claims, batch evidence and compliance records"] : []),
+  ];
+  const simulation = {
+    mode: "static_preview" as const,
+    affectedAreas: affectedAreas.length ? affectedAreas : ["The requested workflow and its assigned specialist agent"],
+    potentialImpacts: [
+      "This is a rule-based blast-radius estimate, not a live production simulation.",
+      "No database records, customer messages, public content, product prices or production code are changed by this preview.",
+      "Actual impact must be re-evaluated against the current repository and database state immediately before execution.",
+    ],
+    rollbackConsiderations: [
+      "Capture a before-state snapshot and source references before any approved mutation.",
+      "Prefer reversible changes and isolated branches; use provider-supported rollback for deployments.",
+      "Payments, customer messages and public publication may not be fully reversible; require explicit approval and a recovery plan.",
+    ],
+    externalSideEffects: false as const,
+  };
   return {
     title: objective.length > 120 ? objective.slice(0, 117) + "..." : objective,
     objective,
@@ -97,6 +123,7 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
       "Completion requires inspectable evidence, not an agent-generated success statement.",
     ],
     executionMode: "deterministic_plan_only",
+    simulation,
   };
 }
 
