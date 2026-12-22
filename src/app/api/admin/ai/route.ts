@@ -144,6 +144,7 @@ export async function POST(req: NextRequest) {
         if (pending.rows.length !== 1) {
           await reviewClient.query("ROLLBACK");
           reviewClient.release();
+          client.release();
           const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Say approve task followed by the full task ID." : "I could not find one unexpired pending task for this conversation. Open the pending approval card or provide its full task ID.";
           return NextResponse.json({ error: reason }, { status: 409, headers });
         }
