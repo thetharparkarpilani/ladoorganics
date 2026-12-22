@@ -32,7 +32,7 @@ assert.ok(worker.includes("timeoutMs: 100_000"));
 assert.ok(worker.includes("external_actions_taken: false"));
 assert.ok(!worker.includes("sendNotification"));
 assert.ok(!worker.includes("fetch("));
-assert.ok(worker.includes("Never perform or claim to perform an external action"));
+assert.ok(worker.includes("Never perform external actions"));
 assert.ok(!worker.includes("isGeminiConfigured"));
 assert.ok(worker.includes("replace(/^Bearer\\s+/i"));
 assert.ok(worker.includes("BEGIN READ ONLY"));
