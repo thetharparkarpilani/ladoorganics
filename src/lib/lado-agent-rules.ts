@@ -127,7 +127,7 @@ export function evaluateLadoAgentTask(input:AgentTaskInput,now=Date.now()):Agent
   const months=rows(d,"monthly_order_totals"),refunds=rows(d,"refund_totals"),expenses=rows(d,"expense_totals");
   const gross=months.reduce((a,x)=>a+n(x.order_total_inr),0),refund=refunds.reduce((a,x)=>a+n(x.refunded_inr),0),expense=expenses.reduce((a,x)=>a+n(x.expense_inr),0);
   return out("Finance snapshot: "+inr(gross)+" gross order value; "+inr(refund)+" recorded refunds; "+inr(expense)+" recorded expenses.",
-   ["Monthly orders:",...months.map(x=>"- "+s(x,"month")+": "+inr(n(x.order_total_inr))+" / "+n(x.order_count)+" orders),"Refunds: "+inr(refund),"Expenses: "+inr(expense),"Order value less refunds and expenses: "+inr(gross-refund-expense)+" (not accounting profit; COGS, taxes and settlements may be missing)."].join("\n"),
+   ["Monthly orders:",...months.map(x=>"- "+s(x,"month")+": "+inr(n(x.order_total_inr))+" / "+n(x.order_count)+" orders"),"Refunds: "+inr(refund),"Expenses: "+inr(expense),"Order value less refunds and expenses: "+inr(gross-refund-expense)+" (not accounting profit; COGS, taxes and settlements may be missing)."].join("\n"),
    "Management summary only. No accounting entries, payment, refund or bank data was changed.",
    ["Reconcile gateway settlements, COD, taxes, COGS and refunds before treating this as profit.","Have an accountant review statutory reporting."],months.length?[]:["No monthly order totals returned."]);
  }
