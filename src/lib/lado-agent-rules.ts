@@ -146,7 +146,7 @@ export function taskRequiresAi(title:string,instruction:string):boolean{
  const normalized=(title+" "+instruction).toLowerCase();
  const patterns=[
   /\b(?:write|rewrite|compose|brainstorm|translate)\b/,
-  /\b(?:create|generate|draft)\s+(?:an?\s+)?(?:original\s+)?(?:copy|caption|post|social content|campaign|email|message|reply|article|blog|script|product description|creative concept)\b/,
+  /\b(?:create|generate|draft)\b(?=.{0,100}\b(?:copy|caption|post|social|campaign|email|message|reply|article|blog|script|description|creative|calendar)\b)/,
   /\b(?:social media post|instagram caption|facebook post|ad copy|marketing copy|customer-facing reply)\b/,
   /\binterpret\s+(?:this|the)\s+(?:message|free.?text|complaint|question)\b/
  ];
