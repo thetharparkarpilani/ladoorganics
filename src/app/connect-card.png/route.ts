@@ -6,71 +6,120 @@ import type { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 
-let logoDataUrl: string | null = null;
-function getLogo() {
-  if (logoDataUrl) return logoDataUrl;
+let cachedLogo: string | null = null;
+function getLogoDataUrl(): string | null {
+  if (cachedLogo) return cachedLogo;
   try {
-    const path = join(process.cwd(), "public", "images", "lado-organics", "Ladologo.png");
-    logoDataUrl = "data:image/png;base64," + readFileSync(path).toString("base64");
-    return logoDataUrl;
+    const filePath = join(process.cwd(), "public", "images", "lado-organics", "Ladologo.png");
+    cachedLogo = "data:image/png;base64," + readFileSync(filePath).toString("base64");
+    return cachedLogo;
   } catch {
     return null;
   }
 }
-function safeText(value: string | null, fallback: string, limit: number) {
-  const text = (value || "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, limit);
-  return text || fallback;
+
+function cleanText(value: string | null, fallback: string, max: number): string {
+  const clean = (value || "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  return clean || fallback;
 }
 
-export async function GET(request: NextRequest) {
-  const params = new URL(request.url).searchParams;
-  const title = safeText(params.get("title"), "Lado Organics", 90);
-  const subtitle = safeText(params.get("subtitle"), "Lado Love Pure · Pilani, Rajasthan", 140);
-  const tag = safeText(params.get("tag"), "LADO ORGANICS CONNECT CARD", 42).toUpperCase();
-  const referral = safeText(params.get("ref"), "", 32).toUpperCase();
+export async function GET(req: NextRequest) {
+  const params = new URL(req.url).searchParams;
+  const title = cleanText(params.get("title"), "Lado Organics", 90);
+  const subtitle = cleanText(params.get("subtitle"), "Lado Love Pure · Pilani, Jhunjhunu, Rajasthan", 140);
+  const tag = cleanText(params.get("tag"), "LADO ORGANICS CONNECT CARD", 42).toUpperCase();
+  const referral = cleanText(params.get("ref"), "", 32).toUpperCase();
+  const path = cleanText(params.get("path"), "/connect", 80);
   const square = params.get("format") === "square";
   const width = square ? 1080 : 1200;
   const height = square ? 1080 : 630;
   const gold = "#e2c27a";
   const ivory = "#fff8e9";
-  const logo = getLogo();
-  const logoSize = square ? 238 : 176;
+  const logo = getLogoDataUrl();
 
+  // Original source asset is 1536 × 1024 (3:2). Both its frame and
+  // rendered element use that exact ratio to avoid letterboxing.
+  const logoWidth = square ? 270 : 210;
+  const logoHeight = square ? 180 : 140;
   const logoFrame = h("div", {
     style: {
       display: "flex",
-      width: logoSize + "px",
-      height: logoSize + "px",
+      width: logoWidth + "px",
+      height: logoHeight + "px",
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
-      borderRadius: square ? "48px" : "38px",
-      border: "1px solid " + gold,
+      borderRadius: square ? "24px" : "19px",
+      border: "1px solid rgba(238,207,137,.92)",
       background: "#f5e9ca",
-      boxShadow: "0 0 0 8px rgba(226,194,122,.07), 0 0 48px rgba(226,194,122,.23)",
+      boxShadow: "0 0 0 7px rgba(226,194,122,.07), 0 0 42px rgba(226,194,122,.25)",
     },
-  }, logo ? h("img", {
-    src: logo,
-    width: logoSize,
-    height: logoSize,
-    style: { display: "block", width: logoSize + "px", height: logoSize + "px", objectFit: "contain" },
-  }) : h("div", { style: { color: "#123b25", fontSize: 40, fontWeight: 800 } }, "Lado"));
+  }, logo
+    ? h("img", {
+        src: logo,
+        width: logoWidth,
+        height: logoHeight,
+        style: { display: "block", width: logoWidth + "px", height: logoHeight + "px", objectFit: "contain" },
+      })
+    : h("div", { style: { display: "flex", color: "#123b25", fontSize: 38, fontWeight: 800 } }, "Lado"));
 
-  const cardFrame = h("div", {
+  const productLabels = ["A2 BILONA GHEE", "THARPARKAR DHOOP", "3D FARM TOUR", "BATCH QR"];
+  const productPills = productLabels.map((label) =>
+    h("div", {
+      key: label,
+      style: {
+        display: "flex",
+        alignItems: "center",
+        border: "1px solid rgba(226,194,122,.38)",
+        borderRadius: "999px",
+        padding: square ? "10px 18px" : "8px 13px",
+        marginRight: "9px",
+        marginBottom: "8px",
+        background: "rgba(255,255,255,.045)",
+        color: "#f2dfad",
+        fontSize: square ? 17 : 13,
+        fontWeight: 700,
+        letterSpacing: ".04em",
+      },
+    }, label)
+  );
+
+  const insetBorder = h("div", {
     style: {
       position: "absolute",
       display: "flex",
-      top: "18px",
-      left: "18px",
-      right: "18px",
-      bottom: "18px",
+      top: "16px",
+      left: "16px",
+      right: "16px",
+      bottom: "16px",
       border: "1px solid rgba(226,194,122,.35)",
-      borderRadius: "24px",
+      borderRadius: "23px",
     },
   });
 
-  const content = h("div", {
+  const story = h("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      flex: 1,
+      minWidth: 0,
+      alignItems: square ? "center" : "flex-start",
+      marginLeft: square ? "0px" : "42px",
+      marginTop: square ? "26px" : "0px",
+    },
+  },
+    h("div", { style: { display: "flex", color: gold, fontSize: square ? 19 : 14, fontWeight: 800, letterSpacing: ".28em" } }, "LADO LOVE PURE"),
+    h("div", { style: { display: "flex", marginTop: "12px", color: ivory, fontSize: square ? 70 : 57, lineHeight: 1, letterSpacing: "-.045em", fontWeight: 700 } }, title),
+    h("div", { style: { display: "flex", marginTop: "12px", color: "rgba(255,248,233,.78)", fontSize: square ? 24 : 19, lineHeight: 1.38, textAlign: square ? "center" : "left", maxWidth: square ? "750px" : "675px" } }, subtitle),
+    h("div", { style: { display: "flex", marginTop: "13px", color: "rgba(246,235,209,.58)", fontSize: square ? 17 : 13, letterSpacing: ".06em", textAlign: square ? "center" : "left" } }, "INDIGENOUS THARPARKAR DAIRY · TRADITIONAL BILONA CRAFT"),
+    h("div", { style: { display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: square ? "center" : "flex-start", marginTop: "19px" } },
+      ...(referral
+        ? [h("div", { style: { display: "flex", border: "1px solid " + gold, borderRadius: "999px", padding: "9px 17px", color: "#fff0c5", fontSize: 17, fontWeight: 800, letterSpacing: ".1em" } }, "INVITATION CODE · " + referral)]
+        : productPills))
+  );
+
+  const card = h("div", {
     style: {
       position: "relative",
       display: "flex",
@@ -78,21 +127,21 @@ export async function GET(request: NextRequest) {
       height: "100%",
       flexDirection: "column",
       justifyContent: "space-between",
-      padding: square ? "76px" : "54px 70px",
+      padding: square ? "65px" : "44px 58px",
       color: ivory,
       fontFamily: "Georgia, serif",
-      background: "radial-gradient(ellipse at 50% 44%,rgba(33,116,73,.28),transparent 42%),radial-gradient(ellipse at 10% 0%,rgba(221,180,96,.17),transparent 34%),linear-gradient(135deg,#06170f 0%,#0c2c1d 52%,#06160e 100%)",
+      background: "radial-gradient(ellipse at 52% 48%,rgba(33,116,73,.29),transparent 45%),radial-gradient(ellipse at 9% 0%,rgba(221,180,96,.18),transparent 35%),radial-gradient(ellipse at 94% 100%,rgba(42,135,88,.17),transparent 37%),linear-gradient(135deg,#06170f 0%,#0c2c1d 52%,#06160e 100%)",
     },
   },
-    cardFrame,
+    insetBorder,
     h("div", {
-      style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px" },
+      style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px" },
     },
       h("div", { style: { display: "flex", flexDirection: "column" } },
-        h("div", { style: { display: "flex", color: gold, fontSize: square ? 20 : 16, fontWeight: 800, letterSpacing: ".25em" } }, tag),
-        h("div", { style: { display: "flex", color: "rgba(255,248,233,.55)", fontSize: square ? 16 : 12, marginTop: "9px", letterSpacing: ".2em" } }, "PILANI · RAJASTHAN · INDIA")
+        h("div", { style: { display: "flex", color: gold, fontSize: square ? 18 : 14, fontWeight: 800, letterSpacing: ".22em" } }, tag),
+        h("div", { style: { display: "flex", marginTop: "8px", color: "rgba(255,248,233,.53)", fontSize: square ? 14 : 11, letterSpacing: ".19em" } }, "PILANI · JHUNJHUNU · RAJASTHAN")
       ),
-      h("div", { style: { display: "flex", border: "1px solid rgba(226,194,122,.4)", borderRadius: "999px", padding: "10px 16px", color: "#f0dca7", fontSize: square ? 16 : 13, letterSpacing: ".12em" } }, "OFFICIAL DIGITAL CARD")
+      h("div", { style: { display: "flex", border: "1px solid rgba(226,194,122,.4)", borderRadius: "999px", padding: "8px 13px", color: "#f0dca7", fontSize: square ? 14 : 11, fontWeight: 700, letterSpacing: ".1em" } }, "OFFICIAL DIGITAL CARD")
     ),
     h("div", {
       style: {
@@ -100,44 +149,26 @@ export async function GET(request: NextRequest) {
         flexDirection: square ? "column" : "row",
         alignItems: "center",
         justifyContent: square ? "center" : "flex-start",
-        padding: square ? "20px 0" : "8px 20px",
+        padding: square ? "20px 0" : "6px 10px",
       },
-    },
-      logoFrame,
-      h("div", {
-        style: {
-          display: "flex",
-          flexDirection: "column",
-          alignItems: square ? "center" : "flex-start",
-          marginLeft: square ? "0px" : "54px",
-          marginTop: square ? "30px" : "0px",
-          minWidth: 0,
-          flex: 1,
-        },
-      },
-        h("div", { style: { display: "flex", color: gold, fontSize: square ? 20 : 16, fontWeight: 800, letterSpacing: ".27em" } }, "LADO LOVE PURE"),
-        h("div", { style: { display: "flex", marginTop: "14px", color: ivory, fontSize: square ? 70 : 62, lineHeight: 1, letterSpacing: "-.045em", fontWeight: 700 } }, title),
-        h("div", { style: { display: "flex", maxWidth: square ? "760px" : "650px", marginTop: "17px", color: "rgba(255,248,233,.72)", fontSize: square ? 27 : 21, lineHeight: 1.45, textAlign: square ? "center" : "left" } }, subtitle),
-        h("div", { style: { display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: square ? "center" : "flex-start", marginTop: "22px" } },
-          ...(referral
-            ? [h("div", { style: { display: "flex", border: "1px solid " + gold, borderRadius: "999px", padding: "10px 18px", color: "#fff0c5", fontSize: 18, fontWeight: 700, letterSpacing: ".1em" } }, "INVITATION · " + referral)]
-            : ["PILANI HERITAGE", "FARM & STORE", "3D FARM TOUR", "BATCH TRACEABILITY"].map((label) =>
-                h("div", { key: label, style: { display: "flex", marginRight: "9px", marginBottom: "9px", border: "1px solid rgba(226,194,122,.36)", borderRadius: "999px", padding: "8px 14px", color: "#f0dca7", fontSize: square ? 18 : 14, letterSpacing: ".07em" } }, label)
-              ))
-        )
-      )
-    ),
+    }, logoFrame, story),
     h("div", {
-      style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 12px 8px", borderTop: "1px solid rgba(226,194,122,.3)" },
+      style: { display: "flex", flexDirection: "column", padding: "13px 10px 5px", borderTop: "1px solid rgba(226,194,122,.29)" },
     },
-      h("div", { style: { display: "flex", color: gold, fontSize: square ? 18 : 14, fontWeight: 800, letterSpacing: ".19em" } }, "ROOTED IN THE LAND · MADE TO BE SHARED"),
-      h("div", { style: { display: "flex", borderRadius: "999px", background: gold, padding: "9px 15px", color: "#0a2618", fontSize: square ? 16 : 13, fontWeight: 800 } }, "ladoorganics.in/connect")
+      h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between" } },
+        h("div", { style: { display: "flex", color: gold, fontSize: square ? 17 : 13, fontWeight: 800, letterSpacing: ".15em" } }, "HERITAGE · TRADITION · TRANSPARENCY"),
+        h("div", { style: { display: "flex", borderRadius: "999px", background: gold, padding: "8px 13px", color: "#0a2618", fontSize: square ? 15 : 12, fontWeight: 800 } }, "ladoorganics.in" + (path.startsWith("/") ? path : "/" + path))
+      ),
+      h("div", { style: { display: "flex", marginTop: "8px", color: "rgba(245,235,213,.48)", fontSize: square ? 12 : 9, letterSpacing: ".17em" } }, "SHOP THE STORE  ·  EXPLORE THE FARM  ·  TRACE YOUR BATCH  ·  CONNECT WITH US")
     )
   );
 
-  return new ImageResponse(content, {
+  return new ImageResponse(card, {
     width,
     height,
-    headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+    },
   });
 }
