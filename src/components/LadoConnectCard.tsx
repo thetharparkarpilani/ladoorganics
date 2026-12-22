@@ -172,6 +172,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
               <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer">Telegram <span aria-hidden="true">↗</span></a>
               <a href={xShareUrl} target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>
               <a href={emailShareUrl}>Email <span aria-hidden="true">↗</span></a>
+              <button type="button" onClick={copyInstagramCaption}>Instagram caption <span aria-hidden="true">⧉</span></button>
             </div>
             {feedback && <p role="status" className="lado-connect-share-status">{feedback}</p>}
             <p className="lado-connect-share-note">On phones, use <strong>Share Lado</strong> to open your device’s share sheet and choose from the apps available on your phone. You can also send the card photo from the share menu.</p>
@@ -231,6 +232,26 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
               </button>
             </div>
             <Link href="/contact" className="lado-connect-support-link">More contact options and customer support ↗</Link>
+          </section>
+
+          <section className="lado-connect-follow-panel" aria-labelledby="lado-connect-follow-title">
+            <div className="lado-connect-follow-heading">
+              <div>
+                <p className="lado-connect-overline">FOLLOW THE LADO JOURNEY</p>
+                <h2 id="lado-connect-follow-title">Come closer. <em>Stay connected.</em></h2>
+                <p>Tap any official platform below to open the Lado Organics profile. Follow for farm moments, product stories, videos and updates from Pilani.</p>
+              </div>
+              <span aria-hidden="true">♥</span>
+            </div>
+            <nav className="lado-connect-follow-grid" aria-label="Official Lado Organics social media profiles">
+              {socialLinks.map((social) => (
+                <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
+                  <span className="lado-connect-follow-icon"><img src={`https://cdn.simpleicons.org/${social.icon}`} alt="" aria-hidden="true" loading="lazy" /></span>
+                  <span className="lado-connect-follow-copy"><strong>{social.name}</strong><small>{social.handle}</small></span>
+                  <b aria-hidden="true">↗</b>
+                </a>
+              ))}
+            </nav>
           </section>
 
           <div className="lado-connect-range-panel">
@@ -321,7 +342,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                 <div className="lado-connect-card-product-list">
                   <span>A2 BILONA GHEE</span><i /> <span>THARPARKAR DHOOP</span><i /> <span>3D FARM TOUR</span><i /> <span>BATCH QR</span>
                 </div>
-                <div className="lado-connect-card-bottom"><span>28.3670° N · PILANI</span><span>ROTATE FOR SOCIAL LINKS <b>↻</b></span></div>
+                <div className="lado-connect-card-bottom"><span>28.3670° N · PILANI</span><span>ROTATE & TAP TO FOLLOW <b>↻</b></span></div>
               </section>
 
               <section className="lado-connect-face lado-connect-face--back" aria-label="Back of the Lado Organics Connect Card with social media">
@@ -334,8 +355,8 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--outer" />
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--inner" />
                     {socialLinks.map((social, index) => (
-                      <a key={social.name} href={social.url} target="_blank" rel="noopener noreferrer" className={`lado-connect-social-node lado-connect-social-node--${index + 1}`} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
-                        <span className="lado-connect-social-glyph">{social.glyph}</span>
+                      <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} className={`lado-connect-social-node lado-connect-social-node--${index + 1}`} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
+                        <span className="lado-connect-social-brand-icon"><img src={`https://cdn.simpleicons.org/${social.icon}`} alt="" aria-hidden="true" loading="lazy" /></span>
                         <span className="lado-connect-social-name">{social.name}</span>
                         <span className="lado-connect-social-detail">{social.detail}</span>
                       </a>
