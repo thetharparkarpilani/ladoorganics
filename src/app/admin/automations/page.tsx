@@ -1,9 +1,9 @@
 "use client";
 import React,{useCallback,useEffect,useState} from "react";
 import {getAdminClientToken,STAFF_SESSION_TOKEN} from "@/lib/admin-client";
-type Workflow={id:string;name:string;description:string;trigger_type:"manual"|"daily";metric_key:string;operator:string;threshold:number;action_type:string;enabled:boolean};
+type Workflow={id:string;name:string;description:string;trigger_type:"manual"|"daily"|"order_paid"|"stock_low";metric_key:string;operator:string;threshold:number;action_type:string;enabled:boolean};
 type Run={id:string;workflow_id:string;workflow_name:string;status:string;trigger_source:string;metric_value:number|null;result:Record<string,unknown>;error_message:string|null;started_at:string};
-const metricLabels:Record<string,string>={pending_orders:"Pending orders",low_stock_variants:"Low-stock variants",open_support_tickets:"Open support tickets",pending_agent_approvals:"Pending agent approvals",unapproved_batches:"Unapproved product batches"};
+const metricLabels:Record<string,string>={pending_orders:"Pending orders",paid_orders_today:"Paid orders today",low_stock_variants:"Low-stock variants",open_support_tickets:"Open support tickets",pending_agent_approvals:"Pending agent approvals",unapproved_batches:"Unapproved product batches"};
 const operatorLabels:Record<string,string>={gt:">",gte:"≥",lt:"<",lte:"≤",eq:"="};
 export default function AdminAutomationPage(){
  const [workflows,setWorkflows]=useState<Workflow[]>([]),[runs,setRuns]=useState<Run[]>([]);
@@ -24,7 +24,7 @@ export default function AdminAutomationPage(){
  <label className="block text-xs text-emerald-100/65">Name<input required minLength={3} maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm text-white"/></label>
  <label className="block text-xs text-emerald-100/65">Description<textarea maxLength={1000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm text-white"/></label>
  <div className="grid grid-cols-2 gap-3">
- <label className="text-xs text-emerald-100/65">Trigger<select value={form.triggerType} onChange={e=>setForm({...form,triggerType:e.target.value})} className="mt-1 w-full rounded-lg border border-white/10 bg-[#14221a] p-2.5 text-sm"><option value="manual">Manual only</option><option value="daily">Daily scheduler</option></select></label>
+ <label className="text-xs text-emerald-100/65">Trigger<select value={form.triggerType} onChange={e=>setForm({...form,triggerType:e.target.value})} className="mt-1 w-full rounded-lg border border-white/10 bg-[#14221a] p-2.5 text-sm"><option value="manual">Manual only</option><option value="daily">Daily scheduler</option><option value="order_paid">When an order is paid</option><option value="stock_low">When stock changes</option></select></label>
  <label className="text-xs text-emerald-100/65">Metric<select value={form.metricKey} onChange={e=>setForm({...form,metricKey:e.target.value})} className="mt-1 w-full rounded-lg border border-white/10 bg-[#14221a] p-2.5 text-sm">{Object.entries(metricLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  <label className="text-xs text-emerald-100/65">Condition<select value={form.operator} onChange={e=>setForm({...form,operator:e.target.value})} className="mt-1 w-full rounded-lg border border-white/10 bg-[#14221a] p-2.5 text-sm">{Object.entries(operatorLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  <label className="text-xs text-emerald-100/65">Threshold<input required type="number" min="0" step="1" value={form.threshold} onChange={e=>setForm({...form,threshold:e.target.value})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm text-white"/></label></div>
