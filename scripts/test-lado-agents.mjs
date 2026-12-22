@@ -4,6 +4,7 @@ const registry=await readFile(new URL("../src/lib/lado-agent-registry.ts",import
 const migration=await readFile(new URL("../db/migrations/036_lado_autonomous_agents.sql",import.meta.url),"utf8");
 const route=await readFile(new URL("../src/app/api/admin/agents/route.ts",import.meta.url),"utf8");
 const ui=await readFile(new URL("../src/components/AdminAgentConsole.tsx",import.meta.url),"utf8");
+const doc=await readFile(new URL("../docs/LADO_AI_AGENT_OPERATING_MODEL.md",import.meta.url),"utf8");
 const scheduler=await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts",import.meta.url),"utf8");
 const workerSource=await readFile(new URL("../src/app/api/internal/agents/process/route.ts",import.meta.url),"utf8");
 const keys=[...registry.matchAll(/key:"([a-z0-9-]+)"/g)].map(x=>x[1]);
