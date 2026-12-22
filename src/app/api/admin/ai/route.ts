@@ -133,8 +133,9 @@ export async function POST(req: NextRequest) {
         [agentKey, title, message, actor.email, JSON.stringify({ source: "central-ai-chat", conversation_id: conversationId, routed_by: "deterministic_intent_router" })],
       );
       task = inserted.rows[0] as Record<string, unknown>;
-      await db.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)", [task.id, definition.risk, actor.email]);
-      await db.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, task.id, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
+      const taskId = String(task.id);
+      await db.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)", [taskId, definition.risk, actor.email]);
+      await db.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
       responseText = `I assigned this request to **Lado Central AI → ${definition.name}** and saved it in the agent queue. It is waiting for owner approval in **Agent Control → Approval inbox**. Nothing has executed yet. The current specialist runtime is read-only and draft-oriented; it cannot modify live business records or perform external actions.`;
       metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: task.id, approval_required: true };
     } else {
