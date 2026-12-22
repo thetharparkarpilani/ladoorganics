@@ -77,7 +77,7 @@ assert.ok(worker.includes("deterministic_no_ai"));
 assert.ok(worker.includes("evaluateLadoAgentTask"));
 assert.ok(!worker.includes("isGeminiConfigured"));
 assert.ok(route.includes("code-first runtime"));
-assert.ok(!route.includes("GEMINI_API_KEY"));
+assert.ok(route.includes("providerKeyDetected: Boolean(process.env.GEMINI_API_KEY?.trim())"));
 assert.ok(ui.includes("zero AI tokens"));
 assert.ok(ui.includes("AI token permission"));
 assert.ok(worker.includes("task_outcomes_by_agent"));
