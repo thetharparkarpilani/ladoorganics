@@ -82,7 +82,7 @@ test("checkout API rejects invalid phone input before opening a database transac
     }
   });
   expect(response.status()).toBe(400);
-  expect((await response.json()).error).toMatch(/phone|mobile|valid/i);
+  expect((await response.json()).fieldErrors.phone).toMatch(/valid 10-digit Indian mobile/i);
 });
 
 test("online payment endpoints fail closed when the gateway is disabled", async ({ request }) => {
