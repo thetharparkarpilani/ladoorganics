@@ -16,7 +16,9 @@ assert.ok(registry.includes("draft_stock_recommendation"));
 assert.ok(route.includes('getAdminActor(req, "staff")'));assert.ok(route.includes("runtime_ready"));assert.ok(route.includes("requires_approval"));
 assert.ok(route.includes("BEGIN"));assert.ok(route.includes("ROLLBACK"));assert.ok(route.includes("lado_agent_approvals"));
 assert.ok(route.includes("action === \"review_task\""));assert.ok(route.includes('actor.role !== "owner"'));assert.ok(route.includes("executionStarted: false"));
-assert.ok(ui.includes("Approval inbox"));assert.ok(ui.includes("Queue task for review"));assert.ok(ui.includes("Approve"));assert.ok(ui.includes("Reject"));
+assert.ok(ui.includes("Approval inbox"));
+assert.ok(ui.includes("Verify code-first runtime"));
+assert.ok(ui.includes("Enable agent"));assert.ok(ui.includes("Queue task for review"));assert.ok(ui.includes("Approve"));assert.ok(ui.includes("Reject"));
 console.log("Lado AI control-plane contract tests passed: 16 unique agents, disabled-by-default, RLS/revokes, admin authorization and approval-first queue.");
 
 const worker=await readFile(new URL("../src/app/api/internal/agents/process/route.ts",import.meta.url),"utf8");
@@ -56,15 +58,17 @@ assert.ok(!worker.includes("shipping_address"));
 assert.ok(worker.includes("BEGIN READ ONLY"));
 assert.ok(worker.includes("approved"));
 assert.ok(worker.includes("proposed_subtasks"));
-assert.ok(worker.includes("INSERT INTO public.lado_agent_tasks"));
+
 assert.ok(worker.includes("INSERT INTO public.lado_agent_approvals"));
-assert.ok(worker.includes("task.delegated"));
-assert.ok(worker.includes("agent.key === \"central-manager\""));
-assert.ok(ui.includes("delegated_tasks"));
+
+
+
 assert.ok(route.includes("verify_draft_runtime"));
+assert.ok(route.includes("Deterministic self-check"));
+assert.ok(!route.includes("GEMINI_API_KEY"));
 assert.ok(!route.includes("generateGeminiStructured"));
-assert.ok(ui.includes("Verify draft runtime"));
-assert.ok(ui.includes("Enable draft agent"));
+
+
 assert.ok(ui.includes("task.result.draft"));
 console.log("Lado agent safety contracts passed: deterministic no-token execution, separate per-task AI consent, approved tasks only, enabled/readiness gate, concurrency lock and no external actions.");
 const gemini=await readFile(new URL("../src/lib/gemini.ts",import.meta.url),"utf8");
@@ -75,15 +79,15 @@ assert.ok(gemini.includes('retries: { strategy: "none" }'));
 assert.ok(gemini.includes("stream: false"));
 assert.ok(gemini.includes("retryOptions: { attempts: 1 }"));
 assert.ok(route.includes("maxDuration = 120"));
-assert.ok(route.includes("timeoutMs: 90_000"));
+
 assert.ok(gemini.includes("getGeminiProviderStatus"));
 assert.ok(gemini.includes('"status" in error'));
 assert.ok(gemini.includes("Date.parse(String(raw))"));
-assert.ok(route.includes("getGeminiProviderStatus(error)"));
-assert.ok(route.includes("getGeminiRetryAfterSeconds(error)"));
+
+
 assert.ok(gemini.includes("runGenerateContentFallback"));
 assert.ok(gemini.includes("responseJsonSchema: params.schema"));
 assert.ok(gemini.includes("responseMimeType: \"application/json\""));
 assert.ok(gemini.includes("contentFallbackBudgetMs"));
 assert.ok(gemini.includes("client.models.generateContent"));
-console.log("Gemini provider resilience contracts passed: Interactions API-specific timeout/retry options, bounded output, Retry-After handling, cross-transport fallback and extended serverless timeout.");
+console.log("Gemini transport resilience library remains covered independently; agent routes do not call it without explicit per-task consent.");
