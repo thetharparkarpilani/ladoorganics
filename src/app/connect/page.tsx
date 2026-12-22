@@ -5,7 +5,7 @@ import { buildConnectCardImageUrl } from "@/lib/connect-card";
 
 const cardImage = buildConnectCardImageUrl({
   title: "Lado Organics Connect Card",
-  subtitle: "Lado Love Pure · Pilani, Rajasthan · Farm Store, 3D Tour, Batch QR & Support",
+  subtitle: "Lado Love Pure · Pilani, Jhunjhunu, Rajasthan · A2 Bilona Ghee, Tharparkar Dhoop, 3D Farm Tour & Batch QR",
   tag: "LADO ORGANICS CONNECT CARD",
   path: "/connect",
 });
@@ -13,13 +13,13 @@ const cardImage = buildConnectCardImageUrl({
 export const metadata: Metadata = {
   title: "Lado Organics Connect Card | Lado Love Pure",
   description:
-    "Save or share the official Lado Organics Connect Card — direct links to our Pilani organic store, interactive 3D farm tour, batch QR lookup, and WhatsApp support.",
+    "Save or share the official Lado Organics Connect Card — explore A2 Bilona Ghee, Tharparkar Dhoop, the Pilani heritage farm, 3D farm tour, batch QR traceability, WhatsApp support and all official social channels.",
   alternates: { canonical: "/connect" },
   openGraph: {
     type: "website",
     title: "Lado Organics Connect Card | Pilani, Rajasthan",
     description:
-      "Connect with Lado Organics — A2 Bilona Ghee, Tharparkar Dhoop, 3D Farm Tour & Batch Traceability.",
+      "Connect with Lado Organics — discover our Pilani heritage, A2 Bilona Ghee, Tharparkar Dhoop, 3D Farm Tour, Batch Traceability and official social channels.",
     url: "https://ladoorganics.in/connect",
     images: [{ url: cardImage, width: 1200, height: 630, alt: "Lado Organics Connect Card" }],
   },
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Lado Organics Connect Card | Pilani, Rajasthan",
     description:
-      "Lado Love Pure — Save or share our official Pilani farm Connect Card with photo preview.",
+      "Lado Love Pure — explore our Pilani farm, store, traditional Bilona craft, batch QR and official social profiles.",
     images: [cardImage],
   },
 };
