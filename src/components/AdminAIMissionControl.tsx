@@ -28,7 +28,7 @@ export default function AdminAIMissionControl() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [latestPlan, setLatestPlan] = useState<{ title: string; riskLevel: string; steps: Array<{ order: number; title: string; description: string; agentKey: string; executionMode: string; requiresOwnerApproval: boolean }>; missingInformation: string[]; safeguards: string[] } | null>(null);
+  const [latestPlan, setLatestPlan] = useState<{ title: string; riskLevel: string; steps: Array<{ order: number; title: string; description: string; agentKey: string; executionMode: string; requiresOwnerApproval: boolean }>; missingInformation: string[]; safeguards: string[]; simulation: { mode: string; affectedAreas: string[]; potentialImpacts: string[]; rollbackConsiderations: string[]; externalSideEffects: boolean } } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -118,6 +118,10 @@ export default function AdminAIMissionControl() {
       <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] tracking-[.2em] text-emerald-300/60">NEW MISSION PLAN</p><h2 className="mt-1 text-lg font-semibold">{latestPlan.title}</h2></div><span className="rounded-full bg-amber-200/10 px-3 py-1 text-xs text-amber-100">{latestPlan.riskLevel} risk</span></div>
       <ol className="space-y-3">{latestPlan.steps.map((step) => <li key={step.order} className="flex gap-3 rounded-xl border border-white/5 bg-black/15 p-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-300/10 text-xs text-emerald-200">{step.order}</span><div className="min-w-0"><p className="text-sm font-medium">{step.title}</p><p className="mt-1 text-xs text-white/45">{step.description}</p><p className="mt-2 text-[10px] uppercase tracking-wider text-emerald-200/60">{step.agentKey} · {step.executionMode.replaceAll("_", " ")}{step.requiresOwnerApproval ? " · owner approval required" : ""}</p></div></li>)}</ol>
       {latestPlan.missingInformation.length > 0 && <div className="rounded-xl border border-amber-200/15 bg-amber-200/5 p-3"><p className="text-xs font-semibold text-amber-100">Missing information</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-50/70">{latestPlan.missingInformation.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="rounded-xl border border-cyan-200/15 bg-cyan-200/5 p-3"><p className="text-xs font-semibold text-cyan-100">Static impact simulation</p><p className="mt-1 text-[10px] text-cyan-50/50">Potential blast radius · not a live production simulation</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-cyan-50/75">{latestPlan.simulation.affectedAreas.map((item) => <li key={item}>{item}</li>)}</ul></div>
+        <div className="rounded-xl border border-white/10 bg-black/15 p-3"><p className="text-xs font-semibold">Rollback considerations</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-white/50">{latestPlan.simulation.rollbackConsiderations.map((item) => <li key={item}>{item}</li>)}</ul></div>
+      </div>
       <p className="text-xs text-white/45">{latestPlan.safeguards.join(" ")}</p>
     </section>}
 
