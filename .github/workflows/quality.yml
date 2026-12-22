@@ -39,6 +39,8 @@ jobs:
         run: npm run test:customer-inputs
       - name: Test all admin role capability boundaries
         run: npm run test:admin-capabilities
+      - name: Test Razorpay webhook signature boundaries
+        run: npm run test:razorpay-signature
       - name: Validate domain monitor syntax
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
