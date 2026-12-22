@@ -35,6 +35,8 @@ jobs:
         run: npm run test:website-unit
       - name: Validate complete App Router inventory
         run: npm run test:route-inventory
+      - name: Test customer input validation boundaries
+        run: npm run test:customer-inputs
       - name: Validate domain monitor syntax
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
