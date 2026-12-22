@@ -24,7 +24,7 @@ type VariantDraft = { sku: string; label: string; priceInr: string; stockQty: st
 const EMPTY_VARIANT: VariantDraft = { sku: "", label: "", priceInr: "", stockQty: "0", isDefault: false };
 const EMPTY_PRODUCT: ProductDraft = { nameEn: "", slug: "", descriptionEn: "", businessCategory: "food", sku: "", variantLabel: "", priceInr: "", stockQty: "0" };
 
-export default function AdminProductInventory({ adminToken }: { adminToken: string }) {
+export default function AdminProductInventory({ adminToken, initialSearch = "" }: { adminToken: string; initialSearch?: string }) {
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [imageDrafts, setImageDrafts] = useState<Record<string, string>>({});
@@ -75,8 +75,11 @@ export default function AdminProductInventory({ adminToken }: { adminToken: stri
       existing.push(row);
       grouped.set(row.product_id, existing);
     }
-    return Array.from(grouped.values());
-  }, [rows]);
+    const needle = initialSearch.trim().toLowerCase();
+    return Array.from(grouped.values()).filter((group) => !needle || group.some((row) =>
+      [row.name_en, row.slug, row.sku, row.label].join(" ").toLowerCase().includes(needle)
+    ));
+  }, [rows, initialSearch]);
 
   const updateNewProduct = (field: keyof ProductDraft, value: string) => {
     setNewProduct((current) => ({ ...current, [field]: value }));
