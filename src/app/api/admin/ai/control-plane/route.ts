@@ -9,6 +9,7 @@ const headers = { "Cache-Control": "private, no-store, max-age=0" };
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
 export async function GET(req: NextRequest) {
+  const startedAt = Date.now();
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
@@ -21,6 +22,11 @@ export async function GET(req: NextRequest) {
       db.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled)::int AS enabled,COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM public.lado_agents"),
       db.query("SELECT COUNT(*) FILTER (WHERE status='queued')::int AS queued,COUNT(*) FILTER (WHERE status='running')::int AS running,COUNT(*) FILTER (WHERE status='failed')::int AS failed,COUNT(*) FILTER (WHERE status='completed')::int AS completed FROM public.lado_agent_tasks WHERE requested_by=$1", [actor.email]),
     ]);
+    await db.query(
+      "INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) SELECT 'central-ai-control-plane','healthy',$1,$2::jsonb WHERE NOT EXISTS (SELECT 1 FROM public.central_ai_health_checks WHERE component_key='central-ai-control-plane' AND checked_at>NOW()-INTERVAL '5 minutes')",
+      [Date.now() - startedAt, JSON.stringify({ database: "reachable", agents: agents.rows[0] || {}, taskQueue: tasks.rows[0] || {} })],
+    );
+    const healthChecks = await db.query("SELECT DISTINCT ON (component_key) component_key,status,latency_ms,details,checked_at FROM public.central_ai_health_checks ORDER BY component_key,checked_at DESC LIMIT 20");
     const integrationRows = integrations.rows as Array<{ connection_status: string }>;
     return NextResponse.json({
       missions: missions.rows,
@@ -28,6 +34,7 @@ export async function GET(req: NextRequest) {
       policies: policies.rows,
       events: events.rows,
       knowledge: knowledge.rows,
+      healthChecks: healthChecks.rows,
       summary: {
         agents: agents.rows[0] || { total: 0, enabled: 0, ready: 0 },
         tasks: tasks.rows[0] || { queued: 0, running: 0, failed: 0, completed: 0 },
