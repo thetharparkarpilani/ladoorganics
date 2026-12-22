@@ -88,7 +88,7 @@ test.describe("public customer journeys", () => {
     }
   });
 
-  test("checkout rejects invalid phone data and completes only after a valid server response", async ({ page }) => {
+  test("checkout validates phone locally, displays server field errors and completes a successful order", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("lado_cart_v3", JSON.stringify([{
         variantId: "e2e-variant-1",
@@ -108,7 +108,14 @@ test.describe("public customer journeys", () => {
     await page.route("**/api/orders", async route => {
       orderRequests += 1;
       if (orderRequests === 1) {
-        await route.continue();
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: "Please correct the highlighted fields.",
+            fieldErrors: { phone: "Enter a valid 10-digit Indian mobile number." }
+          })
+        });
         return;
       }
       await route.fulfill({
@@ -132,12 +139,17 @@ test.describe("public customer journeys", () => {
     await page.getByLabel("State *").fill("Rajasthan");
     await page.getByRole("button", { name: "Place Order" }).click();
     await expect(page.locator('p[role="alert"]')).toContainText(/phone|mobile|valid/i);
-    expect(orderRequests).toBe(1);
+    expect(orderRequests).toBe(0);
 
     await page.getByLabel("Phone number *").fill("9876543210");
     await page.getByRole("button", { name: "Place Order" }).click();
+    await expect(page.locator("p[role='alert']")).toContainText(/valid 10-digit Indian mobile/i);
+    expect(orderRequests).toBe(1);
+
+    await page.getByRole("button", { name: "Place Order" }).click();
     await expect(page.getByRole("heading", { name: "Order received" })).toBeVisible();
     await expect(page.getByText("LO-E2E-0001")).toBeVisible();
+    expect(orderRequests).toBe(2);
     expect(await page.evaluate(() => localStorage.getItem("lado_cart_v3"))).toBe("[]");
   });
 });
