@@ -5,6 +5,8 @@
 - `npm run test:website-unit` — deterministic unit tests for reusable domain and presentation helpers.
 - `npm run test:customer-inputs` — checkout/customer field validation, including Indian mobile numbers, email, name, PIN code and address boundaries.
 - `npm run test:route-inventory` — checks the tracked App Router inventory, page exports and API handler exports.
+- `npm run test:website-e2e` — Chromium browser coverage for every inventoried page, every exported API method, anonymous security boundaries and core customer journeys.
+- `npm run test:full-site` — runs all deterministic suites followed by the full browser/API suite.
 - `npm run test:all` — runs the new tests and the repository's existing deterministic/contract test scripts.
 - `npm run test:db-migrations` — PostgreSQL migration/RLS integration suite; requires an isolated disposable `DATABASE_URL`.
 
@@ -14,7 +16,7 @@ Customer-input tests cover valid/invalid Indian mobile formats (including +91, l
 
 The initial native Node test suite covers connect-card context and URL generation, vCard formatting, post-auth redirect sanitization, community text and image URL sanitization, user-owned storage paths, external-anchor classification, original product image mapping, loyalty tier boundaries, locale completeness and motion design tokens.
 
-The route inventory records all App Router page and route-handler source files found at the baseline commit. It is a completeness/structure guard, not a claim that every route has been exercised end-to-end.
+The route inventory records all App Router page and route-handler source files found at the baseline commit. The Playwright suite now opens every inventoried page and exercises every exported API method using unauthenticated/invalid synthetic requests. This is broad runtime smoke and security-boundary coverage; it is not a substitute for authenticated fixture-driven business lifecycle tests. See TESTING_ROADMAP.md for the full coverage matrix and remaining gaps.
 
 ## Safety
 
@@ -22,4 +24,4 @@ Tests must use synthetic identities and isolated test databases. Never send real
 
 ## Known follow-up coverage
 
-The first suite does not yet constitute full UI component, browser E2E, visual regression, physical-device, live OAuth-provider, payment-provider or production database testing. Add those as dedicated suites with safe test credentials and isolated environments. A passing build or route inventory must not be described as proof of zero bugs.
+Authenticated customer/admin journeys, live OAuth and payment sandbox tests, visual regression, accessibility automation, cross-browser/physical-device coverage and load testing remain separate follow-up layers. They require dedicated test identities, seeded isolated fixtures and provider sandbox credentials. A passing build or route inventory must not be described as proof of zero bugs.
