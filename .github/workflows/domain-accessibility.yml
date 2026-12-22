@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: domain-accessibility
+  group: domain-accessibility-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
