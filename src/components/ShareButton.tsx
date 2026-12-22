@@ -326,7 +326,7 @@ export default function ShareButton({
             role="dialog"
             aria-label={`Share ${title}`}
             style={{ top: coords.top, left: coords.left }}
-            className="fixed z-[10060] w-72 rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-3 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
+            className="fixed z-[10060] max-h-[calc(100vh-24px)] w-72 overflow-y-auto rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-3 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
           >
             <div className="mb-2.5 overflow-hidden rounded-xl border border-[#d4af37]/40 bg-[#0b2416]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
