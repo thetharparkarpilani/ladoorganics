@@ -49,9 +49,9 @@ export async function POST(req: NextRequest) {
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const body = await req.json().catch(() => null);
   const action = clean(body?.action, 40);
-  if (action !== "plan_mission") return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
+  if (!["plan_mission","save_knowledge","verify_knowledge"].includes(action)) return NextResponse.json({ error: "Unsupported control-plane action." }, { status: 400, headers });
   const objective = clean(body?.objective, 5000);
-  if (objective.length < 12) return NextResponse.json({ error: "Describe the objective in at least 12 characters." }, { status: 400, headers });
+  if (action === "plan_mission" && objective.length < 12) return NextResponse.json({ error: "Describe the objective in at least 12 characters." }, { status: 400, headers });
 
   if (action === "save_knowledge") {
     if (actor.role !== "owner") return NextResponse.json({ error: "Only the owner can add business knowledge." }, { status: 403, headers });
