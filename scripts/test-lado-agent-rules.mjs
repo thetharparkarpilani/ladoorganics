@@ -59,4 +59,8 @@ assert.equal(taskRequiresAi("Draft customer reply","Respond to this customer"),t
 assert.equal(taskRequiresAi("Prepare a product caption","Use approved facts only"),true);
 assert.equal(taskRequiresAi("Audit social schedule","Do not write posts; only report scheduled dates"),false);
 assert.equal(taskRequiresAi("Summarise this customer complaint","Interpret the supplied free text"),true);
+assert.equal(taskRequiresAi("Plan a marketing campaign","Build the campaign strategy"),true);
+assert.equal(taskRequiresAi("Create a product story","Use approved product facts"),true);
+assert.equal(taskRequiresAi("Draft a FAQ","Answer common customer questions"),true);
+assert.equal(taskRequiresAi("Audit campaign performance","Do not design new content; report the metrics"),false);
 console.log("Passed: 16 deterministic specialist workflows, evidence-only output and AI intent classification.");
