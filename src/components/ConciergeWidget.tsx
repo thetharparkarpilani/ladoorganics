@@ -245,7 +245,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
       >
         <span className="lado-ai-launcher-mark" aria-hidden="true">L</span>
         <span>{isOpen ? copy.close : copy.launcher}</span>
-        {!isOpen && <span className="lado-ai-online-dot" aria-label="Assistant available" />}
+        {!isOpen && <span className="lado-ai-online-dot" aria-hidden="true" />}
       </button>
 
       {isOpen && (
