@@ -13,13 +13,13 @@ const cardImage = buildConnectCardImageUrl({
 export const metadata: Metadata = {
   title: "Lado Organics Connect Card | Lado Love Pure",
   description:
-    "Save or share the official Lado Organics Connect Card — explore A2 Bilona Ghee, Tharparkar Dhoop, the Pilani heritage farm, 3D farm tour, batch QR traceability, WhatsApp support and all official social channels.",
+    "Share the official Lado Organics Connect Card through WhatsApp and other apps. Recipients can contact our team, find the Pilani farm, explore the interactive 3D tour, discover products and follow our official channels.",
   alternates: { canonical: "/connect" },
   openGraph: {
     type: "website",
     title: "Lado Organics Connect Card | Pilani, Rajasthan",
     description:
-      "Connect with Lado Organics — discover our Pilani heritage, A2 Bilona Ghee, Tharparkar Dhoop, 3D Farm Tour, Batch Traceability and official social channels.",
+      "Share one link to reach Lado Organics: WhatsApp contact, Pilani farm directions, interactive 3D farm tour, products and official social channels.",
     url: "https://ladoorganics.in/connect",
     images: [{ url: cardImage, width: 1200, height: 630, alt: "Lado Organics Connect Card" }],
   },
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Lado Organics Connect Card | Pilani, Rajasthan",
     description:
-      "Lado Love Pure — explore our Pilani farm, store, traditional Bilona craft, batch QR and official social profiles.",
+      "Share Lado Organics with someone. Open the card for WhatsApp contact, farm directions, the 3D tour and more.",
     images: [cardImage],
   },
 };
@@ -45,8 +45,8 @@ export default function ConnectCardPage() {
         </nav>
         <header className="mb-7 max-w-2xl sm:mb-9">
           <p className="text-[9px] font-bold uppercase tracking-[.32em] text-[#d9bd78]">Welcome to our world</p>
-          <h1 className="mt-3 font-serif text-3xl leading-tight tracking-[-.035em] text-[#fff8e9] sm:text-4xl">One card. The whole Lado story.</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[#e8e0d0]/65">Explore the farm, discover our craft, and keep the Lado Organics connection close.</p>
+          <h1 className="mt-3 font-serif text-3xl leading-tight tracking-[-.035em] text-[#fff8e9] sm:text-4xl">Share Lado in one tap.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#e8e0d0]/65">Send this card to a friend. They can message our team, find our Pilani farm, explore the 3D tour and discover everything Lado in one place.</p>
         </header>
         <LadoConnectCard />
         <p className="mt-7 text-center text-[9px] uppercase tracking-[.22em] text-[#e8e0d0]/35">Lado Love Pure · Proudly rooted in Pilani, Rajasthan</p>
