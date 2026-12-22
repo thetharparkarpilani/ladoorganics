@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
   const response = await fetch(url, {
     method: "POST",
     headers: restHeaders(identity.key, identity.accessToken, {
-      Prefer: "resolution=merge-duplicates,return=representation",
+      Prefer: "resolution=ignore-duplicates,return=representation",
     }),
     body: JSON.stringify({
       auth_user_id: identity.user.id,
@@ -63,9 +63,33 @@ export async function GET(req: NextRequest) {
     cache: "no-store",
   });
 
-  const rows = await response.json().catch(() => []);
-  if (!response.ok || !Array.isArray(rows) || !rows[0]) {
+  let rows = await response.json().catch(() => []);
+  let ok = response.ok;
+  // An existing profile is left untouched (empty result), so read it as saved.
+  if (ok && Array.isArray(rows) && !rows[0]) {
+    const existing = await fetch(
+      `${identity.url}/rest/v1/customer_profiles?auth_user_id=eq.${encodeURIComponent(identity.user.id)}&select=*`,
+      { headers: restHeaders(identity.key, identity.accessToken), cache: "no-store" }
+    );
+    ok = existing.ok;
+    rows = await existing.json().catch(() => []);
+  }
+  if (!ok || !Array.isArray(rows) || !rows[0]) {
     return privateJson({ error: "Unable to load your profile. Please try again." }, { status: 502 });
+  }
+  // Keep the stored email in step with the sign-in account.
+  if (rows[0].email !== identity.user.email) {
+    const synced = await fetch(
+      `${identity.url}/rest/v1/customer_profiles?auth_user_id=eq.${encodeURIComponent(identity.user.id)}`,
+      {
+        method: "PATCH",
+        headers: restHeaders(identity.key, identity.accessToken, { Prefer: "return=representation" }),
+        body: JSON.stringify({ email: identity.user.email }),
+        cache: "no-store",
+      }
+    );
+    const syncedRows = await synced.json().catch(() => []);
+    if (synced.ok && Array.isArray(syncedRows) && syncedRows[0]) rows = syncedRows;
   }
   return privateJson({ profile: rows[0] });
 }

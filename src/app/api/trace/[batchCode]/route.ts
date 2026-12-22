@@ -46,9 +46,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ batchCo
   try {
     const result = await db.query(
       `SELECT batch_code, product_slug, product_name, variant_label,
-              production_date, packaging_date, origin_location,
+              production_date::text, packaging_date::text, origin_location,
               production_process, quality_checks, lab_report_url,
-              storage_instructions, best_before_date
+              storage_instructions, best_before_date::text
        FROM product_batches
        WHERE UPPER(batch_code) = $1 AND is_approved = TRUE
        LIMIT 1`,

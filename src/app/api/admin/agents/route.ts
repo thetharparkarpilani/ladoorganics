@@ -183,8 +183,9 @@ export async function POST(req: NextRequest) {
           [approvalId, decision, actor.email, note || null],
         );
         await client.query(
-          "UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
-          [taskId, decision === "approved" ? "queued" : "cancelled"],
+          // Stopping to ask for AI permission used up an attempt without calling the provider.
+          "UPDATE lado_agent_tasks SET status=$2,attempts=CASE WHEN $3::boolean THEN 0 ELSE attempts END,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
+          [taskId, decision === "approved" ? "queued" : "cancelled", approval.rows[0].requested_action === "use_ai_tokens"],
         );
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",

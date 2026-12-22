@@ -66,7 +66,8 @@ export function isMissingCommunitySchemaError(error: unknown): boolean {
  * whenever a post is rejected or removed by moderation.
  */
 export async function deleteCommunityStorageObject(storagePath: string | null | undefined): Promise<boolean> {
-  if (!storagePath || !storagePath.startsWith("posts/")) return false;
+  // Only files in the upload layout; this also rejects ".." segments.
+  if (!storagePath || !/^posts\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+\.webp$/.test(storagePath)) return false;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   const bucket = process.env.SUPABASE_COMMUNITY_BUCKET?.trim() || "community-media";
@@ -74,6 +75,11 @@ export async function deleteCommunityStorageObject(storagePath: string | null | 
   if (!supabaseUrl || !serviceRoleKey) return false;
 
   try {
+    // Callers clear or delete their own post first, so any remaining reference
+    // means another post still uses this file.
+    const stillUsed = await db.query("SELECT 1 FROM community_posts WHERE storage_path = $1 LIMIT 1", [storagePath]);
+    if (stillUsed.rows.length) return false;
+
     const res = await fetch(
       `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${storagePath}`,
       {

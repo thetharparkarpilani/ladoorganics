@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { sanitizeCommunityImageUrl, stripExternalUrls } from "@/lib/community-sanitize";
+import { ownCommunityStoragePath, sanitizeCommunityImageUrl, stripExternalUrls } from "@/lib/community-sanitize";
 import { isMissingCommunitySchemaError, requireCommunityMember } from "@/lib/community-server";
 
 export const runtime = "nodejs";
@@ -155,17 +155,21 @@ export async function POST(req: NextRequest) {
 
   const expectedSupabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const safeImageUrl = sanitizeCommunityImageUrl(body.imageUrl, expectedSupabaseOrigin);
-  if (body.imageUrl && !safeImageUrl) {
+  // Derived from the URL on the server: a client-supplied path could name another member's file.
+  const storagePath = safeImageUrl && expectedSupabaseOrigin
+    ? ownCommunityStoragePath(
+        safeImageUrl,
+        expectedSupabaseOrigin,
+        process.env.SUPABASE_COMMUNITY_BUCKET?.trim() || "community-media",
+        auth.identity.databaseUserId
+      )
+    : null;
+  if (body.imageUrl && !storagePath) {
     return NextResponse.json(
       { error: "Only uploaded Supabase community media is accepted (1 image max)." },
       { status: 400 }
     );
   }
-
-  const storagePath =
-    typeof body.storagePath === "string" && body.storagePath.startsWith("posts/")
-      ? body.storagePath.slice(0, 240)
-      : null;
 
   try {
     const inserted = await db.query(

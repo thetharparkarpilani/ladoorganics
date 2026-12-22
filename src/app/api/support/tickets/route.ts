@@ -78,7 +78,7 @@ export async function PATCH(req: NextRequest) {
   const notes = clean(body?.adminNotes, 4000);
   const statuses = new Set(["open", "in_progress", "waiting_customer", "resolved", "closed"]);
   const priorities = new Set(["low", "normal", "high", "urgent"]);
-  if (!id || !statuses.has(status) || !priorities.has(priority)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || !statuses.has(status) || !priorities.has(priority)) {
     return NextResponse.json({ error: "Choose a valid case, status and priority." }, { status: 400 });
   }
   try {
