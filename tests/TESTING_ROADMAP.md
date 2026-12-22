@@ -17,9 +17,9 @@ Test the website as a working commerce and operations product, not merely as a c
 | Community | Anonymous access boundaries, post/comment/like/review/upload routes | API method smoke/security tests; add authenticated seeded journey |
 | Farm stays and Gau Seva | Booking/sponsorship endpoints, invalid payload handling | API runtime tests + domain validation tests |
 | Support and waitlist | Invalid and unauthenticated requests fail safely | API runtime tests; add delivery-provider sandbox tests when configured |
-| Payments | Gateway disabled behaviour, signature and webhook boundaries | Payment API negative tests; signed provider sandbox tests remain separate |
+| Payments | Gateway disabled behaviour and webhook HMAC boundaries | Payment API negative tests plus valid/invalid/malformed HMAC unit tests; database event processing and signed provider sandbox tests remain separate |
 | Admin workspace | Anonymous users cannot access staff records or admin APIs | Browser admin boundary + every admin API handler unauthenticated |
-| Admin modules | Orders, customers, inventory, bookings, support, staff, content, analytics, agents, automations | Existing admin/agent contract suites + route runtime smoke; authenticated role matrix still required |
+| Admin modules | Orders, customers, inventory, bookings, support, staff, content, analytics, agents, automations | Existing admin/agent contracts + pure exhaustive RBAC matrix for all eight roles and nine capabilities; authenticated API mutation tests still required |
 | Database | Migrations, constraints, RLS, role access | Isolated PostgreSQL migration/RLS CI suite |
 | AI and deterministic agents | Retrieval, routing, token-safe rules, control plane and safe operations | Existing deterministic AI/agent contract suites |
 | Responsive UX | Key journeys at mobile viewport; no horizontal overflow | Chromium mobile viewport journey plus cross-browser responsive smoke in Chromium, Firefox and WebKit |
@@ -32,6 +32,8 @@ Test the website as a working commerce and operations product, not merely as a c
 
 - npm run test:website-unit — deterministic domain/helper unit tests.
 - npm run test:customer-inputs — detailed customer-input boundary tests.
+- npm run test:admin-capabilities — exhaustive staff-role/capability matrix.
+- npm run test:razorpay-signature — raw-body HMAC signature acceptance and rejection boundaries.
 - npm run test:route-inventory — detects missing or malformed App Router entries.
 - npm run test:website-e2e — runs the full Chromium page, API and customer-journey suite against the production build.
 - npm run test:all — all deterministic unit/contract suites.
@@ -47,7 +49,7 @@ A route smoke test proves that a route responds safely to the tested request; it
 1. Authenticated customer journeys with synthetic Supabase users and seeded database fixtures.
 2. Admin role/capability matrix for every staff role and each admin mutation.
 3. Complete order lifecycle, stock reservation, idempotency/retry and notification outbox processing.
-4. Razorpay test-mode order creation, captured/failed webhook, replay, signature mismatch, amount mismatch and refund reconciliation.
+4. Razorpay test-mode order creation, database-backed captured/failed webhook processing, replay/idempotency, amount mismatch audit and refund reconciliation (raw-body HMAC signature validation is now unit-tested).
 5. Google OAuth end-to-end in a dedicated test Supabase project.
 6. Community media upload, moderation, ownership and storage policy integration.
 7. Visual regression comparison (baseline screenshot approval and drift thresholds); axe-core scans currently cover critical violations only on five public routes.
