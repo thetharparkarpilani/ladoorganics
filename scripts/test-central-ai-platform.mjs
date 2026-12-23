@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { classifyCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
+import { classifyCentralRisk, maxCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [planner, migration, approvalMigration, route, ui, page, roadmap, shell, palette, worker, monitor, vercelConfig] = await Promise.all([
@@ -158,4 +158,14 @@ assert.equal(classifyCentralRisk("Change the product price"), "critical");
 assert.equal(classifyCentralRisk("Send a customer WhatsApp message"), "high");
 const codeChangePlan = planCentralAIMission("Implement a new developer workspace feature");
 assert.ok(codeChangePlan.steps.some((step) => step.executionMode === "code_change" && step.requiresOwnerApproval));
+
+const communityPostPlan = planCentralAIMission("Post a welcome post to the community page with logo");
+assert.equal(communityPostPlan.riskLevel, "high");
+assert.ok(communityPostPlan.missingInformation.some((item) => /owner approval/i.test(item)));
+assert.ok(communityPostPlan.steps.some((step) => step.agentKey === "social-media-manager" && step.requiresOwnerApproval && step.executionMode === "plan_only"));
+assert.equal(classifyCentralRisk("Prepare a post-delivery follow-up report"), "medium");
+assert.equal(maxCentralRisk("low", "high"), "high");
+assert.equal(maxCentralRisk("high", "critical"), "critical");
+assert.match(route, /classifyCentralRisk\(mission\.objective\)/);
+assert.match(route, /maxCentralRisk\(missionRisk/);
 console.log("Central AI platform contracts passed.");
