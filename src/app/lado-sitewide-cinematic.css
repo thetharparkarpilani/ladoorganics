@@ -1,0 +1,115 @@
+/*
+ * Lado Organics — shared cinematic farm atmosphere.
+ * The scene is delivered through next/image (AVIF/WebP optimisation), not a
+ * raw CSS background URL. Public editorial surfaces use translucent ivory or
+ * forest overlays so text and product artwork remain legible.
+ */
+html {
+  background: #fdf9f5;
+}
+
+body {
+  isolation: isolate;
+  background-color: transparent !important;
+}
+
+.lado-sitewide-atmosphere {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #183b28;
+}
+
+.lado-sitewide-atmosphere img {
+  object-fit: cover;
+  object-position: center 44%;
+  opacity: 0.24;
+  filter: saturate(0.82) contrast(0.96);
+}
+
+.lado-sitewide-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(250, 244, 230, 0.16), rgba(255, 253, 246, 0.48)),
+    radial-gradient(ellipse at 50% 0%, rgba(233, 199, 107, 0.12), transparent 64%);
+}
+
+/* Public page canvases let a quiet, optimized farm photograph show through. */
+.store-page,
+.product-detail-page,
+.lado-story-page,
+.lado-trace-page,
+.lado-library-page,
+.lado-corporate-page,
+.lado-essentials-page,
+.lado-contact-page,
+.lado-community-page,
+.lado-knowledge-page,
+.lado-policies-page,
+.lado-search-page {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(250, 244, 230, 0.91) 0%,
+      rgba(255, 253, 246, 0.95) 54%,
+      rgba(245, 237, 224, 0.93) 100%
+    ) !important;
+}
+
+/* Inner-page editorial banners inherit the farm scene rather than repeating
+   a flat gradient. Contrast is maintained with a deep emerald overlay. */
+.lado-heritage-hero,
+.store-editorial-hero,
+.lado-library-hero {
+  background:
+    linear-gradient(
+      118deg,
+      rgba(8, 30, 18, 0.88) 0%,
+      rgba(18, 55, 34, 0.78) 58%,
+      rgba(11, 36, 22, 0.86) 100%
+    ) !important;
+  border-color: rgba(233, 199, 107, 0.48) !important;
+  box-shadow: 0 24px 60px rgba(10, 30, 18, 0.18);
+}
+
+/* Keep product packs and text above the atmosphere, with no image overlay. */
+.store-product-card,
+.product-detail-art,
+.product-detail-buy,
+.lado-heritage-card {
+  position: relative;
+  isolation: isolate;
+}
+
+.store-product-card img,
+.product-detail-art img {
+  object-fit: contain;
+}
+
+/* Avoid expensive continuous effects on the decorative scene. */
+@media (max-width: 760px) {
+  .lado-sitewide-atmosphere img {
+    object-position: center 38%;
+    opacity: 0.17;
+  }
+
+  .lado-heritage-hero,
+  .store-editorial-hero,
+  .lado-library-hero {
+    border-radius: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .lado-sitewide-atmosphere img {
+    filter: none;
+  }
+}

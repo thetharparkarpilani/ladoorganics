@@ -7,6 +7,7 @@ import "./lado-release.css";
 import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
 import "./lado-heritage-theme.css";
+import "./lado-sitewide-cinematic.css";
 import { CartProvider } from "@/context/CartContext";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
 import PWARegistration from "@/components/PWARegistration";
@@ -19,6 +20,7 @@ import CommandPalette from "@/components/CommandPalette";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
 import { GoogleCustomerReviewsBadge } from "@/components/GoogleCustomerReviews";
+import SitewideFarmAtmosphere from "@/components/SitewideFarmAtmosphere";
 
 const dmSans = localFont({
   src: "./fonts/dm-sans-latin.woff2",
@@ -96,6 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`scroll-smooth ${dmSans.variable} ${playfairDisplay.variable} ${notoSerifDevanagari.variable}`}
     >
       <body className="antialiased min-h-screen font-sans">
+        <SitewideFarmAtmosphere />
         <GoogleCustomerReviewsBadge />
         <script
         type="application/ld+json"
