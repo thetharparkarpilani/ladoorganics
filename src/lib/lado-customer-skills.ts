@@ -103,7 +103,10 @@ const definitions: SkillDefinition[] = [
         href: profile.href,
       }));
       actions.push({ label: "Open Lado Connect Card", href: "/connect" });
-      return result("customer.social_profiles.list", lead, actions, locale, context);
+      const profileSkillId = selected.length === 1
+        ? "customer.social_profile." + selected[0].name.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+        : "customer.social_profiles.list";
+      return result(profileSkillId, lead, actions, locale, context);
     },
   },
   {
@@ -206,7 +209,14 @@ const definitions: SkillDefinition[] = [
       const reply = locale === "hi" ? "ज़रूर — यह रहा सही Lado Organics पेज:"
         : locale === "ma" ? "हां सा — Lado Organics रो सही पन्नो इणै है:"
         : "Certainly — here is the Lado Organics page you asked for:";
-      return result("customer.navigation.website", reply, [destination], locale, context);
+      const destinationSkillId = destination.href === "/store" ? "customer.navigation.store"
+        : destination.href === "/experience-3d" ? "customer.navigation.farm_tour"
+        : destination.href === "/our-story" ? "customer.navigation.our_story"
+        : destination.href === "/knowledge" ? "customer.navigation.knowledge"
+        : destination.href === "/corporate" ? "customer.navigation.corporate"
+        : destination.href === "/community" ? "customer.navigation.community"
+        : "customer.navigation.contact";
+      return result(destinationSkillId, reply, [destination], locale, context);
     },
   },
 ];
@@ -226,6 +236,31 @@ const routeSkills: LadoCustomerSkillMetadata[] = [
   { id: "customer.knowledge.context_retrieval", name: "Knowledge context retrieval", domain: "knowledge", version: 1, description: "Retrieve approved knowledge records before any advanced model reasoning.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
   { id: "customer.website.content_context", name: "Published website context retrieval", domain: "website", version: 1, description: "Load published website content for source-grounded customer answers.", executionMode: "deterministic", requiredPermissions: ["public:content:read"], requiresApproval: false },
   { id: "customer.website.page_context", name: "Current page context resolver", domain: "website", version: 1, description: "Pass the current public page route as context without sending it to a model on routine paths.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.social_profile.instagram", name: "Instagram profile lookup", domain: "social", version: 1, description: "Resolve the official Instagram profile and return its verified website-configured link.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.social_profile.facebook", name: "Facebook profile lookup", domain: "social", version: 1, description: "Resolve the official Facebook profile and return its verified website-configured link.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.social_profile.youtube", name: "Youtube profile lookup", domain: "social", version: 1, description: "Resolve the official Youtube profile and return its verified website-configured link.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.social_profile.pinterest", name: "Pinterest profile lookup", domain: "social", version: 1, description: "Resolve the official Pinterest profile and return its verified website-configured link.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.social_profile.threads", name: "Threads profile lookup", domain: "social", version: 1, description: "Resolve the official Threads profile and return its verified website-configured link.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.social_profile.x", name: "X profile lookup", domain: "social", version: 1, description: "Resolve the official X profile and return its verified website-configured link.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.navigation.store", name: "Store page navigation", domain: "navigation", version: 1, description: "Open the verified public store route.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.navigation.farm_tour", name: "3D farm tour navigation", domain: "navigation", version: 1, description: "Open the verified 3D farm tour route.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.navigation.our_story", name: "Brand story navigation", domain: "navigation", version: 1, description: "Open the verified Lado Organics story route.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.navigation.knowledge", name: "Farm knowledge navigation", domain: "navigation", version: 1, description: "Open the verified farm knowledge and product education route.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.navigation.corporate", name: "Corporate enquiry navigation", domain: "navigation", version: 1, description: "Open the verified corporate enquiry route.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.navigation.community", name: "Community and reviews navigation", domain: "navigation", version: 1, description: "Open the verified community and reviews route.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.navigation.contact", name: "Contact page navigation", domain: "navigation", version: 1, description: "Open the verified contact and support route.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.product.a2_bilona_ghee", name: "A2 Bilona Ghee product lookup", domain: "commerce", version: 1, description: "Resolve verified A2 Bilona Ghee product facts from the live catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.product.dhoop", name: "Dhoop product lookup", domain: "commerce", version: 1, description: "Resolve verified Dhoop product facts from the live catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.product.vermicompost", name: "Vermicompost product lookup", domain: "commerce", version: 1, description: "Resolve verified vermicompost product facts from the live catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.product.milk", name: "Milk product lookup", domain: "commerce", version: 1, description: "Resolve verified milk product facts from the live catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.product.kesar", name: "Kesar product lookup", domain: "commerce", version: 1, description: "Resolve verified Kesar product facts from the live catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.knowledge.product_storage", name: "Product storage guidance", domain: "knowledge", version: 1, description: "Retrieve approved product storage and care instructions.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.knowledge.payment_methods", name: "Checkout payment method guidance", domain: "knowledge", version: 1, description: "Explain only the payment methods currently configured and displayed at checkout.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.knowledge.product_specifications", name: "Product specification lookup", domain: "knowledge", version: 1, description: "Retrieve approved product specifications without inventing ingredients or nutrition claims.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.knowledge.order_policy", name: "Order process policy lookup", domain: "knowledge", version: 1, description: "Retrieve approved order placement, confirmation and cancellation guidance.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.account.order_history_guidance", name: "Private order history guidance", domain: "customer", version: 1, description: "Direct customers to their authenticated order history without exposing private order records in chat.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.checkout.guidance", name: "Checkout steps guidance", domain: "commerce", version: 1, description: "Explain the verified store-to-checkout journey without creating or changing an order.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.support.human_escalation", name: "Human support escalation", domain: "support", version: 1, description: "Provide official contact and WhatsApp routes without sending a message on the customer's behalf.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
 ];
 
 export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = [
