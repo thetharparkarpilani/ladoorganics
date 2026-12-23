@@ -57,7 +57,7 @@ jobs:
       - name: Build the current branch for local browser testing
         run: npm run build
       - name: Install Chromium, Firefox and WebKit
-        run: npx playwright install chromium firefox webkit
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Start the local production build
         run: npm run start -- --hostname 127.0.0.1 > /tmp/lado-next.log 2>&1 & echo $! > /tmp/lado-next.pid
       - name: Wait for the local site
