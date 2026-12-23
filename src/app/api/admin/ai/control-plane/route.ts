@@ -251,7 +251,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Only blocked, plan-only steps with an enabled and runtime-ready specialist can be resumed." }, { status: 409, headers });
       }
       const missionRisk = maxCentralRisk(step.mission_risk_level, classifyCentralRisk(step.objective));
-      const effectiveRisk = maxCentralRisk(effectiveMissionRisk, step.risk_level);
+      const effectiveRisk = maxCentralRisk(missionRisk, step.risk_level);
       const requiresOwnerApproval = step.requires_owner_approval || effectiveRisk === "high" || effectiveRisk === "critical";
       const instruction = (step.description || step.title).slice(0,5000);
       const taskResult = await client.query(
@@ -320,7 +320,7 @@ export async function POST(req: NextRequest) {
       for (const step of steps) {
         if (step.status === "needs_approval" || step.status === "queued" || step.status === "running" || step.status === "completed") continue;
         if (!step.agent_key) throw new Error("A mission step has no assigned specialist.");
-        const effectiveRisk = maxCentralRisk(missionRisk, step.risk_level);
+        const effectiveRisk = maxCentralRisk(effectiveMissionRisk, step.risk_level);
         const requiresOwnerApproval = step.requires_owner_approval || effectiveRisk === "high" || effectiveRisk === "critical";
         const instruction = (step.description || step.title).slice(0, 5000);
         if (instruction.trim().length < 5) throw new Error("A mission step does not contain enough instruction to execute safely.");
