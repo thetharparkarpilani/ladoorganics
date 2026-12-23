@@ -35,7 +35,8 @@
     "test:full-site": "npm run test:all && npm run test:website-e2e",
     "test:admin-capabilities": "node --experimental-strip-types scripts/test-admin-capabilities.mjs",
     "test:razorpay-signature": "node --experimental-strip-types scripts/test-razorpay-webhook-signature.mjs",
-    "test:google-reviews-ordering": "node --experimental-strip-types --test scripts/test-google-reviews-ordering.mjs"
+    "test:google-reviews-ordering": "node --experimental-strip-types --test scripts/test-google-reviews-ordering.mjs",
+    "test:lado-customer-skills": "node --experimental-strip-types --test scripts/test-lado-customer-skills.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
