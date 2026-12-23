@@ -70,5 +70,8 @@ test("concierge routes its conversational, native, catalogue, FAQ, cart and keyw
     "customer.knowledge.keyword_fallback",
   ]) assert.ok(route.includes(id), "Missing common dispatch route for " + id);
   assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(liveSkillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(directSkillId/);
   assert.ok(route.indexOf("dispatchLadoCustomerSkillResolver") < route.indexOf("generateGeminiReply({"));
 });
