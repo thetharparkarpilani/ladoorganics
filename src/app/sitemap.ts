@@ -12,7 +12,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Admin, auth, checkout and customer-specific dashboard routes are excluded.
   const publicRoutes: Array<[string, MetadataRoute.Sitemap[number]["changeFrequency"], number]> = [
     ["/", "weekly", 1],
-    ["/about", "monthly", 0.75],
     ["/store", "daily", 0.95],
     ["/experience-3d", "monthly", 0.85],
     ["/knowledge", "weekly", 0.8],
