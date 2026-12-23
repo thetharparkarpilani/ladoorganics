@@ -21,11 +21,16 @@ import { FARM_MAPS_URL } from "@/lib/farm-location";
 import { LADO_SOCIAL_LINKS } from "@/lib/lado-social-links";
 import { executeLadoCustomerSkill } from "@/lib/lado-customer-skills";
 import { dispatchLadoCustomerSkillResolver } from "@/lib/lado-customer-skill-dispatch";
-import { formatLadoLiveCatalogRows, formatLadoPublishedSiteContentRows, isExplicitLadoCartAddRequest, resolveLadoCartSuggestion } from "@/lib/lado-customer-resolvers";
+import {
+  formatLadoLiveCatalogRows,
+  formatLadoPublishedSiteContentRows,
+  isExplicitLadoCartAddRequest,
+  resolveLadoCartSuggestion,
+} from "@/lib/lado-customer-resolvers";
 import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
 import {
   AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
-  localizedKnowledgeAnswer, normalizeLadoText, productAliases,
+  localizedKnowledgeAnswer, normalizeLadoText,
 } from "@/lib/lado-language";
 
 export const runtime = "nodejs";
