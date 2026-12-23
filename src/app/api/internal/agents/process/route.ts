@@ -138,8 +138,8 @@ async function claimTasks(): Promise<ClaimedTask[]> {
                     SELECT 1
                     FROM public.central_ai_mission_steps s
                     JOIN public.central_ai_missions m ON m.id=s.mission_id
-                    WHERE s.id=(t.input->>'mission_step_id')::uuid
-                      AND m.id=(t.input->>'mission_id')::uuid
+                    WHERE s.id::text=t.input->>'mission_step_id'
+                      AND m.id::text=t.input->>'mission_id'
                       AND m.owner_email=t.requested_by
                       AND s.agent_key=t.assigned_agent_key
                       AND s.title=t.title
@@ -162,7 +162,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
               JOIN public.central_ai_mission_steps dependency_step
                 ON dependency_step.mission_id=current_step.mission_id
                AND dependency_step.step_order=dependency.step_order
-              WHERE current_step.id=(t.input->>'mission_step_id')::uuid
+              WHERE current_step.id::text=t.input->>'mission_step_id'
                 AND dependency_step.status<>'completed'
             )
           )
