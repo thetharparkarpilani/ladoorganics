@@ -1,4 +1,4 @@
-import { normalizeLadoText, productAliases } from "./lado-language.ts";
+import { localizedCatalogReply, normalizeLadoText, productAliases } from "./lado-language.ts";
 
 export type LadoCartVariantSuggestion = {
   variantId: string;
@@ -106,4 +106,59 @@ export function formatLadoPublishedSiteContentRows(rows: readonly unknown[]): st
     const body = clean(value.body, 2400);
     return body ? [`Page/section: ${title}\nKey: ${key}\nPublished content: ${body}`] : [];
   }).join("\n\n").slice(0, 30000);
+}
+
+export function resolveLadoLiveCatalogAnswer(
+  message: string,
+  locale: "en" | "hi" | "ma",
+  rows: readonly unknown[],
+): string | null {
+  if (typeof message !== "string" || message.length > 2000 || !Array.isArray(rows)) return null;
+  const q = normalizeLadoText(message).replace(/\s/g, "");
+  const asksList = /what products|which products|product list|show products|products do you sell|catalogue|catalog|कौन से सामान|कौन-कौन से उत्पाद|सामान की सूची|कठै सामान|किण-किण सामान|सगळो सामान/i.test(message);
+  const asksPrice = /price|cost|how much|available|in stock|pack size|variant|कीमत|दाम|भाव|कितरो|कितना|किण भाव|किण रो/i.test(message);
+  if (!asksList && !asksPrice) return null;
+  if (rows.length === 0) return locale === "hi"
+    ? "अभी लाइव स्टोर सूची नहीं खुल पा रही। कृपया स्टोर पेज देखें या टीम से मौजूदा उत्पाद और भाव पूछें।"
+    : locale === "ma" ? "अभी चालू स्टोर री सूची खुलै कोनी। स्टोर पन्नो देखो या टीम सूं सामान अर भाव पूछो।"
+    : "I cannot retrieve the live store catalogue right now. Please check the Store page or contact our team for current products and prices.";
+
+  const aliases = productAliases();
+  const productName = (row: CartRow) => clean(locale === "hi" ? row.name_hi || row.name_en : locale === "ma" ? row.name_ma || row.name_en : row.name_en, 100);
+  const validRows = rows.filter(isRecord);
+  if (asksList) {
+    const names = Array.from(new Set(validRows.map(productName).filter(Boolean)));
+    if (!names.length) return locale === "hi"
+      ? "अभी लाइव स्टोर सूची नहीं खुल पा रही। कृपया स्टोर पेज देखें या टीम से मौजूदा उत्पाद और भाव पूछें।"
+      : locale === "ma" ? "अभी चालू स्टोर री सूची खुलै कोनी। स्टोर पन्नो देखो या टीम सूं सामान अर भाव पूछो।"
+      : "I cannot retrieve the live store catalogue right now. Please check the Store page or contact our team for current products and prices.";
+    return locale === "hi" ? "स्टोर में अभी ये उत्पाद सूचीबद्ध हैं: " + names.join(", ") + "। किसी एक उत्पाद का भाव या पैक पूछें।"
+      : locale === "ma" ? "स्टोर में अभी ई सामान लिख्या है: " + names.join(", ") + "। किणी एक सामान रो भाव या पैक पूछो।"
+      : "The current active store catalogue lists: " + names.join(", ") + ". Ask me about one product for its listed packs and prices.";
+  }
+
+  const matched = new Map<string, { name: string; variants: Array<{ label: string; priceInr: number }> }>();
+  for (const row of validRows) {
+    const slug = clean(row.slug, 100);
+    const name = productName(row);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name) continue;
+    const terms = [clean(row.name_en, 100), name, slug.replace(/-/g, " "), ...(aliases[slug] || [])];
+    if (!terms.some((term) => term && q.includes(normalizeLadoText(term).replace(/\s/g, "")))) continue;
+    const current = matched.get(slug) || { name, variants: [] };
+    const label = clean(row.variant_label, 60);
+    const priceRaw = row.price_inr;
+    const price = typeof priceRaw === "number" || (typeof priceRaw === "string" && priceRaw.trim()) ? Number(priceRaw) : Number.NaN;
+    if (label && Number.isFinite(price) && price >= 0) current.variants.push({ label, priceInr: price });
+    matched.set(slug, current);
+  }
+
+  if (matched.size === 1) {
+    const selected = Array.from(matched.values())[0];
+    return localizedCatalogReply(selected.name, selected.variants, locale);
+  }
+  if (matched.size > 1) return locale === "hi"
+    ? "आप किस उत्पाद की मौजूदा कीमत या पैक जानना चाहते हैं — A2 बिलोना घी, थारपारकर धूप या केंचुआ खाद?"
+    : locale === "ma" ? "थां किण सामान रो चालू भाव या पैक जाणणो चाहो हो — A2 बिलोना घी, थारपारकर धूप या केंचुआ खाद?"
+    : "Which product would you like the current price or pack sizes for — A2 Bilona Ghee, Tharparkar Dhoop or Vermicompost?";
+  return null;
 }
