@@ -83,6 +83,8 @@ body {
   --surface: #2b241e;
   --mud: #ead9c8;
   --terracotta: #e58a68;
+  --lado-clay: #e58a68;
+  --accent-terracotta: #e58a68;
   --earth: #d9a05b;
   --border: rgba(234, 217, 200, 0.18);
   color-scheme: dark;
