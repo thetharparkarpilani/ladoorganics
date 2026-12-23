@@ -85,3 +85,20 @@ test("usage event stores only aggregate metadata, never prompts or personal iden
   assert.doesNotMatch(serialized, /customer@example\.com|9636100337|order-123|prompt text/i);
   assert.match(serialized, /customer_content_stored/);
 });
+
+test("concierge records one privacy-safe provider event and uses one Gemini model attempt", async () => {
+  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  const gemini = await readFile(new URL("../src/lib/gemini.ts", import.meta.url), "utf8");
+  const controlPlane = await readFile(new URL("../src/app/api/admin/ai/control-plane/route.ts", import.meta.url), "utf8");
+  const dashboard = await readFile(new URL("../src/components/AdminAIMissionControl.tsx", import.meta.url), "utf8");
+
+  assert.match(route, /recordLadoAiUsage/);
+  assert.match(route, /singleAttempt: true/);
+  assert.match(route, /if \(!geminiActive && !reply && openai\)/);
+  assert.match(gemini, /singleAttempt\?: boolean/);
+  assert.match(gemini, /singleAttempt: params\.singleAttempt/);
+  assert.match(controlPlane, /event_type='concierge\.ai_provider_call'/);
+  assert.match(controlPlane, /aiUsage: aiUsage\.rows\[0\]/);
+  assert.match(dashboard, /External AI usage/);
+  assert.match(dashboard, /No prompt text, customer messages, emails, phone numbers or order identifiers are stored/);
+});
