@@ -239,7 +239,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       const result = await client.query(sql);
       context[key] = result.rows;
     };
-    await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
+    await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE owner_email=(SELECT email FROM public.staff_accounts WHERE role='owner' AND is_active=TRUE ORDER BY created_at LIMIT 1) AND verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
     switch (agentKey) {
       case "central-manager":
         await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready FROM public.lado_agents ORDER BY agent_key");
