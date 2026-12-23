@@ -112,3 +112,22 @@ test("concierge uses deterministic skills and avoids a second model call for fol
   assert.match(route, /if \(!geminiActive && !reply && openai\)/);
   assert.match(route, /Follow-up chips are optional UX\. Keep them local/);
 });
+
+test("concierge tags existing deterministic resolvers and marks only advanced generation external", async () => {
+  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  for (const id of [
+    "customer.conversation.intent",
+    "customer.product.price_lookup",
+    "customer.product.availability_lookup",
+    "customer.product.catalogue_lookup",
+    "customer.knowledge.shipping_policy",
+    "customer.knowledge.return_policy",
+    "customer.knowledge.verified_faq",
+    "customer.cart.add_request",
+    "customer.knowledge.keyword_fallback",
+    "customer.knowledge.no_model_fallback",
+  ]) assert.ok(route.includes(id), id);
+  assert.match(route, /executionMode: "external_ai"/);
+  assert.match(route, /customer\.product\.catalogue_context/);
+  assert.match(route, /customer\.knowledge\.context_retrieval/);
+});
