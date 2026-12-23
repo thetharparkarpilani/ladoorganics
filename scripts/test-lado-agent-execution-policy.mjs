@@ -89,7 +89,7 @@ test("mission queue derives approval from the persisted owner-approval flag", as
   const platform = await readFile(new URL("../src/lib/central-ai-platform.ts", import.meta.url), "utf8");
   assert.match(controlPlane, /s\.requires_owner_approval/);
   assert.match(controlPlane, /VALUES\(\$1,\$2,\$3,'queued',\$4,\$5,\$6::jsonb\)/);
-  assert.match(controlPlane, /if \(step\.requires_owner_approval\)/);
-  assert.match(controlPlane, /approvalStatus: step\.requires_owner_approval \? "pending" : "not_required"/);
+  assert.match(controlPlane, /if \(requiresOwnerApproval\)/);
+  assert.match(controlPlane, /approvalStatus: requiresOwnerApproval \? "pending" : "not_required"/);
   assert.match(platform, /requiresOwnerApproval: risk === "high" \|\| risk === "critical"/);
 });
