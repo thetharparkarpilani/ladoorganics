@@ -48,6 +48,8 @@ jobs:
         run: npm run test:lado-customer-skills
       - name: Test unified customer skill resolver dispatch
         run: npm run test:lado-customer-dispatch
+      - name: Test customer skill behavior and unsafe context boundaries
+        run: npm run test:lado-customer-behavior
       - name: Test deterministic agent skill runtime
         run: npm run test:lado-agent-skills
       - name: Test safe read-only and exact-approval execution policy
