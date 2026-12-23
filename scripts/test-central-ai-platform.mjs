@@ -161,7 +161,7 @@ assert.ok(codeChangePlan.steps.some((step) => step.executionMode === "code_chang
 
 const communityPostPlan = planCentralAIMission("Post a welcome post to the community page with logo");
 assert.equal(communityPostPlan.riskLevel, "high");
-assert.ok(communityPostPlan.missingInformation.some((item) => /owner approval/i.test(item)));
+assert.equal(communityPostPlan.missingInformation.length, 0);
 assert.ok(communityPostPlan.steps.some((step) => step.agentKey === "social-media-manager" && step.requiresOwnerApproval && step.executionMode === "plan_only"));
 assert.equal(classifyCentralRisk("Prepare a post-delivery follow-up report"), "medium");
 assert.equal(maxCentralRisk("low", "high"), "high");
