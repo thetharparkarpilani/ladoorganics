@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { executeLadoCustomerSkill, LADO_CUSTOMER_SKILL_CATALOG, LADO_CUSTOMER_SKILL_HANDLER_IDS, LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS } from "../src/lib/lado-customer-skills.ts";
+import { executeLadoCustomerSkill, LADO_CUSTOMER_SKILL_CATALOG, LADO_CUSTOMER_SKILL_HANDLER_IDS, LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS, LADO_CUSTOMER_LEGACY_ROUTE_RESOLVER_IDS, LADO_CUSTOMER_NATIVE_HANDLER_ALIAS_IDS, LADO_CUSTOMER_FALLBACK_SKILL_IDS } from "../src/lib/lado-customer-skills.ts";
 import { LADO_SOCIAL_LINKS } from "../src/lib/lado-social-links.ts";
 
 const context = {
@@ -15,13 +15,20 @@ test("customer skill catalogue distinguishes native handlers from legacy route-r
   assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 45);
   assert.equal(LADO_CUSTOMER_SKILL_HANDLER_IDS.length, 8);
   assert.equal(LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.length, 37);
+  assert.equal(LADO_CUSTOMER_LEGACY_ROUTE_RESOLVER_IDS.length, 23);
+  assert.equal(LADO_CUSTOMER_NATIVE_HANDLER_ALIAS_IDS.length, 13);
+  assert.equal(LADO_CUSTOMER_FALLBACK_SKILL_IDS.length, 1);
   assert.equal(new Set(LADO_CUSTOMER_SKILL_HANDLER_IDS).size, 8);
   assert.equal(new Set(LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS).size, 37);
   assert.equal(LADO_CUSTOMER_SKILL_HANDLER_IDS.some((id) => LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.includes(id)), false);
   assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 45);
   for (const skill of LADO_CUSTOMER_SKILL_CATALOG) {
     assert.equal(skill.executionMode, "deterministic");
-    assert.equal(skill.implementation, LADO_CUSTOMER_SKILL_HANDLER_IDS.includes(skill.id) ? "native_handler" : "concierge_route_resolver");
+    const expectedImplementation = LADO_CUSTOMER_SKILL_HANDLER_IDS.includes(skill.id) ? "native_handler"
+      : LADO_CUSTOMER_NATIVE_HANDLER_ALIAS_IDS.includes(skill.id) ? "native_handler_alias"
+      : LADO_CUSTOMER_FALLBACK_SKILL_IDS.includes(skill.id) ? "native_fallback"
+      : "concierge_route_resolver";
+    assert.equal(skill.implementation, expectedImplementation);
     assert.equal(skill.requiresApproval, false);
     assert.ok(skill.requiredPermissions.length > 0);
     assert.equal(skill.inputSchema.type, "object");
@@ -33,9 +40,7 @@ test("customer skill catalogue distinguishes native handlers from legacy route-r
 
 test("every legacy route-skill catalogue entry is referenced by the concierge deterministic resolver path", async () => {
   const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
-  const legacyRouteIds = LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.filter((id) =>
-    !id.startsWith("customer.social_profile.") && !id.startsWith("customer.navigation.") && id !== "customer.skill.execution_error"
-  );
+  const legacyRouteIds = LADO_CUSTOMER_LEGACY_ROUTE_RESOLVER_IDS;
   for (const id of legacyRouteIds) {
     assert.ok(route.includes(id), "Missing concierge resolver mapping for " + id);
   }
