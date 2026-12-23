@@ -73,5 +73,15 @@ test("concierge routes its conversational, native, catalogue, FAQ, cart and keyw
   assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
   assert.match(route, /dispatchLadoCustomerSkillResolver\(liveSkillId/);
   assert.match(route, /dispatchLadoCustomerSkillResolver\(directSkillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(liveSkillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(directSkillId/);
+  for (const id of [
+    "customer.knowledge.no_model_fallback",
+    "customer.product.catalogue_context",
+    "customer.knowledge.context_retrieval",
+    "customer.website.content_context",
+    "customer.website.page_context",
+  ]) assert.ok(route.includes("dispatchLadoCustomerSkillResolver(\\\"" + id + "\\\""), "Missing dispatched context/fallback resolver " + id);
   assert.ok(route.indexOf("dispatchLadoCustomerSkillResolver") < route.indexOf("generateGeminiReply({"));
 });
