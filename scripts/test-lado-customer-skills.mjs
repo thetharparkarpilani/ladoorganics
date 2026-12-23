@@ -155,6 +155,14 @@ test("each public navigation destination resolves to its own registered skill", 
     assert.equal(result?.actions[0].href, href, message);
   }
 });
+test("customer skill runtime rejects invalid input and incomplete public context", () => {
+  assert.equal(executeLadoCustomerSkill("", "en", context), null);
+  assert.equal(executeLadoCustomerSkill("Open Instagram", "fr", context), null);
+  assert.equal(executeLadoCustomerSkill("Open Instagram", "en", { ...context, socialLinks: null }), null);
+  assert.equal(executeLadoCustomerSkill("Open Instagram", "en", { ...context, farmMapsUrl: "javascript:alert(1)" }), null);
+  assert.equal(executeLadoCustomerSkill("x".repeat(2001), "en", context), null);
+});
+
 test("unrelated and ambiguous questions do not get forced into a customer skill", () => {
   assert.equal(executeLadoCustomerSkill("Tell me a joke", "en", context), null);
   assert.equal(executeLadoCustomerSkill("What is the price of ghee?", "en", context), null);
