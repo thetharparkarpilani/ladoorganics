@@ -46,6 +46,8 @@ jobs:
         run: npm run test:google-reviews-ordering
       - name: Test deterministic customer skill registry
         run: npm run test:lado-customer-skills
+      - name: Test deterministic agent skill runtime
+        run: npm run test:lado-agent-skills
       - name: Validate domain monitor syntax
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
