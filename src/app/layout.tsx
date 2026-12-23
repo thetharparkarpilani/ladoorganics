@@ -18,6 +18,7 @@ import LadoMotionProvider from "@/components/LadoMotionProvider";
 import CommandPalette from "@/components/CommandPalette";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
+import { GoogleCustomerReviewsBadge } from "@/components/GoogleCustomerReviews";
 
 const dmSans = localFont({
   src: "./fonts/dm-sans-latin.woff2",
@@ -95,6 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`scroll-smooth ${dmSans.variable} ${playfairDisplay.variable} ${notoSerifDevanagari.variable}`}
     >
       <body className="antialiased min-h-screen font-sans">
+        <GoogleCustomerReviewsBadge />
         <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
