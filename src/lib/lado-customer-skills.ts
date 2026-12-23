@@ -334,6 +334,7 @@ const routeSkills: LadoCustomerSkillBaseMetadata[] = [
   { id: "customer.knowledge.payment_methods", name: "Checkout payment method guidance", domain: "knowledge", version: 1, description: "Explain only the payment methods currently configured and displayed at checkout.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
   { id: "customer.knowledge.product_specifications", name: "Product specification lookup", domain: "knowledge", version: 1, description: "Retrieve approved product specifications without inventing ingredients or nutrition claims.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
   { id: "customer.knowledge.order_policy", name: "Order process policy lookup", domain: "knowledge", version: 1, description: "Retrieve approved order placement, confirmation and cancellation guidance.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.skill.execution_error", name: "Safe deterministic skill failure fallback", domain: "support", version: 1, description: "Return a safe contact route when a deterministic skill fails; do not escalate the failed request to an external model.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
 ];
 
 const customerSkillInputSchema = {
@@ -389,6 +390,15 @@ export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] =
   errorHandling: "Use verified public data only; return a safe fallback when no match exists; do not invent prices, stock, policies or customer records; never send a message or perform a purchase.",
 }));
 
+function safeSkillFailure(locale: LadoCustomerLocale, context: LadoCustomerSkillContext): LadoCustomerSkillResult {
+  const reply = locale === "hi"
+    ? "माफ़ कीजिए, यह अनुरोध अभी पूरा नहीं हो पाया। कृपया Contact पेज से हमारी टीम से संपर्क करें।"
+    : locale === "ma"
+      ? "माफ करो, ई काम अभी पूरा कोनी हो पायो। कृपया Contact पन्ने सूं हमारी टीम नै खबर करो।"
+      : "Sorry, I couldn't complete that local action. Please contact our team through the Contact page.";
+  return result("customer.skill.execution_error", reply, [{ label: "Open Contact page", href: "/contact" }], locale, context);
+}
+
 /** Runs the first matching deterministic customer skill. No model provider is called here. */
 export function executeLadoCustomerSkill(
   message: string,
@@ -408,11 +418,11 @@ export function executeLadoCustomerSkill(
     const validSuggestions = Array.isArray(result?.suggestedQuestions) && result.suggestedQuestions.every((question) => typeof question === "string");
     if (!result || typeof result.skillId !== "string" || result.executionMode !== "deterministic" || typeof result.reply !== "string" || !validActions || !validSuggestions) {
       console.error("Lado customer skill returned an invalid output:", skill.id);
-      return null;
+      return safeSkillFailure(locale, context);
     }
     return result;
   } catch {
     console.error("Lado customer skill failed safely.");
-    return null;
+    return safeSkillFailure(locale, context);
   }
 }
