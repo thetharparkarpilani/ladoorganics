@@ -608,8 +608,7 @@ export default function HomePage() {
               type="button"
               className="lado-cine-nav-item"
               onClick={() => setDrawerOpen(true)}
-              aria-label={`${itemCount} ${copy.bag}`}
-            >
+              >
               <span className="lado-cine-nav-icon-ring">
                 <NavBagIcon size={18} />
                 <span className="lado-cine-bag-count">{itemCount}</span>
@@ -635,8 +634,7 @@ export default function HomePage() {
             type="button"
             className="lado-cine-mobile-bag"
             onClick={() => setDrawerOpen(true)}
-            aria-label={`${copy.bag} ${itemCount}`}
-          >
+            >
             {copy.bag} <span>{itemCount}</span>
           </button>
         </header>
