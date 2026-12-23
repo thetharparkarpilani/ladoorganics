@@ -44,6 +44,8 @@ jobs:
         run: npm run test:razorpay-signature
       - name: Test Google review delivery date and eligibility
         run: npm run test:google-reviews-ordering
+      - name: Test deterministic customer skill registry
+        run: npm run test:lado-customer-skills
       - name: Validate domain monitor syntax
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
