@@ -67,7 +67,7 @@ export async function GET(req:NextRequest){
    if(existing.rows[0]){skipped++;continue;}
    const inserted=await client.query(
     "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',FALSE,'system:enabled-agent-schedule',$4::jsonb) RETURNING id::text",
-    [row.agent_key,check.title,check.instruction,JSON.stringify({source:"daily-enabled-agent-schedule",execution_mode:"deterministic_no_ai"})],
+    [row.agent_key,check.title,check.instruction,JSON.stringify({source:"daily-enabled-agent-schedule",execution_mode:"deterministic_no_ai",external_actions_enabled:false})],
    );
    const taskId=inserted.rows[0]?.id as string|undefined;
    if(!taskId)continue;
