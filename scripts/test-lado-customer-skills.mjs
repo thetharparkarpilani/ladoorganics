@@ -210,3 +210,18 @@ test("concierge tags existing deterministic resolvers and marks only advanced ge
   assert.match(route, /customer\.product\.catalogue_context/);
   assert.match(route, /customer\.knowledge\.context_retrieval/);
 });
+
+test("deterministic customer skill module has no model provider dependency and runs before model fallback", async () => {
+  const skillModule = await readFile(new URL("../src/lib/lado-customer-skills.ts", import.meta.url), "utf8");
+  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(skillModule, /OpenAI|Gemini|api[_-]?key|fetch\s*\(/i);
+  const providerIndex = route.indexOf("generateGeminiReply({");
+  assert.ok(providerIndex > 0);
+  for (const localResolver of [
+    "executeLadoCustomerSkill(lookupQuery",
+    "answerFromLiveCatalog(lookupQuery",
+    "findLocalAnswer(lookupQuery",
+    "getCartSuggestion(message, locale)",
+  ]) assert.ok(route.indexOf(localResolver) < providerIndex, localResolver);
+  assert.match(route, /recordLadoDeterministicSkillExecution/);
+});
