@@ -80,7 +80,7 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
     description: "Record source references, checks performed, unresolved risks and a factual completion summary. Do not mark complete without evidence.",
     agentKey: "central-manager",
     riskLevel: risk,
-    requiresOwnerApproval: false,
+    requiresOwnerApproval: risk === "high" || risk === "critical",
     executionMode: "plan_only",
     dependsOn: steps.length ? [steps.length] : [],
   });
