@@ -90,7 +90,7 @@ assert.match(connectCardUi, /buildLadoVCard/);
 assert.doesNotMatch(connectCardUi, /919636100337/);
 assert.match(connectPage, /<LadoConnectCard/);
 assert.match(shareButton, /buildConnectCardImageUrl/);
-assert.match(shareButton, /files: \[file\]/);
+assert.match(shareButton, /files: \[preparedShareFile\]/);
 assert.match(shareButton, /ClipboardItem/);
 assert.match(robots, /"\/connect-card\.png"/);
 assert.doesNotMatch(conciergeRoute, /Dholi Sheri|draft templates/i);

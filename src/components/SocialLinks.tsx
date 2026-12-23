@@ -1,13 +1,7 @@
 "use client";
 
-const links = [
-  ["Instagram", "https://www.instagram.com/ladoorganics/", "Instagram"],
-  ["Facebook", "https://www.facebook.com/ladoorganics", "Facebook"],
-  ["YouTube", "https://www.youtube.com/@ladoorganics", "YouTube"],
-  ["Pinterest", "https://www.pinterest.com/ladoorganics/", "Pinterest"],
-  ["Threads", "https://www.threads.com/@ladoorganics", "Threads"],
-  ["X", "https://x.com/ladoorganics", "X"],
-] as const;
+import { LADO_SOCIAL_LINKS } from "@/lib/lado-social-links";
+import { trackConnectCardEvent } from "@/lib/analytics";
 
 export default function SocialLinks({ variant = "home" }: { variant?: "home" | "global" }) {
   return (
@@ -15,10 +9,10 @@ export default function SocialLinks({ variant = "home" }: { variant?: "home" | "
       <h3>Follow Lado Organics <span aria-hidden="true">❤️</span></h3>
       <p>Stay connected with our farm, stories and everyday updates.</p>
       <nav className="lado-social-icons" aria-label="Lado Organics social media">
-        {links.map(([name, href, icon]) => (
-          <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={"Follow Lado Organics on " + name + " (opens in a new tab)"} title={name}>
-            <img src={"https://cdn.simpleicons.org/" + icon} alt="" aria-hidden="true" loading="lazy" />
-            <span>{name}</span>
+        {LADO_SOCIAL_LINKS.map((social) => (
+          <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} onClick={() => trackConnectCardEvent("social_profile_open", { platform: social.name.toLowerCase() })} aria-label={"Follow Lado Organics on " + social.name + " (opens in a new tab)"} title={social.name}>
+            <img src={"https://cdn.simpleicons.org/" + social.icon} alt="" aria-hidden="true" loading="lazy" />
+            <span>{social.name}</span>
           </a>
         ))}
       </nav>

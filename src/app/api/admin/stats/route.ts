@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   if (!(await getAdminActor(req, "analytics"))) return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
   try {
-    const [orders, products, bookings, sponsorships, customers, trend, communityPending, supportOpen] = await Promise.all([
+    const [orders, products, bookings, sponsorships, customers, trend, communityPending, supportOpen, connectEvents] = await Promise.all([
       db.query(`SELECT COUNT(*)::int AS total_orders,
         COALESCE(SUM(total_inr) FILTER (WHERE payment_status = 'paid'),0)::bigint AS collected_revenue,
         COUNT(*) FILTER (WHERE status IN ('pending_confirmation','paid','processing'))::int AS open_orders,
@@ -32,8 +32,27 @@ export async function GET(req: NextRequest) {
         GROUP BY calendar.day ORDER BY calendar.day`),
       db.query("SELECT COUNT(*)::int AS count FROM community_posts WHERE status = 'pending'").catch(() => ({ rows: [{ count: 0 }] })),
       db.query("SELECT COUNT(*)::int AS count FROM support_tickets WHERE status IN ('open','in_progress')").catch(() => ({ rows: [{ count: 0 }] })),
+      db.query(`SELECT event_name, COALESCE(platform,'other') AS platform, COUNT(*)::int AS count
+        FROM public.connect_card_events
+        WHERE created_at >= NOW() - INTERVAL '30 days'
+        GROUP BY event_name, platform ORDER BY count DESC`),
     ]);
+    const connectTotals = (connectEvents.rows as Array<{event_name:string; platform:string; count:number}>).reduce((acc, row) => {
+      acc.total += Number(row.count || 0);
+      if (row.event_name === "share_intent_open") acc.shareIntents += Number(row.count || 0);
+      if (row.event_name === "social_profile_open") acc.profileOpens += Number(row.count || 0);
+      if (row.event_name === "product_share_open") acc.productShares += Number(row.count || 0);
+      if (["whatsapp_contact_open", "email_contact_open", "contact_page_open"].includes(row.event_name)) acc.contactActions += Number(row.count || 0);
+      if (["farm_location_open", "farm_tour_open"].includes(row.event_name)) acc.farmActions += Number(row.count || 0);
+      acc.platforms[row.platform] = (acc.platforms[row.platform] || 0) + Number(row.count || 0);
+      return acc;
+    }, { total: 0, shareIntents: 0, profileOpens: 0, productShares: 0, contactActions: 0, farmActions: 0, platforms: {} as Record<string, number> });
+
     return NextResponse.json({
+      connectCard: {
+        ...connectTotals,
+        byPlatform: Object.entries(connectTotals.platforms).map(([platform, count]) => ({ platform, count })).sort((a, b) => b.count - a.count),
+      },
       orders: Number(orders.rows[0]?.total_orders || 0),
       revenue: Number(orders.rows[0]?.collected_revenue || 0),
       openOrders: Number(orders.rows[0]?.open_orders || 0),

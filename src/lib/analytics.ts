@@ -13,6 +13,7 @@ declare global {
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
+    umami?: { track: (eventName?: string, data?: Record<string, unknown>) => void };
   }
 }
 
@@ -115,5 +116,46 @@ export function trackPurchaseConfirmed(params: {
     });
   } catch {
     // Analytics is strictly optional
+  }
+}
+
+
+export type ConnectCardEventName =
+  | "share_intent_open"
+  | "social_profile_open"
+  | "whatsapp_contact_open"
+  | "email_contact_open"
+  | "farm_location_open"
+  | "farm_tour_open"
+  | "contact_page_open"
+  | "product_share_open";
+
+export function trackConnectCardEvent(
+  eventName: ConnectCardEventName,
+  attributes: { platform?: string; productSlug?: string } = {}
+) {
+  if (!hasAnalyticsConsent()) return;
+  const allowedPlatforms = new Set([
+    "whatsapp", "facebook", "telegram", "x", "threads", "pinterest",
+    "instagram", "youtube", "email", "native", "copy_link", "map", "3d_farm", "contact", "product",
+  ]);
+  const platform = attributes.platform && allowedPlatforms.has(attributes.platform) ? attributes.platform : undefined;
+  const productSlug = attributes.productSlug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(attributes.productSlug)
+    ? attributes.productSlug.slice(0, 120)
+    : undefined;
+  const params = { ...(platform ? { platform } : {}), ...(productSlug ? { product_slug: productSlug } : {}) };
+
+  try {
+    window.umami?.track(eventName, params);
+    if (window.gtag) window.gtag("event", eventName, params);
+    else if (window.dataLayer) window.dataLayer.push({ event: `connect_${eventName}`, ...params });
+    void fetch("/api/connect-card-events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eventName, platform, productSlug }),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // Analytics is optional and must never block a visitor action.
   }
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buildConnectCardImageUrl } from "@/lib/connect-card";
+import { trackConnectCardEvent } from "@/lib/analytics";
 
 type ShareButtonProps = {
   title: string;
@@ -18,6 +19,7 @@ type ShareButtonProps = {
   align?: "left" | "right";
   className?: string;
   onShare?: () => void;
+  productSlug?: string;
 };
 
 export function buildShareTargetUrl({
@@ -70,26 +72,23 @@ export default function ShareButton({
   align = "left",
   className = "",
   onShare,
+  productSlug,
 }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<"" | "link" | "photo" | "error">("");
   const [sharingPhoto, setSharingPhoto] = useState(false);
-  const [canNativeShare, setCanNativeShare] = useState(false);
+  const [preparedShareAsset, setPreparedShareAsset] = useState<{ url: string; file: File | null } | null>(null);
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 16 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-
-  useEffect(() => {
-    setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
 
   const updateMenuPosition = useCallback(() => {
     const btn = triggerRef.current;
     if (!btn || typeof window === "undefined") return;
     const rect = btn.getBoundingClientRect();
     const menuWidth = 288;
-    const estHeight = 415;
+    const estHeight = 520;
     const margin = 12;
 
     const preferredLeft = align === "right" ? rect.right - menuWidth : rect.left;
@@ -148,11 +147,53 @@ export default function ShareButton({
     path: path || "/connect",
     origin,
   });
-  const shareBody = text
-    ? `${text} ${targetUrl}`
-    : `${title} — Rooted in Pilani, Rajasthan. ${targetUrl}`;
+  const shareBody = text || `${title} — Rooted in Pilani, Rajasthan.`;
+  const addShareTracking = (rawUrl: string, source: string) => {
+    try {
+      const tracked = new URL(rawUrl);
+      tracked.searchParams.set("utm_source", source);
+      tracked.searchParams.set("utm_medium", "social");
+      tracked.searchParams.set("utm_campaign", "connect_card");
+      tracked.searchParams.set("utm_content", "share_menu");
+      return tracked.toString();
+    } catch {
+      return rawUrl;
+    }
+  };
   const connectPageUrl = buildShareTargetUrl({ path: "/connect", referralCode });
-  const whatsappText = `${shareBody}\n\nConnect Card: ${connectPageUrl}`;
+  const trackedTargetUrl = addShareTracking(targetUrl, "native_share");
+  const shareDestinationUrl = productSlug ? targetUrl : connectPageUrl;
+  const trackedConnectUrl = (source: string) => addShareTracking(shareDestinationUrl, source);
+  const whatsappText = `${shareBody}\n\nOpen the Lado Connect Card: ${trackedConnectUrl("whatsapp")}`;
+  const trackShareClick = (platform: string) => trackConnectCardEvent(productSlug ? "product_share_open" : "share_intent_open", { platform, productSlug });
+  const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(trackedConnectUrl("telegram"))}&text=${encodeURIComponent(shareBody)}`;
+  const threadsShareUrl = `https://www.threads.com/intent/post?text=${encodeURIComponent(shareBody)}&url=${encodeURIComponent(trackedConnectUrl("threads"))}`;
+  const pinterestMediaUrl = buildConnectCardImageUrl({ title, subtitle: cardSubtitle, tag: cardTag, referralCode, path: path || "/connect", origin });
+  const pinterestShareUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(trackedConnectUrl("pinterest"))}&media=${encodeURIComponent(pinterestMediaUrl)}&description=${encodeURIComponent(shareBody)}`;
+  const emailShareUrl = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(shareBody + "\n\nOpen the Lado Connect Card: " + trackedConnectUrl("email"))}`;
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const shareAssetReady = preparedShareAsset?.url === cardImageUrl;
+  const preparedShareFile = shareAssetReady ? preparedShareAsset.file : null;
+  const preparingShareFile = open && !shareAssetReady;
+
+  useEffect(() => {
+    if (!open || shareAssetReady) return;
+    let active = true;
+    fetch(cardImageUrl, { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Connect Card image could not be prepared.");
+        return response.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        const file = typeof File === "undefined" ? null : new File([blob], "lado-organics-connect-card.png", { type: blob.type || "image/png" });
+        setPreparedShareAsset({ url: cardImageUrl, file });
+      })
+      .catch(() => {
+        if (active) setPreparedShareAsset({ url: cardImageUrl, file: null });
+      });
+    return () => { active = false; };
+  }, [open, cardImageUrl, shareAssetReady]);
 
   const variantClasses =
     variant === "gold"
@@ -180,8 +221,9 @@ export default function ShareButton({
 
   const copyLink = async () => {
     onShare?.();
+    trackShareClick("copy_link");
     try {
-      await navigator.clipboard.writeText(targetUrl);
+      await navigator.clipboard.writeText(addShareTracking(targetUrl, "copy_link"));
       triggerBriefFeedback("link");
     } catch {
       window.prompt("Copy link to share:", targetUrl);
@@ -190,6 +232,7 @@ export default function ShareButton({
 
   const copyCardPhoto = async () => {
     onShare?.();
+    trackShareClick("copy_link");
     setSharingPhoto(true);
     try {
       const blob = await fetchCardBlob();
@@ -218,6 +261,7 @@ export default function ShareButton({
 
   const downloadCardPhoto = async () => {
     onShare?.();
+    trackShareClick("copy_link");
     setSharingPhoto(true);
     try {
       const blob = await fetchCardBlob();
@@ -237,35 +281,25 @@ export default function ShareButton({
     }
   };
 
-  const triggerNativeShare = async () => {
+  const triggerNativeShare = () => {
     onShare?.();
-    setSharingPhoto(true);
+    trackShareClick("native");
     try {
-      const blob = await fetchCardBlob();
-      if (blob && typeof File !== "undefined") {
-        const file = new File([blob], "lado-organics-connect-card.png", {
-          type: blob.type || "image/png",
-        });
-        if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title,
-            text: shareBody,
-            url: targetUrl,
-          });
-          setOpen(false);
-          return;
-        }
+      // Invoke the native share UI synchronously during this click. The PNG was
+      // prepared when the menu opened so an async fetch cannot consume activation.
+      const shareData: ShareData = { title, text: shareBody, url: trackedTargetUrl };
+      if (preparedShareFile && typeof navigator.canShare === "function" && navigator.canShare({ files: [preparedShareFile] })) {
+        shareData.files = [preparedShareFile];
       }
-      await navigator.share({
-        title,
-        text: text || title,
-        url: targetUrl,
-      });
-      setOpen(false);
+      const shareResult = navigator.share(shareData);
+      setSharingPhoto(true);
+      void shareResult
+        .then(() => setOpen(false))
+        .catch(() => {
+          // The user may cancel the share sheet; leave the menu available.
+        })
+        .finally(() => setSharingPhoto(false));
     } catch {
-      // User cancelled share sheet
-    } finally {
       setSharingPhoto(false);
     }
   };
@@ -309,7 +343,7 @@ export default function ShareButton({
             role="dialog"
             aria-label={`Share ${title}`}
             style={{ top: coords.top, left: coords.left }}
-            className="fixed z-[10060] w-72 rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-3 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
+            className="fixed z-[10060] max-h-[calc(100vh-24px)] w-72 overflow-y-auto rounded-2xl border border-[#d4af37]/55 bg-[#072017] p-3 text-[#f6efe2] shadow-[0_22px_50px_rgba(0,0,0,0.58)]"
           >
             <div className="mb-2.5 overflow-hidden rounded-xl border border-[#d4af37]/40 bg-[#0b2416]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -328,11 +362,11 @@ export default function ShareButton({
               {canNativeShare && (
                 <button
                   type="button"
-                  disabled={sharingPhoto}
+                  disabled={sharingPhoto || preparingShareFile}
                   onClick={triggerNativeShare}
                   className="flex items-center justify-between rounded-xl bg-[#e9c76b] px-3 py-2 text-left text-xs font-extrabold text-[#0b2416] transition hover:brightness-105 disabled:opacity-60"
                 >
-                  <span>{sharingPhoto ? "Preparing Card Photo…" : "Share Card Photo + Message"}</span>
+                  <span>{sharingPhoto ? "Opening Share Sheet…" : preparingShareFile ? "Preparing Card Photo…" : preparedShareFile ? "Share Card Photo + Message" : "Share Link + Message"}</span>
                   <span aria-hidden="true">↗</span>
                 </button>
               )}
@@ -359,9 +393,9 @@ export default function ShareButton({
 
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
+                onClick={() => { trackShareClick("whatsapp"); setOpen(false); }}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
                 className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
               >
                 <span>Share on WhatsApp</span>
@@ -379,23 +413,27 @@ export default function ShareButton({
 
               <div className="mt-0.5 grid grid-cols-2 gap-1 border-t border-[#d4af37]/20 pt-1.5">
                 <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text || title)}&url=${encodeURIComponent(targetUrl)}`}
+                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareBody)}&url=${encodeURIComponent(trackedConnectUrl("x"))}`}
+                  onClick={() => { trackShareClick("x"); setOpen(false); }}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => setOpen(false)}
                   className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
                 >
                   Share on X ↗
                 </a>
                 <a
-                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`}
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(trackedConnectUrl("facebook"))}`}
+                  onClick={() => { trackShareClick("facebook"); setOpen(false); }}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => setOpen(false)}
                   className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
                 >
                   Facebook ↗
                 </a>
+                <a href={telegramShareUrl} onClick={() => { trackShareClick("telegram"); setOpen(false); }} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Telegram ↗</a>
+                <a href={threadsShareUrl} onClick={() => { trackShareClick("threads"); setOpen(false); }} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Threads ↗</a>
+                <a href={pinterestShareUrl} onClick={() => { trackShareClick("pinterest"); setOpen(false); }} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Pinterest ↗</a>
+                <a href={emailShareUrl} onClick={() => { trackShareClick("email"); setOpen(false); }} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Email ↗</a>
               </div>
             </div>
           </div>,
