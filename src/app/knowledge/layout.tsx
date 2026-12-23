@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
-  title: "Knowledge Hub & Bilona Craft | Lado Organics",
-  description: "Learn the 5 traditional Bilona ghee steps, Tharparkar cattle stewardship, vermicompost soil ratios, and Gau Seva transparency from Pilani.",
-  alternates: { canonical: "/knowledge" },
-};
+export const metadata = createPageMetadata({
+  title: "Farm Knowledge, Tharparkar Cattle & Bilona Craft | Lado Organics",
+  description: "Explore educational guides from Lado Organics on traditional Bilona ghee-making, indigenous Tharparkar cattle, farm practices and vermicompost from Pilani, Rajasthan.",
+  path: "/knowledge",
+});
 
 export default function KnowledgeLayout({ children }: { children: React.ReactNode }) {
   return children;
