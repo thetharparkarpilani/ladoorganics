@@ -1,0 +1,122 @@
+name: Lado Organics real-browser and Lighthouse quality
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "47 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: browser-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-compatibility:
+    name: Chromium, Firefox and WebKit desktop/mobile smoke tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install application dependencies
+        run: npm ci
+      - name: Build the pull-request application
+        if: github.event_name == 'pull_request'
+        run: npm run build
+      - name: Start local pull-request application
+        if: github.event_name == 'pull_request'
+        run: |
+          nohup npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/lado-next.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:3100/api/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/lado-next.log
+          exit 1
+      - name: Install isolated browser-test tooling
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install browser engines
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Test public customer journeys on real browser engines
+        run: node scripts/check-browser-compatibility.mjs
+        env:
+          LADO_SITE_ORIGIN: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:3100' || 'https://ladoorganics.in' }}
+
+  lighthouse:
+    name: Lighthouse performance, accessibility, SEO and best practices
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install application dependencies
+        if: github.event_name == 'pull_request'
+        run: npm ci
+      - name: Build the pull-request application
+        if: github.event_name == 'pull_request'
+        run: npm run build
+      - name: Start local pull-request application
+        if: github.event_name == 'pull_request'
+        run: |
+          nohup npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/lado-next.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:3100/api/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/lado-next.log
+          exit 1
+      - name: Run three-sample Lighthouse audits on key journeys
+        run: npx --yes @lhci/cli@0.15.x autorun --config=./.lighthouserc.cjs
+        env:
+          LADO_LIGHTHOUSE_ORIGIN: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:3100' || 'https://ladoorganics.in' }}
+      - name: Preserve Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lado-lighthouse-reports
+          path: .lighthouseci
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+  alert-on-failure:
+    name: Create or update one reliability incident
+    if: always() && github.event_name != 'pull_request' && (needs.browser-compatibility.result == 'failure' || needs.lighthouse.result == 'failure')
+    needs: [browser-compatibility, lighthouse]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update a deduplicated monitoring issue
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const title = "Website reliability monitor: browser or Lighthouse checks failed";
+            const body = [
+              "Scheduled production monitoring detected a browser or Lighthouse failure.",
+              "",
+              "Review the failed job logs and Lighthouse artifact before making production changes.",
+              "",
+              `Workflow run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              "",
+              "No DNS, database, customer data, pricing, or production configuration is changed automatically."
+            ].join("\n");
+            const { owner, repo } = context.repo;
+            const open = await github.rest.issues.listForRepo({ owner, repo, state: "open", per_page: 100 });
+            const existing = open.data.find(issue => issue.title === title && !issue.pull_request);
+            if (existing) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ owner, repo, title, body, labels: ["monitoring"] }).catch(async error => {
+                core.warning(`Could not create monitoring issue (check repository label/permissions): ${error.message}`);
+              });
+            }
