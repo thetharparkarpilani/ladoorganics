@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { planCentralAIMission } from "@/lib/central-ai-platform";
+import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
+import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
+import { LADO_CUSTOMER_SKILL_CATALOG } from "@/lib/lado-customer-skills";
 import nodemailer from "nodemailer";
 import { createSign } from "node:crypto";
 
@@ -9,6 +13,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const agentSkillRegistry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
+const skillCatalog = [...agentSkillRegistry.list(), ...LADO_CUSTOMER_SKILL_CATALOG];
 
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
@@ -37,14 +43,17 @@ export async function GET(req: NextRequest) {
       events: events.rows,
       knowledge: knowledge.rows,
       healthChecks: healthChecks.rows,
+      skills: skillCatalog,
       summary: {
         agents: agents.rows[0] || { total: 0, enabled: 0, ready: 0 },
         tasks: tasks.rows[0] || { queued: 0, running: 0, failed: 0, completed: 0 },
         missions: missions.rows.length,
         connectedIntegrations: integrationRows.filter((item) => item.connection_status === "connected").length,
         totalIntegrations: integrationRows.length,
+        registeredSkills: skillCatalog.length,
+        deterministicSkills: skillCatalog.filter((skill) => skill.executionMode === "deterministic" || skill.executionMode === "deterministic_no_ai").length,
       },
-      execution: { mode: "deterministic_code_first", aiProviderCalled: false, externalActionsEnabled: false },
+      execution: { mode: "deterministic_code_first", aiProviderCalled: false, externalActionsEnabled: false, registeredSkillCount: skillCatalog.length },
       owner: actor.role === "owner",
     }, { headers });
   } catch (error) {
