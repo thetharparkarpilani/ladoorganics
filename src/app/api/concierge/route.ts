@@ -30,7 +30,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
-const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0, timeout: 20_000 }) : null;
 const localConciergeHits = new Map<string, { windowStart: number; count: number }>();
 
 function enforceLocalConciergeLimit(req: NextRequest, limit: number, windowSeconds: number): NextResponse | null {
