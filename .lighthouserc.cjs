@@ -4,7 +4,7 @@ module.exports = {
   ci: {
     collect: {
       url: [`${origin}/`, `${origin}/store`, `${origin}/our-story`],
-      numberOfRuns: 3,
+      numberOfRuns: process.env.GITHUB_EVENT_NAME === "pull_request" ? 1 : 3,
       settings: {
         preset: "desktop",
         throttlingMethod: "simulate",
