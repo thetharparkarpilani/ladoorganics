@@ -15,8 +15,8 @@ const [migration, profileRoute, customerOrders, adminAuth, rateLimit, orders, we
 ]);
 
 // Approval fingerprint helpers keep their function-level search_path hardened.
-assert.match(approvalSearchPathMigration, /ALTER FUNCTION IF EXISTS public\.lado_agent_approval_fingerprint/i);
-assert.match(approvalSearchPathMigration, /ALTER FUNCTION IF EXISTS public\.set_lado_agent_approval_fingerprint/i);
+assert.match(approvalSearchPathMigration, /ALTER FUNCTION public\.lado_agent_approval_fingerprint/i);
+assert.match(approvalSearchPathMigration, /ALTER FUNCTION public\.set_lado_agent_approval_fingerprint/i);
 assert.equal((approvalSearchPathMigration.match(/SET search_path = pg_catalog, public, pg_temp/gi) || []).length, 2);
 
 // Only the authenticated profile endpoint retains direct Data API privileges.
