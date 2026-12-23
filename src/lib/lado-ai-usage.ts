@@ -97,3 +97,34 @@ export async function recordLadoAiUsage(db: QueryExecutor, input: LadoAiUsageInp
     console.warn("Unable to record Lado AI provider usage:", error);
   }
 }
+
+export type LadoDeterministicSkillExecutionInput = {
+  skillIds: readonly string[];
+};
+
+/** Records deterministic customer skill execution without storing customer content. */
+export async function recordLadoDeterministicSkillExecution(
+  db: QueryExecutor,
+  input: LadoDeterministicSkillExecutionInput,
+): Promise<void> {
+  const skillIds = [...new Set(input.skillIds.filter((id) => typeof id === "string").map((id) => id.trim().slice(0, 120)).filter(Boolean))].slice(0, 20);
+  if (!skillIds.length) return;
+  const details = {
+    skill_ids: skillIds,
+    skill_count: skillIds.length,
+    skill_version: 1,
+    execution_mode: "deterministic",
+    ai_provider_called: false,
+    external_actions_taken: false,
+    customer_content_stored: false,
+    route: "customer_concierge",
+  };
+  try {
+    await db.query(
+      "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES($1,$2,$3,$4,$5::jsonb)",
+      ["concierge.skill_executed", "info", "customer-concierge", "Executed deterministic customer skill workflow (" + skillIds.length + " skill(s)).", JSON.stringify(details)],
+    );
+  } catch {
+    console.warn("Unable to record deterministic Lado skill execution.");
+  }
+}
