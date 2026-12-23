@@ -436,7 +436,27 @@ export function executeLadoCustomerSkill(
 ): LadoCustomerSkillResult | null {
   if (typeof message !== "string" || !message.trim() || message.length > 2000) return null;
   if (!["en", "hi", "ma"].includes(locale)) return null;
-  if (!context || !Array.isArray(context.socialLinks) || !context.socialLinks.every((profile) => typeof profile?.name === "string" && typeof profile?.href === "string") || typeof context.farmMapsUrl !== "string" || !context.farmMapsUrl.startsWith("https://") || typeof context.whatsappNumber !== "string" || typeof context.whatsappDisplay !== "string") return null;
+  if (!context || !Array.isArray(context.socialLinks)) return null;
+  const isSafeHttpsUrl = (value: unknown): value is string => {
+    if (typeof value !== "string" || value.length > 2048) return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  };
+  const socialLinksValid = context.socialLinks.every((profile) =>
+    typeof profile?.name === "string" && profile.name.trim().length > 0 && profile.name.length <= 40
+    && isSafeHttpsUrl(profile.href));
+  const whatsappDigits = typeof context.whatsappNumber === "string" ? context.whatsappNumber.replace(/\\D/g, "") : "";
+  const displayDigits = typeof context.whatsappDisplay === "string" ? context.whatsappDisplay.replace(/\\D/g, "") : "";
+  const whatsappValid = whatsappDigits.length >= 8 && whatsappDigits.length <= 15
+    && displayDigits === whatsappDigits
+    && typeof context.whatsappDisplay === "string"
+    && context.whatsappDisplay.length <= 40
+    && !/[\\u0000-\\u001F<>]/.test(context.whatsappDisplay);
+  if (!socialLinksValid || !isSafeHttpsUrl(context.farmMapsUrl) || !whatsappValid) return null;
 
   try {
     const skill = definitions.find((candidate) => candidate.matches(message, context));
