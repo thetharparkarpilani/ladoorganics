@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   generateGeminiReply,
+  getGeminiModel,
   isGeminiConfigured,
 } from "@/lib/gemini";
 import { findKeywordTopic, findLocalAnswer, getKnowledgeEntries } from "@/lib/lado-knowledge";
@@ -19,6 +20,7 @@ import {
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import { LADO_SOCIAL_LINKS } from "@/lib/lado-social-links";
 import { executeLadoCustomerSkill } from "@/lib/lado-customer-skills";
+import { recordLadoAiUsage } from "@/lib/lado-ai-usage";
 import {
   AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
   localizedKnowledgeAnswer, normalizeLadoText, productAliases,
@@ -501,7 +503,10 @@ export async function POST(req: NextRequest) {
     let reply = "";
     let sourceTag = "openai";
 
+    const inputCharacters = systemPrompt.length + message.length + history.reduce((total, turn) => total + turn.content.length, 0);
+
     if (geminiActive) {
+      const startedAt = Date.now();
       const geminiRaw = await generateGeminiReply({
         systemInstruction: systemPrompt,
         history,
@@ -512,6 +517,14 @@ export async function POST(req: NextRequest) {
         console.warn("Gemini concierge reply failed; local knowledge fallback will be used:", err);
         return null;
       });
+      await recordLadoAiUsage(db, {
+        provider: "gemini",
+        model: getGeminiModel(),
+        status: geminiRaw ? "success" : "failure",
+        inputCharacters,
+        outputCharacters: geminiRaw?.length || 0,
+        durationMs: Date.now() - startedAt,
+      });
       if (geminiRaw) {
         reply = clean(geminiRaw, 3500);
         sourceTag = "gemini";
@@ -521,18 +534,44 @@ export async function POST(req: NextRequest) {
     // Use only the configured primary provider for this request. A failed Gemini
     // request must not silently trigger a second paid provider call.
     if (!geminiActive && !reply && openai) {
-      const completion = await openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...history,
-          { role: "user", content: message },
-        ],
-        temperature: 0.25,
-        max_tokens: 420,
-      });
-      reply = clean(completion.choices[0]?.message?.content, 3500);
-      sourceTag = "openai";
+      const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+      const startedAt = Date.now();
+      try {
+        const completion = await openai.chat.completions.create({
+          model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...history,
+            { role: "user", content: message },
+          ],
+          temperature: 0.25,
+          max_tokens: 420,
+        });
+        const rawReply = completion.choices[0]?.message?.content || "";
+        await recordLadoAiUsage(db, {
+          provider: "openai",
+          model: completion.model || model,
+          status: "success",
+          inputCharacters,
+          outputCharacters: rawReply.length,
+          durationMs: Date.now() - startedAt,
+          promptTokens: completion.usage?.prompt_tokens,
+          completionTokens: completion.usage?.completion_tokens,
+          totalTokens: completion.usage?.total_tokens,
+        });
+        reply = clean(rawReply, 3500);
+        sourceTag = "openai";
+      } catch (error) {
+        await recordLadoAiUsage(db, {
+          provider: "openai",
+          model,
+          status: "failure",
+          inputCharacters,
+          outputCharacters: 0,
+          durationMs: Date.now() - startedAt,
+        });
+        throw error;
+      }
     }
 
     if (!reply && !otherScript) {
