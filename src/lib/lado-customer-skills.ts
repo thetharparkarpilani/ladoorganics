@@ -395,6 +395,19 @@ export function executeLadoCustomerSkill(
   locale: LadoCustomerLocale,
   context: LadoCustomerSkillContext,
 ): LadoCustomerSkillResult | null {
+  if (typeof message !== "string" || !message.trim() || message.length > 2000) return null;
+  if (!["en", "hi", "ma"].includes(locale)) return null;
+  if (!context || !Array.isArray(context.socialLinks) || typeof context.farmMapsUrl !== "string" || typeof context.whatsappNumber !== "string" || typeof context.whatsappDisplay !== "string") return null;
+
   const skill = definitions.find((candidate) => candidate.matches(message, context));
-  return skill ? skill.execute(message, locale, context) : null;
+  if (!skill) return null;
+
+  const result = skill.execute(message, locale, context);
+  const validActions = Array.isArray(result?.actions) && result.actions.every((action) => typeof action?.label === "string" && typeof action?.href === "string");
+  const validSuggestions = Array.isArray(result?.suggestedQuestions) && result.suggestedQuestions.every((question) => typeof question === "string");
+  if (!result || typeof result.skillId !== "string" || result.executionMode !== "deterministic" || typeof result.reply !== "string" || !validActions || !validSuggestions) {
+    console.error("Lado customer skill returned an invalid output:", skill.id);
+    return null;
+  }
+  return result;
 }
