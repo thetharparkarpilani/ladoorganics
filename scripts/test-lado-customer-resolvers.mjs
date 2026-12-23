@@ -107,6 +107,7 @@ test("concierge database-backed routes delegate to the isolated resolver helpers
   assert.match(route, /formatLadoPublishedSiteContentRows\(result\.rows\)/);
   assert.match(route, /isExplicitLadoCartAddRequest\(message\)/);
   assert.match(route, /resolveLadoCartSuggestion\(message, locale, result\.rows\)/);
+  assert.match(route, /resolveLadoLiveCatalogAnswer\(message, locale, result\.rows\)/);
   const cartResolver = route.slice(route.indexOf("async function getCartSuggestion"), route.indexOf("function actionListFromKeys"));
   assert.doesNotMatch(cartResolver, /productAliases\(\)/);
 });
