@@ -495,8 +495,8 @@ export async function POST(req: NextRequest) {
     const [catalogContext, generatedCartSuggestion, websiteContext] = await Promise.all([liveCatalog(), getCartSuggestion(message, locale), publishedSiteContent()]);
     const knowledgeContext = knowledge.map((item) => "Category: " + clean(item.category,40) + "\nTopic: " + clean(item.title,160) + "\nExample questions: " + clean(item.question_patterns,1200) + "\nVerified answer: " + clean(item.answer,4000)).join("\n\n");
     const languageInstruction = languageInstructionFor(message, locale);
-    const socialContext = LADO_SOCIAL_LINKS.map((profile) => profile.name + " (" + profile.handle + "): " + profile.href).join("\\n");
-    const systemPrompt = SYSTEM.replace("{{CATALOG}}", catalogContext).replace("{{KNOWLEDGE}}", knowledgeContext).replace("{{SITE_CONTENT}}", websiteContext).replace("{{PAGE_CONTEXT}}", pagePath).replace("{{SOCIAL}}", socialContext) + "\\n\\nLANGUAGE REQUIREMENT: " + languageInstruction;
+    const socialContext = LADO_SOCIAL_LINKS.map((profile) => profile.name + " (" + profile.handle + "): " + profile.href).join("\n");
+    const systemPrompt = SYSTEM.replace("{{CATALOG}}", catalogContext).replace("{{KNOWLEDGE}}", knowledgeContext).replace("{{SITE_CONTENT}}", websiteContext).replace("{{PAGE_CONTEXT}}", pagePath).replace("{{SOCIAL}}", socialContext) + "\n\nLANGUAGE REQUIREMENT: " + languageInstruction;
 
     let reply = "";
     let sourceTag = "openai";
