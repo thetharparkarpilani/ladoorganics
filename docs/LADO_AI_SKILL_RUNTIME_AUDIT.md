@@ -7,26 +7,30 @@ This note distinguishes executable code paths from catalogue metadata and refere
 | Layer | Count | What it means |
 |---|---:|---|
 | Native customer skill handlers | 8 | Implemented in `src/lib/lado-customer-skills.ts`; selected by the deterministic matcher and executed by `executeLadoCustomerSkill`. |
-| Customer route-skill catalogue entries | 37 | Versioned metadata entries describing deterministic resolvers already present in the concierge route. These are not 37 independent handlers in the customer skill registry. |
-| Agent deterministic workflows | 16 | One registered deterministic workflow per agent definition, evaluated by `evaluateLadoAgentTask`. The specialist logic is read-only and draft-oriented. |
+| Customer route-skill catalogue entries | 37 | Versioned metadata entries describing deterministic resolvers already present in the concierge route. They are labelled `concierge_route_resolver`, not 37 independent handlers in the customer skill registry. |
+| Agent deterministic workflow handlers | 16 | One executable deterministic workflow per agent definition, evaluated by `evaluateLadoAgentTask`. The specialist logic is read-only and draft-oriented. |
+| Executable code handlers | 24 | The 8 native customer handlers plus 16 agent workflow handlers. |
 | Reference skill guides | 23 | Existing `SKILL.md` instruction documents indexed for discovery. They are references, not executable code skills. |
 
-The combined customer catalogue count is 45 (8 native handlers plus 37 route-resolver entries). Together with 16 agent workflow entries, the catalogue displays 61 entries. It is **not accurate** to describe these as 61 independent skill-handler implementations.
+The combined customer catalogue count is 45 (8 native handlers plus 37 route-resolver entries). Together with 16 agent workflow entries, the catalogue displays 61 entries. It is **not accurate** to describe these as 61 independent skill-handler implementations. Mission Control now labels the implementation layer and reports executable handlers separately from route-resolver catalogue entries.
 
 ## Runtime boundaries
 
-- Customer deterministic handlers run before external model fallback. Existing catalogue, FAQ, policy, cart and page-context resolvers remain implemented in the concierge route and are catalogued separately.
+- Native customer deterministic handlers run before external model fallback. Existing catalogue, FAQ, policy, cart and page-context resolvers also execute in the concierge route and are catalogued separately.
 - The 16 agent workflows produce internal read-only reports, drafts, recommendations and missing-information lists. They do not send messages, publish content, change prices, refund, mutate inventory or deploy.
-- Agent task execution currently remains gated by an exact, unexpired owner approval bound to the task payload. This is stricter than the requested policy where safe read-only work may run automatically; changing that safely requires aligning task creation, approval claims, policy evaluation and tests together.
+- Routine read-only agent work can run without a per-task approval only when the task is positively allowlisted: the agent must be enabled and runtime-ready; the source and execution mode must match the deterministic scheduler or an owner-scoped plan-only mission; external actions must be disabled; and the persisted task/mission payload must match exactly.
+- The worker revalidates the no-approval task snapshot and source immediately before executing the deterministic workflow. It also checks the explicit `read_only_business_data` policy. Missing/disabled/denying policy, changed payloads, untrusted sources or missing runtime readiness fail closed.
+- Mission steps marked for owner approval, and all high/critical mission steps, continue to require an unexpired exact owner approval. Manually created and delegated tasks remain approval-gated. Rejected, expired or altered approvals do not authorise execution.
+- Customer communication, public publishing, financial operations, permissions/secrets and production changes are not enabled by this read-only runtime.
+- PostgreSQL integration tests execute the worker's actual read-only claim and provenance queries against the migration test database, including tampered task payloads, external-action flags and mission approval flags.
 - The 23 reference guides do not become executable simply by being indexed in Mission Control.
 - The Supabase approval-function migration in this PR is a migration file only; it has not been applied to production.
 
-## Required next engineering work
+## Remaining engineering work
 
-1. Bring the 37 existing concierge resolvers under a single explicit skill dispatch interface, or retain them as a clearly-labelled legacy resolver layer until migrated.
-2. Add per-skill execution tests that call each handler/resolver with valid, invalid, ambiguous and hostile input; do not count metadata-only records as executable handlers.
-3. Align agent task creation and worker claiming with the permission model: safe read-only reports can run under an explicit `allow` policy; customer communication, publishing, financial operations, permission changes and production changes require exact owner approval.
-4. Keep all task execution read-only/draft-only until each external action has its own permission, approval fingerprint, audit event and integration-specific tests.
-5. Report only verified operational integrations as active. A registry entry or dashboard card alone is not proof of an operational agent.
+1. Bring the 37 existing concierge resolvers under a single explicit skill dispatch interface, or retain them as a clearly labelled legacy resolver layer until migrated.
+2. Add direct per-resolver execution tests that call each legacy resolver with valid, invalid, ambiguous and hostile input; current coverage verifies the resolver mapping, route ordering and key end-to-end skill behaviors.
+3. Keep all task execution read-only/draft-only until each external action has its own permission, approval fingerprint, audit event and integration-specific tests.
+4. Report only verified operational integrations as active. A registry entry or dashboard card alone is not proof of an operational agent.
 
 This document is an implementation-coverage correction, not a claim that the outstanding items above are complete.
