@@ -1,5 +1,6 @@
 import { createElement as h } from "react";
 import { ImageResponse } from "next/og";
+import QRCode from "qrcode";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextRequest } from "next/server";
@@ -30,17 +31,19 @@ export async function GET(req: NextRequest) {
   const tag = cleanText(params.get("tag"), "LADO ORGANICS CONNECT CARD", 42).toUpperCase();
   const referral = cleanText(params.get("ref"), "", 32).toUpperCase();
   const path = cleanText(params.get("path"), "/connect", 80);
-  const square = params.get("format") === "square";
-  const width = square ? 1080 : 1200;
-  const height = square ? 1080 : 630;
+  const format = params.get("format") === "story" ? "story" : params.get("format") === "square" ? "square" : "landscape";
+  const storyFormat = format === "story";
+  const square = format !== "landscape";
+  const width = storyFormat ? 1080 : square ? 1080 : 1200;
+  const height = storyFormat ? 1920 : square ? 1080 : 630;
   const gold = "#e2c27a";
   const ivory = "#fff8e9";
   const logo = getLogoDataUrl();
 
   // Original source asset is 1536 × 1024 (3:2). Both its frame and
   // rendered element use that exact ratio to avoid letterboxing.
-  const logoWidth = square ? 270 : 210;
-  const logoHeight = square ? 180 : 140;
+  const logoWidth = storyFormat ? 360 : square ? 270 : 210;
+  const logoHeight = Math.round(logoWidth * 2 / 3);
   const logoFrame = h("div", {
     style: {
       display: "flex",
@@ -119,6 +122,18 @@ export async function GET(req: NextRequest) {
         : productPills))
   );
 
+  const qrTarget = new URL("https://ladoorganics.in/connect");
+  qrTarget.searchParams.set("utm_source", "qr_artwork");
+  qrTarget.searchParams.set("utm_medium", "social");
+  qrTarget.searchParams.set("utm_campaign", "connect_card");
+  const qrDataUrl = square ? await QRCode.toDataURL(qrTarget.toString(), {
+    width: 220, margin: 2, errorCorrectionLevel: "H",
+    color: { dark: "#082417", light: "#fffdf6" },
+  }) : "";
+  const qrPanel = qrDataUrl ? h("div", {
+    style: { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "center", gap: "16px", marginTop: storyFormat ? "30px" : "12px", padding: "12px 18px", borderRadius: "18px", background: "#fffdf6", color: "#082417" },
+  }, h("img", { src: qrDataUrl, width: storyFormat ? 180 : 128, height: storyFormat ? 180 : 128 }), h("div", { style: { display: "flex", flexDirection: "column", fontSize: storyFormat ? 21 : 15, fontWeight: 800, letterSpacing: ".06em" } }, "SCAN TO OPEN LADO", h("div", { style: { display: "flex", marginTop: "6px", fontSize: storyFormat ? 15 : 11, fontWeight: 500 } }, "Explore · Follow · Connect"))) : null;
+
   const card = h("div", {
     style: {
       position: "relative",
@@ -127,7 +142,7 @@ export async function GET(req: NextRequest) {
       height: "100%",
       flexDirection: "column",
       justifyContent: "space-between",
-      padding: square ? "65px" : "44px 58px",
+      padding: storyFormat ? "92px" : square ? "65px" : "44px 58px",
       color: ivory,
       fontFamily: "Georgia, serif",
       background: "radial-gradient(ellipse at 52% 48%,rgba(33,116,73,.29),transparent 45%),radial-gradient(ellipse at 9% 0%,rgba(221,180,96,.18),transparent 35%),radial-gradient(ellipse at 94% 100%,rgba(42,135,88,.17),transparent 37%),linear-gradient(135deg,#06170f 0%,#0c2c1d 52%,#06160e 100%)",
@@ -152,6 +167,7 @@ export async function GET(req: NextRequest) {
         padding: square ? "20px 0" : "6px 10px",
       },
     }, logoFrame, story),
+    qrPanel,
     h("div", {
       style: { display: "flex", flexDirection: "column", padding: "13px 10px 5px", borderTop: "1px solid rgba(226,194,122,.29)" },
     },

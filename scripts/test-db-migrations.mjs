@@ -42,6 +42,15 @@ try {
   await run(migration042);
   const migration043 = await readFile(new URL("../db/migrations/043_approval_action_fingerprints.sql", import.meta.url), "utf8");
   await run(migration043);
+  const migration045 = await readFile(new URL("../supabase/migrations/20261223051556_connect_card_engagement.sql", import.meta.url), "utf8");
+  await run(migration045);
+  const connectEventAccess = await run(`SELECT c.relrowsecurity AS rls,
+    has_table_privilege('anon','public.connect_card_events','SELECT') AS anon_select,
+    has_table_privilege('authenticated','public.connect_card_events','INSERT') AS auth_insert
+    FROM pg_class c WHERE c.oid='public.connect_card_events'::regclass`);
+  assert.deepEqual(connectEventAccess.rows[0], { rls: true, anon_select: false, auth_insert: false });
+  const connectEventChecks = await run("SELECT conname FROM pg_constraint WHERE conrelid='public.connect_card_events'::regclass AND contype='c'");
+  assert.ok(connectEventChecks.rows.length >= 2, "Connect Card events must have event/platform/slug validation constraints");
   const probeTask = await run("INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,requested_by,input) VALUES('central-manager','Fingerprint probe','Read-only fingerprint test','migration-test',$1::jsonb) RETURNING id::text", [JSON.stringify({ source: "migration-test", target: "before" })]);
   const probeTaskId = probeTask.rows[0].id;
   await run("INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task','low','migration-test')", [probeTaskId]);
@@ -127,5 +136,5 @@ try {
     await client.query("ROLLBACK");
   } finally { client.release(); }
 
-  console.log("PostgreSQL migration integration tests passed: grants, RLS, approval fingerprints, post-approval payload drift rejection, and schema constraints.");
+  console.log("PostgreSQL migration integration tests passed: grants, RLS, approval fingerprints, post-approval payload drift rejection, private Connect Card event ledger, and schema constraints.");
 } finally { await pool.end(); }

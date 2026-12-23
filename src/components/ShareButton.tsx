@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buildConnectCardImageUrl } from "@/lib/connect-card";
+import { trackConnectCardEvent } from "@/lib/analytics";
 
 type ShareButtonProps = {
   title: string;
@@ -18,6 +19,7 @@ type ShareButtonProps = {
   align?: "left" | "right";
   className?: string;
   onShare?: () => void;
+  productSlug?: string;
 };
 
 export function buildShareTargetUrl({
@@ -70,6 +72,7 @@ export default function ShareButton({
   align = "left",
   className = "",
   onShare,
+  productSlug,
 }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<"" | "link" | "photo" | "error">("");
@@ -159,8 +162,10 @@ export default function ShareButton({
   };
   const connectPageUrl = buildShareTargetUrl({ path: "/connect", referralCode });
   const trackedTargetUrl = addShareTracking(targetUrl, "native_share");
-  const trackedConnectUrl = (source: string) => addShareTracking(connectPageUrl, source);
+  const shareDestinationUrl = productSlug ? targetUrl : connectPageUrl;
+  const trackedConnectUrl = (source: string) => addShareTracking(shareDestinationUrl, source);
   const whatsappText = `${shareBody}\n\nOpen the Lado Connect Card: ${trackedConnectUrl("whatsapp")}`;
+  const trackShareClick = (platform: string) => trackConnectCardEvent(productSlug ? "product_share_open" : "share_intent_open", { platform, productSlug });
   const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(trackedConnectUrl("telegram"))}&text=${encodeURIComponent(shareBody)}`;
   const threadsShareUrl = `https://www.threads.com/intent/post?text=${encodeURIComponent(shareBody)}&url=${encodeURIComponent(trackedConnectUrl("threads"))}`;
   const pinterestMediaUrl = buildConnectCardImageUrl({ title, subtitle: cardSubtitle, tag: cardTag, referralCode, path: path || "/connect", origin });
@@ -216,6 +221,7 @@ export default function ShareButton({
 
   const copyLink = async () => {
     onShare?.();
+    trackShareClick("copy_link");
     try {
       await navigator.clipboard.writeText(addShareTracking(targetUrl, "copy_link"));
       triggerBriefFeedback("link");
@@ -226,6 +232,7 @@ export default function ShareButton({
 
   const copyCardPhoto = async () => {
     onShare?.();
+    trackShareClick("copy_link");
     setSharingPhoto(true);
     try {
       const blob = await fetchCardBlob();
@@ -254,6 +261,7 @@ export default function ShareButton({
 
   const downloadCardPhoto = async () => {
     onShare?.();
+    trackShareClick("copy_link");
     setSharingPhoto(true);
     try {
       const blob = await fetchCardBlob();
@@ -275,6 +283,7 @@ export default function ShareButton({
 
   const triggerNativeShare = () => {
     onShare?.();
+    trackShareClick("native");
     try {
       // Invoke the native share UI synchronously during this click. The PNG was
       // prepared when the menu opened so an async fetch cannot consume activation.
@@ -384,9 +393,9 @@ export default function ShareButton({
 
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
+                onClick={() => { trackShareClick("whatsapp"); setOpen(false); }}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
                 className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
               >
                 <span>Share on WhatsApp</span>
@@ -405,26 +414,26 @@ export default function ShareButton({
               <div className="mt-0.5 grid grid-cols-2 gap-1 border-t border-[#d4af37]/20 pt-1.5">
                 <a
                   href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareBody)}&url=${encodeURIComponent(trackedConnectUrl("x"))}`}
+                  onClick={() => { trackShareClick("x"); setOpen(false); }}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => setOpen(false)}
                   className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
                 >
                   Share on X ↗
                 </a>
                 <a
                   href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(trackedConnectUrl("facebook"))}`}
+                  onClick={() => { trackShareClick("facebook"); setOpen(false); }}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => setOpen(false)}
                   className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10"
                 >
                   Facebook ↗
                 </a>
-                <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Telegram ↗</a>
-                <a href={threadsShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Threads ↗</a>
-                <a href={pinterestShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Pinterest ↗</a>
-                <a href={emailShareUrl} onClick={() => setOpen(false)} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Email ↗</a>
+                <a href={telegramShareUrl} onClick={() => { trackShareClick("telegram"); setOpen(false); }} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Telegram ↗</a>
+                <a href={threadsShareUrl} onClick={() => { trackShareClick("threads"); setOpen(false); }} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Threads ↗</a>
+                <a href={pinterestShareUrl} onClick={() => { trackShareClick("pinterest"); setOpen(false); }} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Pinterest ↗</a>
+                <a href={emailShareUrl} onClick={() => { trackShareClick("email"); setOpen(false); }} className="flex items-center justify-center rounded-xl px-2 py-1.5 text-xs font-semibold text-[#f6efe2] transition hover:bg-white/10">Email ↗</a>
               </div>
             </div>
           </div>,

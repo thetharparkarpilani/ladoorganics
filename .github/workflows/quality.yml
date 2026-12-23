@@ -47,6 +47,10 @@ jobs:
         run: npm run test:roadmap
       - name: Test Connect Card sharing and social links
         run: npm run test:connect-card-sharing
+      - name: Test Connect Card growth roadmap
+        run: npm run test:connect-card-growth
+      - name: Test Connect Card growth roadmap
+        run: npm run test:connect-card-growth
       - name: Test Central AI Mission Control contracts
         run: npm run test:central-ai-platform
       - name: Test admin command workspace

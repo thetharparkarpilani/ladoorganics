@@ -117,3 +117,45 @@ export function buildLadoShareIntentUrl(
       return `mailto:?subject=${encodeURIComponent(LADO_CONNECT_SHARE_TITLE)}&body=${encodeURIComponent(message + "\n\nOpen the Lado Connect Card: " + shareUrl)}`;
   }
 }
+
+export type LadoShareLocale = "en" | "hi" | "ma";
+
+const SHARE_MESSAGES: Record<LadoShareLocale, string> = {
+  en: LADO_CONNECT_SHARE_MESSAGE,
+  hi: [
+    "लाडो ऑर्गेनिक्स को ज़रूर देखें ❤️",
+    "पिलानी, राजस्थान से जुड़ी एक खेत-परंपरा की कहानी — देसी थारपारकर डेयरी और पारंपरिक कारीगरी के साथ।",
+    "हमारे उत्पाद देखें, इंटरैक्टिव 3D फ़ार्म टूर करें और पिलानी का रास्ता जानें।",
+    "हमारी यात्रा को Instagram, Facebook, YouTube, Pinterest, Threads और X पर फ़ॉलो करना न भूलें।",
+  ].join("\n"),
+  ma: [
+    "लाडो ऑर्गेनिक्स जरूर देखो सा ❤️",
+    "पिलानी, राजस्थान री धरती सूं जुड़ी म्हारी खेत-परंपरा, देसी थारपारकर डेयरी अर पुराणी कारीगरी री बात।",
+    "म्हारा सामान देखो, 3D खेत रो फेरो करो अर पिलानी आवण रो रस्तो जाणो।",
+    "Instagram, Facebook, YouTube, Pinterest, Threads अर X माथे म्हारी यात्रा ने follow करो सा।",
+  ].join("\n"),
+};
+
+const INSTAGRAM_CAPTIONS: Record<LadoShareLocale, string> = {
+  en: LADO_INSTAGRAM_SHARE_CAPTION,
+  hi: [
+    "लाडो ऑर्गेनिक्स से जुड़ें ❤️",
+    "पिलानी, राजस्थान से — खेत की विरासत, पारंपरिक बिलोना कारीगरी और देसी थारपारकर डेयरी की कहानी।",
+    "हमारी कहानी और उत्पाद जानें, 3D फ़ार्म टूर देखें। Connect Card पर संपर्क, रास्ता और सभी आधिकारिक सोशल लिंक मिलेंगे।",
+    "#LadoOrganics #LadoLovePure #Pilani #Rajasthan #Tharparkar #BilonaGhee",
+  ].join("\n\n"),
+  ma: [
+    "लाडो ऑर्गेनिक्स सूं जुड़ो सा ❤️",
+    "पिलानी री धरती सूं — खेत री विरासत, पुराणी बिलोना रीत अर देसी थारपारकर डेयरी री कहानी।",
+    "म्हारी बात अर सामान देखो, 3D खेत रो फेरो करो। Connect Card पर संपर्क, रस्तो अर सगळा official social link मिलैला।",
+    "#LadoOrganics #LadoLovePure #Pilani #Rajasthan #Tharparkar #BilonaGhee",
+  ].join("\n\n"),
+};
+
+export function getLadoConnectShareMessage(locale: LadoShareLocale = "en"): string {
+  return SHARE_MESSAGES[locale] || SHARE_MESSAGES.en;
+}
+
+export function getLadoInstagramCaption(locale: LadoShareLocale = "en"): string {
+  return INSTAGRAM_CAPTIONS[locale] || INSTAGRAM_CAPTIONS.en;
+}

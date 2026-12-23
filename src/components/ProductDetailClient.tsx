@@ -253,6 +253,9 @@ export default function ProductDetailClient({
                     title={`${displayName} — Lado Organics Pilani`}
                     text={`Check out ${displayName} from Lado Organics, Pilani:`}
                     path={`/store/${slug}`}
+                    productSlug={slug}
+                    cardTag="LADO ORGANICS PRODUCT · PILANI"
+                    cardSubtitle={`Discover ${displayName} from Lado Organics. View product details, available variants and current availability on the store page.`}
                     variant="light"
                   />
                 </div>

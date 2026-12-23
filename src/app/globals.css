@@ -1571,3 +1571,23 @@ html { scroll-padding-top: 5.5rem; }
 }
 .lado-connect-shell :where(a,button):focus-visible{outline:2px solid #f1d68f;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.lado-connect-follow-grid>a{transition:none!important}}
+
+/* Share kit upgrades: multilingual copy, social artwork exports and printable QR. */
+.lado-connect-share-language{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:11px}
+.lado-connect-share-language>span{margin-right:4px;color:rgba(238,229,207,.45);font-size:8px;font-weight:900;letter-spacing:.16em}
+.lado-connect-share-language button,.lado-connect-artwork-downloads button{min-height:32px;padding:7px 11px;border:1px solid rgba(225,193,119,.25);border-radius:999px;background:rgba(3,22,13,.58);color:#f1e3c3;font-size:9px;font-weight:800;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.lado-connect-share-language button[aria-pressed="true"]{border-color:#e4c47b;background:linear-gradient(110deg,#d5ae58,#f2d995);color:#102719;box-shadow:0 0 18px rgba(225,193,119,.13)}
+.lado-connect-share-language button:hover,.lado-connect-artwork-downloads button:hover{transform:translateY(-1px);border-color:rgba(237,207,137,.75)}
+.lado-connect-artwork-downloads{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.lado-connect-artwork-downloads button{border-radius:10px;background:rgba(8,38,23,.8);color:#e8d3a2}
+.lado-connect-qr-section{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:24px;margin:25px clamp(16px,3vw,34px);padding:22px;border:1px solid rgba(223,190,119,.25);border-radius:20px;background:radial-gradient(ellipse at 10% 40%,rgba(34,112,72,.18),transparent 55%),linear-gradient(135deg,rgba(255,255,255,.04),rgba(223,190,119,.055))}
+.lado-connect-qr-art{display:grid;place-items:center;width:190px;height:190px;padding:10px;border:1px solid rgba(226,194,122,.45);border-radius:15px;background:#fffdf6;box-shadow:0 0 0 6px rgba(225,193,119,.05),0 0 34px rgba(225,193,119,.11)}
+.lado-connect-qr-art img{display:block;width:100%;height:100%;object-fit:contain}
+.lado-connect-qr-copy h2{margin:7px 0 0;color:#fff8e9;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,3vw,34px);font-weight:500;line-height:1.12}
+.lado-connect-qr-copy h2 em{color:#e0c17a}
+.lado-connect-qr-copy>p:not(.lado-connect-overline){max-width:650px;margin:9px 0 0;color:rgba(245,239,224,.6);font-size:10px;line-height:1.75}
+.lado-connect-qr-downloads{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+.lado-connect-qr-downloads a{display:inline-flex;align-items:center;min-height:35px;padding:8px 12px;border:1px solid rgba(225,193,119,.3);border-radius:10px;color:#e8d29a;font-size:9px;font-weight:850;text-decoration:none}
+.lado-connect-qr-downloads a:hover{border-color:#edcf89;background:rgba(225,193,119,.07)}
+@media(max-width:620px){.lado-connect-share-language{gap:5px}.lado-connect-share-language button{min-height:30px;padding:6px 9px;font-size:8px}.lado-connect-artwork-downloads{display:grid;grid-template-columns:1fr;gap:6px}.lado-connect-artwork-downloads button{width:100%;text-align:left}.lado-connect-qr-section{grid-template-columns:1fr;justify-items:center;gap:15px;margin:18px 14px;padding:15px}.lado-connect-qr-art{width:168px;height:168px}.lado-connect-qr-copy{text-align:center}.lado-connect-qr-copy>p:not(.lado-connect-overline){font-size:9px}.lado-connect-qr-downloads{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.lado-connect-share-language button,.lado-connect-artwork-downloads button{transition:none!important}}

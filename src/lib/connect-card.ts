@@ -4,7 +4,7 @@ export type ConnectCardParams = {
   tag?: string;
   referralCode?: string;
   path?: string;
-  format?: "landscape" | "square";
+  format?: "landscape" | "square" | "story";
   origin?: string;
 };
 
@@ -83,8 +83,8 @@ export function buildConnectCardImageUrl({
   if (g) params.set("tag", g);
   if (ref) params.set("ref", ref);
   if (p) params.set("path", p);
-  if (format === "square") params.set("format", "square");
-  params.set("v", "7");
+  if (format !== "landscape") params.set("format", format);
+  params.set("v", "8");
 
   const prefix = origin ? origin.replace(/\/$/, "") : "";
   const query = params.toString();

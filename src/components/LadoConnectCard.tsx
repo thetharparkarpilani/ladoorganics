@@ -6,7 +6,8 @@ import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
 import { buildConnectCardImageUrl, buildLadoVCard } from "@/lib/connect-card";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
-import { LADO_CONNECT_SHARE_MESSAGE, LADO_CONNECT_SHARE_TITLE, LADO_INSTAGRAM_SHARE_CAPTION, LADO_SOCIAL_LINKS, buildLadoConnectShareUrl, buildLadoShareIntentUrl } from "@/lib/lado-social-links";
+import { LADO_CONNECT_SHARE_TITLE, LADO_SOCIAL_LINKS, buildLadoConnectShareUrl, buildLadoShareIntentUrl, getLadoConnectShareMessage, getLadoInstagramCaption, type LadoShareLocale } from "@/lib/lado-social-links";
+import { trackConnectCardEvent } from "@/lib/analytics";
 
 type LadoConnectCardProps = { referralCode?: string; compact?: boolean };
 
@@ -23,6 +24,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const [flipped, setFlipped] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
+  const [shareLocale, setShareLocale] = useState<LadoShareLocale>("en");
   const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
   const cardImageUrl = buildConnectCardImageUrl({
     title: "Lado Organics",
@@ -37,21 +39,22 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
     window.setTimeout(() => setFeedback(""), 2800);
   };
 
-  const downloadCardImage = async () => {
+  const downloadCardImage = async (format: "landscape" | "square" | "story" = "landscape") => {
     setBusy(true);
+    const imageUrl = buildConnectCardImageUrl({ title: "Lado Organics", subtitle: "Lado Love Pure · Pilani, Jhunjhunu, Rajasthan", tag: "LADO ORGANICS CONNECT CARD", referralCode: referralCode || undefined, path: "/connect", format });
     try {
-      const response = await fetch(cardImageUrl, { cache: "no-store" });
+      const response = await fetch(imageUrl, { cache: "no-store" });
       if (!response.ok) throw new Error("The card image could not be downloaded.");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "lado-organics-connect-card.png";
+      anchor.download = `lado-organics-connect-card-${format}.png`;
       anchor.click();
       URL.revokeObjectURL(url);
-      flashFeedback("Your Lado Organics Connect Card PNG has been downloaded.");
+      flashFeedback(`${format === "story" ? "Story" : format === "square" ? "Square" : "Landscape"} card artwork downloaded.`);
     } catch {
-      window.open(cardImageUrl, "_blank", "noopener,noreferrer");
+      window.open(imageUrl, "_blank", "noopener,noreferrer");
       flashFeedback("The card image has been opened in a new tab.");
     } finally {
       setBusy(false);
@@ -91,24 +94,25 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   };
 
   const shareTitle = LADO_CONNECT_SHARE_TITLE;
-  const shareText = LADO_CONNECT_SHARE_MESSAGE;
+  const shareText = getLadoConnectShareMessage(shareLocale);
   const shareOrigin = typeof window !== "undefined" ? window.location.origin : "https://ladoorganics.in";
   const connectShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode });
   const instagramShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "instagram" });
   const copiedShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "copy_link" });
-  const whatsappShareUrl = buildLadoShareIntentUrl("whatsapp", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "whatsapp" }));
-  const facebookShareUrl = buildLadoShareIntentUrl("facebook", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "facebook" }));
-  const telegramShareUrl = buildLadoShareIntentUrl("telegram", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "telegram" }));
-  const xShareUrl = buildLadoShareIntentUrl("x", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "x" }));
-  const threadsShareUrl = buildLadoShareIntentUrl("threads", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "threads" }));
-  const pinterestShareUrl = buildLadoShareIntentUrl("pinterest", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "pinterest" }));
-  const emailShareUrl = buildLadoShareIntentUrl("email", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "email" }));
+  const whatsappShareUrl = buildLadoShareIntentUrl("whatsapp", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "whatsapp" }), shareText);
+  const facebookShareUrl = buildLadoShareIntentUrl("facebook", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "facebook" }), shareText);
+  const telegramShareUrl = buildLadoShareIntentUrl("telegram", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "telegram" }), shareText);
+  const xShareUrl = buildLadoShareIntentUrl("x", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "x" }), shareText);
+  const threadsShareUrl = buildLadoShareIntentUrl("threads", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "threads" }), shareText);
+  const pinterestShareUrl = buildLadoShareIntentUrl("pinterest", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "pinterest" }), shareText);
+  const emailShareUrl = buildLadoShareIntentUrl("email", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "email" }), shareText);
   const whatsappContactUrl = whatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Namaste Lado Organics! I found your Connect Card and would like to get in touch.") : "/contact";
 
   const copyInstagramCaption = async () => {
-    const caption = LADO_INSTAGRAM_SHARE_CAPTION + "\n\n" + instagramShareUrl;
+    const caption = getLadoInstagramCaption(shareLocale) + "\n\n" + instagramShareUrl;
     try {
       await navigator.clipboard.writeText(caption);
+      trackConnectCardEvent("share_intent_open", { platform: "instagram" });
       flashFeedback("Instagram caption copied. Add the downloaded card photo to your post or story.");
     } catch {
       window.prompt("Copy this Instagram caption:", caption);
@@ -118,6 +122,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const copyConnectLink = async () => {
     try {
       await navigator.clipboard.writeText(copiedShareUrl);
+      trackConnectCardEvent("share_intent_open", { platform: "copy_link" });
       flashFeedback("Lado Connect Card link copied. Share it with anyone.");
     } catch {
       window.prompt("Copy the Lado Connect Card link:", copiedShareUrl);
@@ -164,7 +169,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
             </div>
             <div className="lado-connect-share-primary">
               <ShareButton title={shareTitle} text={shareText} path="/connect" referralCode={referralCode || undefined} cardTag="LADO ORGANICS CONNECT CARD" cardSubtitle="Lado Love Pure · Pilani, Rajasthan · WhatsApp, farm location & 3D tour" label="Share Lado" variant="gold" />
-              <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" className="lado-connect-share-pill lado-connect-share-pill--whatsapp">
+              <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("share_intent_open", { platform: "whatsapp" })} className="lado-connect-share-pill lado-connect-share-pill--whatsapp">
                 <span aria-hidden="true">◉</span> Share on WhatsApp
               </a>
               <button type="button" onClick={copyConnectLink} className="lado-connect-share-pill lado-connect-share-pill--copy">
@@ -172,13 +177,21 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
               </button>
             </div>
             <div className="lado-connect-share-networks" aria-label="More ways to share">
-              <a href={facebookShareUrl} target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span></a>
-              <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer">Telegram <span aria-hidden="true">↗</span></a>
-              <a href={xShareUrl} target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>
-              <a href={threadsShareUrl} target="_blank" rel="noopener noreferrer">Threads <span aria-hidden="true">↗</span></a>
-              <a href={pinterestShareUrl} target="_blank" rel="noopener noreferrer">Pinterest <span aria-hidden="true">↗</span></a>
-              <a href={emailShareUrl}>Email <span aria-hidden="true">↗</span></a>
+              <a href={facebookShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("share_intent_open", { platform: "facebook" })}>Facebook <span aria-hidden="true">↗</span></a>
+              <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("share_intent_open", { platform: "telegram" })}>Telegram <span aria-hidden="true">↗</span></a>
+              <a href={xShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("share_intent_open", { platform: "x" })}>X <span aria-hidden="true">↗</span></a>
+              <a href={threadsShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("share_intent_open", { platform: "threads" })}>Threads <span aria-hidden="true">↗</span></a>
+              <a href={pinterestShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("share_intent_open", { platform: "pinterest" })}>Pinterest <span aria-hidden="true">↗</span></a>
+              <a href={emailShareUrl} onClick={() => trackConnectCardEvent("share_intent_open", { platform: "email" })}>Email <span aria-hidden="true">↗</span></a>
               <button type="button" onClick={copyInstagramCaption}>Instagram caption <span aria-hidden="true">⧉</span></button>
+            </div>
+            <div className="lado-connect-share-language" aria-label="Choose a share message language">
+              <span>SHARE COPY</span>
+              {(["en", "hi", "ma"] as const).map((locale) => (
+                <button key={locale} type="button" aria-pressed={shareLocale === locale} onClick={() => setShareLocale(locale)}>
+                  {locale === "en" ? "English" : locale === "hi" ? "हिन्दी" : "मारवाड़ी"}
+                </button>
+              ))}
             </div>
             {feedback && <p role="status" className="lado-connect-share-status">{feedback}</p>}
             <p className="lado-connect-share-note">On phones, use <strong>Share Lado</strong> to open your device’s share sheet and choose from the apps available on your phone. You can also send the card photo from the share menu.</p>
@@ -191,7 +204,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
             </div>
             <div className="lado-connect-primary-action-grid">
               {whatsappNumber ? (
-                <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" className="lado-connect-primary-action lado-connect-primary-action--whatsapp">
+                <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("whatsapp_contact_open", { platform: "whatsapp" })} className="lado-connect-primary-action lado-connect-primary-action--whatsapp">
                   <span className="lado-connect-primary-action-icon" aria-hidden="true">◉</span>
                   <span><strong>Chat with Lado</strong><small>WhatsApp our team directly</small></span>
                   <b aria-hidden="true">↗</b>
@@ -203,18 +216,18 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                   <b aria-hidden="true">↗</b>
                 </Link>
               )}
-              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="lado-connect-primary-action">
+              <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("farm_location_open", { platform: "map" })} className="lado-connect-primary-action">
                 <span className="lado-connect-primary-action-icon" aria-hidden="true">⌖</span>
                 <span><strong>Find our farm</strong><small>Directions to Pilani, Rajasthan</small></span>
                 <b aria-hidden="true">↗</b>
               </a>
-              <Link href="/experience-3d" className="lado-connect-primary-action">
+              <Link href="/experience-3d" onClick={() => trackConnectCardEvent("farm_tour_open", { platform: "3d_farm" })} className="lado-connect-primary-action">
                 <span className="lado-connect-primary-action-icon" aria-hidden="true">✧</span>
                 <span><strong>Explore the 3D farm</strong><small>Take an interactive farm tour</small></span>
                 <b aria-hidden="true">↗</b>
               </Link>
               {whatsappNumber ? (
-                <a href={"tel:+" + whatsappNumber} className="lado-connect-primary-action">
+                <a href={"tel:+" + whatsappNumber} onClick={() => trackConnectCardEvent("whatsapp_contact_open", { platform: "whatsapp" })} className="lado-connect-primary-action">
                   <span className="lado-connect-primary-action-icon" aria-hidden="true">☎</span>
                   <span><strong>Call Lado</strong><small>Speak with our team directly</small></span>
                   <b aria-hidden="true">↗</b>
@@ -226,7 +239,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                   <b aria-hidden="true">↗</b>
                 </Link>
               )}
-              <a href="mailto:contact@ladoorganics.in" className="lado-connect-primary-action">
+              <a href="mailto:contact@ladoorganics.in" onClick={() => trackConnectCardEvent("email_contact_open", { platform: "email" })} className="lado-connect-primary-action">
                 <span className="lado-connect-primary-action-icon" aria-hidden="true">✉</span>
                 <span><strong>Email Lado</strong><small>contact@ladoorganics.in</small></span>
                 <b aria-hidden="true">↗</b>
@@ -237,7 +250,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                 <b aria-hidden="true">↓</b>
               </button>
             </div>
-            <Link href="/contact" className="lado-connect-support-link">More contact options and customer support ↗</Link>
+            <Link href="/contact" onClick={() => trackConnectCardEvent("contact_page_open", { platform: "contact" })} className="lado-connect-support-link">More contact options and customer support ↗</Link>
           </section>
 
           <section className="lado-connect-follow-panel" aria-labelledby="lado-connect-follow-title">
@@ -251,7 +264,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
             </div>
             <nav className="lado-connect-follow-grid" aria-label="Official Lado Organics social media profiles">
               {socialLinks.map((social) => (
-                <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
+                <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} onClick={() => trackConnectCardEvent("social_profile_open", { platform: social.name.toLowerCase() })} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
                   <span className="lado-connect-follow-icon"><img src={`https://cdn.simpleicons.org/${social.icon}`} alt="" aria-hidden="true" loading="lazy" /></span>
                   <span className="lado-connect-follow-copy"><strong>{social.name}</strong><small>{social.handle}</small></span>
                   <b aria-hidden="true">↗</b>
@@ -315,7 +328,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
               <span>SHARE · SAVE · CONNECT</span>
             </div>
             <div className="lado-connect-utility-actions">
-              <button type="button" onClick={downloadCardImage} disabled={busy}>↓ Download Card PNG</button>
+              <button type="button" onClick={() => downloadCardImage("landscape")} disabled={busy}>↓ Download Card PNG</button>
               <button type="button" onClick={copyCardImage} disabled={busy}>▣ Copy Card Photo</button>
               <button type="button" onClick={downloadVCard}>＋ Save Contact (.vcf)</button>
             </div>
@@ -361,7 +374,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--outer" />
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--inner" />
                     {socialLinks.map((social, index) => (
-                      <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} className={`lado-connect-social-node lado-connect-social-node--${index + 1}`} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
+                      <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} onClick={() => trackConnectCardEvent("social_profile_open", { platform: social.name.toLowerCase() })} className={`lado-connect-social-node lado-connect-social-node--${index + 1}`} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
                         <span className="lado-connect-social-brand-icon"><img src={`https://cdn.simpleicons.org/${social.icon}`} alt="" aria-hidden="true" loading="lazy" /></span>
                         <span className="lado-connect-social-name">{social.name}</span>
                         <span className="lado-connect-social-detail">{social.detail}</span>
@@ -407,6 +420,26 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
             <img src={cardImageUrl} alt="Lado Organics shareable Connect Card preview image" />
           </div>
           <div className="lado-connect-preview-caption"><span>SHARE PREVIEW PHOTO</span><span>AUTO-ATTACHED TO CARD SHARES & LINK PREVIEWS</span></div>
+          <div className="lado-connect-artwork-downloads">
+            <button type="button" disabled={busy} onClick={() => downloadCardImage("landscape")}>Landscape · 1200×630</button>
+            <button type="button" disabled={busy} onClick={() => downloadCardImage("square")}>Square · 1080×1080</button>
+            <button type="button" disabled={busy} onClick={() => downloadCardImage("story")}>Story · 1080×1920</button>
+          </div>
+        </div>
+      </section>
+
+      <section className="lado-connect-qr-section" aria-label="Printable Lado Organics Connect Card QR code">
+        <div className="lado-connect-qr-art">
+          <Image src="/connect-qr?format=svg&size=300" alt="Scan to open the Lado Organics Connect Card" width={170} height={170} unoptimized />
+        </div>
+        <div className="lado-connect-qr-copy">
+          <p className="lado-connect-overline">ONE SCAN TO OPEN LADO</p>
+          <h2>Take Lado <em>offline, too.</em></h2>
+          <p>Print this QR code for your counter, visiting card, product insert or event display. It opens the interactive Connect Card with directions, contact details, the 3D farm and every official social profile.</p>
+          <div className="lado-connect-qr-downloads">
+            <a href="/connect-qr?format=png&size=1200&download=1">Download print PNG ↗</a>
+            <a href="/connect-qr?format=svg&size=900&download=1">Download vector SVG ↗</a>
+          </div>
         </div>
       </section>
 
@@ -416,7 +449,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
           <div><span className="lado-connect-detail-icon">✦</span><strong>Indigenous Tharparkar Dairy</strong><p>Our dairy story is rooted in indigenous Tharparkar cows and the traditions of Rajasthan.</p></div>
           <div><span className="lado-connect-detail-icon">◒</span><strong>Traditional Bilona Craft</strong><p>Whole A2 milk is cultured into curd and hand-churned using the traditional wooden Bilona method.</p></div>
           <div><span className="lado-connect-detail-icon">⌁</span><strong>Know Your Batch</strong><p>Use the batch QR destination to access product traceability and available batch information.</p></div>
-          <div><span className="lado-connect-detail-icon">⌖</span><strong>Visit Our Pilani Roots</strong><p>Lado Organics · Pilani, Jhunjhunu, Rajasthan, India.</p><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">Open directions ↗</a></div>
+          <div><span className="lado-connect-detail-icon">⌖</span><strong>Visit Our Pilani Roots</strong><p>Lado Organics · Pilani, Jhunjhunu, Rajasthan, India.</p><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackConnectCardEvent("farm_location_open", { platform: "map" })}>Open directions ↗</a></div>
         </div>
       </section>
 
