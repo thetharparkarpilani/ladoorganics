@@ -1,7 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
-import { planCentralAIMission } from "@/lib/central-ai-platform";
+import { classifyCentralRisk, maxCentralRisk, planCentralAIMission, type CentralRisk } from "@/lib/central-ai-platform";
+import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
+import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
+import { LADO_CUSTOMER_SKILL_CATALOG, LADO_CUSTOMER_SKILL_HANDLER_IDS, LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS, LADO_CUSTOMER_LEGACY_ROUTE_RESOLVER_IDS, LADO_CUSTOMER_NATIVE_HANDLER_ALIAS_IDS, LADO_CUSTOMER_FALLBACK_SKILL_IDS } from "@/lib/lado-customer-skills";
+import { LADO_REFERENCE_SKILL_GUIDES } from "@/lib/lado-reference-skill-guides";
 import nodemailer from "nodemailer";
 import { createSign } from "node:crypto";
 
@@ -9,13 +14,35 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const agentSkillRegistry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
+const skillCatalog = [...agentSkillRegistry.list(), ...LADO_CUSTOMER_SKILL_CATALOG];
+
+function scheduleMissionWorker(req: NextRequest): boolean {
+  const secret = process.env.CRON_SECRET || "";
+  if (secret.length < 32) return false;
+  const workerUrl = new URL("/api/internal/agents/process", req.url);
+  after(async () => {
+    try {
+      const response = await fetch(workerUrl, {
+        method: "POST",
+        headers: { authorization: "Bearer " + secret, "cache-control": "no-store" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(110_000),
+      });
+      if (!response.ok) console.error("Central AI mission worker returned:", response.status);
+    } catch (error) {
+      console.error("Central AI mission worker dispatch failed:", error);
+    }
+  });
+  return true;
+}
 
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
-    const [missions, integrations, policies, events, knowledge, agents, tasks] = await Promise.all([
+    const [missions, integrations, policies, events, knowledge, agents, tasks, aiUsage] = await Promise.all([
       db.query("SELECT m.id::text,m.title,m.objective,m.status,m.risk_level,m.plan,m.missing_information,m.created_at,m.updated_at,COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id::text,'step_order',s.step_order,'title',s.title,'agent_key',s.agent_key,'status',s.status,'risk_level',s.risk_level,'execution_mode',s.execution_mode,'evidence',s.evidence) ORDER BY s.step_order) FROM public.central_ai_mission_steps s WHERE s.mission_id=m.id),'[]'::jsonb) AS steps FROM public.central_ai_missions m WHERE m.owner_email=$1 ORDER BY m.updated_at DESC LIMIT 30", [actor.email]),
       db.query("SELECT provider_key,display_name,capability,connection_status,last_checked_at,last_error FROM public.central_ai_integrations ORDER BY display_name"),
       db.query("SELECT policy_key,title,description,risk_level,decision,enabled,updated_at FROM public.central_ai_policy_rules ORDER BY risk_level DESC,title"),
@@ -23,6 +50,7 @@ export async function GET(req: NextRequest) {
       db.query("SELECT id::text,title,category,source_label,source_url,verification_status,verified_at,updated_at FROM public.central_ai_knowledge_items WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 40", [actor.email]),
       db.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled)::int AS enabled,COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM public.lado_agents"),
       db.query("SELECT COUNT(*) FILTER (WHERE status='queued')::int AS queued,COUNT(*) FILTER (WHERE status='running')::int AS running,COUNT(*) FILTER (WHERE status='failed')::int AS failed,COUNT(*) FILTER (WHERE status='completed')::int AS completed FROM public.lado_agent_tasks WHERE requested_by=$1", [actor.email]),
+      db.query("SELECT COUNT(*)::int AS calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='gemini')::int AS gemini_calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='openai')::int AS openai_calls_30d,COALESCE(SUM(NULLIF(details->>'total_tokens','')::bigint),0)::bigint AS reported_tokens_30d,COALESCE(SUM(NULLIF(details->>'estimated_total_tokens','')::bigint),0)::bigint AS estimated_tokens_30d,(SELECT COUNT(*)::int FROM public.central_ai_events WHERE event_type='concierge.skill_executed' AND created_at>=NOW()-INTERVAL '30 days') AS deterministic_workflows_30d,(SELECT COALESCE(SUM(jsonb_array_length(details->'skill_ids')),0)::int FROM public.central_ai_events WHERE event_type='concierge.skill_executed' AND created_at>=NOW()-INTERVAL '30 days') AS deterministic_skill_runs_30d FROM public.central_ai_events WHERE event_type='concierge.ai_provider_call' AND created_at>=NOW()-INTERVAL '30 days'"),
     ]);
     await db.query(
       "INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) SELECT 'central-ai-control-plane','healthy',$1,$2::jsonb WHERE NOT EXISTS (SELECT 1 FROM public.central_ai_health_checks WHERE component_key='central-ai-control-plane' AND checked_at>NOW()-INTERVAL '5 minutes')",
@@ -37,14 +65,26 @@ export async function GET(req: NextRequest) {
       events: events.rows,
       knowledge: knowledge.rows,
       healthChecks: healthChecks.rows,
+      skills: skillCatalog,
+      referenceSkills: LADO_REFERENCE_SKILL_GUIDES,
       summary: {
         agents: agents.rows[0] || { total: 0, enabled: 0, ready: 0 },
         tasks: tasks.rows[0] || { queued: 0, running: 0, failed: 0, completed: 0 },
         missions: missions.rows.length,
         connectedIntegrations: integrationRows.filter((item) => item.connection_status === "connected").length,
         totalIntegrations: integrationRows.length,
+        registeredSkills: skillCatalog.length,
+        deterministicSkills: agentSkillRegistry.list().length + LADO_CUSTOMER_SKILL_HANDLER_IDS.length,
+        nativeCustomerSkillHandlers: LADO_CUSTOMER_SKILL_HANDLER_IDS.length,
+        customerRouteResolverEntries: LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.length,
+        customerLegacyRouteResolverEntries: LADO_CUSTOMER_LEGACY_ROUTE_RESOLVER_IDS.length,
+        customerNativeHandlerAliases: LADO_CUSTOMER_NATIVE_HANDLER_ALIAS_IDS.length,
+        customerFallbackEntries: LADO_CUSTOMER_FALLBACK_SKILL_IDS.length,
+        agentWorkflowHandlers: agentSkillRegistry.list().length,
+        referenceSkillGuides: LADO_REFERENCE_SKILL_GUIDES.length,
+        aiUsage: aiUsage.rows[0] || { calls_30d: 0, gemini_calls_30d: 0, openai_calls_30d: 0, reported_tokens_30d: 0, estimated_tokens_30d: 0, deterministic_workflows_30d: 0, deterministic_skill_runs_30d: 0 },
       },
-      execution: { mode: "deterministic_code_first", aiProviderCalled: false, externalActionsEnabled: false },
+      execution: { mode: "deterministic_code_first", aiProviderCalled: false, externalActionsEnabled: false, registeredSkillCount: skillCatalog.length },
       owner: actor.role === "owner",
     }, { headers });
   } catch (error) {
@@ -204,27 +244,34 @@ export async function POST(req: NextRequest) {
     try {
       await client.query("BEGIN");
       const result = await client.query(
-        "SELECT m.id::text AS mission_id,s.id::text AS step_id,s.title,s.description,s.agent_key,s.execution_mode,s.status,s.risk_level,a.enabled,a.runtime_ready FROM public.central_ai_missions m JOIN public.central_ai_mission_steps s ON s.mission_id=m.id LEFT JOIN public.lado_agents a ON a.agent_key=s.agent_key WHERE m.id=$1::uuid AND s.id=$2::uuid AND m.owner_email=$3 FOR UPDATE OF m,s",
+        "SELECT m.id::text AS mission_id,m.objective,m.risk_level AS mission_risk_level,s.id::text AS step_id,s.title,s.description,s.agent_key,s.execution_mode,s.status,s.risk_level,s.requires_owner_approval,a.enabled,a.runtime_ready FROM public.central_ai_missions m JOIN public.central_ai_mission_steps s ON s.mission_id=m.id LEFT JOIN public.lado_agents a ON a.agent_key=s.agent_key WHERE m.id=$1::uuid AND s.id=$2::uuid AND m.owner_email=$3 FOR UPDATE OF m,s",
         [missionId, stepId, actor.email],
       );
-      const step = result.rows[0] as { mission_id: string; step_id: string; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; risk_level: string; enabled: boolean | null; runtime_ready: boolean | null } | undefined;
+      const step = result.rows[0] as { mission_id: string; objective: string; mission_risk_level: CentralRisk; step_id: string; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; risk_level: CentralRisk; requires_owner_approval: boolean; enabled: boolean | null; runtime_ready: boolean | null } | undefined;
       if (!step) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Mission step not found." }, { status: 404, headers }); }
       if (step.status !== "blocked" || step.execution_mode !== "plan_only" || !step.agent_key || step.enabled !== true || step.runtime_ready !== true) {
         await client.query("ROLLBACK");
         return NextResponse.json({ error: "Only blocked, plan-only steps with an enabled and runtime-ready specialist can be resumed." }, { status: 409, headers });
       }
+      const missionRisk = maxCentralRisk(step.mission_risk_level, classifyCentralRisk(step.objective));
+      const effectiveRisk = maxCentralRisk(missionRisk, step.risk_level);
+      const requiresOwnerApproval = step.requires_owner_approval || effectiveRisk === "high" || effectiveRisk === "critical";
       const instruction = (step.description || step.title).slice(0,5000);
       const taskResult = await client.query(
-        "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text",
-        [step.agent_key, step.title.slice(0,180), instruction, actor.email, JSON.stringify({ source: "central-ai-mission-recovery", mission_id: missionId, mission_step_id: step.step_id, execution_mode: "deterministic_draft_only", external_actions_enabled: false })],
+        "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',$4,$5,$6::jsonb) RETURNING id::text",
+        [step.agent_key, step.title.slice(0,180), instruction, requiresOwnerApproval, actor.email, JSON.stringify({ source: "central-ai-mission-recovery", mission_id: missionId, mission_step_id: step.step_id, execution_mode: "deterministic_draft_only", external_actions_enabled: false })],
       );
       const taskId = String(taskResult.rows[0].id);
-      await client.query("INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)", [taskId, step.risk_level, actor.email]);
-      await client.query("UPDATE public.central_ai_mission_steps SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid", [step.step_id]);
-      await client.query("UPDATE public.central_ai_missions SET status='needs_approval',completed_at=NULL,updated_at=NOW() WHERE id=$1::uuid", [missionId]);
-      await client.query("INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_requeued','Blocked mission step requeued; fresh owner approval is required.',$3::jsonb,$4)", [step.agent_key, taskId, JSON.stringify({ missionId, stepId: step.step_id, recovery: true }), actor.email]);
+      if (requiresOwnerApproval) {
+        await client.query("INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)", [taskId, effectiveRisk, actor.email]);
+      }
+      const recoveryStatus = requiresOwnerApproval ? "needs_approval" : "queued";
+      await client.query("UPDATE public.central_ai_mission_steps SET status=$2,requires_owner_approval=$3,risk_level=$4,updated_at=NOW() WHERE id=$1::uuid", [step.step_id, recoveryStatus, requiresOwnerApproval, effectiveRisk]);
+      await client.query("UPDATE public.central_ai_missions SET status=$2,risk_level=$3,completed_at=NULL,updated_at=NOW() WHERE id=$1::uuid", [missionId, requiresOwnerApproval ? "needs_approval" : "in_progress", effectiveRisk]);
+      await client.query("INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_requeued',$3,$4::jsonb,$5)", [step.agent_key, taskId, requiresOwnerApproval ? "Blocked mission step requeued; fresh owner approval is required." : "Blocked read-only mission step requeued under the existing owner-approved mission plan.", JSON.stringify({ missionId, stepId: step.step_id, recovery: true, requiresOwnerApproval, riskLevel: effectiveRisk }), actor.email]);
       await client.query("COMMIT");
-      return NextResponse.json({ ok: true, missionId, stepId: step.step_id, taskId, message: "Mission step requeued. A fresh owner approval is required before execution." }, { status: 201, headers });
+      const dispatchScheduled = scheduleMissionWorker(req);
+      return NextResponse.json({ ok: true, missionId, stepId: step.step_id, taskId, dispatchScheduled, message: requiresOwnerApproval ? "Mission step requeued. A fresh owner approval is required before execution." : dispatchScheduled ? "Read-only mission step requeued and worker dispatch scheduled; the worker will enforce the read-only policy before execution." : "Read-only mission step requeued; automatic dispatch is unavailable, so it remains queued for the configured scheduler." }, { status: 201, headers });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       console.error("Central AI mission recovery failed:", error);
@@ -240,20 +287,34 @@ export async function POST(req: NextRequest) {
     try {
       await client.query("BEGIN");
       const missionResult = await client.query(
-        "SELECT id::text,status,missing_information FROM public.central_ai_missions WHERE id=$1::uuid AND owner_email=$2 FOR UPDATE",
+        "SELECT id::text,status,missing_information,objective,risk_level FROM public.central_ai_missions WHERE id=$1::uuid AND owner_email=$2 FOR UPDATE",
         [missionId, actor.email],
       );
-      const mission = missionResult.rows[0] as { id: string; status: string; missing_information: unknown } | undefined;
+      const mission = missionResult.rows[0] as { id: string; status: string; missing_information: unknown; objective: string; risk_level: CentralRisk } | undefined;
       if (!mission) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Mission not found." }, { status: 404, headers }); }
       if (!["planned","needs_approval"].includes(mission.status)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "This mission is not eligible for queueing." }, { status: 409, headers }); }
-      const missing = Array.isArray(mission.missing_information) ? mission.missing_information : [];
-      if (missing.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Resolve the mission's missing information before queueing it.", missingInformation: missing }, { status: 409, headers }); }
+      const missionPlan = planCentralAIMission(mission.objective);
+      const missionRisk = maxCentralRisk(mission.risk_level, missionPlan.riskLevel);
+      const missing = [...new Set([...(Array.isArray(mission.missing_information) ? mission.missing_information : []), ...missionPlan.missingInformation])];
+      if (missing.length) {
+        await client.query("UPDATE public.central_ai_missions SET missing_information=$2::jsonb,risk_level=$3,updated_at=NOW() WHERE id=$1::uuid", [missionId, JSON.stringify(missing), missionRisk]);
+        await client.query("COMMIT");
+        return NextResponse.json({ error: "Resolve the mission's missing information before queueing it.", missingInformation: missing }, { status: 409, headers });
+      }
       const stepsResult = await client.query(
-        "SELECT s.id::text,s.step_order,s.title,s.description,s.agent_key,s.execution_mode,s.status,s.risk_level,a.enabled,a.runtime_ready FROM public.central_ai_mission_steps s LEFT JOIN public.lado_agents a ON a.agent_key=s.agent_key WHERE s.mission_id=$1::uuid ORDER BY s.step_order FOR UPDATE OF s",
+        "SELECT s.id::text,s.step_order,s.title,s.description,s.agent_key,s.execution_mode,s.status,s.risk_level,s.requires_owner_approval,a.enabled,a.runtime_ready FROM public.central_ai_mission_steps s LEFT JOIN public.lado_agents a ON a.agent_key=s.agent_key WHERE s.mission_id=$1::uuid ORDER BY s.step_order FOR UPDATE OF s",
         [missionId],
       );
-      const steps = stepsResult.rows as Array<{ id: string; step_order: number; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; risk_level: string; enabled: boolean | null; runtime_ready: boolean | null }>;
+      const steps = stepsResult.rows as Array<{ id: string; step_order: number; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; risk_level: CentralRisk; requires_owner_approval: boolean; enabled: boolean | null; runtime_ready: boolean | null }>;
       if (!steps.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "This mission has no executable steps." }, { status: 409, headers }); }
+      const effectiveMissionRisk = steps.reduce((risk, step) => maxCentralRisk(risk, step.risk_level), missionRisk);
+      const plannedSteps = missionPlan.steps.map((step) => step.agentKey + ":" + step.title);
+      const storedSteps = steps.map((step) => (step.agent_key || "") + ":" + step.title);
+      if (plannedSteps.length !== storedSteps.length || plannedSteps.some((signature, index) => signature !== storedSteps[index])) {
+        await client.query("UPDATE public.central_ai_missions SET risk_level=$2,updated_at=NOW() WHERE id=$1::uuid", [missionId, effectiveMissionRisk]);
+        await client.query("COMMIT");
+        return NextResponse.json({ error: "This mission's saved steps are out of date with its current objective and safety classification. Generate a fresh mission plan before queueing.", replanRequired: true, updatedRiskLevel: effectiveMissionRisk }, { status: 409, headers });
+      }
       const unsupported = steps.filter((step) => step.execution_mode !== "plan_only" || !step.agent_key || step.enabled !== true || step.runtime_ready !== true);
       if (unsupported.length) {
         await client.query("ROLLBACK");
@@ -263,31 +324,38 @@ export async function POST(req: NextRequest) {
       for (const step of steps) {
         if (step.status === "needs_approval" || step.status === "queued" || step.status === "running" || step.status === "completed") continue;
         if (!step.agent_key) throw new Error("A mission step has no assigned specialist.");
+        const effectiveRisk = maxCentralRisk(effectiveMissionRisk, step.risk_level);
+        const requiresOwnerApproval = step.requires_owner_approval || effectiveRisk === "high" || effectiveRisk === "critical";
         const instruction = (step.description || step.title).slice(0, 5000);
         if (instruction.trim().length < 5) throw new Error("A mission step does not contain enough instruction to execute safely.");
         const taskResult = await client.query(
-          "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text",
-          [step.agent_key, step.title.slice(0,180), instruction, actor.email, JSON.stringify({ source: "central-ai-mission", mission_id: missionId, mission_step_id: step.id, mission_step_order: step.step_order, execution_mode: "deterministic_draft_only", external_actions_enabled: false })],
+          "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',$4,$5,$6::jsonb) RETURNING id::text",
+          [step.agent_key, step.title.slice(0,180), instruction, requiresOwnerApproval, actor.email, JSON.stringify({ source: "central-ai-mission", mission_id: missionId, mission_step_id: step.id, mission_step_order: step.step_order, execution_mode: "deterministic_draft_only", external_actions_enabled: false })],
         );
         const taskId = String(taskResult.rows[0].id);
+        if (requiresOwnerApproval) {
+          await client.query(
+            "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)",
+            [taskId, effectiveRisk, actor.email],
+          );
+        }
+        const stepQueueStatus = requiresOwnerApproval ? "needs_approval" : "queued";
         await client.query(
-          "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)",
-          [taskId, step.risk_level, actor.email],
+          "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_queued',$3,$4::jsonb,$5)",
+          [step.agent_key, taskId, requiresOwnerApproval ? "Mission step queued and awaiting separate owner approval." : "Read-only mission step queued under explicit allow policy; no external action is enabled.", JSON.stringify({ missionId, missionStepId: step.id, stepOrder: step.step_order, externalActionsEnabled: false, requiresOwnerApproval, riskLevel: effectiveRisk }), actor.email],
         );
-        await client.query(
-          "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_queued','Mission step queued and awaiting separate owner approval.',$3::jsonb,$4)",
-          [step.agent_key, taskId, JSON.stringify({ missionId, missionStepId: step.id, stepOrder: step.step_order, externalActionsEnabled: false }), actor.email],
-        );
-        await client.query("UPDATE public.central_ai_mission_steps SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid", [step.id]);
-        queued.push({ taskId, title: step.title, agentKey: step.agent_key, approvalStatus: "pending" });
+        await client.query("UPDATE public.central_ai_mission_steps SET status=$2,requires_owner_approval=$3,risk_level=$4,updated_at=NOW() WHERE id=$1::uuid", [step.id, stepQueueStatus, requiresOwnerApproval, effectiveRisk]);
+        queued.push({ taskId, title: step.title, agentKey: step.agent_key, approvalStatus: requiresOwnerApproval ? "pending" : "not_required" });
       }
-      await client.query("UPDATE public.central_ai_missions SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid", [missionId]);
+      const approvalRequired = steps.some((step) => (step.requires_owner_approval || ["high", "critical"].includes(maxCentralRisk(effectiveMissionRisk, step.risk_level))) && !["completed","skipped"].includes(step.status));
+      await client.query("UPDATE public.central_ai_missions SET status=$2,risk_level=$3,updated_at=NOW() WHERE id=$1::uuid", [missionId, approvalRequired ? "needs_approval" : "in_progress", effectiveMissionRisk]);
       await client.query(
-        "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('mission.queued_for_approval','info','central-ai','Mission steps were queued; no step has executed.',$1::jsonb)",
-        [JSON.stringify({ missionId, owner: actor.email, queuedCount: queued.length })],
+        "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('mission.queued_for_approval','info','central-ai',$1,$2::jsonb)",
+        [approvalRequired ? "Mission steps queued; approval is still required for the flagged steps." : "Read-only mission steps queued under explicit allow policy; no external action is enabled.", JSON.stringify({ missionId, owner: actor.email, queuedCount: queued.length, approvalRequired })],
       );
       await client.query("COMMIT");
-      return NextResponse.json({ ok: true, missionId, queued, message: "Mission steps are queued for separate owner approval. No agent has executed." }, { status: 201, headers });
+      const dispatchScheduled = queued.length > 0 ? scheduleMissionWorker(req) : false;
+      return NextResponse.json({ ok: true, missionId, queued, dispatchScheduled, message: approvalRequired ? dispatchScheduled ? "Mission steps are queued; flagged steps require separate owner approval. Eligible read-only steps have been dispatched to the policy-gated worker." : "Mission steps are queued; flagged steps require separate owner approval. Eligible read-only steps remain queued for the configured scheduler." : dispatchScheduled ? "Read-only mission steps are queued and worker dispatch is scheduled. The worker will verify the source, task and policy before execution." : "Read-only mission steps are queued under explicit allow policy; automatic dispatch is unavailable, so they remain queued for the configured scheduler." }, { status: 201, headers });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       console.error("Central AI mission queue failed:", error);

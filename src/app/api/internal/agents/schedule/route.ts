@@ -67,17 +67,13 @@ export async function GET(req:NextRequest){
    if(existing.rows[0]){skipped++;continue;}
    const inserted=await client.query(
     "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',FALSE,'system:enabled-agent-schedule',$4::jsonb) RETURNING id::text",
-    [row.agent_key,check.title,check.instruction,JSON.stringify({source:"daily-enabled-agent-schedule",execution_mode:"deterministic_no_ai"})],
+    [row.agent_key,check.title,check.instruction,JSON.stringify({source:"daily-enabled-agent-schedule",execution_mode:"deterministic_no_ai",external_actions_enabled:false})],
    );
    const taskId=inserted.rows[0]?.id as string|undefined;
    if(!taskId)continue;
    await client.query(
-    "INSERT INTO public.lado_agent_approvals(task_id,requested_action,status,risk_level,requested_by,reviewed_by,review_note,reviewed_at) VALUES($1::uuid,'execute_task','approved',$2,'system:enabled-agent-schedule','system:enabled-agent-schedule','Routine read-only deterministic audit authorised by owner-enabled agent setting. No AI tokens or external actions.',NOW())",
-    [taskId,definition.risk],
-   );
-   await client.query(
     "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.daily_scheduled',$3,$4::jsonb,'system:enabled-agent-schedule')",
-    [row.agent_key,taskId,"Daily read-only task scheduled under owner-enabled agent setting.",JSON.stringify({execution_mode:"deterministic_no_ai",ai_provider_called:false,external_actions_allowed:false})],
+    [row.agent_key,taskId,"Daily read-only task scheduled under owner-enabled agent setting; worker will verify the allowlisted source and read-only policy before execution.",JSON.stringify({execution_mode:"deterministic_no_ai",ai_provider_called:false,external_actions_allowed:false})],
    );
    created++;
   }

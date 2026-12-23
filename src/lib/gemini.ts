@@ -212,6 +212,7 @@ export async function generateGeminiReply(params: {
   history: GeminiChatTurn[];
   message: string;
   maxOutputTokens?: number;
+  singleAttempt?: boolean;
 }): Promise<string | null> {
   const input = [
     ...params.history.map((turn) =>
@@ -226,6 +227,7 @@ export async function generateGeminiReply(params: {
     systemInstruction: params.systemInstruction,
     input,
     maxOutputTokens: params.maxOutputTokens ?? 4096,
+    singleAttempt: params.singleAttempt,
   });
 }
 

@@ -28,6 +28,7 @@ const rules: Array<{ pattern: RegExp; agent: string; title: string; description:
   { pattern: /order|payment|checkout|fulfil|fulfill|shipping/i, agent: "order-manager", title: "Review order and fulfilment workflow", description: "Inspect permitted order aggregates and workflow state; do not change orders or move money." },
   { pattern: /stock|inventory|replenish|warehouse/i, agent: "inventory-manager", title: "Analyse inventory position", description: "Review stock records, identify low-stock risk and prepare a recommendation without changing quantities." },
   { pattern: /customer|support|complaint|email|whatsapp/i, agent: "customer-support", title: "Prepare customer-care analysis", description: "Use approved records and consent state; prepare a draft only and do not send a message." },
+  { pattern: /\bcommunity\s+post\b|\bpost(?:ing)?\s+(?:to|on)\s+(?:the\s+)?(?:community|social|instagram|facebook|youtube|pinterest|threads|x)\b|\b(?:instagram|facebook|youtube|pinterest|threads)\s+(?:post|content)\b/i, agent: "social-media-manager", title: "Prepare public content draft", description: "Prepare a factual, platform-specific draft and asset checklist for owner review. Do not publish, upload or message." },
   { pattern: /marketing|campaign|social|instagram|content|publish/i, agent: "marketing-manager", title: "Prepare growth and content plan", description: "Review approved brand facts and performance evidence; prepare content drafts without publishing." },
   { pattern: /sales|lead|wholesale|b2b/i, agent: "sales-manager", title: "Review sales and lead pipeline", description: "Analyse permitted lead aggregates and prepare follow-up recommendations without contacting prospects." },
   { pattern: /product|catalogue|catalog|price|pricing/i, agent: "product-manager", title: "Audit product catalogue facts", description: "Compare product information against approved records; do not alter product details or prices." },
@@ -36,8 +37,14 @@ const rules: Array<{ pattern: RegExp; agent: string; title: string; description:
   { pattern: /supplier|procurement|purchase/i, agent: "supplier-manager", title: "Review supplier and procurement needs", description: "Review available supplier records and draft a purchase recommendation for owner review." },
 ];
 
-const highRisk = /\b(?:send|email|whatsapp|publish|deploy|merge|refund|payment|price|delete|remove|production|grant access|secret|credential)\b/i;
+const highRisk = /\b(?:send|email|whatsapp|publish|deploy|merge|refund|payment|price|delete|remove|production|grant access|secret|credential)\b|\bpost(?:ing)?\s+(?:to|on)\b/i;
 const criticalRisk = /\b(?:refund|payment|delete|remove|secret|credential|api key)\b|\b(?:change|update|set)\b.{0,30}\b(?:price|pricing)\b|\bproduction\b.{0,24}\b(?:deploy(?:ment)?|code|database|migration)\b|\bdeploy(?:ment)?\b.{0,24}\bproduction\b|\bmerge\b.{0,24}\b(?:main|production)\b|\b(?:grant|change|elevate)\b.{0,24}\baccess\b/i;
+
+const centralRiskRank: Record<CentralRisk, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+
+export function maxCentralRisk(left: CentralRisk, right: CentralRisk): CentralRisk {
+  return centralRiskRank[left] >= centralRiskRank[right] ? left : right;
+}
 
 export function classifyCentralRisk(instruction: string): CentralRisk {
   if (criticalRisk.test(instruction)) return "critical";
@@ -80,7 +87,7 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
     description: "Record source references, checks performed, unresolved risks and a factual completion summary. Do not mark complete without evidence.",
     agentKey: "central-manager",
     riskLevel: risk,
-    requiresOwnerApproval: false,
+    requiresOwnerApproval: risk === "high" || risk === "critical",
     executionMode: "plan_only",
     dependsOn: steps.length ? [steps.length] : [],
   });
@@ -91,7 +98,7 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
     ...( /product|catalogue|catalog|price|pricing/i.test(objective) ? ["Product catalogue, product detail pages and purchase conversion"] : []),
     ...( /stock|inventory|warehouse/i.test(objective) ? ["Variant availability, stock ledger and order allocation"] : []),
     ...( /customer|support|email|whatsapp|message/i.test(objective) ? ["Customer communication records, consent and support workflows"] : []),
-    ...( /marketing|campaign|social|publish|seo/i.test(objective) ? ["Campaign assets, search visibility and public brand surfaces"] : []),
+    ...( /marketing|campaign|social|publish|seo|\bpost(?:ing)?\s+(?:to|on)\b/i.test(objective) ? ["Campaign assets, search visibility and public brand surfaces"] : []),
     ...( /finance|revenue|expense|refund/i.test(objective) ? ["Financial reporting, reconciliation and refund audit trail"] : []),
     ...( /fssai|compliance|quality|batch/i.test(objective) ? ["Product claims, batch evidence and compliance records"] : []),
   ];

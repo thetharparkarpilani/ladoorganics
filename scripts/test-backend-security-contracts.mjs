@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
-const [migration, profileRoute, customerOrders, adminAuth, rateLimit, orders, webhook, webhookSignature] = await Promise.all([
+const [migration, profileRoute, customerOrders, adminAuth, rateLimit, orders, webhook, webhookSignature, approvalSearchPathMigration] = await Promise.all([
   read("db/migrations/028_backend_security_and_indexes.sql"),
   read("src/app/api/dashboard/profile/route.ts"),
   read("src/app/api/dashboard/orders/route.ts"),
@@ -11,7 +11,13 @@ const [migration, profileRoute, customerOrders, adminAuth, rateLimit, orders, we
   read("src/app/api/orders/route.ts"),
   read("src/app/api/payments/webhook/route.ts"),
   read("src/lib/razorpay-webhook-signature.ts"),
+  read("db/migrations/045_reassert_approval_function_search_paths.sql"),
 ]);
+
+// Approval fingerprint helpers keep their function-level search_path hardened.
+assert.match(approvalSearchPathMigration, /ALTER FUNCTION public\.lado_agent_approval_fingerprint/i);
+assert.match(approvalSearchPathMigration, /ALTER FUNCTION public\.set_lado_agent_approval_fingerprint/i);
+assert.equal((approvalSearchPathMigration.match(/SET search_path = pg_catalog, public, pg_temp/gi) || []).length, 2);
 
 // Only the authenticated profile endpoint retains direct Data API privileges.
 assert.match(migration, /REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon, authenticated/i);

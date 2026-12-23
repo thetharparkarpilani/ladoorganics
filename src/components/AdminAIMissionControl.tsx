@@ -9,7 +9,9 @@ type Policy = { policy_key: string; title: string; description: string; risk_lev
 type EventItem = { id: string; event_type: string; severity: string; source: string; summary: string; created_at: string };
 type KnowledgeItem = { id: string; title: string; category: string; source_label?: string | null; source_url?: string | null; verification_status: string; verified_at?: string | null };
 type HealthCheck = { component_key: string; status: string; latency_ms: number | null; checked_at: string; details: Record<string, unknown> };
-type Summary = { agents: { total: number; enabled: number; ready: number }; tasks: { queued: number; running: number; failed: number; completed: number }; missions: number; connectedIntegrations: number; totalIntegrations: number };
+type Skill = { id: string; agentKey?: string; name: string; description: string; domain: string; risk?: string; version: number; executionMode: string; implementation?: string; handlerId?: string; approvalGate?: string; aiProviderCalled?: boolean; externalActionsEnabled?: boolean; requiresApproval?: boolean; requiredPermissions?: string[]; allowedActions?: string[]; inputSchema?: Record<string, unknown>; outputSchema?: Record<string, unknown>; errorHandling?: string };
+type ReferenceSkill = { id: string; name: string; description: string; sourcePath: string; sourceUrl: string; targetAgents: string[]; version: number; executionMode: "instruction_reference"; referenceOnly: true; modelRequiredForListing: false };
+type Summary = { agents: { total: number; enabled: number; ready: number }; tasks: { queued: number; running: number; failed: number; completed: number }; missions: number; connectedIntegrations: number; totalIntegrations: number; registeredSkills: number; deterministicSkills: number; nativeCustomerSkillHandlers: number; customerRouteResolverEntries: number; customerLegacyRouteResolverEntries: number; customerNativeHandlerAliases: number; customerFallbackEntries: number; agentWorkflowHandlers: number; referenceSkillGuides: number; aiUsage: { calls_30d: number; gemini_calls_30d: number; openai_calls_30d: number; reported_tokens_30d: number | string; estimated_tokens_30d: number | string; deterministic_workflows_30d: number; deterministic_skill_runs_30d: number } };
 
 const statusTone: Record<string, string> = { connected: "text-emerald-300 bg-emerald-300/10", healthy: "text-emerald-300 bg-emerald-300/10", not_configured: "text-amber-200 bg-amber-200/10", degraded: "text-amber-200 bg-amber-200/10", down: "text-rose-300 bg-rose-300/10", disabled: "text-white/45 bg-white/5" };
 
@@ -21,6 +23,8 @@ export default function AdminAIMissionControl() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [knowledge, setKnowledge] = useState<KnowledgeItem[]>([]);
   const [healthChecks, setHealthChecks] = useState<HealthCheck[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
+  const [referenceSkills, setReferenceSkills] = useState<ReferenceSkill[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [knowledgeDraft, setKnowledgeDraft] = useState({ title: "", category: "business", content: "", sourceLabel: "", sourceUrl: "" });
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -37,7 +41,7 @@ export default function AdminAIMissionControl() {
       const response = await fetch("/api/admin/ai/control-plane", { headers: { "x-admin-token": token }, cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Mission Control is unavailable.");
-      setMissions(data.missions || []); setIntegrations(data.integrations || []); setPolicies(data.policies || []); setEvents(data.events || []); setKnowledge(data.knowledge || []); setHealthChecks(data.healthChecks || []); setIsOwner(data.owner === true); setSummary(data.summary || null);
+      setMissions(data.missions || []); setIntegrations(data.integrations || []); setPolicies(data.policies || []); setEvents(data.events || []); setKnowledge(data.knowledge || []); setHealthChecks(data.healthChecks || []); setSkills(data.skills || []); setReferenceSkills(data.referenceSkills || []); setIsOwner(data.owner === true); setSummary(data.summary || null);
     } catch (e) { setError(e instanceof Error ? e.message : "Mission Control is unavailable."); }
     finally { setLoading(false); }
   }, []);
@@ -170,12 +174,61 @@ export default function AdminAIMissionControl() {
       <div className="flex flex-wrap gap-2"><a href="/admin/automations" className="rounded-xl border border-white/15 px-3 py-2 text-xs hover:bg-white/5">Automation Studio ↗</a><a href="/admin/agents" className="rounded-xl border border-white/15 px-3 py-2 text-xs hover:bg-white/5">Agent Workforce ↗</a><a href="/admin/system" className="rounded-xl border border-white/15 px-3 py-2 text-xs hover:bg-white/5">System Health ↗</a><a href="/admin/ai" className="rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-100 hover:bg-emerald-300/15">← Central AI chat</a></div>
     </header>
 
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {[{ label: "Agents ready", value: summary ? summary.agents.ready + " / " + summary.agents.total : "—", detail: "Enabled " + (summary?.agents.enabled ?? "—") }, { label: "Task queue", value: summary ? summary.tasks.queued + " queued" : "—", detail: (summary?.tasks.running ?? "—") + " running · " + (summary?.tasks.failed ?? "—") + " failed" }, { label: "Missions", value: summary?.missions ?? "—", detail: "Owner-scoped plans" }, { label: "Integrations", value: summary ? summary.connectedIntegrations + " / " + summary.totalIntegrations : "—", detail: "Provider connections verified" }].map((item) => <article key={item.label} className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-4"><p className="text-[10px] uppercase tracking-[.2em] text-emerald-100/40">{item.label}</p><p className="mt-2 text-2xl font-semibold">{item.value}</p><p className="mt-1 text-xs text-white/40">{item.detail}</p></article>)}
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      {[{ label: "Agents ready", value: summary ? summary.agents.ready + " / " + summary.agents.total : "—", detail: "Enabled " + (summary?.agents.enabled ?? "—") }, { label: "Task queue", value: summary ? summary.tasks.queued + " queued" : "—", detail: (summary?.tasks.running ?? "—") + " running · " + (summary?.tasks.failed ?? "—") + " failed" }, { label: "Missions", value: summary?.missions ?? "—", detail: "Owner-scoped plans" }, { label: "Integrations", value: summary ? summary.connectedIntegrations + " / " + summary.totalIntegrations : "—", detail: "Provider connections verified" }, { label: "Executable skills", value: summary?.deterministicSkills ?? "—", detail: (summary?.nativeCustomerSkillHandlers ?? 0) + " native customer · " + (summary?.agentWorkflowHandlers ?? 0) + " agent handlers · " + (summary?.customerLegacyRouteResolverEntries ?? 0) + " legacy resolvers · " + (summary?.customerNativeHandlerAliases ?? 0) + " aliases · " + (summary?.customerFallbackEntries ?? 0) + " fallback" }, { label: "Reference guides", value: summary?.referenceSkillGuides ?? referenceSkills.length, detail: "Instruction-only library" }].map((item) => <article key={item.label} className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-4"><p className="text-[10px] uppercase tracking-[.2em] text-emerald-100/40">{item.label}</p><p className="mt-2 text-2xl font-semibold">{item.value}</p><p className="mt-1 text-xs text-white/40">{item.detail}</p></article>)}
     </section>
 
-    {error && <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-100">{error}</p>}
-    {notice && <p role="status" className="rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{notice}</p>}
+    <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300/60">CODE-FIRST CAPABILITIES</p><h2 className="mt-2 text-xl font-semibold">Deterministic Skill Library</h2><p className="mt-1 text-xs text-white/40">Native customer handlers, agent workflow handlers and concierge route-resolver catalogue entries. Each card identifies its implementation layer.</p></div>
+        <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs text-emerald-100">{skills.length} registered</span>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {skills.map((skill) => <article key={skill.id} className="rounded-xl border border-white/5 bg-black/15 p-3">
+          <div className="flex items-start justify-between gap-2"><p className="text-sm font-semibold text-white/90">{skill.name}</p><span className="shrink-0 rounded-full bg-emerald-300/10 px-2 py-1 text-[9px] uppercase text-emerald-100">{(skill.implementation || skill.executionMode).replace(/_/g, " ")}</span></div>
+          <p className="mt-1 text-[10px] uppercase tracking-wider text-emerald-100/45">{skill.domain} · v{skill.version} · {skill.executionMode.replace(/_/g, " ")}{skill.handlerId ? " · via " + skill.handlerId : ""}{skill.risk ? " · " + skill.risk + " risk" : ""}</p>
+          <p className="mt-2 text-xs leading-relaxed text-white/45">{skill.description}</p>
+          <p className="mt-2 text-[10px] text-white/35">{skill.approvalGate === "task_policy_before_execution" ? "Approval: checked per task before execution" : skill.requiresApproval ? "Approval: owner required" : "Approval: not required for public read"}</p>
+          <p className="mt-1 text-[10px] text-white/30">{(skill.allowedActions || skill.requiredPermissions || []).join(" · ")}</p>
+          <details className="mt-2 border-t border-white/5 pt-2">
+            <summary className="cursor-pointer text-[10px] text-emerald-100/60">Input / output contract</summary>
+            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/30 p-2 text-[9px] leading-relaxed text-white/45">{JSON.stringify({ input: skill.inputSchema, output: skill.outputSchema, errorHandling: skill.errorHandling }, null, 2)}</pre>
+          </details>
+        </article>)}
+        {!skills.length && <p className="text-sm text-white/35">{loading ? "Loading skill registry…" : "No registered skills are available."}</p>}
+      </div>
+    </section>
+
+    <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300/60">AI USAGE MONITOR</p><h2 className="mt-2 text-xl font-semibold">Customer Concierge AI usage · last 30 days</h2><p className="mt-1 text-xs text-white/40">Deterministic customer skills resolve routine questions locally. Only unresolved open-ended Concierge requests are counted here.</p></div>
+        <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/65">{Number(summary?.aiUsage?.calls_30d || 0).toLocaleString("en-IN")} provider calls</span>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {[{ label: "Gemini calls", value: summary?.aiUsage?.gemini_calls_30d ?? 0 }, { label: "OpenAI calls", value: summary?.aiUsage?.openai_calls_30d ?? 0 }, { label: "Provider-reported tokens", value: Number(summary?.aiUsage?.reported_tokens_30d || 0).toLocaleString("en-IN") }, { label: "Estimated tokens", value: Number(summary?.aiUsage?.estimated_tokens_30d || 0).toLocaleString("en-IN") }, { label: "Deterministic skill runs", value: Number(summary?.aiUsage?.deterministic_skill_runs_30d || 0).toLocaleString("en-IN") }, { label: "Deterministic workflows", value: Number(summary?.aiUsage?.deterministic_workflows_30d || 0).toLocaleString("en-IN") }, { label: "Routine customer AI calls", value: "0 by design" }].map((item) => <article key={item.label} className="rounded-xl border border-white/5 bg-black/15 p-3"><p className="text-[10px] uppercase tracking-wider text-white/35">{item.label}</p><p className="mt-2 text-lg font-semibold text-white/85">{item.value}</p></article>)}
+      </div>
+      <p className="mt-3 text-[10px] leading-relaxed text-white/30">Provider-reported token totals are shown where available; Gemini usage is estimated from character counts. No prompt text, customer messages, emails, phone numbers or order identifiers are stored. This is usage telemetry, not a billing statement.</p>
+    </section>
+
+    <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300/60">EXISTING REPOSITORY SKILLS</p><h2 className="mt-2 text-xl font-semibold">Reference Skill Guides</h2><p className="mt-1 text-xs text-white/40">Portable Agent Skills documentation from the repository. These guides inform owner workflows; they are not counted as executable code skills and listing them uses no model API.</p></div>
+        <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/65">{referenceSkills.length} guides</span>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {referenceSkills.map((guide) => <article key={guide.id} className="rounded-xl border border-white/5 bg-black/15 p-3">
+          <p className="text-sm font-semibold text-white/90">{guide.name}</p>
+          <p className="mt-1 text-[10px] uppercase tracking-wider text-emerald-100/45">Reference only · v{guide.version}</p>
+          <p className="mt-2 text-xs leading-relaxed text-white/45">{guide.description}</p>
+          <p className="mt-2 text-[10px] text-white/30">Agents: {guide.targetAgents.join(" · ")}</p>
+          <a className="mt-2 inline-flex text-[10px] text-emerald-200 underline underline-offset-2" href={guide.sourceUrl} target="_blank" rel="noreferrer">Open source guide</a>
+        </article>)}
+        {!referenceSkills.length && <p className="text-sm text-white/35">{loading ? "Loading reference guides…" : "No reference guides are available."}</p>}
+      </div>
+    </section>
+
+    {error ? <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-100">{error}</p> : null}
+    {notice ? <p role="status" className="rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{notice}</p> : null}
 
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]">
       <form onSubmit={planMission} className="space-y-4 rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">

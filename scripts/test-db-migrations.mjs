@@ -42,8 +42,46 @@ try {
   await run(migration042);
   const migration043 = await readFile(new URL("../db/migrations/043_approval_action_fingerprints.sql", import.meta.url), "utf8");
   await run(migration043);
-  const migration045 = await readFile(new URL("../supabase/migrations/20261223051556_connect_card_engagement.sql", import.meta.url), "utf8");
-  await run(migration045);
+  const migration044 = await readFile(new URL("../db/migrations/044_pin_approval_function_search_paths.sql", import.meta.url), "utf8");
+  await run(migration044);
+  const migration045Approval = await readFile(new URL("../db/migrations/045_reassert_approval_function_search_paths.sql", import.meta.url), "utf8");
+  await run(migration045Approval);
+
+  await run("CREATE TABLE IF NOT EXISTS public.staff_accounts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text NOT NULL,role text NOT NULL,is_active boolean NOT NULL DEFAULT true,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
+  await run("INSERT INTO public.staff_accounts(email,role,is_active) VALUES('owner@example.com','owner',TRUE)");
+  await run("CREATE TABLE IF NOT EXISTS public.ai_knowledge (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),category text NOT NULL DEFAULT 'general',title text NOT NULL,question_patterns text NOT NULL,answer text NOT NULL,is_published boolean NOT NULL DEFAULT true,sort_order integer NOT NULL DEFAULT 100,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
+  const publishedFaq = await run("INSERT INTO public.ai_knowledge(category,title,question_patterns,answer,is_published) VALUES('support','Published FAQ test','where can I get help','Contact the Lado Organics support team.',TRUE) RETURNING id::text");
+  await run("INSERT INTO public.ai_knowledge(category,title,question_patterns,answer,is_published) VALUES('support','Unpublished FAQ test','hidden test','This must not enter verified knowledge.',FALSE)");
+  const migration046 = await readFile(new URL("../db/migrations/046_seed_central_ai_published_faq_knowledge.sql", import.meta.url), "utf8");
+  await run(migration046);
+  const seededFaq = await run("SELECT owner_email,category,title,content,source_url,verification_status,verified_by,expires_at FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
+  assert.equal(seededFaq.rows.length, 1);
+  assert.equal(seededFaq.rows[0].owner_email, "owner@example.com");
+  assert.equal(seededFaq.rows[0].category, "customer_support");
+  assert.equal(seededFaq.rows[0].verification_status, "verified");
+  assert.equal(seededFaq.rows[0].verified_by, "system:published-faq-migration");
+  assert.ok(seededFaq.rows[0].expires_at, "Migrated FAQ knowledge must have a freshness expiry.");
+  assert.match(seededFaq.rows[0].content, /where can I get help/);
+  assert.match(seededFaq.rows[0].content, /Contact the Lado Organics support team/);
+  await run(migration046);
+  const idempotentFaqCount = await run("SELECT count(*)::int AS count FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
+  assert.equal(idempotentFaqCount.rows[0].count, 1, "Published FAQ seeding must be idempotent.");
+
+  await run("INSERT INTO public.central_ai_knowledge_items(owner_email,title,category,content,source_label,verification_status) VALUES('other-owner@example.com','Other owner private fact','business','Private fact for a different owner.','test fixture','verified')");
+  const knowledgeWorkerSource = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const knowledgeQueryMatch = knowledgeWorkerSource.match(/await read\("verified_business_knowledge", "([^"]+)"\)/);
+  assert.ok(knowledgeQueryMatch, "Agent context must query verified owner-scoped knowledge.");
+  const verifiedKnowledgeContext = await run(knowledgeQueryMatch[1]);
+  assert.equal(verifiedKnowledgeContext.rows.length, 1);
+  assert.equal(verifiedKnowledgeContext.rows[0].title, "Published FAQ test");
+  await run("UPDATE public.ai_knowledge SET is_published=FALSE WHERE id=$1::uuid", [publishedFaq.rows[0].id]);
+  await run(migration046);
+  const staleFaq = await run("SELECT verification_status FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
+  assert.equal(staleFaq.rows[0].verification_status, "stale", "Unpublished source FAQs must be removed from verified agent context.");
+  const staleKnowledgeContext = await run(knowledgeQueryMatch[1]);
+  assert.equal(staleKnowledgeContext.rows.length, 0);
+  const connectCardMigration = await readFile(new URL("../supabase/migrations/20261223051556_connect_card_engagement.sql", import.meta.url), "utf8");
+  await run(connectCardMigration);
   const connectEventAccess = await run(`SELECT c.relrowsecurity AS rls,
     has_table_privilege('anon','public.connect_card_events','SELECT') AS anon_select,
     has_table_privilege('authenticated','public.connect_card_events','INSERT') AS auth_insert
@@ -87,6 +125,93 @@ try {
   ));
   const agentAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.lado_agents','SELECT') AS auth_select, has_table_privilege('anon','public.lado_agent_tasks','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.lado_agents'::regclass");
   assert.deepEqual(agentAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
+
+  // Execute the exact read-only provenance query used by the live agent worker.
+  const workerSource = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const workerQueryStart = workerSource.indexOf("const readOnlyAuthorization = await db.query(");
+  const workerTemplateStart = workerSource.indexOf("\`", workerQueryStart);
+  const workerTemplateEnd = workerSource.indexOf("\`", workerTemplateStart + 1);
+  assert.ok(workerQueryStart >= 0 && workerTemplateStart >= 0 && workerTemplateEnd > workerTemplateStart);
+  const readOnlyAuthorizationSql = workerSource.slice(workerTemplateStart + 1, workerTemplateEnd);
+  await run("UPDATE public.lado_agents SET enabled=TRUE,runtime_ready=TRUE WHERE agent_key='central-manager'");
+
+  const claimQueryStart = workerSource.indexOf("const result = await client.query(", workerQueryStart);
+  const claimTemplateStart = workerSource.indexOf("\`", claimQueryStart);
+  const claimTemplateEnd = workerSource.indexOf("\`", claimTemplateStart + 1);
+  assert.ok(claimQueryStart >= 0 && claimTemplateStart >= 0 && claimTemplateEnd > claimTemplateStart);
+  const workerClaimSql = workerSource.slice(claimTemplateStart + 1, claimTemplateEnd);
+  const claimProbeInput = { source: "daily-enabled-agent-schedule", execution_mode: "deterministic_no_ai", external_actions_enabled: false };
+  const claimProbe = await run(
+    "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES('central-manager','Worker claim probe','Read only worker claim probe','queued',FALSE,'system:enabled-agent-schedule',$1::jsonb) RETURNING id::text",
+    [JSON.stringify(claimProbeInput)]
+  );
+  const claimedReadOnlyTask = await run(workerClaimSql, [3, 1]);
+  assert.equal(claimedReadOnlyTask.rows.length, 1, "Worker claim query must claim a valid allowlisted read-only task.");
+  assert.equal(claimedReadOnlyTask.rows[0].id, claimProbe.rows[0].id);
+  assert.equal(claimedReadOnlyTask.rows[0].requires_approval, false);
+  assert.equal(claimedReadOnlyTask.rows[0].automatic_read_only_authorized, true);
+
+  const dailyTaskInput = { source: "daily-enabled-agent-schedule", execution_mode: "deterministic_no_ai", external_actions_enabled: false };
+  const dailyTask = await run(
+    "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES('central-manager','Daily read-only probe','Read only verified aggregates','running',FALSE,'system:enabled-agent-schedule',$1::jsonb) RETURNING id::text",
+    [JSON.stringify(dailyTaskInput)]
+  );
+  const dailyAuthorization = await run(readOnlyAuthorizationSql, [
+    dailyTask.rows[0].id, "central-manager", "Daily read-only probe", "Read only verified aggregates", JSON.stringify(dailyTaskInput)
+  ]);
+  assert.equal(dailyAuthorization.rows.length, 1, "Owner-enabled daily read-only work should pass provenance verification.");
+  await run("UPDATE public.lado_agent_tasks SET instruction='Tampered task instruction' WHERE id=$1::uuid", [dailyTask.rows[0].id]);
+  const tamperedDailyAuthorization = await run(readOnlyAuthorizationSql, [
+    dailyTask.rows[0].id, "central-manager", "Daily read-only probe", "Read only verified aggregates", JSON.stringify(dailyTaskInput)
+  ]);
+  assert.equal(tamperedDailyAuthorization.rows.length, 0, "A task changed after claim must fail provenance verification.");
+  const externalActionInput = { ...dailyTaskInput, external_actions_enabled: true };
+  await run("UPDATE public.lado_agent_tasks SET instruction='Read only verified aggregates',input=$2::jsonb WHERE id=$1::uuid", [
+    dailyTask.rows[0].id, JSON.stringify(externalActionInput)
+  ]);
+  const externalActionAuthorization = await run(readOnlyAuthorizationSql, [
+    dailyTask.rows[0].id, "central-manager", "Daily read-only probe", "Read only verified aggregates", JSON.stringify(externalActionInput)
+  ]);
+  assert.equal(externalActionAuthorization.rows.length, 0, "A task that enables external actions must not use the read-only bypass.");
+
+  const mission = await run(
+    "INSERT INTO public.central_ai_missions(owner_email,title,objective,status,risk_level,plan,missing_information) VALUES('owner@example.com','Read-only mission probe','Review approved business aggregates','in_progress','medium','{}'::jsonb,'[]'::jsonb) RETURNING id::text"
+  );
+  const missionStep = await run(
+    "INSERT INTO public.central_ai_mission_steps(mission_id,step_order,title,description,agent_key,status,risk_level,requires_owner_approval,execution_mode,depends_on) VALUES($1::uuid,1,'Review aggregate orders','Review aggregate orders','central-manager','queued','medium',FALSE,'plan_only','{}'::int[]) RETURNING id::text",
+    [mission.rows[0].id]
+  );
+  const missionTaskInput = {
+    source: "central-ai-mission",
+    mission_id: mission.rows[0].id,
+    mission_step_id: missionStep.rows[0].id,
+    execution_mode: "deterministic_draft_only",
+    external_actions_enabled: false,
+  };
+  const missionTask = await run(
+    "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES('central-manager','Review aggregate orders','Review aggregate orders','running',FALSE,'owner@example.com',$1::jsonb) RETURNING id::text",
+    [JSON.stringify(missionTaskInput)]
+  );
+  const missionAuthorization = await run(readOnlyAuthorizationSql, [
+    missionTask.rows[0].id, "central-manager", "Review aggregate orders", "Review aggregate orders", JSON.stringify(missionTaskInput)
+  ]);
+  assert.equal(missionAuthorization.rows.length, 1, "An owner-scoped, low/medium-risk plan-only mission step may run under allow policy.");
+  await run("UPDATE public.central_ai_mission_steps SET requires_owner_approval=TRUE WHERE id=$1::uuid", [missionStep.rows[0].id]);
+  const approvalRequiredMission = await run(readOnlyAuthorizationSql, [
+    missionTask.rows[0].id, "central-manager", "Review aggregate orders", "Review aggregate orders", JSON.stringify(missionTaskInput)
+  ]);
+  assert.equal(approvalRequiredMission.rows.length, 0, "A mission step marked for owner approval cannot use the read-only bypass.");
+
+  const approvalFunctionSearchPaths = await run(
+    "SELECT proname,proconfig FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=ANY($1::text[])",
+    [["lado_agent_approval_fingerprint", "set_lado_agent_approval_fingerprint"]]
+  );
+  assert.equal(approvalFunctionSearchPaths.rows.length, 2);
+  assert.ok(approvalFunctionSearchPaths.rows.every((row) =>
+    Array.isArray(row.proconfig) && row.proconfig.some((setting) =>
+      String(setting).replace(/\s+/g, "") === "search_path=pg_catalog,public,pg_temp"
+    )
+  ), "Approval fingerprint functions must retain their pinned function-level search_path.");
 
   const workflowAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.automation_workflows','SELECT') AS auth_select, has_table_privilege('anon','public.automation_runs','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.automation_workflows'::regclass");
   assert.deepEqual(workflowAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });

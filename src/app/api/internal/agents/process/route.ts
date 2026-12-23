@@ -3,6 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
+import { evaluateAgentExecutionGate } from "@/lib/lado-agent-execution-policy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,9 +12,11 @@ export const maxDuration = 120;
 const headers = { "Cache-Control": "no-store" };
 const MAX_PER_RUN = 1;
 const MAX_ATTEMPTS = 3;
+const agentSkillRegistry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
 type ClaimedTask = {
   id: string; assigned_agent_key: string; title: string; instruction: string;
-  input: Record<string, unknown>; attempts: number;
+  input: Record<string, unknown>; attempts: number; requires_approval: boolean;
+  automatic_read_only_authorized: boolean;
 };
 type DraftResult = {
   summary: string; analysis: string; draft: string;
@@ -29,8 +33,10 @@ function authorized(req: NextRequest): boolean {
 
 
 async function evaluateTaskPolicy(task: ClaimedTask) {
+  const requiresApproval = task.requires_approval !== false;
   const instruction = (task.title + " " + task.instruction).toLowerCase();
-  const policyKey = /\b(secret|credential|grant access|permission grant)\b/.test(instruction) ? "secrets_and_permissions"
+  const policyKey = !requiresApproval ? "read_only_business_data"
+    : /\b(secret|credential|grant access|permission grant)\b/.test(instruction) ? "secrets_and_permissions"
     : /\b(refund|payment|charge|transfer money)\b/.test(instruction) ? "payments_refunds"
     : /\b(change price|update price|pricing change|edit catalogue|edit catalog|change product details)\b/.test(instruction) ? "catalogue_price_change"
     : /\b(send|email customer|whatsapp|message customer|contact customer)\b/.test(instruction) ? "customer_communication"
@@ -40,14 +46,71 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
   const policy = await db.query("SELECT decision,enabled,risk_level FROM public.central_ai_policy_rules WHERE policy_key=$1 LIMIT 1", [policyKey]);
   const row = policy.rows[0] as { decision: "allow" | "require_approval" | "deny"; enabled: boolean; risk_level: string } | undefined;
   if (!row || !row.enabled) throw new Error("Central AI policy is missing or disabled; task stopped fail-closed.");
-  if (row.decision === "deny") throw new Error("Central AI policy denied this task category. No work was executed.");
-  const approval = await db.query(
-    "SELECT 1 FROM public.lado_agent_approvals a JOIN public.lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW() AND a.action_fingerprint=a.approved_fingerprint AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval) LIMIT 1",
-    [task.id],
-  );
-  const ownerApprovalVerified = approval.rows.length === 1;
-  if (!ownerApprovalVerified) throw new Error("A current owner approval bound to this exact task action and payload is required. No work was executed.");
-  return { policyKey, decision: row.decision, riskLevel: row.risk_level, ownerApprovalVerified, executionMode: "draft_only" as const };
+
+  let automaticReadOnlyAuthorized = false;
+  if (!requiresApproval && task.automatic_read_only_authorized === true) {
+    const readOnlyAuthorization = await db.query(
+      `SELECT 1
+       FROM public.lado_agent_tasks t
+       JOIN public.lado_agents ag ON ag.agent_key=t.assigned_agent_key
+       WHERE t.id=$1::uuid AND t.status='running' AND t.requires_approval=FALSE
+         AND t.assigned_agent_key=$2 AND t.title=$3 AND t.instruction=$4 AND t.input=$5::jsonb
+         AND ag.enabled=TRUE AND ag.runtime_ready=TRUE
+         AND t.input->>'external_actions_enabled'='false'
+         AND (
+           (t.input->>'source'='daily-enabled-agent-schedule'
+             AND t.requested_by='system:enabled-agent-schedule'
+             AND t.input->>'execution_mode'='deterministic_no_ai')
+           OR
+           (t.input->>'source' IN ('central-ai-mission','central-ai-mission-recovery')
+             AND t.input->>'execution_mode'='deterministic_draft_only'
+             AND EXISTS (
+               SELECT 1
+               FROM public.central_ai_mission_steps s
+               JOIN public.central_ai_missions m ON m.id=s.mission_id
+               WHERE s.id::text=t.input->>'mission_step_id'
+                 AND m.id::text=t.input->>'mission_id'
+                 AND m.owner_email=t.requested_by
+                 AND s.agent_key=t.assigned_agent_key
+                 AND s.title=t.title
+                 AND COALESCE(NULLIF(s.description,''),s.title)=t.instruction
+                 AND s.requires_owner_approval=FALSE
+                 AND s.execution_mode='plan_only'
+                 AND s.risk_level IN ('low','medium')
+                 AND s.status='queued'
+             ))
+         )
+       LIMIT 1`,
+      [task.id, task.assigned_agent_key, task.title, task.instruction, JSON.stringify(task.input)],
+    );
+    automaticReadOnlyAuthorized = readOnlyAuthorization.rows.length === 1;
+  }
+
+  let ownerApprovalVerified = false;
+  if (requiresApproval) {
+    const approval = await db.query(
+      "SELECT 1 FROM public.lado_agent_approvals a JOIN public.lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW() AND a.action_fingerprint=a.approved_fingerprint AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval) LIMIT 1",
+      [task.id],
+    );
+    ownerApprovalVerified = approval.rows.length === 1;
+  }
+
+  const gate = evaluateAgentExecutionGate({
+    decision: row.decision,
+    requiresApproval,
+    ownerApprovalVerified,
+    automaticReadOnlyAuthorized,
+  });
+  if (!gate.allowed) throw new Error(gate.reason + " No work was executed.");
+  return {
+    policyKey,
+    decision: row.decision,
+    riskLevel: row.risk_level,
+    ownerApprovalVerified,
+    approvalRequired: gate.approvalRequired,
+    automaticReadOnlyAuthorized,
+    executionMode: "draft_only" as const,
+  };
 }
 
 async function claimTasks(): Promise<ClaimedTask[]> {
@@ -64,7 +127,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
       );
     }
     const invalidated = await client.query(
-      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Approval integrity check failed: the task target or payload changed after owner approval. Create a new task and request fresh approval.',updated_at=NOW() WHERE t.status IN ('queued','needs_approval') AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW()) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW() AND a.action_fingerprint=a.approved_fingerprint AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) RETURNING t.id::text,t.assigned_agent_key",
+      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Approval integrity check failed: the task target or payload changed after owner approval. Create a new task and request fresh approval.',updated_at=NOW() WHERE t.requires_approval=TRUE AND t.status IN ('queued','needs_approval') AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW()) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status='approved' AND a.expires_at>NOW() AND a.action_fingerprint=a.approved_fingerprint AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) RETURNING t.id::text,t.assigned_agent_key",
     );
     if (invalidated.rows.length) {
       await client.query(
@@ -73,7 +136,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
       );
     }
     await client.query(
-      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE (t.status IN ('queued','needs_approval') OR (t.status='running' AND t.started_at<NOW()-INTERVAL '10 minutes')) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status IN ('pending','approved') AND a.expires_at>NOW())",
+      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE t.requires_approval=TRUE AND (t.status IN ('queued','needs_approval') OR (t.status='running' AND t.started_at<NOW()-INTERVAL '10 minutes')) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status IN ('pending','approved') AND a.expires_at>NOW())",
     );
     await client.query(
       "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='AI permission expired before use. Create a new task and request fresh owner permission.',updated_at=NOW() WHERE t.status='needs_approval' AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='use_ai_tokens' AND a.status='expired')",
@@ -82,12 +145,53 @@ async function claimTasks(): Promise<ClaimedTask[]> {
       `WITH due AS (
         SELECT t.id
         FROM public.lado_agent_tasks t
-        JOIN public.lado_agent_approvals a ON a.task_id=t.id AND a.requested_action='execute_task'
+        LEFT JOIN LATERAL (
+          SELECT approval.status,approval.expires_at,approval.action_fingerprint,approval.approved_fingerprint,approval.risk_level,approval.requested_by
+          FROM public.lado_agent_approvals approval
+          WHERE approval.task_id=t.id AND approval.requested_action='execute_task'
+          ORDER BY approval.created_at DESC
+          LIMIT 1
+        ) a ON TRUE
         JOIN public.lado_agents ag ON ag.agent_key=t.assigned_agent_key
-        WHERE a.status='approved' AND a.expires_at>NOW()
-          AND a.action_fingerprint=a.approved_fingerprint
-          AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)
-          AND ag.enabled=TRUE AND ag.runtime_ready=TRUE
+        WHERE ag.enabled=TRUE AND ag.runtime_ready=TRUE
+          AND (
+            (
+              t.requires_approval=TRUE
+              AND a.status='approved' AND a.expires_at>NOW()
+              AND a.action_fingerprint=a.approved_fingerprint
+              AND a.action_fingerprint=public.lado_agent_approval_fingerprint('execute_task',a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)
+            )
+            OR (
+              t.requires_approval=FALSE
+              AND t.input->>'external_actions_enabled'='false'
+              AND (
+                (
+                  t.input->>'source'='daily-enabled-agent-schedule'
+                  AND t.requested_by='system:enabled-agent-schedule'
+                  AND t.input->>'execution_mode'='deterministic_no_ai'
+                )
+                OR (
+                  t.input->>'source' IN ('central-ai-mission','central-ai-mission-recovery')
+                  AND t.input->>'execution_mode'='deterministic_draft_only'
+                  AND EXISTS (
+                    SELECT 1
+                    FROM public.central_ai_mission_steps s
+                    JOIN public.central_ai_missions m ON m.id=s.mission_id
+                    WHERE s.id::text=t.input->>'mission_step_id'
+                      AND m.id::text=t.input->>'mission_id'
+                      AND m.owner_email=t.requested_by
+                      AND s.agent_key=t.assigned_agent_key
+                      AND s.title=t.title
+                      AND COALESCE(NULLIF(s.description,''),s.title)=t.instruction
+                      AND s.requires_owner_approval=FALSE
+                      AND s.execution_mode='plan_only'
+                      AND s.risk_level IN ('low','medium')
+                      AND s.status='queued'
+                  )
+                )
+              )
+            )
+          )
           AND (
             t.input->>'source' NOT IN ('central-ai-mission','central-ai-mission-recovery')
             OR NOT EXISTS (
@@ -97,7 +201,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
               JOIN public.central_ai_mission_steps dependency_step
                 ON dependency_step.mission_id=current_step.mission_id
                AND dependency_step.step_order=dependency.step_order
-              WHERE current_step.id=(t.input->>'mission_step_id')::uuid
+              WHERE current_step.id::text=t.input->>'mission_step_id'
                 AND dependency_step.status<>'completed'
             )
           )
@@ -111,7 +215,8 @@ async function claimTasks(): Promise<ClaimedTask[]> {
       UPDATE public.lado_agent_tasks t
       SET status='running',attempts=t.attempts+1,started_at=NOW(),updated_at=NOW()
       FROM due WHERE t.id=due.id
-      RETURNING t.id::text,t.assigned_agent_key,t.title,t.instruction,t.input,t.attempts`,
+      RETURNING t.id::text,t.assigned_agent_key,t.title,t.instruction,t.input,t.attempts,
+        t.requires_approval,(t.requires_approval=FALSE) AS automatic_read_only_authorized`,
       [MAX_ATTEMPTS, MAX_PER_RUN],
     );
     await client.query("COMMIT");
@@ -134,7 +239,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       const result = await client.query(sql);
       context[key] = result.rows;
     };
-    await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
+    await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE owner_email=(SELECT email FROM public.staff_accounts WHERE role='owner' AND is_active=TRUE ORDER BY created_at LIMIT 1) AND verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
     switch (agentKey) {
       case "central-manager":
         await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready FROM public.lado_agents ORDER BY agent_key");
@@ -300,10 +405,11 @@ async function executeDraft(task: ClaimedTask) {
   const policyEvaluation = await evaluateTaskPolicy(task);
   const businessContext = await loadAgentContext(agent.key);
   const contextData = businessContext.data as Record<string, unknown>;
-  const result: DraftResult = evaluateLadoAgentTask({
+  const skillExecution = agentSkillRegistry.execute({
     agentKey: agent.key, agentName: agent.name, title: task.title,
     instruction: task.instruction, context: contextData,
   });
+  const result: DraftResult = skillExecution.result;
   const verifiedKnowledge = Array.isArray(contextData.verified_business_knowledge)
     ? contextData.verified_business_knowledge as Array<{ title?: string; category?: string; content?: string; source_label?: string; source_url?: string; verified_at?: string }>
     : [];
@@ -329,7 +435,17 @@ async function executeDraft(task: ClaimedTask) {
       : [];
     const updated = await client.query(
       "UPDATE public.lado_agent_tasks SET status='completed',result=$2::jsonb,last_error=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND status='running' RETURNING id",
-      [task.id, JSON.stringify({ ...result, policy_evaluation: policyEvaluation, delegated_tasks: delegatedTasks, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false })],
+      [task.id, JSON.stringify({
+        ...result,
+        skill_id: skillExecution.skillId,
+        skill_version: skillExecution.skillVersion,
+        approval_gate: skillExecution.approvalGate,
+        policy_evaluation: policyEvaluation,
+        delegated_tasks: delegatedTasks,
+        execution_mode: skillExecution.executionMode,
+        ai_provider_called: skillExecution.aiProviderCalled,
+        external_actions_taken: skillExecution.externalActionsTaken,
+      })],
     );
     if (!updated.rowCount) throw new Error("Task lease was lost before result commit.");
     const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
