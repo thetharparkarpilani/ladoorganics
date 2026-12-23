@@ -5,9 +5,6 @@ export type AgentSkillDefinitionSource = {
   domain: string;
   risk: string;
   allowedActions: readonly string[];
-  inputSchema: Record<string, unknown>;
-  outputSchema: Record<string, unknown>;
-  errorHandling: string;
 };
 
 export type AgentSkillInput = {
@@ -42,6 +39,9 @@ export type LadoAgentSkillMetadata = {
   aiProviderCalled: false;
   externalActionsEnabled: false;
   allowedActions: readonly string[];
+  inputSchema: Record<string, unknown>;
+  outputSchema: Record<string, unknown>;
+  errorHandling: string;
 };
 
 type LadoAgentSkillDefinition = LadoAgentSkillMetadata & {
