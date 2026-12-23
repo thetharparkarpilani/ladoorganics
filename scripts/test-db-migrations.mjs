@@ -54,12 +54,13 @@ try {
   await run("INSERT INTO public.ai_knowledge(category,title,question_patterns,answer,is_published) VALUES('support','Unpublished FAQ test','hidden test','This must not enter verified knowledge.',FALSE)");
   const migration046 = await readFile(new URL("../db/migrations/046_seed_central_ai_published_faq_knowledge.sql", import.meta.url), "utf8");
   await run(migration046);
-  const seededFaq = await run("SELECT owner_email,category,title,content,source_url,verification_status,verified_by FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
+  const seededFaq = await run("SELECT owner_email,category,title,content,source_url,verification_status,verified_by,expires_at FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
   assert.equal(seededFaq.rows.length, 1);
   assert.equal(seededFaq.rows[0].owner_email, "owner@example.com");
   assert.equal(seededFaq.rows[0].category, "customer_support");
   assert.equal(seededFaq.rows[0].verification_status, "verified");
   assert.equal(seededFaq.rows[0].verified_by, "system:published-faq-migration");
+  assert.ok(seededFaq.rows[0].expires_at, "Migrated FAQ knowledge must have a freshness expiry.");
   assert.match(seededFaq.rows[0].content, /where can I get help/);
   assert.match(seededFaq.rows[0].content, /Contact the Lado Organics support team/);
   await run(migration046);
@@ -73,6 +74,12 @@ try {
   const verifiedKnowledgeContext = await run(knowledgeQueryMatch[1]);
   assert.equal(verifiedKnowledgeContext.rows.length, 1);
   assert.equal(verifiedKnowledgeContext.rows[0].title, "Published FAQ test");
+  await run("UPDATE public.ai_knowledge SET is_published=FALSE WHERE id=$1::uuid", [publishedFaq.rows[0].id]);
+  await run(migration046);
+  const staleFaq = await run("SELECT verification_status FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
+  assert.equal(staleFaq.rows[0].verification_status, "stale", "Unpublished source FAQs must be removed from verified agent context.");
+  const staleKnowledgeContext = await run(knowledgeQueryMatch[1]);
+  assert.equal(staleKnowledgeContext.rows.length, 0);
   const connectCardMigration = await readFile(new URL("../supabase/migrations/20261223051556_connect_card_engagement.sql", import.meta.url), "utf8");
   await run(connectCardMigration);
   const connectEventAccess = await run(`SELECT c.relrowsecurity AS rls,
