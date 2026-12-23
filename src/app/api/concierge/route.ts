@@ -659,7 +659,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!reply && !otherScript) {
-      const keywordFallback = findKeywordTopic(lookupQuery, knowledge);
+      const keywordFallback = await dispatchLadoCustomerSkillResolver("customer.knowledge.keyword_fallback", () => findKeywordTopic(lookupQuery, knowledge));
       if (keywordFallback) {
         const localized = localizedKnowledgeAnswer(keywordFallback.title, keywordFallback.answer, locale);
         reply = `${greetLead}${appendContinuationPrompt(localized, keywordFallback.title, locale)}`;
