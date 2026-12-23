@@ -75,6 +75,7 @@ test("Connect Card, WhatsApp, farm map and explicit website navigation are deter
 test("unrelated and ambiguous questions do not get forced into a customer skill", () => {
   assert.equal(executeLadoCustomerSkill("Tell me a joke", "en", context), null);
   assert.equal(executeLadoCustomerSkill("What is the price of ghee?", "en", context), null);
+  assert.equal(executeLadoCustomerSkill("Can you explain the next step?", "en", context), null);
   assert.equal(executeLadoCustomerSkill("I need an address for my parcel", "en", context), null);
 });
 
