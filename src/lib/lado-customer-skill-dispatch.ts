@@ -1,4 +1,4 @@
-import { LADO_CUSTOMER_SKILL_CATALOG } from "@/lib/lado-customer-skills";
+import { LADO_CUSTOMER_SKILL_CATALOG } from "./lado-customer-skills.ts";
 
 const registeredSkillIds = new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id));
 
