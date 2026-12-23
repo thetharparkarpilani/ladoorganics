@@ -1,24 +1,15 @@
 import crypto from "crypto";
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { hasAdminCapability, type AdminCapability, type AdminRole } from "@/lib/admin-capabilities";
 
-export type AdminCapability = "dashboard" | "analytics" | "operations" | "finance" | "inventory" | "support" | "content" | "communications" | "staff";
-export type AdminActor = { email: string; role: "owner" | "manager" | "orders" | "inventory" | "support" | "content" | "communications" | "viewer" };
+export type { AdminCapability } from "@/lib/admin-capabilities";
+export type AdminActor = { email: string; role: AdminRole };
 
 function safeEqual(aValue: string, bValue: string) {
   const a=Buffer.from(aValue,"utf8");const b=Buffer.from(bValue,"utf8");
   return a.length===b.length&&crypto.timingSafeEqual(a,b);
 }
-
-const ROLE_CAPABILITIES: Record<Exclude<AdminActor["role"],"owner">,AdminCapability[]> = {
-  manager:["dashboard","analytics","operations","finance","inventory","support","content","communications","staff"],
-  orders:["dashboard","analytics","operations"],
-  inventory:["dashboard","analytics","inventory"],
-  support:["dashboard","support"],
-  content:["dashboard","content"],
-  communications:["dashboard","communications"],
-  viewer:["dashboard","analytics"],
-};
 
 function getOwnerEmails(): Set<string> {
   const raw = process.env.ADMIN_OWNER_EMAILS || "";
@@ -84,8 +75,7 @@ async function resolveAdminIdentity(req: NextRequest): Promise<{ actor: AdminAct
 export async function getAdminActor(req: NextRequest, capability: AdminCapability): Promise<AdminActor | null> {
   const { actor } = await resolveAdminIdentity(req);
   if (!actor) return null;
-  if (actor.role === "owner") return actor;
-  if (!ROLE_CAPABILITIES[actor.role]?.includes(capability)) return null;
+  if (!hasAdminCapability(actor.role, capability)) return null;
   return actor;
 }
 
