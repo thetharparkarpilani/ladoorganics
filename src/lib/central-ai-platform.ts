@@ -61,7 +61,7 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
   if (/for (?:the )?(?:customer|supplier|order|product)\b/i.test(objective) && !/\b(?:id|number|sku|email|reference)\b/i.test(objective)) {
     missingInformation.push("Identify the exact customer, supplier, order or product before any record-specific work.");
   }
-  if (/deploy|publish|send|refund|price|delete|\bpost(?:ing)?\s+(?:to|on)\b/i.test(objective)) {
+  if (/deploy|publish|send|refund|price|delete/i.test(objective)) {
     missingInformation.push("The exact target, intended change and required owner approval must be confirmed before execution.");
   }
 
