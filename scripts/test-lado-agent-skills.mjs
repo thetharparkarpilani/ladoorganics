@@ -43,7 +43,7 @@ test("every registered agent has one unique deterministic executable skill", () 
   const skills = registry.list();
   assert.equal(skills.length, LADO_AGENT_DEFINITIONS.length);
   assert.equal(skills.length, 16);
-  assert.equal(skills.length + LADO_CUSTOMER_SKILL_CATALOG.length, 60);
+  assert.equal(skills.length + LADO_CUSTOMER_SKILL_CATALOG.length, 61);
   assert.equal(new Set(skills.map((skill) => skill.id)).size, skills.length);
   assert.deepEqual(skills.map((skill) => skill.agentKey).sort(), LADO_AGENT_DEFINITIONS.map((agent) => agent.key).sort());
   for (const skill of skills) {
