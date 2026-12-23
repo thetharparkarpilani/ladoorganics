@@ -48,6 +48,7 @@ test("every registered agent has one unique deterministic executable skill", () 
   assert.deepEqual(skills.map((skill) => skill.agentKey).sort(), LADO_AGENT_DEFINITIONS.map((agent) => agent.key).sort());
   for (const skill of skills) {
     assert.equal(skill.executionMode, "deterministic_no_ai");
+    assert.equal(skill.implementation, "agent_workflow_handler");
     assert.equal(skill.aiProviderCalled, false);
     assert.equal(skill.externalActionsEnabled, false);
     assert.equal(skill.approvalGate, "task_policy_before_execution");
