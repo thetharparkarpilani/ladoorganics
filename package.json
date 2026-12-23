@@ -30,11 +30,12 @@
     "test:website-unit": "node --experimental-strip-types --test scripts/test-website-unit.mjs",
     "test:customer-inputs": "node --experimental-strip-types --test scripts/test-customer-input-validation.mjs",
     "test:route-inventory": "node scripts/test-route-inventory.mjs",
-    "test:all": "npm run test:website-unit && npm run test:customer-inputs && npm run test:admin-capabilities && npm run test:razorpay-signature && npm run test:route-inventory && npm run test:lado-ai && npm run test:lado-agents && npm run test:lado-agent-rules && npm run test:gemini-transport && npm run test:roadmap && npm run test:central-ai-platform && npm run test:admin-workspace && npm run test:roadmap-phase && npm run test:backend-security && npm run test:production-readiness && npm run test:full-roadmap",
+    "test:all": "npm run test:website-unit && npm run test:customer-inputs && npm run test:admin-capabilities && npm run test:razorpay-signature && npm run test:route-inventory && npm run test:lado-ai && npm run test:lado-agents && npm run test:lado-agent-rules && npm run test:gemini-transport && npm run test:roadmap && npm run test:central-ai-platform && npm run test:admin-workspace && npm run test:roadmap-phase && npm run test:backend-security && npm run test:production-readiness && npm run test:full-roadmap && npm run test:google-reviews-ordering",
     "test:website-e2e": "playwright test --config=playwright.config.cjs",
     "test:full-site": "npm run test:all && npm run test:website-e2e",
     "test:admin-capabilities": "node --experimental-strip-types scripts/test-admin-capabilities.mjs",
-    "test:razorpay-signature": "node --experimental-strip-types scripts/test-razorpay-webhook-signature.mjs"
+    "test:razorpay-signature": "node --experimental-strip-types scripts/test-razorpay-webhook-signature.mjs",
+    "test:google-reviews-ordering": "node --experimental-strip-types --test scripts/test-google-reviews-ordering.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

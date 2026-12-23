@@ -5,6 +5,7 @@
 - `npm run test:website-unit` — deterministic unit tests for reusable domain and presentation helpers.
 - `npm run test:customer-inputs` — checkout/customer field validation, including Indian mobile numbers, email, name, PIN code and address boundaries.
 - `npm run test:route-inventory` — checks the tracked App Router inventory, page exports and API handler exports.
+- `npm run test:google-reviews-ordering` — verifies India-local delivery-date boundaries, persisted idempotent dates, and survey eligibility for confirmed orders only.
 - `npm run test:website-e2e` — Chromium browser coverage for every inventoried page, every exported API method, anonymous security boundaries and core customer journeys.
 - Before running the browser suite locally, install its pinned runner and browser: `npm install --no-save --package-lock=false @playwright/test@1.66.1 @axe-core/playwright@4.11.0` followed by `npx playwright install --with-deps chromium firefox webkit`.
 - `npm run test:full-site` — runs all deterministic suites followed by the full browser/API suite.
