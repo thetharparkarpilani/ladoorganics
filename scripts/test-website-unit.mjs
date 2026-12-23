@@ -36,7 +36,7 @@ test("connect-card URL safely trims, bounds and encodes parameters", () => {
   assert.ok(parsed.searchParams.get("subtitle"));
   assert.equal(parsed.searchParams.get("ref"), "LADO-123");
   assert.equal(parsed.searchParams.get("path"), "/store/ghee");
-  assert.equal(parsed.searchParams.get("v"), "5");
+  assert.equal(parsed.searchParams.get("v"), "8");
   assert.equal(buildConnectCardImageUrl({format:"square"}).includes("format=square"), true);
   assert.equal(buildConnectCardImageUrl({title:"x".repeat(120)}).length > 0, true);
   const longUrl = new URL(buildConnectCardImageUrl({title:"x".repeat(120)}), "https://ladoorganics.in");
