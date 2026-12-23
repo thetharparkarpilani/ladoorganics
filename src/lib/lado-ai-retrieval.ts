@@ -254,14 +254,13 @@ const SINGLE_KEYWORD_TOPICS: Record<string, string> = {
 };
 
 export function findKeywordTopic(question: string, entries: RetrievalEntry[]): RetrievalEntry | null {
+  // This bridge is intentionally limited to a single meaningful topic token.
+  // Multi-word questions must pass the confidence-ranked FAQ matcher instead.
   const tokens = meaningfulTokens(question);
-  for (const token of tokens) {
-    const targetTitle = SINGLE_KEYWORD_TOPICS[token];
-    if (!targetTitle) continue;
-    const match = entries.find((entry) => entry.title.toLowerCase() === targetTitle.toLowerCase());
-    if (match) return match;
-  }
-  return null;
+  if (tokens.length !== 1) return null;
+  const targetTitle = SINGLE_KEYWORD_TOPICS[tokens[0]];
+  if (!targetTitle) return null;
+  return entries.find((entry) => entry.title.toLowerCase() === targetTitle.toLowerCase()) || null;
 }
 
 export function findLocalAnswer(question: string, entries: RetrievalEntry[]): RetrievalEntry | null {
