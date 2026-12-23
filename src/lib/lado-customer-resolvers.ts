@@ -147,8 +147,10 @@ export function resolveLadoLiveCatalogAnswer(
     const current = matched.get(slug) || { name, variants: [] };
     const label = clean(row.variant_label, 60);
     const priceRaw = row.price_inr;
+    const stockRaw = row.stock_qty;
     const price = typeof priceRaw === "number" || (typeof priceRaw === "string" && priceRaw.trim()) ? Number(priceRaw) : Number.NaN;
-    if (label && Number.isFinite(price) && price >= 0) current.variants.push({ label, priceInr: price });
+    const stock = typeof stockRaw === "number" || (typeof stockRaw === "string" && stockRaw.trim()) ? Number(stockRaw) : 0;
+    if (label && Number.isFinite(price) && price >= 0 && Number.isFinite(stock) && stock > 0) current.variants.push({ label, priceInr: price });
     matched.set(slug, current);
   }
 
