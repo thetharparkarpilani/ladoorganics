@@ -229,7 +229,7 @@ const definitions: SkillDefinition[] = [
     requiredPermissions: ["public:read"],
     requiresApproval: false,
     matches(message) {
-      return /\\b(order status|my order|track(?:ing)? order|order history|invoice|delivery status|where is my order)\\b|मेरा ऑर्डर|म्हारो ऑर्डर|ऑर्डर स्थिति|ऑर्डर हिस्ट्री|ऑर्डर ट्रैक/i.test(normalize(message));
+      return /\b(order status|my order|track(?:ing)? order|order history|invoice|delivery status|where is my order)\b|मेरा ऑर्डर|म्हारो ऑर्डर|ऑर्डर स्थिति|ऑर्डर हिस्ट्री|ऑर्डर ट्रैक/i.test(normalize(message));
     },
     execute(_message, locale, context) {
       const reply = locale === "hi"
@@ -253,10 +253,10 @@ const definitions: SkillDefinition[] = [
     requiredPermissions: ["public:read"],
     requiresApproval: false,
     matches(message) {
-      return /\\b(speak to (a )?(human|person|someone)|talk to (a )?(human|person|someone)|contact (customer )?support|customer care|talk to your team)\\b|टीम से बात|किसी से बात|मदद चाहिए/i.test(normalize(message));
+      return /\b(speak to (a )?(human|person|someone)|talk to (a )?(human|person|someone)|contact (customer )?support|customer care|talk to your team)\b|टीम से बात|किसी से बात|मदद चाहिए/i.test(normalize(message));
     },
     execute(_message, locale, context) {
-      const digits = context.whatsappNumber.replace(/\\D/g, "");
+      const digits = context.whatsappNumber.replace(/\D/g, "");
       const reply = locale === "hi"
         ? "ज़रूर — हमारी टीम से सीधे संपर्क करने के लिए WhatsApp या Contact पेज खोलें। मैं आपकी ओर से कोई संदेश नहीं भेजूँगा।"
         : locale === "ma"
@@ -278,7 +278,7 @@ const definitions: SkillDefinition[] = [
     requiredPermissions: ["public:read"],
     requiresApproval: false,
     matches(message) {
-      return /\\b(how to order|how do i order|how can i order|place an order|checkout process|how do i checkout|how can i buy|buy from lado|purchase from lado)\\b|ऑर्डर कैसे करें|कैसे मंगवाएं|खरीदने का तरीका/i.test(normalize(message));
+      return /\b(how to order|how do i order|how can i order|place an order|checkout process|how do i checkout|how can i buy|buy from lado|purchase from lado)\b|ऑर्डर कैसे करें|कैसे मंगवाएं|खरीदने का तरीका/i.test(normalize(message));
     },
     execute(_message, locale, context) {
       const reply = locale === "hi"
