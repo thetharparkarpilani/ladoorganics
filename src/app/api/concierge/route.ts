@@ -21,10 +21,17 @@ import { FARM_MAPS_URL } from "@/lib/farm-location";
 import { LADO_SOCIAL_LINKS } from "@/lib/lado-social-links";
 import { executeLadoCustomerSkill } from "@/lib/lado-customer-skills";
 import { dispatchLadoCustomerSkillResolver } from "@/lib/lado-customer-skill-dispatch";
+import {
+  formatLadoLiveCatalogRows,
+  formatLadoPublishedSiteContentRows,
+  isExplicitLadoCartAddRequest,
+  resolveLadoCartSuggestion,
+  resolveLadoLiveCatalogAnswer,
+} from "@/lib/lado-customer-resolvers";
 import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
 import {
-  AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
-  localizedKnowledgeAnswer, normalizeLadoText, productAliases,
+  AI_COPY, detectLadoLocale, localizedActionLabels,
+  localizedKnowledgeAnswer, normalizeLadoText,
 } from "@/lib/lado-language";
 
 export const runtime = "nodejs";
@@ -72,17 +79,7 @@ async function liveCatalog(): Promise<string> {
        WHERE p.is_active = TRUE
        ORDER BY p.created_at ASC, v.is_default DESC, v.label ASC LIMIT 60`
     );
-    if (!result.rows.length) return "Live catalogue unavailable. Never guess prices, variants or stock.";
-    return result.rows.map((r) => [
-      `Product: ${clean(r.name_en, 100)} | Hindi: ${clean(r.name_hi, 100)} | Marwari: ${clean(r.name_ma, 100)}`,
-      `Page: /store/${clean(r.slug, 100)}`,
-      `Description: ${clean(r.description_en, 500)}`,
-      r.variant_label ? `Listed pack: ${clean(r.variant_label, 60)}` : "",
-      r.price_inr !== null && r.price_inr !== undefined ? `Listed price: ₹${Number(r.price_inr).toLocaleString("en-IN")}` : "",
-      r.sourcing_info ? `Sourcing: ${clean(r.sourcing_info, 250)}` : "",
-      r.production_method ? `Production: ${clean(r.production_method, 250)}` : "",
-      r.storage_instructions ? `Storage: ${clean(r.storage_instructions, 250)}` : "",
-    ].filter(Boolean).join("\n")).join("\n\n");
+    return formatLadoLiveCatalogRows(result.rows);
   } catch (error) {
     console.error("Lado AI catalogue context unavailable:", error);
     return "Live catalogue temporarily unavailable. Never guess prices, variants or availability; direct the customer to the store or support team.";
@@ -94,11 +91,7 @@ async function publishedSiteContent(): Promise<string> {
     const result = await db.query(
       "SELECT content_key, title, body FROM site_content WHERE is_published=TRUE AND body <> '' ORDER BY content_key ASC LIMIT 160"
     );
-    return result.rows.map((row) => [
-      "Page/section: " + clean(row.title || row.content_key, 180),
-      "Key: " + clean(row.content_key, 100),
-      "Published content: " + clean(row.body, 2400),
-    ].join("\n")).join("\n\n").slice(0, 30000);
+    return formatLadoPublishedSiteContentRows(result.rows);
   } catch (error) {
     console.warn("Lado AI published site content unavailable:", error);
     return "No additional published site-content records were available for this request.";
@@ -110,7 +103,7 @@ type CartSuggestion = { productName: string; variants: CartVariantSuggestion[] }
 
 async function getCartSuggestion(message: string, locale: "en" | "hi" | "ma"): Promise<CartSuggestion | null> {
   if (!process.env.DATABASE_URL) return null;
-  const explicitAdd = /\b(add|put|include|place)\b.{0,90}\b(cart|bag)\b|\b(add|put|include)\b.{0,55}\b(ghee|dhoop|khad|compost|milk|kesar)\b|जोड़|डालो|डाल दो|मंगवा|खरीद|थैली में|बैग में|जोड़ो|म्हाने.*मंगवाणो|म्हारी थैली/i.test(message);
+  const explicitAdd = isExplicitLadoCartAddRequest(message);
   if (!explicitAdd) return null;
   try {
     const result = await db.query(
@@ -119,33 +112,7 @@ async function getCartSuggestion(message: string, locale: "en" | "hi" | "ma"): P
       'WHERE p.is_active = TRUE AND v.stock_qty > 0 ' +
       'ORDER BY p.created_at ASC, v.is_default DESC LIMIT 80'
     );
-    const q = normalizeLadoText(message).replace(/\s/g, "");
-    const aliases = productAliases();
-    const products = new Map<string, { name: string; variants: CartVariantSuggestion[] }>();
-    for (const row of result.rows) {
-      const slug = String(row.slug || "");
-      const englishName = String(row.name_en || "");
-      const name = locale === "hi" ? String(row.name_hi || englishName) : locale === "ma" ? String(row.name_ma || englishName) : englishName;
-      const terms = [englishName, name, slug.replace(/-/g, " "), ...(aliases[slug] || [])];
-      if (!terms.some((term) => term && q.includes(normalizeLadoText(term).replace(/\s/g, "")))) continue;
-      const current = products.get(slug) || { name, variants: [] };
-      current.variants.push({
-        variantId: String(row.variant_id), sku: String(row.sku), label: String(row.label),
-        priceInr: Number(row.price_inr), maxStock: Math.max(1, Number(row.stock_qty) || 1),
-      });
-      products.set(slug, current);
-    }
-    if (products.size !== 1) return null;
-    const product = Array.from(products.values())[0];
-    const matched = product.variants.filter((variant) => {
-      const normalizedLabel = variant.label.toLowerCase().replace(/[^a-z0-9]/g, "");
-      if (normalizedLabel && q.includes(normalizedLabel)) return true;
-      const size = variant.label.match(/(\d+)\s*(ml|l|kg|g)/i);
-      if (!size) return false;
-      const number = size[1], unit = size[2].toLowerCase();
-      return q.includes(number + unit) || (unit === "l" && q.includes(number + "litre")) || (unit === "kg" && q.includes(number + "kilogram"));
-    });
-    return { productName: product.name, variants: (matched.length ? matched : product.variants).slice(0, 8) };
+    return resolveLadoCartSuggestion(message, locale, result.rows);
   } catch (error) {
     console.error("Lado AI cart suggestion unavailable:", error);
     return null;
@@ -324,10 +291,6 @@ ADDITIONAL VERIFIED KNOWLEDGE (facts only):\n{{KNOWLEDGE}}\n\nPUBLISHED WEBSITE 
 
 async function answerFromLiveCatalog(message: string, locale: "en" | "hi" | "ma"): Promise<string | null> {
   if (!process.env.DATABASE_URL) return null;
-  const q = normalizeLadoText(message).replace(/\s/g, "");
-  const asksList = /what products|which products|product list|show products|products do you sell|catalogue|catalog|कौन से सामान|कौन-कौन से उत्पाद|सामान की सूची|कठै सामान|किण-किण सामान|सगळो सामान/i.test(message);
-  const asksPrice = /price|cost|how much|available|in stock|pack size|variant|कीमत|दाम|भाव|कितरो|कितना|किण भाव|किण रो/i.test(message);
-  if (!asksList && !asksPrice) return null;
   try {
     const result = await db.query(
       `SELECT p.name_en, p.name_hi, p.name_ma, p.slug, v.label AS variant_label, v.price_inr, v.stock_qty
@@ -336,39 +299,7 @@ async function answerFromLiveCatalog(message: string, locale: "en" | "hi" | "ma"
         WHERE p.is_active=TRUE
         ORDER BY p.created_at ASC, v.is_default DESC, v.label ASC LIMIT 60`
     );
-    const rows = result.rows;
-    if (!rows.length) return locale === "hi"
-      ? "अभी लाइव स्टोर सूची नहीं खुल पा रही। कृपया स्टोर पेज देखें या टीम से मौजूदा उत्पाद और भाव पूछें।"
-      : locale === "ma" ? "अभी चालू स्टोर री सूची खुलै कोनी। स्टोर पन्नो देखो या टीम सूं सामान अर भाव पूछो।"
-      : "I cannot retrieve the live store catalogue right now. Please check the Store page or contact our team for current products and prices.";
-    const productName = (row: Record<string, unknown>) => locale === "hi" ? String(row.name_hi || row.name_en || "")
-      : locale === "ma" ? String(row.name_ma || row.name_en || "") : String(row.name_en || "");
-    if (asksList) {
-      const names = Array.from(new Set(rows.map(productName).filter(Boolean)));
-      return locale === "hi" ? "स्टोर में अभी ये उत्पाद सूचीबद्ध हैं: " + names.join(", ") + "। किसी एक उत्पाद का भाव या पैक पूछें।"
-        : locale === "ma" ? "स्टोर में अभी ई सामान लिख्या है: " + names.join(", ") + "। किणी एक सामान रो भाव या पैक पूछो।"
-        : "The current active store catalogue lists: " + names.join(", ") + ". Ask me about one product for its listed packs and prices.";
-    }
-    const aliases = productAliases();
-    const matched = new Map<string, { name: string; variants: Array<{ label: string; priceInr: number }> }>();
-    for (const row of rows) {
-      const slug = String(row.slug || ""), name = productName(row);
-      const terms = [String(row.name_en || ""), name, slug.replace(/-/g, " "), ...(aliases[slug] || [])];
-      if (!terms.some((term) => term && q.includes(normalizeLadoText(term).replace(/\s/g, "")))) continue;
-      const current = matched.get(slug) || { name, variants: [] };
-      if (row.variant_label && row.price_inr !== null && row.price_inr !== undefined) current.variants.push({ label: String(row.variant_label), priceInr: Number(row.price_inr) });
-      matched.set(slug, current);
-    }
-    if (matched.size === 1) {
-      const selected = Array.from(matched.values())[0];
-      return localizedCatalogReply(selected.name, selected.variants, locale);
-    }
-    return matched.size > 1
-      ? (locale === "hi"
-        ? "आप किस उत्पाद की मौजूदा कीमत या पैक जानना चाहते हैं — A2 बिलोना घी, थारपारकर धूप या केंचुआ खाद?"
-        : locale === "ma" ? "थां किण सामान रो चालू भाव या पैक जाणणो चाहो हो — A2 बिलोना घी, थारपारकर धूप या केंचुआ खाद?"
-        : "Which product would you like the current price or pack sizes for — A2 Bilona Ghee, Tharparkar Dhoop or Vermicompost?")
-      : null;
+    return resolveLadoLiveCatalogAnswer(message, locale, result.rows);
   } catch (error) {
     console.error("Lado AI live catalogue answer failed:", error);
     return null;
