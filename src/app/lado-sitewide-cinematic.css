@@ -25,7 +25,7 @@ body {
 .lado-sitewide-atmosphere img {
   object-fit: cover;
   object-position: center 44%;
-  opacity: 0.24;
+  opacity: 0.44;
   filter: saturate(0.82) contrast(0.96);
 }
 
@@ -34,7 +34,7 @@ body {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(250, 244, 230, 0.16), rgba(255, 253, 246, 0.48)),
+    linear-gradient(180deg, rgba(250, 244, 230, 0.08), rgba(255, 253, 246, 0.28)),
     radial-gradient(ellipse at 50% 0%, rgba(233, 199, 107, 0.12), transparent 64%);
 }
 
@@ -54,9 +54,9 @@ body {
   background:
     linear-gradient(
       180deg,
-      rgba(250, 244, 230, 0.91) 0%,
-      rgba(255, 253, 246, 0.95) 54%,
-      rgba(245, 237, 224, 0.93) 100%
+      rgba(250, 244, 230, 0.78) 0%,
+      rgba(255, 253, 246, 0.86) 54%,
+      rgba(245, 237, 224, 0.82) 100%
     ) !important;
 }
 
@@ -68,9 +68,9 @@ body {
   background:
     linear-gradient(
       118deg,
-      rgba(8, 30, 18, 0.88) 0%,
-      rgba(18, 55, 34, 0.78) 58%,
-      rgba(11, 36, 22, 0.86) 100%
+      rgba(8, 30, 18, 0.74) 0%,
+      rgba(18, 55, 34, 0.66) 58%,
+      rgba(11, 36, 22, 0.76) 100%
     ) !important;
   border-color: rgba(233, 199, 107, 0.48) !important;
   box-shadow: 0 24px 60px rgba(10, 30, 18, 0.18);
@@ -94,7 +94,7 @@ body {
 @media (max-width: 760px) {
   .lado-sitewide-atmosphere img {
     object-position: center 38%;
-    opacity: 0.17;
+    opacity: 0.34;
   }
 
   .lado-heritage-hero,
@@ -265,7 +265,7 @@ body {
   border: 1px solid rgba(225,194,132,.42) !important;
   border-radius: 30px !important;
   background:
-    linear-gradient(112deg, rgba(8,29,18,.94), rgba(20,57,36,.88) 56%, rgba(21,54,35,.76)) !important;
+    linear-gradient(112deg, rgba(8,29,18,.82), rgba(20,57,36,.76) 56%, rgba(21,54,35,.68)) !important;
   box-shadow: 0 28px 78px rgba(13,37,22,.22);
 }
 .product-detail-hero::before {
