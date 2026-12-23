@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import {
   formatLadoLiveCatalogRows,
@@ -97,4 +98,13 @@ test("published site content formatter ignores empty rows, strips controls and e
   assert.doesNotMatch(formatted, /Empty/);
   const huge = formatLadoPublishedSiteContentRows([{ content_key: "large", title: "Large", body: "x".repeat(40000) }]);
   assert.equal(huge.length, 30000);
+});
+
+test("concierge database-backed routes delegate to the isolated resolver helpers", async () => {
+  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  assert.match(route, /formatLadoLiveCatalogRows\(result\.rows\)/);
+  assert.match(route, /formatLadoPublishedSiteContentRows\(result\.rows\)/);
+  assert.match(route, /isExplicitLadoCartAddRequest\(message\)/);
+  assert.match(route, /resolveLadoCartSuggestion\(message, locale, result\.rows\)/);
+  assert.doesNotMatch(route, /productAliases\(\)/);
 });
