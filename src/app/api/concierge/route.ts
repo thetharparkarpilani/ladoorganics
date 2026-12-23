@@ -21,7 +21,7 @@ import { FARM_MAPS_URL } from "@/lib/farm-location";
 import { LADO_SOCIAL_LINKS } from "@/lib/lado-social-links";
 import { executeLadoCustomerSkill } from "@/lib/lado-customer-skills";
 import { dispatchLadoCustomerSkillResolver } from "@/lib/lado-customer-skill-dispatch";
-import { formatLadoLiveCatalogRows, formatLadoPublishedSiteContentRows, resolveLadoCartSuggestion } from "@/lib/lado-customer-resolvers";
+import { formatLadoLiveCatalogRows, formatLadoPublishedSiteContentRows, isExplicitLadoCartAddRequest, resolveLadoCartSuggestion } from "@/lib/lado-customer-resolvers";
 import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
 import {
   AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
@@ -97,7 +97,7 @@ type CartSuggestion = { productName: string; variants: CartVariantSuggestion[] }
 
 async function getCartSuggestion(message: string, locale: "en" | "hi" | "ma"): Promise<CartSuggestion | null> {
   if (!process.env.DATABASE_URL) return null;
-  const explicitAdd = /\\b(add|put|include|place)\\b.{0,90}\\b(cart|bag)\\b|\\b(add|put|include)\\b.{0,55}\\b(ghee|dhoop|khad|compost|milk|kesar)\\b|जोड़|डालो|डाल दो|मंगवा|खरीद|थैली में|बैग में|जोड़ो|म्हाने.*मंगवाणो|म्हारी थैली/i.test(message);
+  const explicitAdd = isExplicitLadoCartAddRequest(message);
   if (!explicitAdd) return null;
   try {
     const result = await db.query(
