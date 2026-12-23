@@ -88,6 +88,7 @@ const definitions: SkillDefinition[] = [
         X: ["twitter", "x.com", "on x", "ट्विटर"],
       };
       const selected = context.socialLinks.filter((profile) => {
+        if (profile.name === "X") return /\\b(?:x|twitter|x\\.com)\\b/.test(q);
         const terms = aliases[profile.name] || [profile.name.toLowerCase()];
         return terms.some((term) => q.includes(term));
       });
