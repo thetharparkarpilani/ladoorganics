@@ -663,3 +663,27 @@
 .product-detail-variant.is-active :where(strong, span, small) {
   color: inherit !important;
 }
+
+
+/* Keep the storefront inside narrow mobile viewports despite legacy padding rules. */
+.store-page { box-sizing: border-box; max-width: 100%; }
+
+
+/* Store page width uses border-box sizing; avoid double-counting the page gutter on phones. */
+.store-page { width: min(1280px, 100%); max-width: 100%; margin-inline: auto; box-sizing: border-box; }
+
+
+/* Constrain storefront cards and allow long brand captions to wrap on compact phones. */
+@media (max-width: 420px) {
+  .store-page { width: min(1280px, calc(100% - 8px)); }
+  .store-product-grid, .store-product-card, .store-product-media { width: 100%; min-width: 0; max-width: 100%; }
+  .store-product-art small { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; font-size: 7px; letter-spacing: .1em; }
+  .store-category-tabs { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
+}
+
+
+@media (max-width: 420px) {
+  main.store-page { width: calc(100% - 8px) !important; margin-inline: auto !important; padding-inline: 12px !important; box-sizing: border-box !important; }
+  main.store-page > div, .store-product-grid, .store-product-card, .store-product-media, .store-product-art { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .store-product-art small { display: block; width: 100%; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; font-size: 7px; letter-spacing: .08em; }
+}
