@@ -92,6 +92,66 @@ try {
   const agentAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.lado_agents','SELECT') AS auth_select, has_table_privilege('anon','public.lado_agent_tasks','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.lado_agents'::regclass");
   assert.deepEqual(agentAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
 
+  // Execute the exact read-only provenance query used by the live agent worker.
+  const workerSource = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const workerQueryStart = workerSource.indexOf("const readOnlyAuthorization = await db.query(");
+  const workerTemplateStart = workerSource.indexOf("\`", workerQueryStart);
+  const workerTemplateEnd = workerSource.indexOf("\`", workerTemplateStart + 1);
+  assert.ok(workerQueryStart >= 0 && workerTemplateStart >= 0 && workerTemplateEnd > workerTemplateStart);
+  const readOnlyAuthorizationSql = workerSource.slice(workerTemplateStart + 1, workerTemplateEnd);
+  await run("UPDATE public.lado_agents SET enabled=TRUE,runtime_ready=TRUE WHERE agent_key='central-manager'");
+
+  const dailyTaskInput = { source: "daily-enabled-agent-schedule", execution_mode: "deterministic_no_ai", external_actions_enabled: false };
+  const dailyTask = await run(
+    "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES('central-manager','Daily read-only probe','Read only verified aggregates','running',FALSE,'system:enabled-agent-schedule',$1::jsonb) RETURNING id::text",
+    [JSON.stringify(dailyTaskInput)]
+  );
+  const dailyAuthorization = await run(readOnlyAuthorizationSql, [
+    dailyTask.rows[0].id, "central-manager", "Daily read-only probe", "Read only verified aggregates", JSON.stringify(dailyTaskInput)
+  ]);
+  assert.equal(dailyAuthorization.rows.length, 1, "Owner-enabled daily read-only work should pass provenance verification.");
+  await run("UPDATE public.lado_agent_tasks SET instruction='Tampered task instruction' WHERE id=$1::uuid", [dailyTask.rows[0].id]);
+  const tamperedDailyAuthorization = await run(readOnlyAuthorizationSql, [
+    dailyTask.rows[0].id, "central-manager", "Daily read-only probe", "Read only verified aggregates", JSON.stringify(dailyTaskInput)
+  ]);
+  assert.equal(tamperedDailyAuthorization.rows.length, 0, "A task changed after claim must fail provenance verification.");
+  const externalActionInput = { ...dailyTaskInput, external_actions_enabled: true };
+  await run("UPDATE public.lado_agent_tasks SET instruction='Read only verified aggregates',input=$2::jsonb WHERE id=$1::uuid", [
+    dailyTask.rows[0].id, JSON.stringify(externalActionInput)
+  ]);
+  const externalActionAuthorization = await run(readOnlyAuthorizationSql, [
+    dailyTask.rows[0].id, "central-manager", "Daily read-only probe", "Read only verified aggregates", JSON.stringify(externalActionInput)
+  ]);
+  assert.equal(externalActionAuthorization.rows.length, 0, "A task that enables external actions must not use the read-only bypass.");
+
+  const mission = await run(
+    "INSERT INTO public.central_ai_missions(owner_email,title,objective,status,risk_level,plan,missing_information) VALUES('owner@example.com','Read-only mission probe','Review approved business aggregates','in_progress','medium','{}'::jsonb,'[]'::jsonb) RETURNING id::text"
+  );
+  const missionStep = await run(
+    "INSERT INTO public.central_ai_mission_steps(mission_id,step_order,title,description,agent_key,status,risk_level,requires_owner_approval,execution_mode,depends_on) VALUES($1::uuid,1,'Review aggregate orders','Review aggregate orders','central-manager','queued','medium',FALSE,'plan_only','{}'::int[]) RETURNING id::text",
+    [mission.rows[0].id]
+  );
+  const missionTaskInput = {
+    source: "central-ai-mission",
+    mission_id: mission.rows[0].id,
+    mission_step_id: missionStep.rows[0].id,
+    execution_mode: "deterministic_draft_only",
+    external_actions_enabled: false,
+  };
+  const missionTask = await run(
+    "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES('central-manager','Review aggregate orders','Review aggregate orders','running',FALSE,'owner@example.com',$1::jsonb) RETURNING id::text",
+    [JSON.stringify(missionTaskInput)]
+  );
+  const missionAuthorization = await run(readOnlyAuthorizationSql, [
+    missionTask.rows[0].id, "central-manager", "Review aggregate orders", "Review aggregate orders", JSON.stringify(missionTaskInput)
+  ]);
+  assert.equal(missionAuthorization.rows.length, 1, "An owner-scoped, low/medium-risk plan-only mission step may run under allow policy.");
+  await run("UPDATE public.central_ai_mission_steps SET requires_owner_approval=TRUE WHERE id=$1::uuid", [missionStep.rows[0].id]);
+  const approvalRequiredMission = await run(readOnlyAuthorizationSql, [
+    missionTask.rows[0].id, "central-manager", "Review aggregate orders", "Review aggregate orders", JSON.stringify(missionTaskInput)
+  ]);
+  assert.equal(approvalRequiredMission.rows.length, 0, "A mission step marked for owner approval cannot use the read-only bypass.");
+
   const approvalFunctionSearchPaths = await run(
     "SELECT proname,proconfig FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=ANY($1::text[])",
     [["lado_agent_approval_fingerprint", "set_lado_agent_approval_fingerprint"]]
