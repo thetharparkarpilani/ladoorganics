@@ -75,6 +75,8 @@ test("worker only bypasses per-task approval for explicit read-only allowlisted 
   assert.match(worker, /s\.risk_level IN \('low','medium'\)/);
   assert.match(worker, /external_actions_enabled'='false/);
   assert.match(worker, /automatic_read_only_authorized/);
+  assert.match(worker, /t\.status='running' AND t\.requires_approval=FALSE/);
+  assert.match(worker, /t\.assigned_agent_key=\$2 AND t\.title=\$3 AND t\.instruction=\$4 AND t\.input=\$5::jsonb/);
 });
 
 test("daily scheduler does not manufacture a synthetic owner approval", async () => {
