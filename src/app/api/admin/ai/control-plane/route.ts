@@ -251,7 +251,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Only blocked, plan-only steps with an enabled and runtime-ready specialist can be resumed." }, { status: 409, headers });
       }
       const missionRisk = maxCentralRisk(step.mission_risk_level, classifyCentralRisk(step.objective));
-      const effectiveRisk = maxCentralRisk(missionRisk, step.risk_level);
+      const effectiveRisk = maxCentralRisk(effectiveMissionRisk, step.risk_level);
       const requiresOwnerApproval = step.requires_owner_approval || effectiveRisk === "high" || effectiveRisk === "critical";
       const instruction = (step.description || step.title).slice(0,5000);
       const taskResult = await client.query(
@@ -264,7 +264,7 @@ export async function POST(req: NextRequest) {
       }
       const recoveryStatus = requiresOwnerApproval ? "needs_approval" : "queued";
       await client.query("UPDATE public.central_ai_mission_steps SET status=$2,requires_owner_approval=$3,risk_level=$4,updated_at=NOW() WHERE id=$1::uuid", [step.step_id, recoveryStatus, requiresOwnerApproval, effectiveRisk]);
-      await client.query("UPDATE public.central_ai_missions SET status=$2,risk_level=$3,completed_at=NULL,updated_at=NOW() WHERE id=$1::uuid", [missionId, requiresOwnerApproval ? "needs_approval" : "in_progress", missionRisk]);
+      await client.query("UPDATE public.central_ai_missions SET status=$2,risk_level=$3,completed_at=NULL,updated_at=NOW() WHERE id=$1::uuid", [missionId, requiresOwnerApproval ? "needs_approval" : "in_progress", effectiveRisk]);
       await client.query("INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_requeued',$3,$4::jsonb,$5)", [step.agent_key, taskId, requiresOwnerApproval ? "Blocked mission step requeued; fresh owner approval is required." : "Blocked read-only mission step requeued under the existing owner-approved mission plan.", JSON.stringify({ missionId, stepId: step.step_id, recovery: true, requiresOwnerApproval, riskLevel: effectiveRisk }), actor.email]);
       await client.query("COMMIT");
       const dispatchScheduled = scheduleMissionWorker(req);
@@ -304,6 +304,7 @@ export async function POST(req: NextRequest) {
       );
       const steps = stepsResult.rows as Array<{ id: string; step_order: number; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; risk_level: CentralRisk; requires_owner_approval: boolean; enabled: boolean | null; runtime_ready: boolean | null }>;
       if (!steps.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "This mission has no executable steps." }, { status: 409, headers }); }
+      const effectiveMissionRisk = steps.reduce((risk, step) => maxCentralRisk(risk, step.risk_level), missionRisk);
       const plannedSteps = missionPlan.steps.map((step) => step.agentKey + ":" + step.title);
       const storedSteps = steps.map((step) => (step.agent_key || "") + ":" + step.title);
       if (plannedSteps.length !== storedSteps.length || plannedSteps.some((signature, index) => signature !== storedSteps[index])) {
@@ -342,8 +343,8 @@ export async function POST(req: NextRequest) {
         await client.query("UPDATE public.central_ai_mission_steps SET status=$2,requires_owner_approval=$3,risk_level=$4,updated_at=NOW() WHERE id=$1::uuid", [step.id, stepQueueStatus, requiresOwnerApproval, effectiveRisk]);
         queued.push({ taskId, title: step.title, agentKey: step.agent_key, approvalStatus: requiresOwnerApproval ? "pending" : "not_required" });
       }
-      const approvalRequired = steps.some((step) => (step.requires_owner_approval || ["high", "critical"].includes(maxCentralRisk(missionRisk, step.risk_level))) && !["completed","skipped"].includes(step.status));
-      await client.query("UPDATE public.central_ai_missions SET status=$2,risk_level=$3,updated_at=NOW() WHERE id=$1::uuid", [missionId, approvalRequired ? "needs_approval" : "in_progress", missionRisk]);
+      const approvalRequired = steps.some((step) => (step.requires_owner_approval || ["high", "critical"].includes(maxCentralRisk(effectiveMissionRisk, step.risk_level))) && !["completed","skipped"].includes(step.status));
+      await client.query("UPDATE public.central_ai_missions SET status=$2,risk_level=$3,updated_at=NOW() WHERE id=$1::uuid", [missionId, approvalRequired ? "needs_approval" : "in_progress", effectiveMissionRisk]);
       await client.query(
         "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('mission.queued_for_approval','info','central-ai',$1,$2::jsonb)",
         [approvalRequired ? "Mission steps queued; approval is still required for the flagged steps." : "Read-only mission steps queued under explicit allow policy; no external action is enabled.", JSON.stringify({ missionId, owner: actor.email, queuedCount: queued.length, approvalRequired })],
