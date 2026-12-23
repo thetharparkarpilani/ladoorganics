@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-const [layout, atmosphere, atmosphereCss, hero, lighthouse, nextConfig] =
+const [layout, atmosphere, atmosphereCss, hero, lighthouse, nextConfig, store, productDetail] =
   await Promise.all([
     read("../src/app/layout.tsx"),
     read("../src/components/SitewideFarmAtmosphere.tsx"),
@@ -11,6 +11,8 @@ const [layout, atmosphere, atmosphereCss, hero, lighthouse, nextConfig] =
     read("../src/components/CinematicHeroStage.tsx"),
     read("../.lighthouserc.cjs"),
     read("../next.config.ts"),
+    read("../src/components/StoreCatalogExperience.tsx"),
+    read("../src/components/ProductDetailClient.tsx"),
   ]);
 
 assert.match(layout, /lado-sitewide-cinematic\.css/);
@@ -32,5 +34,13 @@ assert.match(lighthouse, /largest-contentful-paint/);
 assert.match(lighthouse, /cumulative-layout-shift/);
 assert.match(lighthouse, /total-blocking-time/);
 assert.match(nextConfig, /qualities:\s*\[60, 75\]/);
+
+assert.match(store, /Lado Organics Rustic Farm Showcase\\.png/);
+assert.match(store, /priority/);
+assert.match(store, /store-origin-strip/);
+assert.match(atmosphereCss, /\\.store-editorial-hero/);
+assert.match(atmosphereCss, /\\.store-origin-strip article/);
+assert.match(atmosphereCss, /\\.product-detail-hero/);
+assert.match(productDetail, /product-detail-page/);
 
 console.log("Cinematic theme and performance contracts passed.");
