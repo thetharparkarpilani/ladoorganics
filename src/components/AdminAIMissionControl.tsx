@@ -227,8 +227,8 @@ export default function AdminAIMissionControl() {
       </div>
     </section>
 
-    {error && <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-100">{error}</p>}
-    {notice && <p role="status" className="rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{notice}</p>}
+    {error ? <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-100">{error}</p> : null}
+    {notice ? <p role="status" className="rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{notice}</p> : null}
 
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]">
       <form onSubmit={planMission} className="space-y-4 rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
