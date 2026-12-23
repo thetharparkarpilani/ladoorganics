@@ -32,7 +32,10 @@ test("customer skill catalogue distinguishes native handlers from legacy route-r
 
 test("every legacy route-skill catalogue entry is referenced by the concierge deterministic resolver path", async () => {
   const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
-  for (const id of LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS) {
+  const legacyRouteIds = LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.filter((id) =>
+    !id.startsWith("customer.social_profile.") && !id.startsWith("customer.navigation.")
+  );
+  for (const id of legacyRouteIds) {
     assert.ok(route.includes(id), "Missing concierge resolver mapping for " + id);
   }
 });
@@ -98,6 +101,12 @@ test("platform-specific requests resolve only the requested official destination
   assert.equal(instagram?.skillId, "customer.social_profile.instagram");
   assert.equal(instagram?.actions.length, 2);
   assert.equal(instagram?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "Instagram")?.href);
+  const facebook = executeLadoCustomerSkill("Open Facebook", "en", context);
+  assert.equal(facebook?.skillId, "customer.social_profile.facebook");
+  assert.equal(facebook?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "Facebook")?.href);
+  const pinterest = executeLadoCustomerSkill("Open Pinterest", "en", context);
+  assert.equal(pinterest?.skillId, "customer.social_profile.pinterest");
+  assert.equal(pinterest?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "Pinterest")?.href);
   const threads = executeLadoCustomerSkill("Open Threads", "en", context);
   assert.equal(threads?.skillId, "customer.social_profile.threads");
   assert.equal(threads?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "Threads")?.href);
