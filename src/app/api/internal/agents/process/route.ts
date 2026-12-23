@@ -36,12 +36,12 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
   const requiresApproval = task.requires_approval !== false;
   const instruction = (task.title + " " + task.instruction).toLowerCase();
   const policyKey = !requiresApproval ? "read_only_business_data"
-    : /\\b(secret|credential|grant access|permission grant)\\b/.test(instruction) ? "secrets_and_permissions"
-    : /\\b(refund|payment|charge|transfer money)\\b/.test(instruction) ? "payments_refunds"
-    : /\\b(change price|update price|pricing change|edit catalogue|edit catalog|change product details)\\b/.test(instruction) ? "catalogue_price_change"
-    : /\\b(send|email customer|whatsapp|message customer|contact customer)\\b/.test(instruction) ? "customer_communication"
-    : /\\b(publish|post to|social media post)\\b/.test(instruction) ? "public_publishing"
-    : /\\b(deploy|merge|production code|push code|edit code|modify code)\\b/.test(instruction) ? "production_code_change"
+    : /\b(secret|credential|grant access|permission grant)\b/.test(instruction) ? "secrets_and_permissions"
+    : /\b(refund|payment|charge|transfer money)\b/.test(instruction) ? "payments_refunds"
+    : /\b(change price|update price|pricing change|edit catalogue|edit catalog|change product details)\b/.test(instruction) ? "catalogue_price_change"
+    : /\b(send|email customer|whatsapp|message customer|contact customer)\b/.test(instruction) ? "customer_communication"
+    : /\b(publish|post to|social media post)\b/.test(instruction) ? "public_publishing"
+    : /\b(deploy|merge|production code|push code|edit code|modify code)\b/.test(instruction) ? "production_code_change"
     : "draft_internal_content";
   const policy = await db.query("SELECT decision,enabled,risk_level FROM public.central_ai_policy_rules WHERE policy_key=$1 LIMIT 1", [policyKey]);
   const row = policy.rows[0] as { decision: "allow" | "require_approval" | "deny"; enabled: boolean; risk_level: string } | undefined;
