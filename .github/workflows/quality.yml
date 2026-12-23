@@ -54,6 +54,8 @@ jobs:
         run: npm run test:lado-ai-retrieval
       - name: Test deterministic conversation intent resolver behavior
         run: npm run test:lado-ai-conversation
+      - name: Test live catalogue and cart resolver behavior
+        run: npm run test:lado-customer-resolvers
       - name: Test deterministic agent skill runtime
         run: npm run test:lado-agent-skills
       - name: Test safe read-only and exact-approval execution policy
