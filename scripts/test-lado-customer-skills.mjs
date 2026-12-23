@@ -12,8 +12,8 @@ const context = {
 };
 
 test("customer skill registry contains executable, deterministic, public-read skills", () => {
-  assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 19);
-  assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 19);
+  assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 44);
+  assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 44);
   for (const skill of LADO_CUSTOMER_SKILL_CATALOG) {
     assert.equal(skill.executionMode, "deterministic");
     assert.equal(skill.requiresApproval, false);
@@ -39,6 +39,31 @@ test("existing catalogue, FAQ, cart and context resolvers are registered as dete
     "customer.knowledge.context_retrieval",
     "customer.website.content_context",
     "customer.website.page_context",
+    "customer.account.order_history_guidance",
+    "customer.checkout.guidance",
+    "customer.support.human_escalation",
+    "customer.knowledge.product_storage",
+    "customer.knowledge.payment_methods",
+    "customer.knowledge.product_specifications",
+    "customer.knowledge.order_policy",
+    "customer.product.a2_bilona_ghee",
+    "customer.product.dhoop",
+    "customer.product.vermicompost",
+    "customer.product.milk",
+    "customer.product.kesar",
+    "customer.social_profile.instagram",
+    "customer.social_profile.facebook",
+    "customer.social_profile.youtube",
+    "customer.social_profile.pinterest",
+    "customer.social_profile.threads",
+    "customer.social_profile.x",
+    "customer.navigation.store",
+    "customer.navigation.farm_tour",
+    "customer.navigation.our_story",
+    "customer.navigation.knowledge",
+    "customer.navigation.corporate",
+    "customer.navigation.community",
+    "customer.navigation.contact",
   ]) assert.ok(ids.has(id), id);
 });
 test("general social question returns every official profile from the shared website registry", () => {
@@ -54,13 +79,17 @@ test("general social question returns every official profile from the shared web
 
 test("platform-specific requests resolve only the requested official destination", () => {
   const instagram = executeLadoCustomerSkill("Please show me Instagram", "en", context);
+  assert.equal(instagram?.skillId, "customer.social_profile.instagram");
   assert.equal(instagram?.actions.length, 2);
   assert.equal(instagram?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "Instagram")?.href);
   const threads = executeLadoCustomerSkill("Open Threads", "en", context);
+  assert.equal(threads?.skillId, "customer.social_profile.threads");
   assert.equal(threads?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "Threads")?.href);
   const youtube = executeLadoCustomerSkill("How can I subscribe on YouTube?", "en", context);
+  assert.equal(youtube?.skillId, "customer.social_profile.youtube");
   assert.equal(youtube?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "YouTube")?.href);
   const x = executeLadoCustomerSkill("Open X", "en", context);
+  assert.equal(x?.skillId, "customer.social_profile.x");
   assert.equal(x?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "X")?.href);
 });
 
@@ -89,10 +118,25 @@ test("Connect Card, WhatsApp, farm map and explicit website navigation are deter
   assert.equal(location?.actions[0].href, context.farmMapsUrl);
 
   const tour = executeLadoCustomerSkill("Open the 3D farm tour", "en", context);
-  assert.equal(tour?.skillId, "customer.navigation.website");
+  assert.equal(tour?.skillId, "customer.navigation.farm_tour");
   assert.equal(tour?.actions[0].href, "/experience-3d");
 });
 
+test("each public navigation destination resolves to its own registered skill", () => {
+  const cases = [
+    ["Open the store", "customer.navigation.store", "/store"],
+    ["Open our story", "customer.navigation.our_story", "/our-story"],
+    ["Open the knowledge page", "customer.navigation.knowledge", "/knowledge"],
+    ["Open corporate enquiries", "customer.navigation.corporate", "/corporate"],
+    ["Open the community page", "customer.navigation.community", "/community"],
+    ["Open the contact page", "customer.navigation.contact", "/contact"],
+  ];
+  for (const [message, skillId, href] of cases) {
+    const result = executeLadoCustomerSkill(message, "en", context);
+    assert.equal(result?.skillId, skillId, message);
+    assert.equal(result?.actions[0].href, href, message);
+  }
+});
 test("unrelated and ambiguous questions do not get forced into a customer skill", () => {
   assert.equal(executeLadoCustomerSkill("Tell me a joke", "en", context), null);
   assert.equal(executeLadoCustomerSkill("What is the price of ghee?", "en", context), null);
@@ -126,6 +170,18 @@ test("concierge tags existing deterministic resolvers and marks only advanced ge
     "customer.cart.add_request",
     "customer.knowledge.keyword_fallback",
     "customer.knowledge.no_model_fallback",
+    "customer.account.order_history_guidance",
+    "customer.checkout.guidance",
+    "customer.support.human_escalation",
+    "customer.product.a2_bilona_ghee",
+    "customer.product.dhoop",
+    "customer.product.vermicompost",
+    "customer.product.milk",
+    "customer.product.kesar",
+    "customer.knowledge.product_storage",
+    "customer.knowledge.payment_methods",
+    "customer.knowledge.product_specifications",
+    "customer.knowledge.order_policy",
   ]) assert.ok(route.includes(id), id);
   assert.match(route, /executionMode: "external_ai"/);
   assert.match(route, /customer\.product\.catalogue_context/);
