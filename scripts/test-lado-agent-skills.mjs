@@ -52,6 +52,9 @@ test("every registered agent has one unique deterministic executable skill", () 
     assert.equal(skill.approvalGate, "task_policy_before_execution");
     assert.equal(skill.version, 1);
     assert.ok(skill.allowedActions.length > 0);
+    assert.equal(skill.inputSchema.type, "object");
+    assert.equal(skill.outputSchema.type, "object");
+    assert.ok(skill.errorHandling.length > 0);
   }
 });
 
@@ -73,6 +76,16 @@ test("all sixteen agent skills execute through the deterministic rule engine", (
     assert.ok(execution.result.summary.length > 0, agent.key);
     assert.ok(execution.result.analysis.length > 0, agent.key);
   }
+});
+
+test("agent skill runtime rejects malformed input before evaluating a workflow", () => {
+  assert.throws(() => registry.execute({
+    agentKey: "central-manager",
+    agentName: "Central AI Manager",
+    title: " ",
+    instruction: "Read the business records",
+    context,
+  }), /Invalid input for deterministic agent skill/);
 });
 
 test("unknown agents cannot execute through the skill runtime", () => {
@@ -99,6 +112,7 @@ test("Central AI exposes the executable agent and customer skill catalog", async
   assert.match(controlPlane, /skills: skillCatalog/);
   assert.match(controlPlane, /registeredSkills: skillCatalog\.length/);
   assert.match(dashboard, /Deterministic Skill Library/);
+  assert.match(dashboard, /Input \/ output contract/);
   assert.match(dashboard, /setSkills\(data\.skills \|\| \[\]\)/);
   assert.match(worker, /agentSkillRegistry\.execute/);
   assert.match(worker, /skill_id: skillExecution\.skillId/);
