@@ -9,7 +9,7 @@ type Policy = { policy_key: string; title: string; description: string; risk_lev
 type EventItem = { id: string; event_type: string; severity: string; source: string; summary: string; created_at: string };
 type KnowledgeItem = { id: string; title: string; category: string; source_label?: string | null; source_url?: string | null; verification_status: string; verified_at?: string | null };
 type HealthCheck = { component_key: string; status: string; latency_ms: number | null; checked_at: string; details: Record<string, unknown> };
-type Skill = { id: string; agentKey?: string; name: string; description: string; domain: string; risk?: string; version: number; executionMode: string; approvalGate?: string; aiProviderCalled?: boolean; externalActionsEnabled?: boolean; requiresApproval?: boolean; requiredPermissions?: string[]; allowedActions?: string[] };
+type Skill = { id: string; agentKey?: string; name: string; description: string; domain: string; risk?: string; version: number; executionMode: string; approvalGate?: string; aiProviderCalled?: boolean; externalActionsEnabled?: boolean; requiresApproval?: boolean; requiredPermissions?: string[]; allowedActions?: string[]; inputSchema?: Record<string, unknown>; outputSchema?: Record<string, unknown>; errorHandling?: string };
 type Summary = { agents: { total: number; enabled: number; ready: number }; tasks: { queued: number; running: number; failed: number; completed: number }; missions: number; connectedIntegrations: number; totalIntegrations: number; registeredSkills: number; deterministicSkills: number; aiUsage: { calls_30d: number; gemini_calls_30d: number; openai_calls_30d: number; reported_tokens_30d: number | string; estimated_tokens_30d: number | string } };
 
 const statusTone: Record<string, string> = { connected: "text-emerald-300 bg-emerald-300/10", healthy: "text-emerald-300 bg-emerald-300/10", not_configured: "text-amber-200 bg-amber-200/10", degraded: "text-amber-200 bg-amber-200/10", down: "text-rose-300 bg-rose-300/10", disabled: "text-white/45 bg-white/5" };
@@ -188,6 +188,10 @@ export default function AdminAIMissionControl() {
           <p className="mt-2 text-xs leading-relaxed text-white/45">{skill.description}</p>
           <p className="mt-2 text-[10px] text-white/35">{skill.approvalGate === "task_policy_before_execution" ? "Approval: checked per task before execution" : skill.requiresApproval ? "Approval: owner required" : "Approval: not required for public read"}</p>
           <p className="mt-1 text-[10px] text-white/30">{(skill.allowedActions || skill.requiredPermissions || []).join(" · ")}</p>
+          <details className="mt-2 border-t border-white/5 pt-2">
+            <summary className="cursor-pointer text-[10px] text-emerald-100/60">Input / output contract</summary>
+            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/30 p-2 text-[9px] leading-relaxed text-white/45">{JSON.stringify({ input: skill.inputSchema, output: skill.outputSchema, errorHandling: skill.errorHandling }, null, 2)}</pre>
+          </details>
         </article>)}
         {!skills.length && <p className="text-sm text-white/35">{loading ? "Loading skill registry…" : "No registered skills are available."}</p>}
       </div>
