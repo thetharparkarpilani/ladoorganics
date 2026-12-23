@@ -6,6 +6,7 @@ import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
 import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
 import { LADO_CUSTOMER_SKILL_CATALOG } from "@/lib/lado-customer-skills";
+import { LADO_REFERENCE_SKILL_GUIDES } from "@/lib/lado-reference-skill-guides";
 import nodemailer from "nodemailer";
 import { createSign } from "node:crypto";
 
@@ -45,6 +46,7 @@ export async function GET(req: NextRequest) {
       knowledge: knowledge.rows,
       healthChecks: healthChecks.rows,
       skills: skillCatalog,
+      referenceSkills: LADO_REFERENCE_SKILL_GUIDES,
       summary: {
         agents: agents.rows[0] || { total: 0, enabled: 0, ready: 0 },
         tasks: tasks.rows[0] || { queued: 0, running: 0, failed: 0, completed: 0 },
@@ -53,6 +55,7 @@ export async function GET(req: NextRequest) {
         totalIntegrations: integrationRows.length,
         registeredSkills: skillCatalog.length,
         deterministicSkills: skillCatalog.filter((skill) => skill.executionMode === "deterministic" || skill.executionMode === "deterministic_no_ai").length,
+        referenceSkillGuides: LADO_REFERENCE_SKILL_GUIDES.length,
         aiUsage: aiUsage.rows[0] || { calls_30d: 0, gemini_calls_30d: 0, openai_calls_30d: 0, reported_tokens_30d: 0, estimated_tokens_30d: 0 },
       },
       execution: { mode: "deterministic_code_first", aiProviderCalled: false, externalActionsEnabled: false, registeredSkillCount: skillCatalog.length },
