@@ -544,16 +544,20 @@ export async function POST(req: NextRequest) {
   }
 
   if (!hasGenerativeModel) {
-    await recordLadoDeterministicSkillExecution(db, { skillIds: ["customer.knowledge.no_model_fallback"] });
-    return NextResponse.json({
-    reply: `${greetLead}${AI_COPY[locale].fallback} WhatsApp: +91 96361 00337.`,
-    actions: actionListFromKeys(["store", "farm3d", "contact"], locale),
-    answerSource: "knowledge-fallback",
-    skillId: "customer.knowledge.no_model_fallback",
-    executionMode: "deterministic",
-    suggestedQuestions: localFollowUps(lookupQuery, locale),
-    locale,
-    }, { headers: { "Cache-Control": "no-store" } });
+    const fallback = await dispatchLadoCustomerSkillResolver("customer.knowledge.no_model_fallback", () => ({
+      reply: greetLead + AI_COPY[locale].fallback + " WhatsApp: +91 96361 00337.",
+      actions: actionListFromKeys(["store", "farm3d", "contact"], locale),
+      answerSource: "knowledge-fallback",
+      skillId: "customer.knowledge.no_model_fallback",
+      executionMode: "deterministic",
+      suggestedQuestions: localFollowUps(lookupQuery, locale),
+      locale,
+    }));
+    if (!fallback) {
+      return NextResponse.json({ reply: AI_COPY[locale].fallback, actions: actionListFromKeys(["store", "contact"], locale), skillId: "customer.skill.execution_error", executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
+    }
+    await recordLadoDeterministicSkillExecution(db, { skillIds: [fallback.skillId] });
+    return NextResponse.json(fallback, { headers: { "Cache-Control": "no-store" } });
   }
 
   try {
