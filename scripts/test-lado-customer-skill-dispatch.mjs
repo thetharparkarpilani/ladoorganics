@@ -59,7 +59,7 @@ test("dispatcher preserves null results and propagates resolver errors for the r
   );
 });
 
-test("concierge routes its conversational, native, catalogue, FAQ, cart and keyword resolvers through the dispatcher", async () => {
+test("concierge routes customer resolvers through the common dispatcher before model fallback", async () => {
   const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
   assert.match(route, /dispatchLadoCustomerSkillResolver/);
   for (const id of [
@@ -68,20 +68,14 @@ test("concierge routes its conversational, native, catalogue, FAQ, cart and keyw
     "customer.knowledge.verified_faq",
     "customer.cart.add_request",
     "customer.knowledge.keyword_fallback",
-  ]) assert.ok(route.includes(id), "Missing common dispatch route for " + id);
-  assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
-  assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
-  assert.match(route, /dispatchLadoCustomerSkillResolver\(liveSkillId/);
-  assert.match(route, /dispatchLadoCustomerSkillResolver\(directSkillId/);
-  assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
-  assert.match(route, /dispatchLadoCustomerSkillResolver\(liveSkillId/);
-  assert.match(route, /dispatchLadoCustomerSkillResolver\(directSkillId/);
-  for (const id of [
     "customer.knowledge.no_model_fallback",
     "customer.product.catalogue_context",
     "customer.knowledge.context_retrieval",
     "customer.website.content_context",
     "customer.website.page_context",
-  ]) assert.ok(route.includes("dispatchLadoCustomerSkillResolver(\\\"" + id + "\\\""), "Missing dispatched context/fallback resolver " + id);
+  ]) assert.ok(route.includes("dispatchLadoCustomerSkillResolver(" + JSON.stringify(id)), "Missing dispatched resolver " + id);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(liveSkillId/);
+  assert.match(route, /dispatchLadoCustomerSkillResolver\(directSkillId/);
   assert.ok(route.indexOf("dispatchLadoCustomerSkillResolver") < route.indexOf("generateGeminiReply({"));
 });
