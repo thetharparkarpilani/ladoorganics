@@ -22,12 +22,16 @@ function isRecord(value: unknown): value is CartRow {
 
 const explicitAddRequest = /\b(add|put|include|place)\b.{0,90}\b(cart|bag)\b|\b(add|put|include)\b.{0,55}\b(ghee|dhoop|khad|compost|milk|kesar)\b|जोड़|डालो|डाल दो|मंगवा|खरीद|थैली में|बैग में|जोड़ो|म्हाने.*मंगवाणो|म्हारी थैली/i;
 
+export function isExplicitLadoCartAddRequest(message: string): boolean {
+  return typeof message === "string" && message.length <= 2000 && explicitAddRequest.test(message);
+}
+
 export function resolveLadoCartSuggestion(
   message: string,
   locale: "en" | "hi" | "ma",
   rows: readonly unknown[],
 ): LadoCartSuggestion | null {
-  if (typeof message !== "string" || message.length > 2000 || !explicitAddRequest.test(message) || !Array.isArray(rows)) return null;
+  if (!isExplicitLadoCartAddRequest(message) || !Array.isArray(rows)) return null;
   const q = normalizeLadoText(message).replace(/\s/g, "");
   const aliases = productAliases();
   const products = new Map<string, { name: string; variants: LadoCartVariantSuggestion[] }>();
