@@ -73,7 +73,7 @@ test("concierge routes customer resolvers through the common dispatcher before m
     "customer.knowledge.context_retrieval",
     "customer.website.content_context",
     "customer.website.page_context",
-  ]) assert.ok(route.includes("dispatchLadoCustomerSkillResolver(" + JSON.stringify(id)), "Missing dispatched resolver " + id);
+  ]) assert.ok(new RegExp("dispatchLadoCustomerSkillResolver\\s*\\(\\s*" + JSON.stringify(id)).test(route), "Missing dispatched resolver " + id);
   assert.match(route, /dispatchLadoCustomerSkillResolver\(customerSkillCandidate\.skillId/);
   assert.match(route, /dispatchLadoCustomerSkillResolver\(liveSkillId/);
   assert.match(route, /dispatchLadoCustomerSkillResolver\(directSkillId/);
