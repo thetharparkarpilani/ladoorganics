@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { executeLadoCustomerSkill, LADO_CUSTOMER_SKILL_CATALOG } from "../src/lib/lado-customer-skills.ts";
+import { executeLadoCustomerSkill, LADO_CUSTOMER_SKILL_CATALOG, LADO_CUSTOMER_SKILL_HANDLER_IDS, LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS } from "../src/lib/lado-customer-skills.ts";
 import { LADO_SOCIAL_LINKS } from "../src/lib/lado-social-links.ts";
 
 const context = {
@@ -11,8 +11,13 @@ const context = {
   whatsappDisplay: "+91 96361 00337",
 };
 
-test("customer skill registry contains executable, deterministic, public-read skills", () => {
+test("customer skill catalogue distinguishes native handlers from legacy route-resolver metadata", () => {
   assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 45);
+  assert.equal(LADO_CUSTOMER_SKILL_HANDLER_IDS.length, 8);
+  assert.equal(LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.length, 37);
+  assert.equal(new Set(LADO_CUSTOMER_SKILL_HANDLER_IDS).size, 8);
+  assert.equal(new Set(LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS).size, 37);
+  assert.equal(LADO_CUSTOMER_SKILL_HANDLER_IDS.some((id) => LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.includes(id)), false);
   assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 45);
   for (const skill of LADO_CUSTOMER_SKILL_CATALOG) {
     assert.equal(skill.executionMode, "deterministic");
