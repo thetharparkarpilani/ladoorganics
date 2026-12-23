@@ -117,6 +117,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
       title,
       description,
       type: "website",
+      url: `https://ladoorganics.in/store/${encodeURIComponent(slug)}`,
       images: [{ url: image, alt: product.nameEn }],
     },
     twitter: {
@@ -166,6 +167,7 @@ export default async function ProductDetailPage(props: PageProps) {
         "@type": "Product",
         name: initialProduct.nameEn,
         description: initialProduct.descriptionEn,
+        url: canonicalUrl,
         sku: defaultVariant?.sku || undefined,
         image: absoluteImageUrl,
         brand: { "@type": "Brand", name: "Lado Organics" },
