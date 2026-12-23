@@ -47,6 +47,45 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
   const row = policy.rows[0] as { decision: "allow" | "require_approval" | "deny"; enabled: boolean; risk_level: string } | undefined;
   if (!row || !row.enabled) throw new Error("Central AI policy is missing or disabled; task stopped fail-closed.");
 
+  let automaticReadOnlyAuthorized = false;
+  if (!requiresApproval && task.automatic_read_only_authorized === true) {
+    const readOnlyAuthorization = await db.query(
+      `SELECT 1
+       FROM public.lado_agent_tasks t
+       JOIN public.lado_agents ag ON ag.agent_key=t.assigned_agent_key
+       WHERE t.id=$1::uuid AND t.status='running' AND t.requires_approval=FALSE
+         AND t.assigned_agent_key=$2 AND t.title=$3 AND t.instruction=$4 AND t.input=$5::jsonb
+         AND ag.enabled=TRUE AND ag.runtime_ready=TRUE
+         AND t.input->>'external_actions_enabled'='false'
+         AND (
+           (t.input->>'source'='daily-enabled-agent-schedule'
+             AND t.requested_by='system:enabled-agent-schedule'
+             AND t.input->>'execution_mode'='deterministic_no_ai')
+           OR
+           (t.input->>'source' IN ('central-ai-mission','central-ai-mission-recovery')
+             AND t.input->>'execution_mode'='deterministic_draft_only'
+             AND EXISTS (
+               SELECT 1
+               FROM public.central_ai_mission_steps s
+               JOIN public.central_ai_missions m ON m.id=s.mission_id
+               WHERE s.id::text=t.input->>'mission_step_id'
+                 AND m.id::text=t.input->>'mission_id'
+                 AND m.owner_email=t.requested_by
+                 AND s.agent_key=t.assigned_agent_key
+                 AND s.title=t.title
+                 AND COALESCE(NULLIF(s.description,''),s.title)=t.instruction
+                 AND s.requires_owner_approval=FALSE
+                 AND s.execution_mode='plan_only'
+                 AND s.risk_level IN ('low','medium')
+                 AND s.status='queued'
+             ))
+         )
+       LIMIT 1`,
+      [task.id, task.assigned_agent_key, task.title, task.instruction, JSON.stringify(task.input)],
+    );
+    automaticReadOnlyAuthorized = readOnlyAuthorization.rows.length === 1;
+  }
+
   let ownerApprovalVerified = false;
   if (requiresApproval) {
     const approval = await db.query(
@@ -60,7 +99,7 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
     decision: row.decision,
     requiresApproval,
     ownerApprovalVerified,
-    automaticReadOnlyAuthorized: task.automatic_read_only_authorized === true,
+    automaticReadOnlyAuthorized,
   });
   if (!gate.allowed) throw new Error(gate.reason + " No work was executed.");
   return {
@@ -69,7 +108,7 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
     riskLevel: row.risk_level,
     ownerApprovalVerified,
     approvalRequired: gate.approvalRequired,
-    automaticReadOnlyAuthorized: task.automatic_read_only_authorized === true,
+    automaticReadOnlyAuthorized,
     executionMode: "draft_only" as const,
   };
 }
