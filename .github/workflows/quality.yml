@@ -48,6 +48,8 @@ jobs:
         run: node --check scripts/check-site-journeys.mjs
       - name: Test Lado AI multilingual retrieval
         run: npm run test:lado-ai
+      - name: Test deterministic customer skill registry
+        run: npm run test:lado-customer-skills
       - name: Test Lado autonomous-agent control plane
         run: npm run test:lado-agents
       - name: Test deterministic specialist workflows
