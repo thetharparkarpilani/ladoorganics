@@ -17,8 +17,8 @@ concurrency:
 jobs:
   quality:
     name: TypeScript, tests, lint and production build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -58,8 +58,6 @@ jobs:
         run: npm run test:roadmap
       - name: Test Connect Card sharing and social links
         run: npm run test:connect-card-sharing
-      - name: Test Connect Card growth roadmap
-        run: npm run test:connect-card-growth
       - name: Test Connect Card growth roadmap
         run: npm run test:connect-card-growth
       - name: Test Central AI Mission Control contracts
