@@ -82,3 +82,11 @@ test("customer deterministic skill module contains no external AI provider depen
   const source = await readFile(new URL("../src/lib/lado-customer-skills.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /openai|gemini|api[_-]?key|fetch\s*\(/i);
 });
+
+test("concierge uses deterministic skills and avoids a second model call for follow-up suggestions", async () => {
+  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  assert.match(route, /executeLadoCustomerSkill/);
+  assert.doesNotMatch(route, /generateGeminiStructured/);
+  assert.match(route, /if \(!geminiActive && !reply && openai\)/);
+  assert.match(route, /Follow-up chips are optional UX\. Keep them local/);
+});
