@@ -411,8 +411,8 @@ export function executeLadoCustomerSkill(
       return null;
     }
     return result;
-  } catch (error) {
-    console.error("Lado customer skill failed safely:", error);
+  } catch {
+    console.error("Lado customer skill failed safely.");
     return null;
   }
 }
