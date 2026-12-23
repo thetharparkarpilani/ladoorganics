@@ -42,8 +42,12 @@ try {
   await run(migration042);
   const migration043 = await readFile(new URL("../db/migrations/043_approval_action_fingerprints.sql", import.meta.url), "utf8");
   await run(migration043);
-  const migration045 = await readFile(new URL("../supabase/migrations/20261223051556_connect_card_engagement.sql", import.meta.url), "utf8");
-  await run(migration045);
+  const migration044 = await readFile(new URL("../db/migrations/044_pin_approval_function_search_paths.sql", import.meta.url), "utf8");
+  await run(migration044);
+  const migration045Approval = await readFile(new URL("../db/migrations/045_reassert_approval_function_search_paths.sql", import.meta.url), "utf8");
+  await run(migration045Approval);
+  const connectCardMigration = await readFile(new URL("../supabase/migrations/20261223051556_connect_card_engagement.sql", import.meta.url), "utf8");
+  await run(connectCardMigration);
   const connectEventAccess = await run(`SELECT c.relrowsecurity AS rls,
     has_table_privilege('anon','public.connect_card_events','SELECT') AS anon_select,
     has_table_privilege('authenticated','public.connect_card_events','INSERT') AS auth_insert
