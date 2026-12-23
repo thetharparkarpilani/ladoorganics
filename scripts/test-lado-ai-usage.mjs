@@ -100,6 +100,6 @@ test("concierge records one privacy-safe provider event and uses one Gemini mode
   assert.match(gemini, /singleAttempt: params\.singleAttempt/);
   assert.match(controlPlane, /event_type='concierge\.ai_provider_call'/);
   assert.match(controlPlane, /aiUsage: aiUsage\.rows\[0\]/);
-  assert.match(dashboard, /External AI usage/);
+  assert.match(dashboard, /Customer Concierge AI usage/);
   assert.match(dashboard, /No prompt text, customer messages, emails, phone numbers or order identifiers are stored/);
 });
