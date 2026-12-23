@@ -507,6 +507,7 @@ export async function POST(req: NextRequest) {
         history,
         message,
         maxOutputTokens: 4096,
+        singleAttempt: true,
       }).catch((err) => {
         console.warn("Gemini concierge reply failed; local knowledge fallback will be used:", err);
         return null;
