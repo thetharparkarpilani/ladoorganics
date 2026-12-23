@@ -20,6 +20,7 @@ import {
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import { LADO_SOCIAL_LINKS } from "@/lib/lado-social-links";
 import { executeLadoCustomerSkill } from "@/lib/lado-customer-skills";
+import { dispatchLadoCustomerSkillResolver } from "@/lib/lado-customer-skill-dispatch";
 import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
 import {
   AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
@@ -403,7 +404,7 @@ export async function POST(req: NextRequest) {
 
   // 1. Conversational greetings, capability questions, gratitude, farewells, and contextual follow-ups.
   const conversational = !otherScript
-    ? handleConversationalIntent(message, history, locale, pagePath)
+    ? await dispatchLadoCustomerSkillResolver("customer.conversation.intent", () => handleConversationalIntent(message, history, locale, pagePath))
     : null;
   if (conversational) {
     await recordLadoDeterministicSkillExecution(db, { skillIds: ["customer.conversation.intent"] });
@@ -423,13 +424,16 @@ export async function POST(req: NextRequest) {
   const greetLead = hadGreeting ? greetingPrefixFor(locale) : "";
 
   // 2. Resolve common customer requests through reusable deterministic skills.
-  const customerSkill = executeLadoCustomerSkill(lookupQuery, locale, {
+  const customerSkillCandidate = executeLadoCustomerSkill(lookupQuery, locale, {
     socialLinks: LADO_SOCIAL_LINKS,
     farmMapsUrl: FARM_MAPS_URL,
     whatsappNumber: "+91 96361 00337",
     whatsappDisplay: "+91 96361 00337",
     unknownWritingSystem: otherScript && locale === "en",
   });
+  const customerSkill = customerSkillCandidate
+    ? await dispatchLadoCustomerSkillResolver(customerSkillCandidate.skillId, () => customerSkillCandidate)
+    : null;
   if (customerSkill) {
     metric("concierge.query", 1, { source: "lado-skill", skill: customerSkill.skillId, locale });
     await recordLadoDeterministicSkillExecution(db, { skillIds: [customerSkill.skillId] });
@@ -445,7 +449,10 @@ export async function POST(req: NextRequest) {
   }
 
   // 3. Resolve live product prices and availability before broad FAQ matches.
-  const liveAnswer = await answerFromLiveCatalog(lookupQuery, locale);
+  const liveAnswer = await dispatchLadoCustomerSkillResolver(
+    "customer.product.catalogue_lookup",
+    () => answerFromLiveCatalog(lookupQuery, locale),
+  );
   if (liveAnswer && !otherScript) {
     const productSkillId = /\b(ghee|bilona)\b|घी|बिलोना/i.test(lookupQuery) ? "customer.product.a2_bilona_ghee"
       : /\b(dhoop|incense)\b|धूप/i.test(lookupQuery) ? "customer.product.dhoop"
@@ -467,7 +474,10 @@ export async function POST(req: NextRequest) {
 
   // 3. Confident multi-token match across curated & admin-published verified knowledge.
   const knowledge = await getKnowledgeEntries();
-  const direct = findLocalAnswer(lookupQuery, knowledge);
+  const direct = await dispatchLadoCustomerSkillResolver(
+    "customer.knowledge.verified_faq",
+    () => findLocalAnswer(lookupQuery, knowledge),
+  );
   if (direct && !otherScript) {
     metric("concierge.query", 1, { source: "lado-knowledge", locale });
     const localized = localizedKnowledgeAnswer(direct.title, direct.answer, locale);
@@ -492,7 +502,10 @@ export async function POST(req: NextRequest) {
   }
 
   // 4. Explicit add-to-bag requests.
-  const cartSuggestion = await getCartSuggestion(message, locale);
+  const cartSuggestion = await dispatchLadoCustomerSkillResolver(
+    "customer.cart.add_request",
+    () => getCartSuggestion(message, locale),
+  );
   if (cartSuggestion) {
     const baseCartReply = locale === "hi"
       ? cartSuggestion.productName + " के उपलब्ध विकल्प मिल गए हैं। अपना पैक चुनें और बैग में जोड़ें — क्या आप कुछ और जोड़ना या पूछना चाहेंगे?"
@@ -509,7 +522,9 @@ export async function POST(req: NextRequest) {
   const hasGenerativeModel = geminiActive || Boolean(openai);
 
   // 5. Single-keyword bridge is always local; the resolver rejects multi-token ambiguity.
-  const keywordMatch = !otherScript ? findKeywordTopic(lookupQuery, knowledge) : null;
+  const keywordMatch = !otherScript
+    ? await dispatchLadoCustomerSkillResolver("customer.knowledge.keyword_fallback", () => findKeywordTopic(lookupQuery, knowledge))
+    : null;
   if (keywordMatch) {
     const localized = localizedKnowledgeAnswer(keywordMatch.title, keywordMatch.answer, locale);
     const conversationalReply = `${greetLead}${appendContinuationPrompt(localized, keywordMatch.title, locale)}`;
