@@ -46,6 +46,33 @@ try {
   await run(migration044);
   const migration045Approval = await readFile(new URL("../db/migrations/045_reassert_approval_function_search_paths.sql", import.meta.url), "utf8");
   await run(migration045Approval);
+
+  await run("CREATE TABLE IF NOT EXISTS public.staff_accounts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text NOT NULL,role text NOT NULL,is_active boolean NOT NULL DEFAULT true,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
+  await run("INSERT INTO public.staff_accounts(email,role,is_active) VALUES('owner@example.com','owner',TRUE)");
+  await run("CREATE TABLE IF NOT EXISTS public.ai_knowledge (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),category text NOT NULL DEFAULT 'general',title text NOT NULL,question_patterns text NOT NULL,answer text NOT NULL,is_published boolean NOT NULL DEFAULT true,sort_order integer NOT NULL DEFAULT 100,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
+  const publishedFaq = await run("INSERT INTO public.ai_knowledge(category,title,question_patterns,answer,is_published) VALUES('support','Published FAQ test','where can I get help','Contact the Lado Organics support team.',TRUE) RETURNING id::text");
+  await run("INSERT INTO public.ai_knowledge(category,title,question_patterns,answer,is_published) VALUES('support','Unpublished FAQ test','hidden test','This must not enter verified knowledge.',FALSE)");
+  const migration046 = await readFile(new URL("../db/migrations/046_seed_central_ai_published_faq_knowledge.sql", import.meta.url), "utf8");
+  await run(migration046);
+  const seededFaq = await run("SELECT owner_email,category,title,content,source_url,verification_status,verified_by FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
+  assert.equal(seededFaq.rows.length, 1);
+  assert.equal(seededFaq.rows[0].owner_email, "owner@example.com");
+  assert.equal(seededFaq.rows[0].category, "customer_support");
+  assert.equal(seededFaq.rows[0].verification_status, "verified");
+  assert.equal(seededFaq.rows[0].verified_by, "system:published-faq-migration");
+  assert.match(seededFaq.rows[0].content, /where can I get help/);
+  assert.match(seededFaq.rows[0].content, /Contact the Lado Organics support team/);
+  await run(migration046);
+  const idempotentFaqCount = await run("SELECT count(*)::int AS count FROM public.central_ai_knowledge_items WHERE source_url=$1", ["legacy-ai-knowledge:" + publishedFaq.rows[0].id]);
+  assert.equal(idempotentFaqCount.rows[0].count, 1, "Published FAQ seeding must be idempotent.");
+
+  await run("INSERT INTO public.central_ai_knowledge_items(owner_email,title,category,content,source_label,verification_status) VALUES('other-owner@example.com','Other owner private fact','business','Private fact for a different owner.','test fixture','verified')");
+  const knowledgeWorkerSource = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const knowledgeQueryMatch = knowledgeWorkerSource.match(/await read\\("verified_business_knowledge", "([^"]+)"\\)/);
+  assert.ok(knowledgeQueryMatch, "Agent context must query verified owner-scoped knowledge.");
+  const verifiedKnowledgeContext = await run(knowledgeQueryMatch[1]);
+  assert.equal(verifiedKnowledgeContext.rows.length, 1);
+  assert.equal(verifiedKnowledgeContext.rows[0].title, "Published FAQ test");
   const connectCardMigration = await readFile(new URL("../supabase/migrations/20261223051556_connect_card_engagement.sql", import.meta.url), "utf8");
   await run(connectCardMigration);
   const connectEventAccess = await run(`SELECT c.relrowsecurity AS rls,
