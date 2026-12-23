@@ -33,11 +33,14 @@ test("customer skill catalogue distinguishes native handlers from legacy route-r
 test("every legacy route-skill catalogue entry is referenced by the concierge deterministic resolver path", async () => {
   const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
   const legacyRouteIds = LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.filter((id) =>
-    !id.startsWith("customer.social_profile.") && !id.startsWith("customer.navigation.")
+    !id.startsWith("customer.social_profile.") && !id.startsWith("customer.navigation.") && id !== "customer.skill.execution_error"
   );
   for (const id of legacyRouteIds) {
     assert.ok(route.includes(id), "Missing concierge resolver mapping for " + id);
   }
+  const customerSkillModule = await readFile(new URL("../src/lib/lado-customer-skills.ts", import.meta.url), "utf8");
+  assert.match(customerSkillModule, /safeSkillFailure/);
+  assert.match(customerSkillModule, /customer\.skill\.execution_error/);
 });
 
 test("existing catalogue, FAQ, cart and context resolvers are registered as deterministic skills", () => {
