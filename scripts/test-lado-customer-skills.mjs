@@ -41,6 +41,8 @@ test("platform-specific requests resolve only the requested official destination
   assert.equal(threads?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "Threads")?.href);
   const youtube = executeLadoCustomerSkill("How can I subscribe on YouTube?", "en", context);
   assert.equal(youtube?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "YouTube")?.href);
+  const x = executeLadoCustomerSkill("Open X", "en", context);
+  assert.equal(x?.actions[0].href, LADO_SOCIAL_LINKS.find((profile) => profile.name === "X")?.href);
 });
 
 test("Hindi and Marwari social queries receive local responses without model-generated suggestions", () => {
