@@ -7,12 +7,12 @@ export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const configuredBase = process.env.NEXT_PUBLIC_SITE_URL || "https://ladoorganics.in";
   const baseUrl = configuredBase.replace(/\/$/, "");
-  const now = new Date();
 
   // Only public, customer-facing routes belong in search indexes.
   // Admin, auth, checkout and customer-specific dashboard routes are excluded.
   const publicRoutes: Array<[string, MetadataRoute.Sitemap[number]["changeFrequency"], number]> = [
     ["/", "weekly", 1],
+    ["/about", "monthly", 0.75],
     ["/store", "daily", 0.95],
     ["/experience-3d", "monthly", 0.85],
     ["/knowledge", "weekly", 0.8],
@@ -31,7 +31,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = publicRoutes.map(([path, changeFrequency, priority]) => ({
     url: `${baseUrl}${path}`,
-    lastModified: now,
     changeFrequency,
     priority,
   }));
@@ -46,7 +45,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
       entries.push({
         url: `${baseUrl}/store/${slug}`,
-        lastModified: now,
         changeFrequency: "weekly",
         priority: 0.85,
       });
