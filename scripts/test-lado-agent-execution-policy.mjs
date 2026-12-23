@@ -95,6 +95,6 @@ test("mission queue derives approval from the persisted owner-approval flag", as
   assert.match(controlPlane, /approvalStatus: requiresOwnerApproval \? "pending" : "not_required"/);
   assert.match(platform, /requiresOwnerApproval: risk === "high" \|\| risk === "critical"/);
   assert.match(controlPlane, /function scheduleMissionWorker/);
-  assert.match(controlPlane, /after\\(async \\(\\) =>/);
+  assert.ok(controlPlane.includes("after(async () =>"));
   assert.match(controlPlane, /dispatchScheduled/);
 });
