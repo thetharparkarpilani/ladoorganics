@@ -561,7 +561,17 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const [catalogContext, generatedCartSuggestion, websiteContext] = await Promise.all([liveCatalog(), getCartSuggestion(message, locale), publishedSiteContent()]);
+    const [catalogContext, generatedCartSuggestion, websiteContext, dispatchedPageContext, knowledgeContext] = await Promise.all([
+      dispatchLadoCustomerSkillResolver("customer.product.catalogue_context", () => liveCatalog()),
+      dispatchLadoCustomerSkillResolver("customer.cart.add_request", () => getCartSuggestion(message, locale)),
+      dispatchLadoCustomerSkillResolver("customer.website.content_context", () => publishedSiteContent()),
+      dispatchLadoCustomerSkillResolver("customer.website.page_context", () => pagePath),
+      dispatchLadoCustomerSkillResolver("customer.knowledge.context_retrieval", () => knowledge.map((item) => "Category: " + clean(item.category,40) + "\nTopic: " + clean(item.title,160) + "\nExample questions: " + clean(item.question_patterns,1200) + "\nVerified answer: " + clean(item.answer,4000)).join("\n\n")),
+    ]);
+    const safeCatalogContext = catalogContext || "Live catalogue unavailable. Never guess prices, variants or stock.";
+    const safeWebsiteContext = websiteContext || "No additional published site-content records were available for this request.";
+    const safePageContext = dispatchedPageContext || pagePath;
+    const safeKnowledgeContext = knowledgeContext || "";
     const contextSkills = [
       "customer.product.catalogue_context",
       "customer.knowledge.context_retrieval",
@@ -570,10 +580,9 @@ export async function POST(req: NextRequest) {
       ...(generatedCartSuggestion ? ["customer.cart.add_request"] : []),
     ];
     await recordLadoDeterministicSkillExecution(db, { skillIds: contextSkills });
-    const knowledgeContext = knowledge.map((item) => "Category: " + clean(item.category,40) + "\nTopic: " + clean(item.title,160) + "\nExample questions: " + clean(item.question_patterns,1200) + "\nVerified answer: " + clean(item.answer,4000)).join("\n\n");
     const languageInstruction = languageInstructionFor(message, locale);
     const socialContext = LADO_SOCIAL_LINKS.map((profile) => profile.name + " (" + profile.handle + "): " + profile.href).join("\n");
-    const systemPrompt = SYSTEM.replace("{{CATALOG}}", catalogContext).replace("{{KNOWLEDGE}}", knowledgeContext).replace("{{SITE_CONTENT}}", websiteContext).replace("{{PAGE_CONTEXT}}", pagePath).replace("{{SOCIAL}}", socialContext) + "\n\nLANGUAGE REQUIREMENT: " + languageInstruction;
+    const systemPrompt = SYSTEM.replace("{{CATALOG}}", safeCatalogContext).replace("{{KNOWLEDGE}}", safeKnowledgeContext).replace("{{SITE_CONTENT}}", safeWebsiteContext).replace("{{PAGE_CONTEXT}}", safePageContext).replace("{{SOCIAL}}", socialContext) + "\n\nLANGUAGE REQUIREMENT: " + languageInstruction;
 
     let reply = "";
     let sourceTag = "openai";
