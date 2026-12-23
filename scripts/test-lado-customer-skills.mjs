@@ -21,6 +21,7 @@ test("customer skill catalogue distinguishes native handlers from legacy route-r
   assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 45);
   for (const skill of LADO_CUSTOMER_SKILL_CATALOG) {
     assert.equal(skill.executionMode, "deterministic");
+    assert.equal(skill.implementation, LADO_CUSTOMER_SKILL_HANDLER_IDS.includes(skill.id) ? "native_handler" : "concierge_route_resolver");
     assert.equal(skill.requiresApproval, false);
     assert.ok(skill.requiredPermissions.length > 0);
     assert.equal(skill.inputSchema.type, "object");
