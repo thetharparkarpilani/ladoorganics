@@ -35,12 +35,12 @@ assert.match(lighthouse, /cumulative-layout-shift/);
 assert.match(lighthouse, /total-blocking-time/);
 assert.match(nextConfig, /qualities:\s*\[60, 75\]/);
 
-assert.match(store, /Lado Organics Rustic Farm Showcase\\.png/);
+assert.match(store, /Lado Organics Rustic Farm Showcase\.png/);
 assert.match(store, /priority/);
 assert.match(store, /store-origin-strip/);
-assert.match(atmosphereCss, /\\.store-editorial-hero/);
-assert.match(atmosphereCss, /\\.store-origin-strip article/);
-assert.match(atmosphereCss, /\\.product-detail-hero/);
+assert.match(atmosphereCss, /\.store-editorial-hero/);
+assert.match(atmosphereCss, /\.store-origin-strip article/);
+assert.match(atmosphereCss, /\.product-detail-hero/);
 assert.match(productDetail, /product-detail-page/);
 
 console.log("Cinematic theme and performance contracts passed.");
