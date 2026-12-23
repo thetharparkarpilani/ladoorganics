@@ -68,7 +68,7 @@ try {
 
   await run("INSERT INTO public.central_ai_knowledge_items(owner_email,title,category,content,source_label,verification_status) VALUES('other-owner@example.com','Other owner private fact','business','Private fact for a different owner.','test fixture','verified')");
   const knowledgeWorkerSource = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
-  const knowledgeQueryMatch = knowledgeWorkerSource.match(/await read\\("verified_business_knowledge", "([^"]+)"\\)/);
+  const knowledgeQueryMatch = knowledgeWorkerSource.match(/await read\("verified_business_knowledge", "([^"]+)"\)/);
   assert.ok(knowledgeQueryMatch, "Agent context must query verified owner-scoped knowledge.");
   const verifiedKnowledgeContext = await run(knowledgeQueryMatch[1]);
   assert.equal(verifiedKnowledgeContext.rows.length, 1);
