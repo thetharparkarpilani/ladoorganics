@@ -26,11 +26,12 @@ import {
   formatLadoPublishedSiteContentRows,
   isExplicitLadoCartAddRequest,
   resolveLadoCartSuggestion,
+  resolveLadoLiveCatalogAnswer,
 } from "@/lib/lado-customer-resolvers";
 import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
 import {
-  AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
-  localizedKnowledgeAnswer, normalizeLadoText, productAliases,
+  AI_COPY, detectLadoLocale, localizedActionLabels,
+  localizedKnowledgeAnswer, normalizeLadoText,
 } from "@/lib/lado-language";
 
 export const runtime = "nodejs";
@@ -290,10 +291,6 @@ ADDITIONAL VERIFIED KNOWLEDGE (facts only):\n{{KNOWLEDGE}}\n\nPUBLISHED WEBSITE 
 
 async function answerFromLiveCatalog(message: string, locale: "en" | "hi" | "ma"): Promise<string | null> {
   if (!process.env.DATABASE_URL) return null;
-  const q = normalizeLadoText(message).replace(/\s/g, "");
-  const asksList = /what products|which products|product list|show products|products do you sell|catalogue|catalog|कौन से सामान|कौन-कौन से उत्पाद|सामान की सूची|कठै सामान|किण-किण सामान|सगळो सामान/i.test(message);
-  const asksPrice = /price|cost|how much|available|in stock|pack size|variant|कीमत|दाम|भाव|कितरो|कितना|किण भाव|किण रो/i.test(message);
-  if (!asksList && !asksPrice) return null;
   try {
     const result = await db.query(
       `SELECT p.name_en, p.name_hi, p.name_ma, p.slug, v.label AS variant_label, v.price_inr, v.stock_qty
@@ -302,39 +299,7 @@ async function answerFromLiveCatalog(message: string, locale: "en" | "hi" | "ma"
         WHERE p.is_active=TRUE
         ORDER BY p.created_at ASC, v.is_default DESC, v.label ASC LIMIT 60`
     );
-    const rows = result.rows;
-    if (!rows.length) return locale === "hi"
-      ? "अभी लाइव स्टोर सूची नहीं खुल पा रही। कृपया स्टोर पेज देखें या टीम से मौजूदा उत्पाद और भाव पूछें।"
-      : locale === "ma" ? "अभी चालू स्टोर री सूची खुलै कोनी। स्टोर पन्नो देखो या टीम सूं सामान अर भाव पूछो।"
-      : "I cannot retrieve the live store catalogue right now. Please check the Store page or contact our team for current products and prices.";
-    const productName = (row: Record<string, unknown>) => locale === "hi" ? String(row.name_hi || row.name_en || "")
-      : locale === "ma" ? String(row.name_ma || row.name_en || "") : String(row.name_en || "");
-    if (asksList) {
-      const names = Array.from(new Set(rows.map(productName).filter(Boolean)));
-      return locale === "hi" ? "स्टोर में अभी ये उत्पाद सूचीबद्ध हैं: " + names.join(", ") + "। किसी एक उत्पाद का भाव या पैक पूछें।"
-        : locale === "ma" ? "स्टोर में अभी ई सामान लिख्या है: " + names.join(", ") + "। किणी एक सामान रो भाव या पैक पूछो।"
-        : "The current active store catalogue lists: " + names.join(", ") + ". Ask me about one product for its listed packs and prices.";
-    }
-    const aliases = productAliases();
-    const matched = new Map<string, { name: string; variants: Array<{ label: string; priceInr: number }> }>();
-    for (const row of rows) {
-      const slug = String(row.slug || ""), name = productName(row);
-      const terms = [String(row.name_en || ""), name, slug.replace(/-/g, " "), ...(aliases[slug] || [])];
-      if (!terms.some((term) => term && q.includes(normalizeLadoText(term).replace(/\s/g, "")))) continue;
-      const current = matched.get(slug) || { name, variants: [] };
-      if (row.variant_label && row.price_inr !== null && row.price_inr !== undefined) current.variants.push({ label: String(row.variant_label), priceInr: Number(row.price_inr) });
-      matched.set(slug, current);
-    }
-    if (matched.size === 1) {
-      const selected = Array.from(matched.values())[0];
-      return localizedCatalogReply(selected.name, selected.variants, locale);
-    }
-    return matched.size > 1
-      ? (locale === "hi"
-        ? "आप किस उत्पाद की मौजूदा कीमत या पैक जानना चाहते हैं — A2 बिलोना घी, थारपारकर धूप या केंचुआ खाद?"
-        : locale === "ma" ? "थां किण सामान रो चालू भाव या पैक जाणणो चाहो हो — A2 बिलोना घी, थारपारकर धूप या केंचुआ खाद?"
-        : "Which product would you like the current price or pack sizes for — A2 Bilona Ghee, Tharparkar Dhoop or Vermicompost?")
-      : null;
+    return resolveLadoLiveCatalogAnswer(message, locale, result.rows);
   } catch (error) {
     console.error("Lado AI live catalogue answer failed:", error);
     return null;
