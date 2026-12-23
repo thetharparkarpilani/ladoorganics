@@ -195,7 +195,7 @@ export default function AdminAIMissionControl() {
 
     <section className="rounded-2xl border border-emerald-100/10 bg-[#0b1713] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300/60">COST GOVERNANCE</p><h2 className="mt-2 text-xl font-semibold">Customer Concierge AI usage · last 30 days</h2><p className="mt-1 text-xs text-white/40">Deterministic customer skills resolve routine questions locally. Only unresolved open-ended Concierge requests are counted here.</p></div>
+        <div><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300/60">AI USAGE MONITOR</p><h2 className="mt-2 text-xl font-semibold">Customer Concierge AI usage · last 30 days</h2><p className="mt-1 text-xs text-white/40">Deterministic customer skills resolve routine questions locally. Only unresolved open-ended Concierge requests are counted here.</p></div>
         <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/65">{Number(summary?.aiUsage?.calls_30d || 0).toLocaleString("en-IN")} provider calls</span>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
