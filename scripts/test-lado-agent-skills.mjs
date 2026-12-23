@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { LADO_AGENT_DEFINITIONS } from "../src/lib/lado-agent-registry.ts";
-import { executeLadoAgentSkill, listLadoAgentSkills } from "../src/lib/lado-agent-skill-registry.ts";
+import { createLadoAgentSkillRegistry } from "../src/lib/lado-agent-skill-registry.ts";
+import { evaluateLadoAgentTask } from "../src/lib/lado-agent-rules.ts";
+
+const registry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
 
 const context = {
   agent_status: LADO_AGENT_DEFINITIONS.map((agent) => ({ agent_key: agent.key, enabled: true, runtime_ready: true })),
@@ -25,7 +28,7 @@ const context = {
 };
 
 test("every registered agent has one unique deterministic executable skill", () => {
-  const skills = listLadoAgentSkills();
+  const skills = registry.list();
   assert.equal(skills.length, LADO_AGENT_DEFINITIONS.length);
   assert.equal(skills.length, 16);
   assert.equal(new Set(skills.map((skill) => skill.id)).size, skills.length);
@@ -42,7 +45,7 @@ test("every registered agent has one unique deterministic executable skill", () 
 
 test("all sixteen agent skills execute through the deterministic rule engine", () => {
   for (const agent of LADO_AGENT_DEFINITIONS) {
-    const execution = executeLadoAgentSkill({
+    const execution = registry.execute({
       agentKey: agent.key,
       agentName: "untrusted supplied name",
       title: "Read-only health review",
@@ -61,7 +64,7 @@ test("all sixteen agent skills execute through the deterministic rule engine", (
 });
 
 test("unknown agents cannot execute through the skill runtime", () => {
-  assert.throws(() => executeLadoAgentSkill({
+  assert.throws(() => registry.execute({
     agentKey: "unregistered-agent",
     agentName: "Unknown",
     title: "Task",
