@@ -168,4 +168,6 @@ assert.equal(maxCentralRisk("low", "high"), "high");
 assert.equal(maxCentralRisk("high", "critical"), "critical");
 assert.match(route, /classifyCentralRisk\(mission\.objective\)/);
 assert.match(route, /maxCentralRisk\(missionRisk/);
+assert.match(route, /replanRequired: true/);
+assert.match(route, /plannedSteps\.length !== storedSteps\.length/);
 console.log("Central AI platform contracts passed.");
