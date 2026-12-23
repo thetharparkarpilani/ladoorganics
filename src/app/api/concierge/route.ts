@@ -465,9 +465,13 @@ export async function POST(req: NextRequest) {
       : /\b(stock|availability|available|in stock|out of stock)\b|उपलब्ध|स्टॉक/i.test(lookupQuery)
         ? "customer.product.availability_lookup"
         : productSkillId;
+    const dispatchedLiveAnswer = await dispatchLadoCustomerSkillResolver(liveSkillId, () => liveAnswer);
+    if (dispatchedLiveAnswer === null) {
+      return NextResponse.json({ reply: AI_COPY[locale].fallback, actions: actionListFromKeys(["store", "contact"], locale), skillId: "customer.skill.execution_error", executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
+    }
     metric("concierge.query", 1, { source: "live-catalog", skill: liveSkillId, locale });
     await recordLadoDeterministicSkillExecution(db, { skillIds: [liveSkillId] });
-    const conversationalLive = `${greetLead}${appendContinuationPrompt(liveAnswer, "Current product prices and stock", locale)}`;
+    const conversationalLive = `${greetLead}${appendContinuationPrompt(dispatchedLiveAnswer, "Current product prices and stock", locale)}`;
     const next = await suggestedQuestions(lookupQuery, conversationalLive, locale);
     return NextResponse.json({ reply: conversationalLive, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, answerSource: "live-catalog", skillId: liveSkillId, executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
   }
@@ -497,8 +501,14 @@ export async function POST(req: NextRequest) {
               : /order process|order confirmation|cancel order/.test(directTopic)
                 ? "customer.knowledge.order_policy"
                 : "customer.knowledge.verified_faq";
+    const dispatchedDirect = await dispatchLadoCustomerSkillResolver(directSkillId, () => direct);
+    if (!dispatchedDirect) {
+      return NextResponse.json({ reply: AI_COPY[locale].fallback, actions: actionListFromKeys(["store", "contact"], locale), skillId: "customer.skill.execution_error", executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const verifiedReply = localizedKnowledgeAnswer(dispatchedDirect.title, dispatchedDirect.answer, locale);
+    const verifiedConversationalReply = `${greetLead}${appendContinuationPrompt(verifiedReply, dispatchedDirect.title, locale)}`;
     await recordLadoDeterministicSkillExecution(db, { skillIds: [directSkillId] });
-    return NextResponse.json({ reply: conversationalReply, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, answerSource: "lado-knowledge", skillId: directSkillId, executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ reply: verifiedConversationalReply, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, answerSource: "lado-knowledge", skillId: directSkillId, executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
   }
 
   // 4. Explicit add-to-bag requests.
