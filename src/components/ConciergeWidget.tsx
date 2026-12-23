@@ -240,7 +240,6 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-controls="lado-ai-panel"
-        aria-label={isOpen ? copy.close : copy.launcher}
         className="lado-ai-launcher"
       >
         <span className="lado-ai-launcher-mark" aria-hidden="true">L</span>
