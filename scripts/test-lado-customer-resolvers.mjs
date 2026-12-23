@@ -6,6 +6,7 @@ import {
   formatLadoPublishedSiteContentRows,
   isExplicitLadoCartAddRequest,
   resolveLadoCartSuggestion,
+  resolveLadoLiveCatalogAnswer,
 } from "../src/lib/lado-customer-resolvers.ts";
 
 const rows = [
@@ -108,4 +109,53 @@ test("concierge database-backed routes delegate to the isolated resolver helpers
   assert.match(route, /resolveLadoCartSuggestion\(message, locale, result\.rows\)/);
   const cartResolver = route.slice(route.indexOf("async function getCartSuggestion"), route.indexOf("function actionListFromKeys"));
   assert.doesNotMatch(cartResolver, /productAliases\(\)/);
+});
+
+const liveRows = [
+  { slug: "a2-bilona-ghee", name_en: "A2 Bilona Ghee", name_hi: "ए2 बिलोना घी", name_ma: "A2 बिलोना घी", variant_label: "250 ml", price_inr: 1250, stock_qty: 4 },
+  { slug: "a2-bilona-ghee", name_en: "A2 Bilona Ghee", name_hi: "ए2 बिलोना घी", name_ma: "A2 बिलोना घी", variant_label: "500 ml", price_inr: 2500, stock_qty: 2 },
+  { slug: "tharparkar-dhoop", name_en: "Tharparkar Dhoop", name_hi: "थारपारकर धूप", name_ma: "थारपारकर धूप", variant_label: "20 cones", price_inr: 299, stock_qty: 10 },
+  { slug: "pure-kechua-khad", name_en: "Pure Kechua Khad", name_hi: "शुद्ध केंचुआ खाद", name_ma: "शुद्ध केंचुआ खाद", variant_label: null, price_inr: null, stock_qty: null },
+];
+
+test("live catalogue resolver lists unique active products using the requested language", () => {
+  const en = resolveLadoLiveCatalogAnswer("What products do you sell?", "en", liveRows);
+  assert.match(en ?? "", /A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad/);
+  const hi = resolveLadoLiveCatalogAnswer("कौन-कौन से उत्पाद हैं?", "hi", liveRows);
+  assert.match(hi ?? "", /ए2 बिलोना घी/);
+  assert.match(hi ?? "", /शुद्ध केंचुआ खाद/);
+  assert.equal((en?.match(/A2 Bilona Ghee/g) ?? []).length, 1);
+});
+
+test("live catalogue resolver returns only the matched product's verified packs and prices", () => {
+  const answer = resolveLadoLiveCatalogAnswer("What is the price of ghee?", "en", liveRows);
+  assert.match(answer ?? "", /A2 Bilona Ghee/);
+  assert.match(answer ?? "", /250 ml — ₹1,250/);
+  assert.match(answer ?? "", /500 ml — ₹2,500/);
+  assert.doesNotMatch(answer ?? "", /Tharparkar Dhoop|₹299/);
+});
+
+test("live catalogue resolver asks for clarification when multiple products match", () => {
+  const answer = resolveLadoLiveCatalogAnswer("What is the price of ghee and dhoop?", "en", liveRows);
+  assert.match(answer ?? "", /Which product would you like/);
+  assert.match(resolveLadoLiveCatalogAnswer("घी और धूप की कीमत क्या है?", "hi", liveRows) ?? "", /किस उत्पाद/);
+});
+
+test("live catalogue resolver refuses to invent prices for unavailable or malformed variants", () => {
+  const rows = [
+    { ...liveRows[0], variant_label: "250 ml", price_inr: "", stock_qty: 5 },
+    { ...liveRows[0], variant_label: "500 ml", price_inr: "NaN", stock_qty: 5 },
+    { ...liveRows[0], variant_label: "1 litre", price_inr: -100, stock_qty: 5 },
+    { ...liveRows[0], variant_label: "2 litre", price_inr: 5000, stock_qty: 0 },
+  ];
+  const answer = resolveLadoLiveCatalogAnswer("What is the price of ghee?", "en", rows);
+  assert.match(answer ?? "", /no available pack and price/i);
+  assert.doesNotMatch(answer ?? "", /₹0|NaN|-100|₹5,000/);
+});
+
+test("live catalogue resolver returns safe fallback for empty data and null for unrelated questions", () => {
+  assert.match(resolveLadoLiveCatalogAnswer("What is the price of ghee?", "en", []) ?? "", /cannot retrieve the live store catalogue/i);
+  assert.match(resolveLadoLiveCatalogAnswer("What is the price of ghee?", "hi", []) ?? "", /लाइव स्टोर सूची/);
+  assert.equal(resolveLadoLiveCatalogAnswer("Tell me the ghee making process", "en", liveRows), null);
+  assert.equal(resolveLadoLiveCatalogAnswer("x".repeat(2100), "en", liveRows), null);
 });
