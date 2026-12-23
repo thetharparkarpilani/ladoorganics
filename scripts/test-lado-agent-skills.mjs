@@ -5,6 +5,7 @@ import { LADO_AGENT_DEFINITIONS } from "../src/lib/lado-agent-registry.ts";
 import { createLadoAgentSkillRegistry } from "../src/lib/lado-agent-skill-registry.ts";
 import { evaluateLadoAgentTask } from "../src/lib/lado-agent-rules.ts";
 import { LADO_CUSTOMER_SKILL_CATALOG } from "../src/lib/lado-customer-skills.ts";
+import { LADO_REFERENCE_SKILL_GUIDES } from "../src/lib/lado-reference-skill-guides.ts";
 
 const registry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
 
@@ -55,6 +56,20 @@ test("every registered agent has one unique deterministic executable skill", () 
     assert.equal(skill.inputSchema.type, "object");
     assert.equal(skill.outputSchema.type, "object");
     assert.ok(skill.errorHandling.length > 0);
+  }
+});
+
+test("all existing repository skill guides are registered as reference-only and mapped to real agents", () => {
+  const knownAgents = new Set(LADO_AGENT_DEFINITIONS.map((agent) => agent.key));
+  assert.equal(LADO_REFERENCE_SKILL_GUIDES.length, 23);
+  for (const guide of LADO_REFERENCE_SKILL_GUIDES) {
+    assert.equal(guide.executionMode, "instruction_reference");
+    assert.equal(guide.referenceOnly, true);
+    assert.equal(guide.modelRequiredForListing, false);
+    assert.ok(guide.sourcePath.endsWith("SKILL.md"));
+    assert.ok(guide.sourceUrl.startsWith("https://github.com/thetharparkarpilani/ladoorganics/blob/main/"));
+    assert.ok(guide.targetAgents.length > 0);
+    for (const agentKey of guide.targetAgents) assert.ok(knownAgents.has(agentKey), agentKey);
   }
 });
 
@@ -111,7 +126,9 @@ test("Central AI exposes the executable agent and customer skill catalog", async
   assert.match(controlPlane, /LADO_CUSTOMER_SKILL_CATALOG/);
   assert.match(controlPlane, /skills: skillCatalog/);
   assert.match(controlPlane, /registeredSkills: skillCatalog\.length/);
+  assert.match(controlPlane, /referenceSkills: LADO_REFERENCE_SKILL_GUIDES/);
   assert.match(dashboard, /Deterministic Skill Library/);
+  assert.match(dashboard, /Reference Skill Guides/);
   assert.match(dashboard, /Input \/ output contract/);
   assert.match(dashboard, /setSkills\(data\.skills \|\| \[\]\)/);
   assert.match(worker, /agentSkillRegistry\.execute/);
