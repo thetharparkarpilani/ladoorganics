@@ -446,8 +446,11 @@ export function executeLadoCustomerSkill(
       return false;
     }
   };
+  const safeProfileText = (value: unknown): boolean =>
+    value === undefined || (typeof value === "string" && value.length <= 80 && !/[\\u0000-\\u001F<>]/.test(value));
   const socialLinksValid = context.socialLinks.every((profile) =>
     typeof profile?.name === "string" && profile.name.trim().length > 0 && profile.name.length <= 40
+    && safeProfileText(profile.handle) && safeProfileText(profile.detail)
     && isSafeHttpsUrl(profile.href));
   const whatsappDigits = typeof context.whatsappNumber === "string" ? context.whatsappNumber.replace(/\\D/g, "") : "";
   const displayDigits = typeof context.whatsappDisplay === "string" ? context.whatsappDisplay.replace(/\\D/g, "") : "";
