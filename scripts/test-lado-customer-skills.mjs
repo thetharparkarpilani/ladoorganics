@@ -12,8 +12,8 @@ const context = {
 };
 
 test("customer skill registry contains executable, deterministic, public-read skills", () => {
-  assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 44);
-  assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 44);
+  assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 45);
+  assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 45);
   for (const skill of LADO_CUSTOMER_SKILL_CATALOG) {
     assert.equal(skill.executionMode, "deterministic");
     assert.equal(skill.requiresApproval, false);
@@ -67,6 +67,7 @@ test("existing catalogue, FAQ, cart and context resolvers are registered as dete
     "customer.navigation.corporate",
     "customer.navigation.community",
     "customer.navigation.contact",
+    "customer.skill.execution_error",
   ]) assert.ok(ids.has(id), id);
 });
 test("general social question returns every official profile from the shared website registry", () => {
