@@ -59,7 +59,7 @@ export function buildLadoAiUsageEvent(input: LadoAiUsageInput): LadoAiUsageEvent
     severity: input.status === "success" ? "info" : "warning",
     source: "customer-concierge",
     summary: input.status === "success"
-      ? "Customer concierge used " + input.provider + " (" + input.model + "); " + measurement.replaceAll("_", " ") + " token usage recorded."
+      ? "Customer concierge used " + input.provider + " (" + input.model + "); " + measurement.replace(/_/g, " ") + " token usage recorded."
       : "Customer concierge " + input.provider + " request failed; usage attempt recorded.",
     details: {
       provider: input.provider,
