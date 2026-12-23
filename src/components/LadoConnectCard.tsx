@@ -374,7 +374,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--outer" />
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--inner" />
                     {socialLinks.map((social, index) => (
-                      <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} onClick={() => trackConnectCardEvent("social_profile_open", { platform: social.name.toLowerCase() })} className={`lado-connect-social-node lado-connect-social-node--${index + 1}`} aria-label={`Follow Lado Organics on ${social.name} (opens in a new tab)`}>
+                      <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} onClick={() => trackConnectCardEvent("social_profile_open", { platform: social.name.toLowerCase() })} className={`lado-connect-social-node lado-connect-social-node--${index + 1}`}>
                         <span className="lado-connect-social-brand-icon"><img src={`https://cdn.simpleicons.org/${social.icon}`} alt="" aria-hidden="true" loading="lazy" /></span>
                         <span className="lado-connect-social-name">{social.name}</span>
                         <span className="lado-connect-social-detail">{social.detail}</span>
