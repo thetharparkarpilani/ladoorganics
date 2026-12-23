@@ -443,13 +443,70 @@ export async function POST(req: NextRequest) {
   }
 
   // 3. Resolve live product prices and availability before broad FAQ matches.
+  const orderHistoryIntent = /\b(order status|my order|track(?:ing)? order|order history|invoice|delivery status|where is my order)\b|मेरा ऑर्डर|म्हारो ऑर्डर|ऑर्डर स्थिति|ऑर्डर हिस्ट्री|ऑर्डर ट्रैक/i.test(lookupQuery);
+  if (orderHistoryIntent) {
+    const reply = locale === "hi"
+      ? "आपके निजी ऑर्डर की जानकारी सुरक्षित रखने के लिए, कृपया चेकआउट में इस्तेमाल किए गए उसी ईमेल से साइन इन करें और My Lado Journey / Order History खोलें। वहाँ आपका ऑर्डर स्टेटस और उपलब्ध इनवॉइस दिखेंगे।"
+      : locale === "ma"
+        ? "आपरे निजी ऑर्डर री जानकारी खातर, चेकआउट में इस्तेमाल करेला ईमेल सूं साइन इन करो अर My Lado Journey / Order History खोलो। उणै ऑर्डर रो स्टेटस अर उपलब्ध इनवॉइस देख सको।"
+        : "For privacy, I cannot view personal order records in this chat. Sign in with the same email used at checkout and open My Lado Journey / Order History to view your order status and available invoice.";
+    return NextResponse.json({
+      reply,
+      actions: [{ label: "Open My Lado Journey / Order History", href: "/dashboard" }, { label: "Contact Lado support", href: "/contact" }],
+      answerSource: "account-guidance",
+      skillId: "customer.account.order_history_guidance",
+      executionMode: "deterministic",
+      locale,
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  const humanSupportIntent = /\b(speak to (a )?(human|person|someone)|talk to (a )?(human|person|someone)|contact (customer )?support|customer care|talk to your team)\b|टीम से बात|किसी से बात|मदद चाहिए/i.test(lookupQuery);
+  if (humanSupportIntent) {
+    const reply = locale === "hi"
+      ? "ज़रूर — हमारी टीम से सीधे संपर्क करने के लिए WhatsApp या Contact पेज खोलें। मैं आपकी ओर से कोई संदेश नहीं भेजूँगा।"
+      : locale === "ma"
+        ? "हां सा — हमारी टीम सूं बात खातर WhatsApp या Contact पन्नो खोलो। थारी मंजूरी बिना मैं संदेश कोनी भेजूं।"
+        : "Certainly. Open WhatsApp or our Contact page to reach the team directly. I will not send a message on your behalf.";
+    return NextResponse.json({
+      reply,
+      actions: [{ label: "WhatsApp Lado Organics", href: "https://wa.me/" + whatsappNumber }, { label: "Open Contact page", href: "/contact" }],
+      answerSource: "support-guidance",
+      skillId: "customer.support.human_escalation",
+      executionMode: "deterministic",
+      locale,
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  const checkoutIntent = /\b(how to order|how do i order|how can i order|place an order|checkout process|how do i checkout|how can i buy|buy from lado|purchase from lado)\b|ऑर्डर कैसे करें|कैसे मंगवाएं|खरीदने का तरीका/i.test(lookupQuery);
+  if (checkoutIntent) {
+    const reply = locale === "hi"
+      ? "Lado Store खोलें, अपना प्रोडक्ट और पैक चुनें, Add to bag दबाएँ, फिर Checkout पर संपर्क और डिलीवरी विवरण भरें। भुगतान के वही विकल्प चुनें जो Checkout पर दिखते हैं और ऑर्डर की पुष्टि स्क्रीन ज़रूर देखें।"
+      : locale === "ma"
+        ? "Lado Store खोलो, प्रोडक्ट अर पैक चुनो, Add to bag दबाओ, फेर Checkout में संपर्क अर डिलीवरी जानकारी भरो। Checkout पर दिखेला भुगतान विकल्प में सूं चुनो अर ऑर्डर पुष्टि स्क्रीन देखो।"
+        : "Open the Lado Store, choose a product and pack, tap Add to bag, then enter your contact and delivery details at Checkout. Choose from the payment methods shown there and review the order confirmation screen.";
+    return NextResponse.json({
+      reply,
+      actions: [{ label: "Shop Lado Organics", href: "/store" }],
+      answerSource: "checkout-guidance",
+      skillId: "customer.checkout.guidance",
+      executionMode: "deterministic",
+      locale,
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   const liveAnswer = await answerFromLiveCatalog(lookupQuery, locale);
   if (liveAnswer && !otherScript) {
+    const productSkillId = /\b(ghee|bilona)\b|घी|बिलोना/i.test(lookupQuery) ? "customer.product.a2_bilona_ghee"
+      : /\b(dhoop|incense)\b|धूप/i.test(lookupQuery) ? "customer.product.dhoop"
+      : /\b(vermicompost|compost|organic manure)\b|वर्मीकम्पोस्ट|खाद/i.test(lookupQuery) ? "customer.product.vermicompost"
+      : /\b(milk)\b|दूध/i.test(lookupQuery) ? "customer.product.milk"
+      : /\b(kesar|saffron)\b|केसर/i.test(lookupQuery) ? "customer.product.kesar"
+      : "customer.product.catalogue_lookup";
     const liveSkillId = /\b(price|cost|rate|how much)\b|₹|कीमत|दाम|कितने रुपये/i.test(lookupQuery)
       ? "customer.product.price_lookup"
       : /\b(stock|availability|available|in stock|out of stock)\b|उपलब्ध|स्टॉक/i.test(lookupQuery)
         ? "customer.product.availability_lookup"
-        : "customer.product.catalogue_lookup";
+        : productSkillId;
     metric("concierge.query", 1, { source: "live-catalog", skill: liveSkillId, locale });
     const conversationalLive = `${greetLead}${appendContinuationPrompt(liveAnswer, "Current product prices and stock", locale)}`;
     const next = await suggestedQuestions(lookupQuery, conversationalLive, locale);
@@ -469,7 +526,15 @@ export async function POST(req: NextRequest) {
       ? "customer.knowledge.shipping_policy"
       : /refund|return|exchange/.test(directTopic)
         ? "customer.knowledge.return_policy"
-        : "customer.knowledge.verified_faq";
+        : /storage|store|keep fresh|shelf life/.test(directTopic)
+          ? "customer.knowledge.product_storage"
+          : /payment|upi|cash on delivery|razorpay/.test(directTopic)
+            ? "customer.knowledge.payment_methods"
+            : /ingredient|specification|nutrition|composition/.test(directTopic)
+              ? "customer.knowledge.product_specifications"
+              : /order process|order confirmation|cancel order/.test(directTopic)
+                ? "customer.knowledge.order_policy"
+                : "customer.knowledge.verified_faq";
     return NextResponse.json({ reply: conversationalReply, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, answerSource: "lado-knowledge", skillId: directSkillId, executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
   }
 
