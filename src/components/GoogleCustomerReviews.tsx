@@ -62,7 +62,7 @@ export function GoogleCustomerReviewsBadge() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (pathname.startsWith("/admin")) return;
+    if (!pathname || pathname.startsWith("/admin")) return;
     let active = true;
     const container = document.createElement("div");
     container.setAttribute("role", "complementary");
