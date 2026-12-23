@@ -88,6 +88,17 @@ try {
   const agentAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.lado_agents','SELECT') AS auth_select, has_table_privilege('anon','public.lado_agent_tasks','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.lado_agents'::regclass");
   assert.deepEqual(agentAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
 
+  const approvalFunctionSearchPaths = await run(
+    "SELECT proname,proconfig FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=ANY($1::text[])",
+    [["lado_agent_approval_fingerprint", "set_lado_agent_approval_fingerprint"]]
+  );
+  assert.equal(approvalFunctionSearchPaths.rows.length, 2);
+  assert.ok(approvalFunctionSearchPaths.rows.every((row) =>
+    Array.isArray(row.proconfig) && row.proconfig.some((setting) =>
+      String(setting).replace(/\\s+/g, "") === "search_path=pg_catalog,public,pg_temp"
+    )
+  ), "Approval fingerprint functions must retain their pinned function-level search_path.");
+
   const workflowAccess = await run("SELECT c.relrowsecurity AS rls, has_table_privilege('authenticated','public.automation_workflows','SELECT') AS auth_select, has_table_privilege('anon','public.automation_runs','INSERT') AS anon_insert FROM pg_class c WHERE c.oid='public.automation_workflows'::regclass");
   assert.deepEqual(workflowAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
 
