@@ -35,7 +35,8 @@ type LadoCustomerSkillBaseMetadata = {
 };
 
 export type LadoCustomerSkillMetadata = LadoCustomerSkillBaseMetadata & {
-  implementation: "native_handler" | "concierge_route_resolver";
+  implementation: "native_handler" | "native_handler_alias" | "native_fallback" | "concierge_route_resolver";
+  handlerId?: string;
   inputSchema: Record<string, unknown>;
   outputSchema: Record<string, unknown>;
   errorHandling: string;
@@ -340,6 +341,28 @@ const routeSkills: LadoCustomerSkillBaseMetadata[] = [
 
 export const LADO_CUSTOMER_SKILL_HANDLER_IDS = Object.freeze(definitions.map((skill) => skill.id));
 export const LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS = Object.freeze(routeSkills.map((skill) => skill.id));
+const nativeHandlerAliasMap: Readonly<Record<string, string>> = Object.freeze({
+  "customer.social_profile.instagram": "customer.social_profiles.list",
+  "customer.social_profile.facebook": "customer.social_profiles.list",
+  "customer.social_profile.youtube": "customer.social_profiles.list",
+  "customer.social_profile.pinterest": "customer.social_profiles.list",
+  "customer.social_profile.threads": "customer.social_profiles.list",
+  "customer.social_profile.x": "customer.social_profiles.list",
+  "customer.navigation.store": "customer.navigation.website",
+  "customer.navigation.farm_tour": "customer.navigation.website",
+  "customer.navigation.our_story": "customer.navigation.website",
+  "customer.navigation.knowledge": "customer.navigation.website",
+  "customer.navigation.corporate": "customer.navigation.website",
+  "customer.navigation.community": "customer.navigation.website",
+  "customer.navigation.contact": "customer.navigation.website",
+});
+export const LADO_CUSTOMER_NATIVE_HANDLER_ALIAS_IDS = Object.freeze(Object.keys(nativeHandlerAliasMap));
+export const LADO_CUSTOMER_FALLBACK_SKILL_IDS = Object.freeze(["customer.skill.execution_error"]);
+const nativeHandlerIdSet = new Set(LADO_CUSTOMER_SKILL_HANDLER_IDS);
+const nativeFallbackIdSet = new Set<string>(LADO_CUSTOMER_FALLBACK_SKILL_IDS);
+export const LADO_CUSTOMER_LEGACY_ROUTE_RESOLVER_IDS = Object.freeze(
+  routeSkills.map((skill) => skill.id).filter((id) => !nativeHandlerAliasMap[id] && !nativeFallbackIdSet.has(id)),
+);
 
 const customerSkillInputSchema = {
   type: "object",
@@ -389,7 +412,8 @@ const customerSkillBaseCatalog: LadoCustomerSkillBaseMetadata[] = [
 
 export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = customerSkillBaseCatalog.map((skill) => ({
   ...skill,
-  implementation: definitions.some((handler) => handler.id === skill.id) ? "native_handler" : "concierge_route_resolver",
+  implementation: nativeHandlerIdSet.has(skill.id) ? "native_handler" : nativeHandlerAliasMap[skill.id] ? "native_handler_alias" : nativeFallbackIdSet.has(skill.id) ? "native_fallback" : "concierge_route_resolver",
+  handlerId: nativeHandlerIdSet.has(skill.id) ? skill.id : nativeHandlerAliasMap[skill.id] || (nativeFallbackIdSet.has(skill.id) ? "safeSkillFailure" : undefined),
   inputSchema: customerSkillInputSchema,
   outputSchema: customerSkillOutputSchema,
   errorHandling: "Use verified public data only; return a safe fallback when no match exists; do not invent prices, stock, policies or customer records; never send a message or perform a purchase.",
