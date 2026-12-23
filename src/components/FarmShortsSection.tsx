@@ -278,7 +278,6 @@ export default function FarmShortsSection({
                 type="button"
                 className="lado-short-trigger"
                 onClick={() => setActiveIndex(idx)}
-                aria-label={`${c.watchHere} #${idx + 1}: ${item.title}`}
               >
                 <div className="lado-short-media">
                   <ShortThumbnail videoId={item.videoId} title={item.title} />
