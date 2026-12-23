@@ -113,3 +113,140 @@ body {
     filter: none;
   }
 }
+
+
+/* Cinematic editorial treatment for the collection landing page. The hero
+   photograph is rendered with next/image in the component; this stylesheet
+   handles contrast, hierarchy and responsive composition only. */
+.store-editorial-hero {
+  min-height: clamp(420px, 54vw, 620px);
+  display: flex;
+  align-items: center;
+  padding: clamp(28px, 5vw, 68px);
+  border: 1px solid rgba(226, 196, 133, .46);
+  border-radius: 30px;
+  background: #183b28;
+  box-shadow: 0 30px 90px rgba(18, 43, 27, .2);
+}
+.store-editorial-copy {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 74%);
+}
+.store-editorial-copy .store-eyebrow,
+.store-editorial-copy .store-editorial-note {
+  color: #f1d8a4;
+  text-shadow: 0 2px 18px rgba(0,0,0,.32);
+}
+.store-editorial-copy h1 {
+  max-width: 760px;
+  color: #fffaf0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.8rem, 6.6vw, 6.2rem);
+  font-weight: 500;
+  letter-spacing: -.055em;
+  line-height: .98;
+  text-wrap: balance;
+  text-shadow: 0 5px 32px rgba(0,0,0,.28);
+}
+.store-editorial-copy > p {
+  max-width: 570px;
+  margin-top: 22px;
+  color: rgba(255,250,240,.88);
+  font-size: clamp(.96rem, 1.35vw, 1.15rem);
+  line-height: 1.85;
+}
+.store-editorial-mark {
+  position: absolute;
+  z-index: 1;
+  right: clamp(22px, 5vw, 72px);
+  bottom: clamp(22px, 4vw, 56px);
+  width: clamp(112px, 16vw, 205px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid rgba(239,211,158,.7);
+  border-radius: 50%;
+  box-shadow: 0 18px 55px rgba(0,0,0,.28), 0 0 0 8px rgba(255,255,255,.08);
+}
+.store-origin-strip article {
+  min-height: 180px;
+  padding: 25px 26px;
+  border: 1px solid rgba(111, 91, 59, .16);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255,253,246,.94), rgba(244,235,218,.86));
+  box-shadow: 0 12px 35px rgba(53, 61, 39, .06);
+}
+.store-origin-index {
+  color: #9a7047;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .2em;
+}
+.store-origin-strip h2 {
+  margin-top: 15px;
+  color: #254431;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  line-height: 1.15;
+}
+.store-origin-strip p {
+  margin-top: 10px;
+  color: #756b5b;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.store-product-card {
+  border: 1px solid rgba(105, 88, 57, .17);
+  border-radius: 24px;
+  background: rgba(255,253,247,.96);
+  box-shadow: 0 14px 38px rgba(53, 61, 39, .07);
+  transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+}
+.store-product-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(166, 126, 71, .52);
+  box-shadow: 0 24px 54px rgba(36, 55, 36, .13);
+}
+.store-product-media {
+  min-height: 290px;
+  background: linear-gradient(145deg, #f1eadb, #e5e1cf);
+}
+.store-product-media img {
+  transition: transform .55s cubic-bezier(.2,.7,.25,1);
+}
+.store-product-card:hover .store-product-media img { transform: scale(1.035); }
+.store-toolbar {
+  border: 1px solid rgba(111,91,59,.16);
+  border-radius: 20px;
+  background: rgba(255,253,247,.92);
+  box-shadow: 0 10px 30px rgba(53,61,39,.05);
+}
+.store-category-tabs button {
+  border-radius: 999px;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.store-category-tabs button.is-active {
+  background: #254b35;
+  color: #fffaf0;
+  border-color: #254b35;
+}
+@media (max-width: 760px) {
+  .store-editorial-hero {
+    min-height: 540px;
+    align-items: flex-start;
+    padding: 34px 24px 175px;
+    border-radius: 23px;
+  }
+  .store-editorial-copy { width: 100%; }
+  .store-editorial-copy h1 { max-width: 13ch; font-size: clamp(2.65rem, 12vw, 4.3rem); }
+  .store-editorial-copy > p { max-width: 34ch; font-size: .94rem; }
+  .store-editorial-mark { right: 22px; bottom: 20px; width: 112px; }
+  .store-origin-strip article { min-height: 0; padding: 21px; }
+  .store-product-media { min-height: 245px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-product-card,
+  .store-product-media img,
+  .store-category-tabs button { transition: none !important; }
+  .store-product-card:hover { transform: none; }
+}
