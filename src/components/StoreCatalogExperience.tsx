@@ -104,10 +104,10 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
             priority
             quality={78}
             sizes="(max-width: 768px) 100vw, 1280px"
-            className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-center"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center"
           />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(7,25,16,.94)_0%,rgba(9,34,21,.78)_54%,rgba(9,34,21,.28)_100%),linear-gradient(0deg,rgba(7,25,16,.35),transparent_55%)]" />
-          <div className="store-editorial-copy">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(7,25,16,.94)_0%,rgba(9,34,21,.78)_54%,rgba(9,34,21,.28)_100%),linear-gradient(0deg,rgba(7,25,16,.35),transparent_55%)]" />
+          <div className="store-editorial-copy z-20">
             <span className="store-eyebrow">{copy.kicker}</span>
             <h1>{copy.title}</h1>
             <p>{copy.subtitle}</p>
@@ -126,7 +126,7 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
               </Link>
             </div>
           </div>
-          <div className="store-editorial-mark" aria-hidden="true">
+          <div className="store-editorial-mark z-20" aria-hidden="true">
             <Image
               src="/images/lado-organics/Lado Organics Farm-Fresh Collection.png"
               alt="Lado Organics Pilani farm collection"
