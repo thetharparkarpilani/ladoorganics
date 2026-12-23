@@ -304,6 +304,12 @@ export async function POST(req: NextRequest) {
       );
       const steps = stepsResult.rows as Array<{ id: string; step_order: number; title: string; description: string; agent_key: string | null; execution_mode: string; status: string; risk_level: CentralRisk; requires_owner_approval: boolean; enabled: boolean | null; runtime_ready: boolean | null }>;
       if (!steps.length) { await client.query("ROLLBACK"); return NextResponse.json({ error: "This mission has no executable steps." }, { status: 409, headers }); }
+      const plannedSteps = missionPlan.steps.map((step) => step.agentKey + ":" + step.title);
+      const storedSteps = steps.map((step) => (step.agent_key || "") + ":" + step.title);
+      if (plannedSteps.length !== storedSteps.length || plannedSteps.some((signature, index) => signature !== storedSteps[index])) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "This mission's saved steps are out of date with its current objective and safety classification. Generate a fresh mission plan before queueing.", replanRequired: true }, { status: 409, headers });
+      }
       const unsupported = steps.filter((step) => step.execution_mode !== "plan_only" || !step.agent_key || step.enabled !== true || step.runtime_ready !== true);
       if (unsupported.length) {
         await client.query("ROLLBACK");
