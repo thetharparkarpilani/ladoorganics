@@ -316,7 +316,7 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
     return (
       <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-sm text-green-900 space-y-3">
         <h3 className="text-lg font-serif font-bold">Thank you! Your order is placed.</h3>
-        {placed.googleReviewsEligible && placed.customerEmail && /^\\d{4}-\\d{2}-\\d{2}$/.test(placed.estimatedDeliveryDate) && (
+        {placed.googleReviewsEligible && placed.customerEmail && /^\d{4}-\d{2}-\d{2}$/.test(placed.estimatedDeliveryDate) && (
           <GoogleCustomerReviewsOptIn orderId={placed.orderNumber} email={placed.customerEmail} estimatedDeliveryDate={placed.estimatedDeliveryDate} />
         )}
         <p className="font-mono font-bold">Order #{placed.orderNumber}</p>
@@ -327,7 +327,7 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
           </p>
         )}
         <p className="font-semibold">Order total: ₹{placed.totalInr.toLocaleString("en-IN")}</p>
-        {/^\\d{4}-\\d{2}-\\d{2}$/.test(placed.estimatedDeliveryDate) && (
+        {/^\d{4}-\d{2}-\d{2}$/.test(placed.estimatedDeliveryDate) && (
           <p className="text-xs text-emerald-900">Estimated delivery: {new Date(placed.estimatedDeliveryDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} (10 days after order)</p>
         )}
         {whatsapp ? (
