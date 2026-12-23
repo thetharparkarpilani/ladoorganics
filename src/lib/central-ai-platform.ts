@@ -61,7 +61,7 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
   if (/for (?:the )?(?:customer|supplier|order|product)\b/i.test(objective) && !/\b(?:id|number|sku|email|reference)\b/i.test(objective)) {
     missingInformation.push("Identify the exact customer, supplier, order or product before any record-specific work.");
   }
-  if (/deploy|publish|send|refund|price|delete|\\bpost(?:ing)?\\s+(?:to|on)\\b/i.test(objective)) {
+  if (/deploy|publish|send|refund|price|delete|\bpost(?:ing)?\s+(?:to|on)\b/i.test(objective)) {
     missingInformation.push("The exact target, intended change and required owner approval must be confirmed before execution.");
   }
 
@@ -98,7 +98,7 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
     ...( /product|catalogue|catalog|price|pricing/i.test(objective) ? ["Product catalogue, product detail pages and purchase conversion"] : []),
     ...( /stock|inventory|warehouse/i.test(objective) ? ["Variant availability, stock ledger and order allocation"] : []),
     ...( /customer|support|email|whatsapp|message/i.test(objective) ? ["Customer communication records, consent and support workflows"] : []),
-    ...( /marketing|campaign|social|publish|seo|\\bpost(?:ing)?\\s+(?:to|on)\\b/i.test(objective) ? ["Campaign assets, search visibility and public brand surfaces"] : []),
+    ...( /marketing|campaign|social|publish|seo|\bpost(?:ing)?\s+(?:to|on)\b/i.test(objective) ? ["Campaign assets, search visibility and public brand surfaces"] : []),
     ...( /finance|revenue|expense|refund/i.test(objective) ? ["Financial reporting, reconciliation and refund audit trail"] : []),
     ...( /fssai|compliance|quality|batch/i.test(objective) ? ["Product claims, batch evidence and compliance records"] : []),
   ];
