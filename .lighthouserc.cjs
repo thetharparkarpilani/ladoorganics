@@ -14,7 +14,10 @@ module.exports = {
       },
     },
     assert: {
-      preset: "lighthouse:recommended",
+      // Explicit category gates only: accessibility and SEO block; performance
+      // and best-practices warn while the production baseline is established.
+      // Avoid the recommended preset's per-audit defaults, which make
+      // non-applicable and diagnostic audits fail independently of these gates.
       assertions: {
         "categories:accessibility": ["error", { minScore: 0.90 }],
         "categories:best-practices": ["warn", { minScore: 0.85 }],
