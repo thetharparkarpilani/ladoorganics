@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
-  title: "Corporate & Event Gifting | Lado Organics",
-  description: "Curated Pilani organic hampers featuring A2 Bilona Ghee and Tharparkar Dhoop with GST-invoiced bulk fulfilment.",
-  alternates: { canonical: "/corporate" },
-};
+export const metadata = createPageMetadata({
+  title: "Corporate Gifting & Bulk Enquiries | Lado Organics",
+  description: "Explore corporate gifting and bulk enquiry options from Lado Organics in Pilani, Rajasthan. Contact the team for current products, quantities and fulfilment details.",
+  path: "/corporate",
+});
 
 export default function CorporateLayout({ children }: { children: React.ReactNode }) {
   return children;
