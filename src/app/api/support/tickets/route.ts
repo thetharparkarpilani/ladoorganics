@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCustomerIdentity } from "@/lib/customer-auth";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { normalizeIndianMobile } from "@/lib/customer-input-validation";
 
 export const runtime = "nodejs";
 
@@ -20,8 +21,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => null);
     const subject = clean(body?.subject, 140);
     const message = clean(body?.message, 4000);
-    const phone = clean(body?.phone, 30);
+    const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const normalizedPhone = phone ? normalizeIndianMobile(phone) : null;
     const name = clean(body?.name, 100) || customer.fullName;
+    if (phone && !normalizedPhone) {
+      return NextResponse.json({ error: "Enter a valid 10-digit Indian mobile number or leave the phone field blank." }, { status: 400 });
+    }
     if (subject.length < 4 || message.length < 15) {
       return NextResponse.json({ error: "Please provide a subject and a message of at least 15 characters." }, { status: 400 });
     }
@@ -29,7 +34,7 @@ export async function POST(req: NextRequest) {
       `INSERT INTO support_tickets (customer_user_id, customer_name, customer_email, customer_phone, subject, message)
        VALUES ($1,$2,$3,$4,$5,$6)
        RETURNING id, subject, status, created_at`,
-      [customer.databaseUserId, name, customer.email, phone || null, subject, message]
+      [customer.databaseUserId, name, customer.email, normalizedPhone ? `+91${normalizedPhone}` : null, subject, message]
     );
     return NextResponse.json({ ok: true, ticket: result.rows[0] }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
