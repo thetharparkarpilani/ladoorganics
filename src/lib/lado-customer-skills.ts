@@ -26,7 +26,7 @@ export type LadoCustomerSkillResult = {
 export type LadoCustomerSkillMetadata = {
   id: string;
   name: string;
-  domain: "customer" | "social" | "navigation";
+  domain: string;
   version: number;
   description: string;
   executionMode: "deterministic";
@@ -211,16 +211,36 @@ const definitions: SkillDefinition[] = [
   },
 ];
 
-export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = definitions.map((skill) => ({
-  id: skill.id,
-  name: skill.name,
-  domain: skill.domain,
-  version: skill.version,
-  description: skill.description,
-  executionMode: skill.executionMode,
-  requiredPermissions: skill.requiredPermissions,
-  requiresApproval: skill.requiresApproval,
-}));
+const routeSkills: LadoCustomerSkillMetadata[] = [
+  { id: "customer.conversation.intent", name: "Conversation intent resolver", domain: "conversation", version: 1, description: "Resolve greetings, thanks and short conversational requests with local rules.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.product.catalogue_lookup", name: "Live product catalogue lookup", domain: "commerce", version: 1, description: "Resolve product discovery requests from the live published catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.product.price_lookup", name: "Live product price lookup", domain: "commerce", version: 1, description: "Return current product and variant prices from the live catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.product.availability_lookup", name: "Live product availability lookup", domain: "commerce", version: 1, description: "Return current product availability from published stock quantities.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.knowledge.verified_faq", name: "Verified FAQ lookup", domain: "knowledge", version: 1, description: "Answer matched customer questions from approved and verified knowledge records.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.knowledge.shipping_policy", name: "Shipping policy lookup", domain: "knowledge", version: 1, description: "Retrieve approved shipping and delivery policy answers.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.knowledge.return_policy", name: "Return policy lookup", domain: "knowledge", version: 1, description: "Retrieve approved returns and refund policy answers without promising a transaction.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.cart.add_request", name: "Cart request and variant matcher", domain: "commerce", version: 1, description: "Match explicit add-to-cart requests to active, in-stock product variants.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.knowledge.keyword_fallback", name: "Keyword knowledge fallback", domain: "knowledge", version: 1, description: "Resolve short topic questions from approved knowledge when no model is configured.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.knowledge.no_model_fallback", name: "No-model safe fallback", domain: "knowledge", version: 1, description: "Provide a safe contact-oriented response when local knowledge cannot resolve a request and no model is enabled.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+  { id: "customer.product.catalogue_context", name: "Product catalogue context retrieval", domain: "commerce", version: 1, description: "Load verified product facts and current catalogue context for advanced questions.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
+  { id: "customer.knowledge.context_retrieval", name: "Knowledge context retrieval", domain: "knowledge", version: 1, description: "Retrieve approved knowledge records before any advanced model reasoning.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
+  { id: "customer.website.content_context", name: "Published website context retrieval", domain: "website", version: 1, description: "Load published website content for source-grounded customer answers.", executionMode: "deterministic", requiredPermissions: ["public:content:read"], requiresApproval: false },
+  { id: "customer.website.page_context", name: "Current page context resolver", domain: "website", version: 1, description: "Pass the current public page route as context without sending it to a model on routine paths.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
+];
+
+export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = [
+  ...definitions.map((skill) => ({
+    id: skill.id,
+    name: skill.name,
+    domain: skill.domain,
+    version: skill.version,
+    description: skill.description,
+    executionMode: skill.executionMode,
+    requiredPermissions: skill.requiredPermissions,
+    requiresApproval: skill.requiresApproval,
+  })),
+  ...routeSkills,
+];
 
 /** Runs the first matching deterministic customer skill. No model provider is called here. */
 export function executeLadoCustomerSkill(
