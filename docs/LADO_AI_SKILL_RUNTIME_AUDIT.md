@@ -19,6 +19,9 @@ The combined customer catalogue count is 45 (8 native handlers plus 37 route-ski
 
 ## Runtime boundaries
 
+- Native customer-skill context is validated before matching: public social destinations and farm-map links must be credential-free HTTPS URLs; social labels/metadata are bounded and reject control/markup characters; WhatsApp digits must be a plausible 8–15 digit number and match the displayed contact. Invalid or unsafe context fails closed without producing customer actions.
+- Dedicated native customer behavior tests cover all eight native handlers and navigation destinations, supported locales, unknown intents, message-size boundaries, malformed context and hostile URL/contact metadata. These tests are included in `test:all` and the blocking quality workflow.
+
 - Native customer deterministic handlers run before external model fallback. Conversational intent, native customer handlers, live catalogue, verified FAQ, cart and keyword fallback all pass through `dispatchLadoCustomerSkillResolver`; the selected skill ID is validated against the registered catalogue before its local resolver result is returned.
 - The dispatcher has no database, network or model dependency. It fails closed for unknown skill IDs and propagates resolver errors to the route's existing error boundary.
 - The 16 agent workflows produce internal read-only reports, drafts, recommendations and missing-information lists. They do not send messages, publish content, change prices, refund, mutate inventory or deploy.
@@ -34,7 +37,7 @@ The combined customer catalogue count is 45 (8 native handlers plus 37 route-ski
 
 ## Remaining operational and verification work
 
-1. Add deeper isolated behavior tests for each legacy domain resolver (valid, invalid, ambiguous and hostile input). The current new test exercises every one of the 23 IDs through the shared dispatch contract; it does not pretend a callback contract test is a full integration test of each resolver's business logic.
+1. Add deeper isolated behavior tests for each legacy domain resolver (valid, invalid, ambiguous and hostile input). The current tests exercise every one of the 23 IDs through the shared dispatch contract and the eight native handlers through behavior/security tests; they do not pretend a callback contract test is a full integration test of each legacy resolver's business logic.
 2. Verify actual database connectivity, `CRON_SECRET`, owner-enabled agent flags and runtime readiness in the deployed environment. A code registry entry is not evidence that a production agent is active.
 3. No third-party carrier, social publishing, email/WhatsApp sending, payment/refund, accounting or CRM integration is activated by these deterministic handlers. The specialist workflows read the business snapshots supplied by the internal worker and produce drafts/reports only. For example, Shipping Manager does not yet call a carrier API.
 4. Keep task execution read-only/draft-only until each external action has its own integration, least-privilege permission, exact approval fingerprint, audit event and integration-specific tests.
