@@ -130,7 +130,7 @@ export function createLadoAgentSkillRegistry(
         throw new Error("Invalid input for deterministic agent skill: " + skill.id);
       }
       const result = skill.execute(input);
-      if (!result || typeof result.summary !== "string" || typeof result.analysis !== "string" || typeof result.draft !== "string" || !Array.isArray(result.recommendations) || !Array.isArray(result.missing_information) || !Array.isArray(result.proposed_subtasks)) {
+      if (!result || typeof result.summary !== "string" || typeof result.analysis !== "string" || typeof result.draft !== "string" || !Array.isArray(result.recommendations) || !result.recommendations.every((item) => typeof item === "string") || !Array.isArray(result.missing_information) || !result.missing_information.every((item) => typeof item === "string") || !Array.isArray(result.proposed_subtasks) || !result.proposed_subtasks.every((item) => item && typeof item.agent_key === "string" && typeof item.title === "string" && typeof item.instruction === "string")) {
         throw new Error("Invalid output from deterministic agent skill: " + skill.id);
       }
       return {
