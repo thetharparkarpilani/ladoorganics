@@ -96,7 +96,7 @@ test("published site content formatter ignores empty rows, strips controls and e
   assert.match(formatted, /Page\/section: About Lado/);
   assert.match(formatted, /Published content: Published farm story with details/);
   assert.doesNotMatch(formatted, /Empty/);
-  const huge = formatLadoPublishedSiteContentRows([{ content_key: "large", title: "Large", body: "x".repeat(40000) }]);
+  const huge = formatLadoPublishedSiteContentRows(Array.from({ length: 20 }, (_, i) => ({ content_key: "large-" + i, title: "Large " + i, body: "x".repeat(2400) })));
   assert.equal(huge.length, 30000);
 });
 
