@@ -44,8 +44,10 @@ export function resolveLadoCartSuggestion(
     const variantId = clean(value.variant_id, 100);
     const sku = clean(value.sku, 100);
     const label = clean(value.label, 60);
-    const priceInr = Number(value.price_inr);
-    const stock = Number(value.stock_qty);
+    const priceRaw = value.price_inr;
+    const stockRaw = value.stock_qty;
+    const priceInr = typeof priceRaw === "number" || (typeof priceRaw === "string" && priceRaw.trim()) ? Number(priceRaw) : Number.NaN;
+    const stock = typeof stockRaw === "number" || (typeof stockRaw === "string" && stockRaw.trim()) ? Number(stockRaw) : Number.NaN;
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !englishName || !name || !variantId || !sku || !label) continue;
     if (!Number.isFinite(priceInr) || priceInr < 0 || !Number.isFinite(stock) || stock <= 0) continue;
 
@@ -78,7 +80,8 @@ export function formatLadoLiveCatalogRows(rows: readonly unknown[]): string {
     const name = clean(value.name_en, 100);
     const slug = clean(value.slug, 100);
     if (!name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return [];
-    const price = value.price_inr === null || value.price_inr === undefined ? null : Number(value.price_inr);
+    const priceRaw = value.price_inr;
+    const price = typeof priceRaw === "number" || (typeof priceRaw === "string" && priceRaw.trim()) ? Number(priceRaw) : null;
     const priceLine = price !== null && Number.isFinite(price) && price >= 0 ? `Listed price: ₹${price.toLocaleString("en-IN")}` : "";
     return [[
       `Product: ${name} | Hindi: ${clean(value.name_hi, 100)} | Marwari: ${clean(value.name_ma, 100)}`,
