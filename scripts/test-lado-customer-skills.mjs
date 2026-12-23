@@ -122,6 +122,21 @@ test("Connect Card, WhatsApp, farm map and explicit website navigation are deter
   assert.equal(tour?.actions[0].href, "/experience-3d");
 });
 
+test("account, support and checkout requests resolve through local skills", () => {
+  const order = executeLadoCustomerSkill("Where is my order and invoice?", "en", context);
+  assert.equal(order?.skillId, "customer.account.order_history_guidance");
+  assert.ok(order?.actions.some((action) => action.href === "/dashboard"));
+
+  const support = executeLadoCustomerSkill("I want to speak to a human", "en", context);
+  assert.equal(support?.skillId, "customer.support.human_escalation");
+  assert.ok(support?.actions.some((action) => action.href === "https://wa.me/919636100337"));
+  assert.ok(support?.actions.some((action) => action.href === "/contact"));
+
+  const checkout = executeLadoCustomerSkill("How can I place an order?", "en", context);
+  assert.equal(checkout?.skillId, "customer.checkout.guidance");
+  assert.ok(checkout?.actions.some((action) => action.href === "/store"));
+});
+
 test("each public navigation destination resolves to its own registered skill", () => {
   const cases = [
     ["Open the store", "customer.navigation.store", "/store"],
@@ -170,9 +185,6 @@ test("concierge tags existing deterministic resolvers and marks only advanced ge
     "customer.cart.add_request",
     "customer.knowledge.keyword_fallback",
     "customer.knowledge.no_model_fallback",
-    "customer.account.order_history_guidance",
-    "customer.checkout.guidance",
-    "customer.support.human_escalation",
     "customer.product.a2_bilona_ghee",
     "customer.product.dhoop",
     "customer.product.vermicompost",
