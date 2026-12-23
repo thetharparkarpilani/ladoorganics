@@ -77,3 +77,19 @@ test("agent skill registry contains no external model or network dependency", as
   const source = await readFile(new URL("../src/lib/lado-agent-skill-registry.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /openai|gemini|api[_-]?key|fetch\s*\(/i);
 });
+
+test("Central AI exposes the executable agent and customer skill catalog", async () => {
+  const controlPlane = await readFile(new URL("../src/app/api/admin/ai/control-plane/route.ts", import.meta.url), "utf8");
+  const dashboard = await readFile(new URL("../src/components/AdminAIMissionControl.tsx", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+
+  assert.match(controlPlane, /LADO_CUSTOMER_SKILL_CATALOG/);
+  assert.match(controlPlane, /skills: skillCatalog/);
+  assert.match(controlPlane, /registeredSkills: skillCatalog\.length/);
+  assert.match(dashboard, /Deterministic Skill Library/);
+  assert.match(dashboard, /setSkills\(data\.skills \|\| \[\]\)/);
+  assert.match(worker, /agentSkillRegistry\.execute/);
+  assert.match(worker, /skill_id: skillExecution\.skillId/);
+  assert.match(worker, /approval_gate: skillExecution\.approvalGate/);
+  assert.ok(worker.indexOf("await evaluateTaskPolicy(task)") < worker.indexOf("agentSkillRegistry.execute"));
+});
