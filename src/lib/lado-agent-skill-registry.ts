@@ -126,7 +126,7 @@ export function createLadoAgentSkillRegistry(
     execute(input: AgentSkillInput) {
       const skill = byAgentKey.get(input.agentKey);
       if (!skill) throw new Error("No deterministic skill is registered for agent: " + input.agentKey);
-      if (!input.title.trim() || input.title.length > 200 || !input.instruction.trim() || input.instruction.length > 5000 || !input.context || typeof input.context !== "object" || Array.isArray(input.context)) {
+      if (typeof input.title !== "string" || !input.title.trim() || input.title.length > 200 || typeof input.instruction !== "string" || !input.instruction.trim() || input.instruction.length > 5000 || !input.context || typeof input.context !== "object" || Array.isArray(input.context)) {
         throw new Error("Invalid input for deterministic agent skill: " + skill.id);
       }
       const result = skill.execute(input);
