@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { evaluateAgentExecutionGate } from "../src/lib/lado-agent-execution-policy.ts";
 
 const base = {
@@ -60,4 +61,35 @@ test("read-only authorization does not override a required task approval", () =>
     ownerApprovalVerified: false,
   });
   assert.equal(result.allowed, false);
+});
+
+test("worker only bypasses per-task approval for explicit read-only allowlisted sources", async () => {
+  const worker = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  assert.match(worker, /read_only_business_data/);
+  assert.match(worker, /t\.requires_approval=TRUE/);
+  assert.match(worker, /t\.requires_approval=FALSE/);
+  assert.match(worker, /daily-enabled-agent-schedule/);
+  assert.match(worker, /central-ai-mission-recovery/);
+  assert.match(worker, /s\.requires_owner_approval=FALSE/);
+  assert.match(worker, /s\.execution_mode='plan_only'/);
+  assert.match(worker, /s\.risk_level IN \('low','medium'\)/);
+  assert.match(worker, /external_actions_enabled'='false/);
+  assert.match(worker, /automatic_read_only_authorized/);
+});
+
+test("daily scheduler does not manufacture a synthetic owner approval", async () => {
+  const scheduler = await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(scheduler, /INSERT INTO public\.lado_agent_approvals/);
+  assert.match(scheduler, /requires_approval,requested_by,input/);
+  assert.match(scheduler, /external_actions_enabled:false/);
+});
+
+test("mission queue derives approval from the persisted owner-approval flag", async () => {
+  const controlPlane = await readFile(new URL("../src/app/api/admin/ai/control-plane/route.ts", import.meta.url), "utf8");
+  const platform = await readFile(new URL("../src/lib/central-ai-platform.ts", import.meta.url), "utf8");
+  assert.match(controlPlane, /s\.requires_owner_approval/);
+  assert.match(controlPlane, /VALUES\(\$1,\$2,\$3,'queued',\$4,\$5,\$6::jsonb\)/);
+  assert.match(controlPlane, /if \(step\.requires_owner_approval\)/);
+  assert.match(controlPlane, /approvalStatus: step\.requires_owner_approval \? "pending" : "not_required"/);
+  assert.match(platform, /requiresOwnerApproval: risk === "high" \|\| risk === "critical"/);
 });
