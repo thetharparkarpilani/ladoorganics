@@ -141,7 +141,7 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
         <h2 className="text-3xl sm:text-4xl font-serif font-bold mt-1 mb-2">
           Build Your Own Farm Experience
         </h2>
-        <p className="text-xs sm:text-sm opacity-80 mb-8 max-w-3xl">
+        <p className="text-xs sm:text-sm text-[var(--lado-muted)] mb-8 max-w-3xl">
           Build a visit around a Bhunga stay and optional farm experiences. Your selected activities are saved directly with your stay request so our Pilani host team can confirm availability and pricing.
         </p>
 
@@ -189,7 +189,7 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
                       className={`text-left p-4 rounded-2xl border transition cursor-pointer ${
                         active
                           ? "border-[var(--terracotta)] bg-[var(--bg)] shadow-sm"
-                          : "border-[var(--border)] bg-transparent opacity-80 hover:opacity-100"
+                          : "border-[var(--border)] bg-transparent hover:opacity-100"
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold text-[var(--terracotta)] mb-1">
@@ -197,7 +197,7 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
                         <span>{active ? "✓ Selected" : "+ Add"}</span>
                       </div>
                       <p className="font-serif font-bold text-sm mb-1">{act.title}</p>
-                      <p className="text-xs opacity-75 leading-relaxed">{act.description}</p>
+                      <p className="text-xs text-[var(--lado-muted)] leading-relaxed">{act.description}</p>
                     </button>
                   );
                 })}
@@ -210,10 +210,10 @@ export default function BuildYourOwnExperience({ whatsappNumber }: BuildYourOwnE
             className="lg:col-span-5 bg-[var(--bg)] border border-[var(--border)] rounded-2xl p-6 space-y-3.5 text-xs"
           >
             <div className="pb-3 border-b border-[var(--border)]">
-              <span className="font-bold uppercase opacity-75">Stay request summary</span>
+              <span className="font-bold uppercase text-[var(--lado-muted)]">Stay request summary</span>
               <p className="mt-2 font-serif text-lg font-bold text-[var(--terracotta)]">{nights} night(s) · {guests} guest(s)</p>
             </div>
-            <p className="text-[11px] opacity-75">
+            <p className="text-[11px] text-[var(--lado-muted)]">
               Price, availability and activity inclusions are confirmed by the Lado team. Activity selections are shared through the WhatsApp enquiry link; the booking form below records stay dates and guest details only.
             </p>
 
