@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { normalizeIndianMobile, validateCustomerName, validatePostalCode } from "@/lib/customer-input-validation";
 
 export const runtime = "nodejs";
 
@@ -126,6 +127,23 @@ export async function PATCH(req: NextRequest) {
     }
     if (field === "display_name" && !value) {
       return privateJson({ error: "Please enter your name." }, { status: 400 });
+    }
+    if (field === "display_name") {
+      const error = validateCustomerName(value);
+      if (error) return privateJson({ error }, { status: 400 });
+    }
+    if (field === "phone" && value) {
+      const normalized = normalizeIndianMobile(value);
+      if (!normalized) return privateJson({ error: "Enter a valid 10-digit Indian mobile number." }, { status: 400 });
+      updates[field] = `+91${normalized}`;
+      continue;
+    }
+    if (field === "postal_code" && value) {
+      const error = validatePostalCode(value);
+      if (error) return privateJson({ error }, { status: 400 });
+    }
+    if (field === "country" && value && value.toLowerCase() !== "india") {
+      return privateJson({ error: "Delivery addresses must use India as the country." }, { status: 400 });
     }
     updates[field] = value || null;
   }

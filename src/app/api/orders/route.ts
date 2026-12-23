@@ -9,6 +9,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { normalizeReferralCode } from "@/lib/referrals";
 import { normalizeCouponCode, validateCouponForCheckout, type ValidatedCoupon } from "@/lib/coupons";
 import { sendCustomerWebPush } from "@/lib/web-push";
+import { validateCustomerInputs, normalizeIndianMobile } from "@/lib/customer-input-validation";
 
 export const runtime = "nodejs";
 
@@ -86,31 +87,37 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Maximum 20 units per product variant per order." }, { status: 400 });
   }
 
-  const customerName = clean(body.customerName, 100);
+  const customerName = typeof body.customerName === "string" ? body.customerName.trim() : "";
   const customerIdentity = await getCustomerIdentity(req).catch((error) => {
     console.error("Customer identity lookup failed during checkout:", error);
     return null;
   });
   // Guest email is contact information only. Dashboard ownership is linked
   // exclusively through the verified, signed-in database user id.
-  const email = customerIdentity?.email || clean(body.email, 254).toLowerCase();
+  const email = customerIdentity?.email || (typeof body.email === "string" ? body.email.trim().toLowerCase() : "");
   const userId = customerIdentity?.databaseUserId || null;
-  const phone = clean(body.phone, 30);
-  const address1 = clean(body.addressLine1, 180);
-  const address2 = clean(body.addressLine2, 180);
-  const city = clean(body.city, 80);
-  const state = clean(body.state, 80);
-  const postal = clean(body.postalCode, 20);
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const address1 = typeof body.addressLine1 === "string" ? body.addressLine1.trim() : "";
+  const address2 = typeof body.addressLine2 === "string" ? body.addressLine2.trim() : "";
+  const city = typeof body.city === "string" ? body.city.trim() : "";
+  const state = typeof body.state === "string" ? body.state.trim() : "";
+  const postal = typeof body.postalCode === "string" ? body.postalCode.trim() : "";
   const referralCode = normalizeReferralCode(body.referralCode);
   const requestedCouponCode = normalizeCouponCode(body.couponCode);
   const giftNote = clean(body.giftNote, 240);
   const address = [address1, address2, city, state, postal, "India"].filter(Boolean).join(", ");
 
-  if (!customerName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      !phone || !/^[+0-9()\-\s]{7,20}$/.test(phone) ||
-      !address1 || !city || !state || !/^\d{6}$/.test(postal)) {
-    return NextResponse.json({ error: "Please provide your name, valid email, phone number and complete delivery address with a 6-digit PIN code." }, { status: 400 });
+  const customerInputErrors = validateCustomerInputs({
+    customerName, email, phone, addressLine1: address1, addressLine2: address2,
+    city, state, postalCode: postal,
+  });
+  if (Object.keys(customerInputErrors).length > 0) {
+    return NextResponse.json({
+      error: "Please correct the highlighted customer and delivery details.",
+      fieldErrors: customerInputErrors,
+    }, { status: 400 });
   }
+  const normalizedPhone = normalizeIndianMobile(phone)!;
 
   let client: Awaited<ReturnType<typeof db.getClient>>;
   try {
@@ -229,7 +236,7 @@ export async function POST(req: NextRequest) {
         subtotal_inr, discount_inr, total_inr, coupon_code, gift_note, status, payment_method, payment_status)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,'pending_confirmation',$14,$15)`,
       [
-        orderId, orderNumber, userId, idempotencyKey, customerName, email, phone, address,
+        orderId, orderNumber, userId, idempotencyKey, customerName, email, `+91${normalizedPhone}`, address,
         subtotal, discountInr, total, appliedCoupon?.code || null, giftNote || null, method, paymentStatus,
       ]
     );

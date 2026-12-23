@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { triggerAutomationEvent } from "@/lib/admin-automation";
-import crypto from "crypto";
 import { db } from "@/lib/db";
+import { verifyRazorpayWebhookSignature } from "@/lib/razorpay-webhook-signature";
 
 export const runtime = "nodejs";
 
@@ -13,9 +13,7 @@ export async function POST(req: NextRequest) {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
     if (!secret || !signature) return NextResponse.json({ error: "Invalid webhook configuration" }, { status: 400 });
 
-    const expected = crypto.createHmac("sha256", secret).update(body).digest();
-    const supplied = Buffer.from(signature, "hex");
-    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
+    if (!verifyRazorpayWebhookSignature(body, signature, secret)) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
 

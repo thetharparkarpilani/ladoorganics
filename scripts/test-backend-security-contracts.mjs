@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
-const [migration, profileRoute, customerOrders, adminAuth, rateLimit, orders, webhook] = await Promise.all([
+const [migration, profileRoute, customerOrders, adminAuth, rateLimit, orders, webhook, webhookSignature] = await Promise.all([
   read("db/migrations/028_backend_security_and_indexes.sql"),
   read("src/app/api/dashboard/profile/route.ts"),
   read("src/app/api/dashboard/orders/route.ts"),
@@ -10,6 +10,7 @@ const [migration, profileRoute, customerOrders, adminAuth, rateLimit, orders, we
   read("src/lib/rate-limit.ts"),
   read("src/app/api/orders/route.ts"),
   read("src/app/api/payments/webhook/route.ts"),
+  read("src/lib/razorpay-webhook-signature.ts"),
 ]);
 
 // Only the authenticated profile endpoint retains direct Data API privileges.
@@ -33,12 +34,13 @@ assert.doesNotMatch(customerOrders, /searchParams\.get\(["']email["']\)/i);
 
 // Existing backend safety contracts must remain intact.
 assert.match(adminAuth, /getAdminActor/);
-assert.match(adminAuth, /ROLE_CAPABILITIES/);
+assert.match(adminAuth, /hasAdminCapability/);
 assert.match(rateLimit, /createHmac\("sha256"/);
 assert.match(rateLimit, /status: 503/);
 assert.match(orders, /idempotency-key/i);
 assert.match(orders, /FOR UPDATE OF pv/);
-assert.match(webhook, /timingSafeEqual/);
+assert.match(webhook, /verifyRazorpayWebhookSignature/);
+assert.match(webhookSignature, /timingSafeEqual/);
 
 // Every foreign key flagged by the live database advisor is covered.
 for (const indexName of [

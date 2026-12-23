@@ -17,8 +17,8 @@ concurrency:
 jobs:
   quality:
     name: TypeScript, tests, lint and production build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -31,6 +31,17 @@ jobs:
         run: npm ci
       - name: Check TypeScript
         run: npm run typecheck
+
+      - name: Run website unit tests
+        run: npm run test:website-unit
+      - name: Validate complete App Router inventory
+        run: npm run test:route-inventory
+      - name: Test customer input validation boundaries
+        run: npm run test:customer-inputs
+      - name: Test all admin role capability boundaries
+        run: npm run test:admin-capabilities
+      - name: Test Razorpay webhook signature boundaries
+        run: npm run test:razorpay-signature
       - name: Validate domain monitor syntax
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
@@ -47,8 +58,6 @@ jobs:
         run: npm run test:roadmap
       - name: Test Connect Card sharing and social links
         run: npm run test:connect-card-sharing
-      - name: Test Connect Card growth roadmap
-        run: npm run test:connect-card-growth
       - name: Test Connect Card growth roadmap
         run: npm run test:connect-card-growth
       - name: Test Central AI Mission Control contracts
@@ -69,6 +78,25 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Install isolated browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.66.1 @axe-core/playwright@4.11.0
+      - name: Install Chromium, Firefox and WebKit for browser tests
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Test every website page, API handler and core customer journey
+        run: npm run test:website-e2e
+      - name: Test cross-browser rendering in Chromium, Firefox and WebKit
+        run: npx playwright test --config=playwright.cross-browser.config.cjs
+      - name: Upload browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lado-organics-browser-test-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   migration-tests:
     name: PostgreSQL migration integration tests

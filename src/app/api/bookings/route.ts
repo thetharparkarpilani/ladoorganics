@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { sendTemplatedNotification } from "@/lib/customer-notifications";
 import { sendAdminRequestAlert } from "@/lib/admin-notifications";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { normalizeIndianMobile, validateCustomerName, validateEmail } from "@/lib/customer-input-validation";
 
 const NIGHTLY_RATE_INR = Number(process.env.BHUNGA_NIGHTLY_RATE_INR || 0);
 
@@ -34,10 +35,11 @@ export async function POST(req: NextRequest) {
       : [];
     const guestNotes = typeof body.guestNotes === "string" ? body.guestNotes.trim().slice(0, 500) : "";
 
-    if (!guestName || guestName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) || guestPhone.length < 7 || guestPhone.length > 24) {
-      return NextResponse.json({ error: "Enter a valid name, email and phone number." }, { status: 400 });
+    const phoneDigits = normalizeIndianMobile(guestPhone);
+    if (validateCustomerName(guestName) || validateEmail(guestEmail) || !phoneDigits) {
+      return NextResponse.json({ error: "Enter a valid full name, email address and 10-digit Indian mobile number." }, { status: 400 });
     }
-    if (!validDate(checkIn) || !validDate(checkOut) || checkOut <= checkIn) {
+        if (!validDate(checkIn) || !validDate(checkOut) || checkOut <= checkIn) {
       return NextResponse.json({ error: "Choose valid check-in and check-out dates." }, { status: 400 });
     }
     if (!Number.isInteger(guestsCount) || guestsCount < 1 || guestsCount > 4) {
@@ -73,7 +75,7 @@ export async function POST(req: NextRequest) {
       `INSERT INTO bookings (stay_slug, guest_name, guest_email, guest_phone, check_in, check_out, guests_count, nights_count, total_amount_inr, selected_activities, guest_notes, status, expires_at)
        VALUES ('deep-work-bhunga-stay', $1, $2, $3, $4::date, $5::date, $6, $7, $8, $9::jsonb, $10, 'pending', NOW() + INTERVAL '24 hours')
        RETURNING id, nights_count, total_amount_inr, selected_activities, status, check_in, check_out`,
-      [guestName, guestEmail, guestPhone, checkIn, checkOut, guestsCount, nights, totalAmountInr, JSON.stringify(selectedActivities), guestNotes || null]
+      [guestName, guestEmail, `+91${phoneDigits}`, checkIn, checkOut, guestsCount, nights, totalAmountInr, JSON.stringify(selectedActivities), guestNotes || null]
     );
     await client.query("COMMIT");
 

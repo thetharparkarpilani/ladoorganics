@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import ShareButton from "@/components/ShareButton";
 import { getSavedReferralCode, saveReferralCode } from "@/components/ReferralTracker";
 import { trackPurchaseConfirmed } from "@/lib/analytics";
+import { validateCustomerInputs } from "@/lib/customer-input-validation";
 
 type PaymentMethod = "cash_on_delivery" | "manual_upi" | "razorpay";
 
@@ -196,6 +197,15 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
   const placeOrder = async (event: React.FormEvent) => {
     event.preventDefault();
     if (loading || placed) return;
+    const fieldErrors = validateCustomerInputs({
+      customerName: details.customerName, email: details.email, phone: details.phone,
+      addressLine1: details.addressLine1, addressLine2: details.addressLine2,
+      city: details.city, state: details.state, postalCode: details.postalCode,
+    });
+    if (Object.keys(fieldErrors).length > 0) {
+      setError(Object.values(fieldErrors).join(" "));
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -213,7 +223,12 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to place your order.");
+      if (!response.ok) {
+        const fieldErrors = result.fieldErrors && typeof result.fieldErrors === "object"
+          ? Object.values(result.fieldErrors).filter((message): message is string => typeof message === "string").join(" ")
+          : "";
+        throw new Error(fieldErrors || result.error || "Unable to place your order.");
+      }
       const confirmedMethod = result.paymentMethod;
       const confirmedTotal = Number(result.totalInr);
       if (
@@ -343,15 +358,15 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         </label>
         <label className="block text-xs font-semibold text-[#3b473a]">
           Email *
-          <input required type="email" maxLength={254} autoComplete="email" value={details.email} onChange={(e) => update("email", e.target.value)} className={inputClass} />
+          <input required type="email" maxLength={254} autoComplete="email" inputMode="email" value={details.email} onChange={(e) => update("email", e.target.value)} className={inputClass} />
         </label>
         <label className="block text-xs font-semibold text-[#3b473a]">
           Phone number *
-          <input required type="tel" maxLength={20} autoComplete="tel" value={details.phone} onChange={(e) => update("phone", e.target.value)} className={inputClass} />
+          <input required type="tel" maxLength={20} autoComplete="tel" inputMode="tel" title="Enter a valid 10-digit Indian mobile number, optionally with +91." value={details.phone} onChange={(e) => update("phone", e.target.value)} className={inputClass} />
         </label>
         <label className="block text-xs font-semibold text-[#3b473a]">
           PIN code *
-          <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="postal-code" value={details.postalCode} onChange={(e) => update("postalCode", e.target.value)} className={inputClass} />
+          <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" value={details.postalCode} onChange={(e) => update("postalCode", e.target.value)} className={inputClass} />
         </label>
       </div>
       <label className="block text-xs font-semibold text-[#3b473a]">
