@@ -82,7 +82,7 @@ export function buildLadoAiUsageEvent(input: LadoAiUsageInput): LadoAiUsageEvent
 }
 
 type QueryExecutor = {
-  query: (sql: string, values?: unknown[]) => Promise<unknown>;
+  query: (sql: string, values?: (string | number | boolean | Date | null)[]) => Promise<unknown>;
 };
 
 /** Best-effort audit logging; telemetry failure must never break a customer response. */
