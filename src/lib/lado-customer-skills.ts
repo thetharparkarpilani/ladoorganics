@@ -163,7 +163,7 @@ const definitions: SkillDefinition[] = [
     requiredPermissions: ["public:read"],
     requiresApproval: false,
     matches(message) {
-      return hasAny(normalize(message), ["where are you located", "farm location", "farm address", "pilani location", "google maps", "directions to the farm", "map to the farm", "पिलानी का पता", "खेत का पता", "पिलानी लोकेशन"]);
+      return hasAny(normalize(message), ["where are you located", "where is your pilani farm", "where is the pilani farm", "pilani farm location", "farm location", "farm address", "pilani location", "google maps", "directions to the farm", "map to the farm", "पिलानी का पता", "खेत का पता", "पिलानी लोकेशन"]);
     },
     execute(_message, locale, context) {
       const reply = locale === "hi"
@@ -208,9 +208,16 @@ const definitions: SkillDefinition[] = [
   },
 ];
 
-export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = definitions.map(
-  ({ matches: _matches, execute: _execute, ...metadata }) => metadata,
-);
+export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = definitions.map((skill) => ({
+  id: skill.id,
+  name: skill.name,
+  domain: skill.domain,
+  version: skill.version,
+  description: skill.description,
+  executionMode: skill.executionMode,
+  requiredPermissions: skill.requiredPermissions,
+  requiresApproval: skill.requiresApproval,
+}));
 
 /** Runs the first matching deterministic customer skill. No model provider is called here. */
 export function executeLadoCustomerSkill(
