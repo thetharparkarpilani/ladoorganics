@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
       db.query("SELECT id::text,title,category,source_label,source_url,verification_status,verified_at,updated_at FROM public.central_ai_knowledge_items WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 40", [actor.email]),
       db.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled)::int AS enabled,COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM public.lado_agents"),
       db.query("SELECT COUNT(*) FILTER (WHERE status='queued')::int AS queued,COUNT(*) FILTER (WHERE status='running')::int AS running,COUNT(*) FILTER (WHERE status='failed')::int AS failed,COUNT(*) FILTER (WHERE status='completed')::int AS completed FROM public.lado_agent_tasks WHERE requested_by=$1", [actor.email]),
-      db.query("SELECT COUNT(*)::int AS calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='gemini')::int AS gemini_calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='openai')::int AS openai_calls_30d,COALESCE(SUM(NULLIF(details->>'total_tokens','')::bigint),0)::bigint AS reported_tokens_30d,COALESCE(SUM(NULLIF(details->>'estimated_total_tokens','')::bigint),0)::bigint AS estimated_tokens_30d FROM public.central_ai_events WHERE event_type='concierge.ai_provider_call' AND created_at>=NOW()-INTERVAL '30 days'"),
+      db.query("SELECT COUNT(*)::int AS calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='gemini')::int AS gemini_calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='openai')::int AS openai_calls_30d,COALESCE(SUM(NULLIF(details->>'total_tokens','')::bigint),0)::bigint AS reported_tokens_30d,COALESCE(SUM(NULLIF(details->>'estimated_total_tokens','')::bigint),0)::bigint AS estimated_tokens_30d,(SELECT COUNT(*)::int FROM public.central_ai_events WHERE event_type='concierge.skill_executed' AND created_at>=NOW()-INTERVAL '30 days') AS deterministic_workflows_30d,(SELECT COALESCE(SUM(jsonb_array_length(details->'skill_ids')),0)::int FROM public.central_ai_events WHERE event_type='concierge.skill_executed' AND created_at>=NOW()-INTERVAL '30 days') AS deterministic_skill_runs_30d FROM public.central_ai_events WHERE event_type='concierge.ai_provider_call' AND created_at>=NOW()-INTERVAL '30 days'"),
     ]);
     await db.query(
       "INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) SELECT 'central-ai-control-plane','healthy',$1,$2::jsonb WHERE NOT EXISTS (SELECT 1 FROM public.central_ai_health_checks WHERE component_key='central-ai-control-plane' AND checked_at>NOW()-INTERVAL '5 minutes')",
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
         registeredSkills: skillCatalog.length,
         deterministicSkills: skillCatalog.filter((skill) => skill.executionMode === "deterministic" || skill.executionMode === "deterministic_no_ai").length,
         referenceSkillGuides: LADO_REFERENCE_SKILL_GUIDES.length,
-        aiUsage: aiUsage.rows[0] || { calls_30d: 0, gemini_calls_30d: 0, openai_calls_30d: 0, reported_tokens_30d: 0, estimated_tokens_30d: 0 },
+        aiUsage: aiUsage.rows[0] || { calls_30d: 0, gemini_calls_30d: 0, openai_calls_30d: 0, reported_tokens_30d: 0, estimated_tokens_30d: 0, deterministic_workflows_30d: 0, deterministic_skill_runs_30d: 0 },
       },
       execution: { mode: "deterministic_code_first", aiProviderCalled: false, externalActionsEnabled: false, registeredSkillCount: skillCatalog.length },
       owner: actor.role === "owner",
