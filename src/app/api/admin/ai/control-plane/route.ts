@@ -311,8 +311,9 @@ export async function POST(req: NextRequest) {
       const plannedSteps = missionPlan.steps.map((step) => step.agentKey + ":" + step.title);
       const storedSteps = steps.map((step) => (step.agent_key || "") + ":" + step.title);
       if (plannedSteps.length !== storedSteps.length || plannedSteps.some((signature, index) => signature !== storedSteps[index])) {
-        await client.query("ROLLBACK");
-        return NextResponse.json({ error: "This mission's saved steps are out of date with its current objective and safety classification. Generate a fresh mission plan before queueing.", replanRequired: true }, { status: 409, headers });
+        await client.query("UPDATE public.central_ai_missions SET risk_level=$2,updated_at=NOW() WHERE id=$1::uuid", [missionId, effectiveMissionRisk]);
+        await client.query("COMMIT");
+        return NextResponse.json({ error: "This mission's saved steps are out of date with its current objective and safety classification. Generate a fresh mission plan before queueing.", replanRequired: true, updatedRiskLevel: effectiveMissionRisk }, { status: 409, headers });
       }
       const unsupported = steps.filter((step) => step.execution_mode !== "plan_only" || !step.agent_key || step.enabled !== true || step.runtime_ready !== true);
       if (unsupported.length) {
