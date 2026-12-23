@@ -20,7 +20,7 @@ import {
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import { LADO_SOCIAL_LINKS } from "@/lib/lado-social-links";
 import { executeLadoCustomerSkill } from "@/lib/lado-customer-skills";
-import { recordLadoAiUsage } from "@/lib/lado-ai-usage";
+import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
 import {
   AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
   localizedKnowledgeAnswer, normalizeLadoText, productAliases,
@@ -406,6 +406,7 @@ export async function POST(req: NextRequest) {
     ? handleConversationalIntent(message, history, locale, pagePath)
     : null;
   if (conversational) {
+    await recordLadoDeterministicSkillExecution(db, { skillIds: ["customer.conversation.intent"] });
     return NextResponse.json({
       reply: conversational.reply,
       actions: actionListFromKeys(conversational.actionKeys, locale),
@@ -431,6 +432,7 @@ export async function POST(req: NextRequest) {
   });
   if (customerSkill) {
     metric("concierge.query", 1, { source: "lado-skill", skill: customerSkill.skillId, locale });
+    await recordLadoDeterministicSkillExecution(db, { skillIds: [customerSkill.skillId] });
     return NextResponse.json({
       reply: `${greetLead}${customerSkill.reply}`,
       actions: customerSkill.actions,
@@ -457,6 +459,7 @@ export async function POST(req: NextRequest) {
         ? "customer.product.availability_lookup"
         : productSkillId;
     metric("concierge.query", 1, { source: "live-catalog", skill: liveSkillId, locale });
+    await recordLadoDeterministicSkillExecution(db, { skillIds: [liveSkillId] });
     const conversationalLive = `${greetLead}${appendContinuationPrompt(liveAnswer, "Current product prices and stock", locale)}`;
     const next = await suggestedQuestions(lookupQuery, conversationalLive, locale);
     return NextResponse.json({ reply: conversationalLive, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, answerSource: "live-catalog", skillId: liveSkillId, executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
@@ -484,6 +487,7 @@ export async function POST(req: NextRequest) {
               : /order process|order confirmation|cancel order/.test(directTopic)
                 ? "customer.knowledge.order_policy"
                 : "customer.knowledge.verified_faq";
+    await recordLadoDeterministicSkillExecution(db, { skillIds: [directSkillId] });
     return NextResponse.json({ reply: conversationalReply, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, answerSource: "lado-knowledge", skillId: directSkillId, executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
   }
 
@@ -497,6 +501,7 @@ export async function POST(req: NextRequest) {
         : "I found the available options for " + cartSuggestion.productName + ". Choose the pack you want and tap Add to your bag — would you like help with anything else?";
     const reply = `${greetLead}${baseCartReply}`;
     const next = await suggestedQuestions(lookupQuery, reply, locale);
+    await recordLadoDeterministicSkillExecution(db, { skillIds: ["customer.cart.add_request"] });
     return NextResponse.json({ reply, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, cartSuggestion, answerSource: "store-assistant", skillId: "customer.cart.add_request", executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
   }
 
@@ -509,10 +514,13 @@ export async function POST(req: NextRequest) {
     const localized = localizedKnowledgeAnswer(keywordMatch.title, keywordMatch.answer, locale);
     const conversationalReply = `${greetLead}${appendContinuationPrompt(localized, keywordMatch.title, locale)}`;
     const next = await suggestedQuestions(lookupQuery, conversationalReply, locale);
+    await recordLadoDeterministicSkillExecution(db, { skillIds: ["customer.knowledge.keyword_fallback"] });
     return NextResponse.json({ reply: conversationalReply, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, answerSource: "lado-keyword", skillId: "customer.knowledge.keyword_fallback", executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
   }
 
-  if (!hasGenerativeModel) return NextResponse.json({
+  if (!hasGenerativeModel) {
+    await recordLadoDeterministicSkillExecution(db, { skillIds: ["customer.knowledge.no_model_fallback"] });
+    return NextResponse.json({
     reply: `${greetLead}${AI_COPY[locale].fallback} WhatsApp: +91 96361 00337.`,
     actions: actionListFromKeys(["store", "farm3d", "contact"], locale),
     answerSource: "knowledge-fallback",
@@ -520,9 +528,12 @@ export async function POST(req: NextRequest) {
     executionMode: "deterministic",
     suggestedQuestions: localFollowUps(lookupQuery, locale),
     locale,
-  }, { headers: { "Cache-Control": "no-store" } });
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   try {
+    const contextSkills = ["customer.product.catalogue_context", "customer.knowledge.context_retrieval", "customer.website.content_context", "customer.website.page_context"];
+    await recordLadoDeterministicSkillExecution(db, { skillIds: contextSkills });
     const [catalogContext, generatedCartSuggestion, websiteContext] = await Promise.all([liveCatalog(), getCartSuggestion(message, locale), publishedSiteContent()]);
     const knowledgeContext = knowledge.map((item) => "Category: " + clean(item.category,40) + "\nTopic: " + clean(item.title,160) + "\nExample questions: " + clean(item.question_patterns,1200) + "\nVerified answer: " + clean(item.answer,4000)).join("\n\n");
     const languageInstruction = languageInstructionFor(message, locale);
@@ -615,7 +626,7 @@ export async function POST(req: NextRequest) {
     if (!reply) throw new Error("Empty AI response");
     metric("concierge.query", 1, { source: sourceTag, locale });
     const next = await suggestedQuestions(message, reply, locale);
-    return NextResponse.json({ reply, actions: actionsFor(message, locale), suggestedQuestions: next, cartSuggestion: generatedCartSuggestion, answerSource: sourceTag, executionMode: "external_ai", contextSkills: ["customer.product.catalogue_context", "customer.knowledge.context_retrieval", "customer.website.content_context", "customer.website.page_context"], locale }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ reply, actions: actionsFor(message, locale), suggestedQuestions: next, cartSuggestion: generatedCartSuggestion, answerSource: sourceTag, executionMode: "external_ai", contextSkills, locale }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Lado AI request failed:", error);
     return NextResponse.json({
