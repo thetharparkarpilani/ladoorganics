@@ -48,6 +48,8 @@ jobs:
         run: npm run test:lado-customer-skills
       - name: Test deterministic agent skill runtime
         run: npm run test:lado-agent-skills
+      - name: Test privacy-safe AI usage telemetry
+        run: npm run test:lado-ai-usage
       - name: Validate domain monitor syntax
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
