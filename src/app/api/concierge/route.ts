@@ -532,8 +532,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const contextSkills = ["customer.product.catalogue_context", "customer.knowledge.context_retrieval", "customer.website.content_context", "customer.website.page_context"];
     const [catalogContext, generatedCartSuggestion, websiteContext] = await Promise.all([liveCatalog(), getCartSuggestion(message, locale), publishedSiteContent()]);
+    const contextSkills = [
+      "customer.product.catalogue_context",
+      "customer.knowledge.context_retrieval",
+      "customer.website.content_context",
+      "customer.website.page_context",
+      ...(generatedCartSuggestion ? ["customer.cart.add_request"] : []),
+    ];
     await recordLadoDeterministicSkillExecution(db, { skillIds: contextSkills });
     const knowledgeContext = knowledge.map((item) => "Category: " + clean(item.category,40) + "\nTopic: " + clean(item.title,160) + "\nExample questions: " + clean(item.question_patterns,1200) + "\nVerified answer: " + clean(item.answer,4000)).join("\n\n");
     const languageInstruction = languageInstructionFor(message, locale);
