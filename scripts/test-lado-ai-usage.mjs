@@ -94,6 +94,7 @@ test("concierge records one privacy-safe provider event and uses one Gemini mode
 
   assert.match(route, /recordLadoAiUsage/);
   assert.match(route, /singleAttempt: true/);
+  assert.match(route, /maxRetries: 0/);
   assert.match(route, /if \(!geminiActive && !reply && openai\)/);
   assert.match(gemini, /singleAttempt\?: boolean/);
   assert.match(gemini, /singleAttempt: params\.singleAttempt/);
