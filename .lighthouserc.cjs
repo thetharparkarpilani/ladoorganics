@@ -12,7 +12,7 @@ module.exports = {
       },
     },
     assert: {
-      // Accessibility and SEO are blocking. Performance remains a warning-only
+      // Accessibility audit-level gates run against the merged pull-request build; SEO is blocking. Performance remains a warning-only
       // baseline while image delivery and bundle size are improved incrementally.
       assertions: {
         "categories:accessibility": ["error", { minScore: 0.90 }],
