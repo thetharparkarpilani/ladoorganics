@@ -337,6 +337,9 @@ const routeSkills: LadoCustomerSkillBaseMetadata[] = [
   { id: "customer.skill.execution_error", name: "Safe deterministic skill failure fallback", domain: "support", version: 1, description: "Return a safe contact route when a deterministic skill fails; do not escalate the failed request to an external model.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
 ];
 
+export const LADO_CUSTOMER_SKILL_HANDLER_IDS = Object.freeze(definitions.map((skill) => skill.id));
+export const LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS = Object.freeze(routeSkills.map((skill) => skill.id));
+
 const customerSkillInputSchema = {
   type: "object",
   required: ["message", "locale", "context"],
