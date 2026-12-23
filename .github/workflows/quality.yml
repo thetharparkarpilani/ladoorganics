@@ -42,6 +42,8 @@ jobs:
         run: npm run test:admin-capabilities
       - name: Test Razorpay webhook signature boundaries
         run: npm run test:razorpay-signature
+      - name: Test Google Customer Reviews delivery-date integration
+        run: npm run test:google-customer-reviews
       - name: Validate domain monitor syntax
         run: node --check scripts/check-domain-accessibility.mjs
       - name: Validate site journey monitor syntax
