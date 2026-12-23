@@ -133,6 +133,8 @@ assert.equal(findKeywordTopic("ghee", allEntries)?.title, "A2 Bilona Ghee proces
 assert.equal(findKeywordTopic("location", allEntries)?.title, "Pilani location and Google Maps");
 assert.equal(findKeywordTopic("3d", allEntries)?.title, "Interactive 3D Farm Tour");
 assert.equal(findKeywordTopic("bhunga", allEntries)?.title, "Bhunga stay price and booking");
+assert.equal(findKeywordTopic("ghee price", allEntries), null, "Multi-token questions must use confidence-ranked FAQ matching.");
+assert.equal(findKeywordTopic("where is the farm located", allEntries), null, "A keyword inside a longer question must not force a generic answer.");
 
 const greet = handleConversationalIntent("Namaste!", [], "en", "/experience-3d");
 assert.equal(greet?.kind, "greeting");
