@@ -29,7 +29,7 @@ The combined customer catalogue count is 45 (8 native handlers plus 37 route-ski
 - Customer communication, public publishing, financial operations, permissions/secrets and production changes are not enabled by this read-only runtime.
 - PostgreSQL integration tests execute the worker's actual read-only claim and provenance queries against the migration test database, including tampered task payloads, external-action flags and mission approval flags.
 - The 23 reference guides do not become executable simply by being indexed in Mission Control.
-- Migration 046 copies only already-published customer FAQ records into the owner-scoped Central AI knowledge vault, marks the migrated FAQ snapshot as verified with explicit migration provenance, and is idempotent. The agent worker loads only verified items belonging to the active owner. The migration is included for review but has not been applied to production.
+- Migration 046 copies only already-published customer FAQ records into the owner-scoped Central AI knowledge vault, marks the snapshot as verified with explicit migration provenance and a 180-day freshness expiry, refreshes on rerun, and marks unpublished/deleted source FAQs stale. The agent worker loads only verified items belonging to the active owner. The migration is included for review but has not been applied to production.
 
 ## Remaining engineering work
 
