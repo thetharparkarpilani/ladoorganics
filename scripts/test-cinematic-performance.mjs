@@ -41,6 +41,10 @@ assert.match(store, /store-origin-strip/);
 assert.match(atmosphereCss, /\.store-editorial-hero/);
 assert.match(atmosphereCss, /\.store-origin-strip article/);
 assert.match(atmosphereCss, /\.product-detail-hero/);
+assert.match(atmosphereCss, /opacity: 0\\.44/);
+assert.match(atmosphereCss, /rgba\\(8, 30, 18, 0\\.74\\)/);
+assert.match(atmosphereCss, /rgba\\(250, 244, 230, 0\\.78\\)/);
+
 assert.match(productDetail, /product-detail-page/);
 
 console.log("Cinematic theme and performance contracts passed.");
