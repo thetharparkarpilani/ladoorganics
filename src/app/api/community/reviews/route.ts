@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ reviews: result.rows });
   } catch (err) {
     console.error("Review listing failed:", err);
-    return NextResponse.json({ error: "Failed to load reviews." }, { status: 500 });
+    return NextResponse.json({ error: "Reviews are temporarily unavailable. Please try again later." }, { status: 503 });
   }
 }
 
@@ -74,6 +74,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, message: "Review submitted and pending moderation." }, { status: 201 });
   } catch (err) {
     console.error("Review submission failed:", err);
-    return NextResponse.json({ error: "Failed to submit review." }, { status: 500 });
+    return NextResponse.json({ error: "Review submission is temporarily unavailable. Please try again later." }, { status: 503 });
   }
 }
