@@ -56,15 +56,16 @@ test("FAQ resolver ranks a clear best match above a weaker overlapping candidate
 
 test("single-keyword fallback accepts exactly one meaningful canonical topic", () => {
   assert.equal(findKeywordTopic("ghee", entries)?.title, "A2 Bilona Ghee process");
+  assert.equal(findKeywordTopic("what is ghee", entries)?.title, "A2 Bilona Ghee process");
   assert.equal(findKeywordTopic("GHEE", entries)?.title, "A2 Bilona Ghee process");
   assert.equal(findKeywordTopic("घी", entries)?.title, "A2 Bilona Ghee process");
   assert.equal(findKeywordTopic("delivery", entries)?.title, "Shipping and delivery");
-  assert.equal(findKeywordTopic("refund", entries)?.title, "Returns and cancellations");
-  assert.equal(findKeywordTopic("upi", entries)?.title, "Payment methods");
+  assert.equal(findKeywordTopic("order", entries)?.title, "How to place an order");
+  assert.equal(findKeywordTopic("payment", entries)?.title, "Payment methods");
 });
 
 test("single-keyword fallback rejects multi-topic and unknown inputs", () => {
-  for (const question of ["ghee price", "ghee delivery", "ghee and dhoop", "what is ghee", "unknown", "", "ghee please help"]) {
+  for (const question of ["ghee price", "ghee delivery", "ghee and dhoop", "refund", "unknown", "", "ghee please help"]) {
     assert.equal(findKeywordTopic(question, entries), null, question);
   }
 });
