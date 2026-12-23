@@ -71,8 +71,10 @@ const definitions: SkillDefinition[] = [
     requiresApproval: false,
     matches(message, context) {
       const q = normalize(message);
-      const profileNames = context.socialLinks.map((item) => item.name.toLowerCase());
-      return profileNames.some((name) => q.includes(name))
+      const hasNamedPlatform = context.socialLinks.some((profile) => profile.name === "X"
+        ? /\\b(?:x|twitter|x\\.com)\\b/.test(q)
+        : q.includes(profile.name.toLowerCase()));
+      return hasNamedPlatform
         || hasAny(q, ["social media", "social profiles", "social accounts", "social links", "follow lado", "follow us", "find lado online", "इंस्टाग्राम", "फेसबुक", "यूट्यूब", "थ्रेड्स", "ट्विटर", "सोशल मीडिया"]);
     },
     execute(message, locale, context) {
