@@ -35,6 +35,7 @@ export type LadoAgentSkillMetadata = {
   risk: string;
   version: number;
   executionMode: "deterministic_no_ai";
+  implementation: "agent_workflow_handler";
   approvalGate: "task_policy_before_execution";
   aiProviderCalled: false;
   externalActionsEnabled: false;
@@ -88,6 +89,7 @@ export function createLadoAgentSkillRegistry(
     risk: agent.risk,
     version: 1,
     executionMode: "deterministic_no_ai",
+    implementation: "agent_workflow_handler",
     approvalGate: "task_policy_before_execution",
     aiProviderCalled: false,
     externalActionsEnabled: false,
@@ -114,6 +116,7 @@ export function createLadoAgentSkillRegistry(
         risk: skill.risk,
         version: skill.version,
         executionMode: skill.executionMode,
+        implementation: skill.implementation,
         approvalGate: skill.approvalGate,
         aiProviderCalled: skill.aiProviderCalled,
         externalActionsEnabled: skill.externalActionsEnabled,
