@@ -508,8 +508,8 @@ export async function POST(req: NextRequest) {
   const geminiActive = isGeminiConfigured();
   const hasGenerativeModel = geminiActive || Boolean(openai);
 
-  // 5. Single-keyword / short-topic bridge when no generative engine is configured.
-  const keywordMatch = !hasGenerativeModel && !otherScript ? findKeywordTopic(lookupQuery, knowledge) : null;
+  // 5. Single-keyword bridge is always local; the resolver rejects multi-token ambiguity.
+  const keywordMatch = !otherScript ? findKeywordTopic(lookupQuery, knowledge) : null;
   if (keywordMatch) {
     const localized = localizedKnowledgeAnswer(keywordMatch.title, keywordMatch.answer, locale);
     const conversationalReply = `${greetLead}${appendContinuationPrompt(localized, keywordMatch.title, locale)}`;
