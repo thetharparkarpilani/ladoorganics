@@ -23,7 +23,7 @@ test("pure greetings resolve deterministically in all supported locales", () => 
 
 test("capability, gratitude and goodbye intents are distinct and localized", () => {
   const cases = [
-    ["What can you help me with?", "capabilities"],
+    ["Who are you?", "capabilities"],
     ["Thank you so much", "gratitude"],
     ["Goodbye", "goodbye"],
   ];
