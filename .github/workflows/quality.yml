@@ -48,6 +48,8 @@ jobs:
         run: npm run test:lado-customer-skills
       - name: Test deterministic agent skill runtime
         run: npm run test:lado-agent-skills
+      - name: Test safe read-only and exact-approval execution policy
+        run: npm run test:lado-agent-execution-policy
       - name: Test privacy-safe AI usage telemetry
         run: npm run test:lado-ai-usage
       - name: Validate domain monitor syntax
