@@ -23,7 +23,7 @@ export type LadoCustomerSkillResult = {
   suggestedQuestions: string[];
 };
 
-export type LadoCustomerSkillMetadata = {
+type LadoCustomerSkillBaseMetadata = {
   id: string;
   name: string;
   domain: string;
@@ -34,7 +34,13 @@ export type LadoCustomerSkillMetadata = {
   requiresApproval: false;
 };
 
-type SkillDefinition = LadoCustomerSkillMetadata & {
+export type LadoCustomerSkillMetadata = LadoCustomerSkillBaseMetadata & {
+  inputSchema: Record<string, unknown>;
+  outputSchema: Record<string, unknown>;
+  errorHandling: string;
+};
+
+type SkillDefinition = LadoCustomerSkillBaseMetadata & {
   matches(message: string, context: LadoCustomerSkillContext): boolean;
   execute(message: string, locale: LadoCustomerLocale, context: LadoCustomerSkillContext): LadoCustomerSkillResult;
 };
@@ -291,7 +297,7 @@ const definitions: SkillDefinition[] = [
   },
 ];
 
-const routeSkills: LadoCustomerSkillMetadata[] = [
+const routeSkills: LadoCustomerSkillBaseMetadata[] = [
   { id: "customer.conversation.intent", name: "Conversation intent resolver", domain: "conversation", version: 1, description: "Resolve greetings, thanks and short conversational requests with local rules.", executionMode: "deterministic", requiredPermissions: ["public:read"], requiresApproval: false },
   { id: "customer.product.catalogue_lookup", name: "Live product catalogue lookup", domain: "commerce", version: 1, description: "Resolve product discovery requests from the live published catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
   { id: "customer.product.price_lookup", name: "Live product price lookup", domain: "commerce", version: 1, description: "Return current product and variant prices from the live catalogue.", executionMode: "deterministic", requiredPermissions: ["public:catalogue:read"], requiresApproval: false },
@@ -330,7 +336,39 @@ const routeSkills: LadoCustomerSkillMetadata[] = [
   { id: "customer.knowledge.order_policy", name: "Order process policy lookup", domain: "knowledge", version: 1, description: "Retrieve approved order placement, confirmation and cancellation guidance.", executionMode: "deterministic", requiredPermissions: ["public:knowledge:read"], requiresApproval: false },
 ];
 
-export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = [
+const customerSkillInputSchema = {
+  type: "object",
+  required: ["message", "locale", "context"],
+  properties: {
+    message: { type: "string", minLength: 1, maxLength: 2000 },
+    locale: { type: "string", enum: ["en", "hi", "ma"] },
+    context: {
+      type: "object",
+      required: ["socialLinks", "farmMapsUrl", "whatsappNumber", "whatsappDisplay"],
+      properties: {
+        socialLinks: { type: "array", items: { type: "object", required: ["name", "href"], properties: { name: { type: "string" }, href: { type: "string", format: "uri" } } } },
+        farmMapsUrl: { type: "string", format: "uri" },
+        whatsappNumber: { type: "string" },
+        whatsappDisplay: { type: "string" },
+        unknownWritingSystem: { type: "boolean" },
+      },
+    },
+  },
+};
+
+const customerSkillOutputSchema = {
+  type: "object",
+  required: ["skillId", "executionMode", "reply", "actions", "suggestedQuestions"],
+  properties: {
+    skillId: { type: "string" },
+    executionMode: { type: "string", const: "deterministic" },
+    reply: { type: "string" },
+    actions: { type: "array", items: { type: "object", required: ["label", "href"], properties: { label: { type: "string" }, href: { type: "string" } } } },
+    suggestedQuestions: { type: "array", items: { type: "string" } },
+  },
+};
+
+const customerSkillBaseCatalog: LadoCustomerSkillBaseMetadata[] = [
   ...definitions.map((skill) => ({
     id: skill.id,
     name: skill.name,
@@ -343,6 +381,13 @@ export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] =
   })),
   ...routeSkills,
 ];
+
+export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = customerSkillBaseCatalog.map((skill) => ({
+  ...skill,
+  inputSchema: customerSkillInputSchema,
+  outputSchema: customerSkillOutputSchema,
+  errorHandling: "Use verified public data only; return a safe fallback when no match exists; do not invent prices, stock, policies or customer records; never send a message or perform a purchase.",
+}));
 
 /** Runs the first matching deterministic customer skill. No model provider is called here. */
 export function executeLadoCustomerSkill(
