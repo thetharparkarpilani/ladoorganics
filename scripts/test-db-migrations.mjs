@@ -95,7 +95,7 @@ try {
   assert.equal(approvalFunctionSearchPaths.rows.length, 2);
   assert.ok(approvalFunctionSearchPaths.rows.every((row) =>
     Array.isArray(row.proconfig) && row.proconfig.some((setting) =>
-      String(setting).replace(/\\s+/g, "") === "search_path=pg_catalog,public,pg_temp"
+      String(setting).replace(/\s+/g, "") === "search_path=pg_catalog,public,pg_temp"
     )
   ), "Approval fingerprint functions must retain their pinned function-level search_path.");
 
