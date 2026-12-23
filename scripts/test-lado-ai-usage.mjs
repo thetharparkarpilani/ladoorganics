@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { buildLadoAiUsageEvent, recordLadoAiUsage } from "../src/lib/lado-ai-usage.ts";
 
 test("Gemini usage is explicitly estimated from character counts when provider tokens are unavailable", () => {
