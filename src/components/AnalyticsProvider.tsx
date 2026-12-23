@@ -83,7 +83,7 @@ export default function AnalyticsProvider({ children, gtmContainerId = "" }: { c
         </Script>
       )}
       {consent === "unknown" && hasOptionalAnalytics && (
-        <aside role="dialog" aria-label="Analytics preferences" aria-live="polite"
+        <div role="dialog" aria-label="Analytics preferences" aria-live="polite"
           className="fixed inset-x-3 bottom-20 z-[9996] mx-auto max-w-lg rounded-2xl border border-[#c9a66b]/45 bg-[#fffdf7] p-4 text-[#123320] shadow-2xl sm:bottom-6">
           <p className="text-sm font-semibold text-[#123320]">Your privacy choices</p>
           <p className="mt-1 text-xs text-[#515e52]">Lado Organics uses optional analytics to understand website usage. These tools stay off unless you allow them. You can update this anytime via Privacy &amp; cookies in the footer.</p>
@@ -91,7 +91,7 @@ export default function AnalyticsProvider({ children, gtmContainerId = "" }: { c
             <button type="button" onClick={() => chooseConsent("granted")} className="primary-btn rounded-lg px-4 py-2 text-xs font-bold">Accept analytics</button>
             <button type="button" onClick={() => chooseConsent("denied")} className="rounded-lg border border-[var(--border)] px-4 py-2 text-xs font-bold">Decline</button>
           </div>
-        </aside>
+        </div>
       )}
       {infoOpen && (
         <aside role="dialog" aria-label="Privacy and cookie status" aria-live="polite"

@@ -407,7 +407,7 @@ function ProductCard({
 
   return (
     <article className="lado-cine-product-card">
-      <Link href={`/store/${product.slug}`} className="flex flex-1 flex-col text-inherit" aria-label={`${viewLabel}: ${title}`}>
+      <Link href={`/store/${product.slug}`} className="flex flex-1 flex-col text-inherit">
         <div className="lado-cine-card-media">
           <span className="lado-cine-card-badge">{categoryBadgeForSlug(product.slug, locale)}</span>
           {image ? (
@@ -608,7 +608,7 @@ export default function HomePage() {
               type="button"
               className="lado-cine-nav-item"
               onClick={() => setDrawerOpen(true)}
-              aria-label={`${copy.bag}, ${itemCount} items`}
+              aria-label={`${itemCount} ${copy.bag}`}
             >
               <span className="lado-cine-nav-icon-ring">
                 <NavBagIcon size={18} />
@@ -635,7 +635,7 @@ export default function HomePage() {
             type="button"
             className="lado-cine-mobile-bag"
             onClick={() => setDrawerOpen(true)}
-            aria-label={`${copy.bag}, ${itemCount} items`}
+            aria-label={`${copy.bag} ${itemCount}`}
           >
             {copy.bag} <span>{itemCount}</span>
           </button>
@@ -739,7 +739,7 @@ export default function HomePage() {
                 transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
                 className="flex justify-center"
               >
-                <Link href={activeSlide.href} className="lado-cine-spotlight-pedestal block" aria-label={`${spotlightTitle} — ${copy.viewProduct}`}>
+                <Link href={activeSlide.href} className="lado-cine-spotlight-pedestal block">
                   <div className="lado-cine-spotlight-media">
                     <Image
                       src={activeSlide.spotlightImage}
@@ -1141,7 +1141,7 @@ export default function HomePage() {
           </div>
 
           <div>
-            <h4>{copy.shop}</h4>
+            <h3>{copy.shop}</h3>
             <nav className="lado-cine-footer-links" aria-label="Footer store navigation">
               <Link href="/store/a2-bilona-ghee">A2 Bilona Ghee</Link>
               <Link href="/store/tharparkar-dhoop">Tharparkar Dhoop</Link>
@@ -1152,7 +1152,7 @@ export default function HomePage() {
           </div>
 
           <div>
-            <h4>Lado Ecosystem</h4>
+            <h3>Lado Ecosystem</h3>
             <nav className="lado-cine-footer-links" aria-label="Footer company navigation">
               <Link href="/knowledge">{copy.knowledge}</Link>
               <Link href="/community">{copy.community}</Link>

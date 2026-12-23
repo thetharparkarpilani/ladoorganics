@@ -71,7 +71,7 @@ export default function GlobalSiteChrome() {
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("lado:open-command-palette"))}
               className="lado-global-cmd-btn"
-              aria-label="Open quick command search (Ctrl+K)"
+              aria-label="⌘K Open quick command search"
               title="Quick Search (Ctrl+K)"
             >
               ⌘K
@@ -81,7 +81,7 @@ export default function GlobalSiteChrome() {
               <option value="en">EN</option><option value="hi">हिंदी</option><option value="ma">मारवाड़ी</option>
             </select>
             <Link className="lado-global-account" href="/dashboard" aria-current={isCurrent("/dashboard") ? "page" : undefined}>{labels.account}</Link>
-            <button className="lado-global-bag" type="button" aria-label={`${labels.bag}, ${itemCount} items`} onClick={() => setDrawerOpen(true)}>{labels.bag}<span aria-hidden="true">{itemCount}</span></button>
+            <button className="lado-global-bag" type="button" aria-label={labels.bag} onClick={() => setDrawerOpen(true)}>{labels.bag}<span aria-hidden="true">{itemCount}</span></button>
           </div>
         </div>
       </header>
