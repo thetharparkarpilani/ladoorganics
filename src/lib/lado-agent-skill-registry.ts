@@ -5,6 +5,9 @@ export type AgentSkillDefinitionSource = {
   domain: string;
   risk: string;
   allowedActions: readonly string[];
+  inputSchema: Record<string, unknown>;
+  outputSchema: Record<string, unknown>;
+  errorHandling: string;
 };
 
 export type AgentSkillInput = {
@@ -45,6 +48,33 @@ type LadoAgentSkillDefinition = LadoAgentSkillMetadata & {
   execute(input: AgentSkillInput): AgentSkillResult;
 };
 
+const agentSkillInputSchema = {
+  type: "object",
+  required: ["agentKey", "title", "instruction", "context"],
+  properties: {
+    agentKey: { type: "string", minLength: 1 },
+    agentName: { type: "string" },
+    title: { type: "string", minLength: 1, maxLength: 200 },
+    instruction: { type: "string", minLength: 1, maxLength: 5000 },
+    context: { type: "object" },
+  },
+};
+
+const agentSkillOutputSchema = {
+  type: "object",
+  required: ["summary", "analysis", "draft", "recommendations", "missing_information", "proposed_subtasks"],
+  properties: {
+    summary: { type: "string" },
+    analysis: { type: "string" },
+    draft: { type: "string" },
+    recommendations: { type: "array", items: { type: "string" } },
+    missing_information: { type: "array", items: { type: "string" } },
+    proposed_subtasks: { type: "array", items: { type: "object", required: ["agent_key", "title", "instruction"] } },
+  },
+};
+
+const agentSkillErrorHandling = "Reject unknown agents and invalid task input; validate the deterministic result shape; propagate failures to the bounded worker retry policy; never call an external AI provider or perform external actions.";
+
 export function createLadoAgentSkillRegistry(
   agents: readonly AgentSkillDefinitionSource[],
   evaluator: AgentSkillEvaluator,
@@ -62,6 +92,9 @@ export function createLadoAgentSkillRegistry(
     aiProviderCalled: false,
     externalActionsEnabled: false,
     allowedActions: [...agent.allowedActions],
+    inputSchema: agentSkillInputSchema,
+    outputSchema: agentSkillOutputSchema,
+    errorHandling: agentSkillErrorHandling,
     execute: (input) => evaluator({
       ...input,
       agentKey: agent.key,
@@ -85,11 +118,21 @@ export function createLadoAgentSkillRegistry(
         aiProviderCalled: skill.aiProviderCalled,
         externalActionsEnabled: skill.externalActionsEnabled,
         allowedActions: [...skill.allowedActions],
+        inputSchema: skill.inputSchema,
+        outputSchema: skill.outputSchema,
+        errorHandling: skill.errorHandling,
       }));
     },
     execute(input: AgentSkillInput) {
       const skill = byAgentKey.get(input.agentKey);
       if (!skill) throw new Error("No deterministic skill is registered for agent: " + input.agentKey);
+      if (!input.title.trim() || input.title.length > 200 || !input.instruction.trim() || input.instruction.length > 5000 || !input.context || typeof input.context !== "object" || Array.isArray(input.context)) {
+        throw new Error("Invalid input for deterministic agent skill: " + skill.id);
+      }
+      const result = skill.execute(input);
+      if (!result || typeof result.summary !== "string" || typeof result.analysis !== "string" || typeof result.draft !== "string" || !Array.isArray(result.recommendations) || !Array.isArray(result.missing_information) || !Array.isArray(result.proposed_subtasks)) {
+        throw new Error("Invalid output from deterministic agent skill: " + skill.id);
+      }
       return {
         skillId: skill.id,
         skillVersion: skill.version,
@@ -97,7 +140,7 @@ export function createLadoAgentSkillRegistry(
         aiProviderCalled: false as const,
         externalActionsTaken: false as const,
         approvalGate: skill.approvalGate,
-        result: skill.execute(input),
+        result,
       };
     },
   };
