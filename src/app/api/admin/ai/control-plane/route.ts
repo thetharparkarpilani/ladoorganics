@@ -5,7 +5,7 @@ import { planCentralAIMission } from "@/lib/central-ai-platform";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
 import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
-import { LADO_CUSTOMER_SKILL_CATALOG } from "@/lib/lado-customer-skills";
+import { LADO_CUSTOMER_SKILL_CATALOG, LADO_CUSTOMER_SKILL_HANDLER_IDS, LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS } from "@/lib/lado-customer-skills";
 import { LADO_REFERENCE_SKILL_GUIDES } from "@/lib/lado-reference-skill-guides";
 import nodemailer from "nodemailer";
 import { createSign } from "node:crypto";
@@ -54,7 +54,10 @@ export async function GET(req: NextRequest) {
         connectedIntegrations: integrationRows.filter((item) => item.connection_status === "connected").length,
         totalIntegrations: integrationRows.length,
         registeredSkills: skillCatalog.length,
-        deterministicSkills: skillCatalog.filter((skill) => skill.executionMode === "deterministic" || skill.executionMode === "deterministic_no_ai").length,
+        deterministicSkills: agentSkillRegistry.list().length + LADO_CUSTOMER_SKILL_HANDLER_IDS.length,
+        nativeCustomerSkillHandlers: LADO_CUSTOMER_SKILL_HANDLER_IDS.length,
+        customerRouteResolverEntries: LADO_CUSTOMER_ROUTE_RESOLVER_SKILL_IDS.length,
+        agentWorkflowHandlers: agentSkillRegistry.list().length,
         referenceSkillGuides: LADO_REFERENCE_SKILL_GUIDES.length,
         aiUsage: aiUsage.rows[0] || { calls_30d: 0, gemini_calls_30d: 0, openai_calls_30d: 0, reported_tokens_30d: 0, estimated_tokens_30d: 0, deterministic_workflows_30d: 0, deterministic_skill_runs_30d: 0 },
       },
