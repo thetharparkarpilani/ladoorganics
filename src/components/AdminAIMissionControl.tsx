@@ -183,7 +183,7 @@ export default function AdminAIMissionControl() {
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {skills.map((skill) => <article key={skill.id} className="rounded-xl border border-white/5 bg-black/15 p-3">
-          <div className="flex items-start justify-between gap-2"><p className="text-sm font-semibold text-white/90">{skill.name}</p><span className="shrink-0 rounded-full bg-emerald-300/10 px-2 py-1 text-[9px] uppercase text-emerald-100">{skill.executionMode.replaceAll("_", " ")}</span></div>
+          <div className="flex items-start justify-between gap-2"><p className="text-sm font-semibold text-white/90">{skill.name}</p><span className="shrink-0 rounded-full bg-emerald-300/10 px-2 py-1 text-[9px] uppercase text-emerald-100">{skill.executionMode.replace(/_/g, " ")}</span></div>
           <p className="mt-1 text-[10px] uppercase tracking-wider text-emerald-100/45">{skill.domain} · v{skill.version}{skill.risk ? " · " + skill.risk + " risk" : ""}</p>
           <p className="mt-2 text-xs leading-relaxed text-white/45">{skill.description}</p>
           <p className="mt-2 text-[10px] text-white/35">{skill.approvalGate === "task_policy_before_execution" ? "Approval: checked per task before execution" : skill.requiresApproval ? "Approval: owner required" : "Approval: not required for public read"}</p>
