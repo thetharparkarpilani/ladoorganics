@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
-    const [missions, integrations, policies, events, knowledge, agents, tasks] = await Promise.all([
+    const [missions, integrations, policies, events, knowledge, agents, tasks, aiUsage] = await Promise.all([
       db.query("SELECT m.id::text,m.title,m.objective,m.status,m.risk_level,m.plan,m.missing_information,m.created_at,m.updated_at,COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id::text,'step_order',s.step_order,'title',s.title,'agent_key',s.agent_key,'status',s.status,'risk_level',s.risk_level,'execution_mode',s.execution_mode,'evidence',s.evidence) ORDER BY s.step_order) FROM public.central_ai_mission_steps s WHERE s.mission_id=m.id),'[]'::jsonb) AS steps FROM public.central_ai_missions m WHERE m.owner_email=$1 ORDER BY m.updated_at DESC LIMIT 30", [actor.email]),
       db.query("SELECT provider_key,display_name,capability,connection_status,last_checked_at,last_error FROM public.central_ai_integrations ORDER BY display_name"),
       db.query("SELECT policy_key,title,description,risk_level,decision,enabled,updated_at FROM public.central_ai_policy_rules ORDER BY risk_level DESC,title"),
@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
       db.query("SELECT id::text,title,category,source_label,source_url,verification_status,verified_at,updated_at FROM public.central_ai_knowledge_items WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 40", [actor.email]),
       db.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled)::int AS enabled,COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM public.lado_agents"),
       db.query("SELECT COUNT(*) FILTER (WHERE status='queued')::int AS queued,COUNT(*) FILTER (WHERE status='running')::int AS running,COUNT(*) FILTER (WHERE status='failed')::int AS failed,COUNT(*) FILTER (WHERE status='completed')::int AS completed FROM public.lado_agent_tasks WHERE requested_by=$1", [actor.email]),
+      db.query("SELECT COUNT(*)::int AS calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='gemini')::int AS gemini_calls_30d,COUNT(*) FILTER (WHERE details->>'provider'='openai')::int AS openai_calls_30d,COALESCE(SUM(NULLIF(details->>'total_tokens','')::bigint),0)::bigint AS reported_tokens_30d,COALESCE(SUM(NULLIF(details->>'estimated_total_tokens','')::bigint),0)::bigint AS estimated_tokens_30d FROM public.central_ai_events WHERE event_type='concierge.ai_provider_call' AND created_at>=NOW()-INTERVAL '30 days'"),
     ]);
     await db.query(
       "INSERT INTO public.central_ai_health_checks(component_key,status,latency_ms,details) SELECT 'central-ai-control-plane','healthy',$1,$2::jsonb WHERE NOT EXISTS (SELECT 1 FROM public.central_ai_health_checks WHERE component_key='central-ai-control-plane' AND checked_at>NOW()-INTERVAL '5 minutes')",
@@ -52,6 +53,7 @@ export async function GET(req: NextRequest) {
         totalIntegrations: integrationRows.length,
         registeredSkills: skillCatalog.length,
         deterministicSkills: skillCatalog.filter((skill) => skill.executionMode === "deterministic" || skill.executionMode === "deterministic_no_ai").length,
+        aiUsage: aiUsage.rows[0] || { calls_30d: 0, gemini_calls_30d: 0, openai_calls_30d: 0, reported_tokens_30d: 0, estimated_tokens_30d: 0 },
       },
       execution: { mode: "deterministic_code_first", aiProviderCalled: false, externalActionsEnabled: false, registeredSkillCount: skillCatalog.length },
       owner: actor.role === "owner",
