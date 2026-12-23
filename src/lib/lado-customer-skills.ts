@@ -397,7 +397,7 @@ export function executeLadoCustomerSkill(
 ): LadoCustomerSkillResult | null {
   if (typeof message !== "string" || !message.trim() || message.length > 2000) return null;
   if (!["en", "hi", "ma"].includes(locale)) return null;
-  if (!context || !Array.isArray(context.socialLinks) || typeof context.farmMapsUrl !== "string" || typeof context.whatsappNumber !== "string" || typeof context.whatsappDisplay !== "string") return null;
+  if (!context || !Array.isArray(context.socialLinks) || !context.socialLinks.every((profile) => typeof profile?.name === "string" && typeof profile?.href === "string") || typeof context.farmMapsUrl !== "string" || !context.farmMapsUrl.startsWith("https://") || typeof context.whatsappNumber !== "string" || typeof context.whatsappDisplay !== "string") return null;
 
   const skill = definitions.find((candidate) => candidate.matches(message, context));
   if (!skill) return null;
