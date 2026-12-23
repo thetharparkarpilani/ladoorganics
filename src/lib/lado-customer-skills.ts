@@ -447,18 +447,18 @@ export function executeLadoCustomerSkill(
     }
   };
   const safeProfileText = (value: unknown): boolean =>
-    value === undefined || (typeof value === "string" && value.length <= 80 && !/[\\u0000-\\u001F<>]/.test(value));
+    value === undefined || (typeof value === "string" && value.length <= 80 && !/[\u0000-\u001F<>]/.test(value));
   const socialLinksValid = context.socialLinks.every((profile) =>
     typeof profile?.name === "string" && profile.name.trim().length > 0 && profile.name.length <= 40
     && safeProfileText(profile.handle) && safeProfileText(profile.detail)
     && isSafeHttpsUrl(profile.href));
-  const whatsappDigits = typeof context.whatsappNumber === "string" ? context.whatsappNumber.replace(/\\D/g, "") : "";
-  const displayDigits = typeof context.whatsappDisplay === "string" ? context.whatsappDisplay.replace(/\\D/g, "") : "";
+  const whatsappDigits = typeof context.whatsappNumber === "string" ? context.whatsappNumber.replace(/\D/g, "") : "";
+  const displayDigits = typeof context.whatsappDisplay === "string" ? context.whatsappDisplay.replace(/\D/g, "") : "";
   const whatsappValid = whatsappDigits.length >= 8 && whatsappDigits.length <= 15
     && displayDigits === whatsappDigits
     && typeof context.whatsappDisplay === "string"
     && context.whatsappDisplay.length <= 40
-    && !/[\\u0000-\\u001F<>]/.test(context.whatsappDisplay);
+    && !/[\u0000-\u001F<>]/.test(context.whatsappDisplay);
   if (!socialLinksValid || !isSafeHttpsUrl(context.farmMapsUrl) || !whatsappValid) return null;
 
   try {
