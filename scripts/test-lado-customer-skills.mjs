@@ -209,7 +209,7 @@ test("customer deterministic skill module contains no external AI provider depen
 test("concierge uses deterministic skills and avoids a second model call for follow-up suggestions", async () => {
   const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
   assert.match(route, /executeLadoCustomerSkill/);
-  assert.match(route, /const keywordMatch = !otherScript[\\s\\S]*dispatchLadoCustomerSkillResolver\\("customer\\.knowledge\\.keyword_fallback"/);
+  assert.ok(route.includes('const keywordMatch = !otherScript\n    ? await dispatchLadoCustomerSkillResolver("customer.knowledge.keyword_fallback"'));
   assert.ok(route.indexOf("const keywordMatch =") < route.indexOf("generateGeminiReply({"));
   assert.doesNotMatch(route, /generateGeminiStructured/);
   assert.match(route, /if \(!geminiActive && !reply && openai\)/);
