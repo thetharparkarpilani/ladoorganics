@@ -4,10 +4,10 @@
   --lado-forest-deep: #183526;
   --lado-ivory: #f8f5ec;
   --lado-paper: #fffdf7;
-  --lado-clay: #b86d4c;
+  --lado-clay: #96543b;
   --lado-gold: #c9a66b;
   --lado-line: rgba(41,39,31,.14);
-  --lado-muted: #777366;
+  --lado-muted: #68665f;
 }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--lado-paper); color: var(--lado-ink); font-family: "DM Sans", sans-serif; }
