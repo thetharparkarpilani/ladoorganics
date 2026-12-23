@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { planCentralAIMission } from "@/lib/central-ai-platform";
@@ -16,6 +16,26 @@ const headers = { "Cache-Control": "private, no-store, max-age=0" };
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const agentSkillRegistry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
 const skillCatalog = [...agentSkillRegistry.list(), ...LADO_CUSTOMER_SKILL_CATALOG];
+
+function scheduleMissionWorker(req: NextRequest): boolean {
+  const secret = process.env.CRON_SECRET || "";
+  if (secret.length < 32) return false;
+  const workerUrl = new URL("/api/internal/agents/process", req.url);
+  after(async () => {
+    try {
+      const response = await fetch(workerUrl, {
+        method: "POST",
+        headers: { authorization: "Bearer " + secret, "cache-control": "no-store" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(110_000),
+      });
+      if (!response.ok) console.error("Central AI mission worker returned:", response.status);
+    } catch (error) {
+      console.error("Central AI mission worker dispatch failed:", error);
+    }
+  });
+  return true;
+}
 
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
@@ -245,7 +265,8 @@ export async function POST(req: NextRequest) {
       await client.query("UPDATE public.central_ai_missions SET status=$2,completed_at=NULL,updated_at=NOW() WHERE id=$1::uuid", [missionId, requiresOwnerApproval ? "needs_approval" : "in_progress"]);
       await client.query("INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'mission.step_requeued',$3,$4::jsonb,$5)", [step.agent_key, taskId, requiresOwnerApproval ? "Blocked mission step requeued; fresh owner approval is required." : "Blocked read-only mission step requeued under the existing owner-approved mission plan.", JSON.stringify({ missionId, stepId: step.step_id, recovery: true, requiresOwnerApproval }), actor.email]);
       await client.query("COMMIT");
-      return NextResponse.json({ ok: true, missionId, stepId: step.step_id, taskId, message: requiresOwnerApproval ? "Mission step requeued. A fresh owner approval is required before execution." : "Read-only mission step requeued; the worker will enforce the read-only policy before execution." }, { status: 201, headers });
+      const dispatchScheduled = scheduleMissionWorker(req);
+      return NextResponse.json({ ok: true, missionId, stepId: step.step_id, taskId, dispatchScheduled, message: requiresOwnerApproval ? "Mission step requeued. A fresh owner approval is required before execution." : dispatchScheduled ? "Read-only mission step requeued and worker dispatch scheduled; the worker will enforce the read-only policy before execution." : "Read-only mission step requeued; automatic dispatch is unavailable, so it remains queued for the configured scheduler." }, { status: 201, headers });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       console.error("Central AI mission recovery failed:", error);
@@ -313,7 +334,8 @@ export async function POST(req: NextRequest) {
         [approvalRequired ? "Mission steps queued; approval is still required for the flagged steps." : "Read-only mission steps queued under explicit allow policy; no external action is enabled.", JSON.stringify({ missionId, owner: actor.email, queuedCount: queued.length, approvalRequired })],
       );
       await client.query("COMMIT");
-      return NextResponse.json({ ok: true, missionId, queued, message: approvalRequired ? "Mission steps are queued; flagged steps require separate owner approval. Read-only steps remain policy-gated." : "Read-only mission steps are queued under explicit allow policy. The worker will verify the source, task and policy before execution." }, { status: 201, headers });
+      const dispatchScheduled = queued.length > 0 ? scheduleMissionWorker(req) : false;
+      return NextResponse.json({ ok: true, missionId, queued, dispatchScheduled, message: approvalRequired ? dispatchScheduled ? "Mission steps are queued; flagged steps require separate owner approval. Eligible read-only steps have been dispatched to the policy-gated worker." : "Mission steps are queued; flagged steps require separate owner approval. Eligible read-only steps remain queued for the configured scheduler." : dispatchScheduled ? "Read-only mission steps are queued and worker dispatch is scheduled. The worker will verify the source, task and policy before execution." : "Read-only mission steps are queued under explicit allow policy; automatic dispatch is unavailable, so they remain queued for the configured scheduler." }, { status: 201, headers });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       console.error("Central AI mission queue failed:", error);
