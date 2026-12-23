@@ -229,7 +229,7 @@ const definitions: SkillDefinition[] = [
     requiredPermissions: ["public:read"],
     requiresApproval: false,
     matches(message) {
-      return /\b(order status|my order|track(?:ing)? order|order history|invoice|delivery status|where is my order)\b|मेरा ऑर्डर|म्हारो ऑर्डर|ऑर्डर स्थिति|ऑर्डर हिस्ट्री|ऑर्डर ट्रैक/i.test(normalize(message));
+      return /\b(order status|my order|track(?:ing)? (?:my )?order|order history|invoice|delivery status|where is my order|my shipment|track (?:my )?shipment|where is my parcel)\b|मेरा ऑर्डर|म्हारो ऑर्डर|ऑर्डर स्थिति|ऑर्डर हिस्ट्री|ऑर्डर ट्रैक/i.test(normalize(message));
     },
     execute(_message, locale, context) {
       const reply = locale === "hi"
@@ -253,7 +253,7 @@ const definitions: SkillDefinition[] = [
     requiredPermissions: ["public:read"],
     requiresApproval: false,
     matches(message) {
-      return /\b(speak to (a )?(human|person|someone)|talk to (a )?(human|person|someone)|contact (customer )?support|customer care|talk to your team)\b|टीम से बात|किसी से बात|मदद चाहिए/i.test(normalize(message));
+      return /\b(speak to (a )?(human|person|someone)|talk to (a )?(human|person|someone)|contact (customer )?support|customer care|talk to your team|human support|real person)\b|टीम से बात|किसी से बात|मदद चाहिए/i.test(normalize(message));
     },
     execute(_message, locale, context) {
       const digits = context.whatsappNumber.replace(/\D/g, "");
