@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export const maxDuration = 120;
 const headers = { "Cache-Control": "no-store" };
 const MAX_PER_RUN = 1;
 const MAX_ATTEMPTS = 3;
+const agentSkillRegistry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
 type ClaimedTask = {
   id: string; assigned_agent_key: string; title: string; instruction: string;
   input: Record<string, unknown>; attempts: number;
@@ -300,10 +302,11 @@ async function executeDraft(task: ClaimedTask) {
   const policyEvaluation = await evaluateTaskPolicy(task);
   const businessContext = await loadAgentContext(agent.key);
   const contextData = businessContext.data as Record<string, unknown>;
-  const result: DraftResult = evaluateLadoAgentTask({
+  const skillExecution = agentSkillRegistry.execute({
     agentKey: agent.key, agentName: agent.name, title: task.title,
     instruction: task.instruction, context: contextData,
   });
+  const result: DraftResult = skillExecution.result;
   const verifiedKnowledge = Array.isArray(contextData.verified_business_knowledge)
     ? contextData.verified_business_knowledge as Array<{ title?: string; category?: string; content?: string; source_label?: string; source_url?: string; verified_at?: string }>
     : [];
@@ -329,7 +332,17 @@ async function executeDraft(task: ClaimedTask) {
       : [];
     const updated = await client.query(
       "UPDATE public.lado_agent_tasks SET status='completed',result=$2::jsonb,last_error=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND status='running' RETURNING id",
-      [task.id, JSON.stringify({ ...result, policy_evaluation: policyEvaluation, delegated_tasks: delegatedTasks, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false })],
+      [task.id, JSON.stringify({
+        ...result,
+        skill_id: skillExecution.skillId,
+        skill_version: skillExecution.skillVersion,
+        approval_gate: skillExecution.approvalGate,
+        policy_evaluation: policyEvaluation,
+        delegated_tasks: delegatedTasks,
+        execution_mode: skillExecution.executionMode,
+        ai_provider_called: skillExecution.aiProviderCalled,
+        external_actions_taken: skillExecution.externalActionsTaken,
+      })],
     );
     if (!updated.rowCount) throw new Error("Task lease was lost before result commit.");
     const missionId = typeof task.input?.mission_id === "string" ? task.input.mission_id : "";
