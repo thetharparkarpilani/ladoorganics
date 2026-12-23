@@ -35,7 +35,7 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/auth-admin/SKILL.md",
     "targetAgents": [
       "website-operations",
-      "compliance"
+      "quality-compliance"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -50,7 +50,7 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/backend-database-security/SKILL.md",
     "targetAgents": [
       "website-operations",
-      "compliance"
+      "quality-compliance"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -64,8 +64,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/billing-pricing-revenue-ops/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/billing-pricing-revenue-ops/SKILL.md",
     "targetAgents": [
-      "finance",
-      "sales"
+      "finance-analyst",
+      "sales-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -79,8 +79,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/brand-assets-imagery/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/brand-assets-imagery/SKILL.md",
     "targetAgents": [
-      "marketing",
-      "product"
+      "marketing-manager",
+      "product-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -96,8 +96,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "targetAgents": [
       "order-manager",
       "inventory-manager",
-      "shipping",
-      "product"
+      "shipping-manager",
+      "product-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -111,8 +111,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/content-product-compliance/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/content-product-compliance/SKILL.md",
     "targetAgents": [
-      "product",
-      "compliance"
+      "product-manager",
+      "quality-compliance"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -127,8 +127,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/customer-support-crm-sales/SKILL.md",
     "targetAgents": [
       "customer-support",
-      "customer-followup",
-      "sales"
+      "customer-follow-up",
+      "sales-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -142,9 +142,9 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/homepage-conversion/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/homepage-conversion/SKILL.md",
     "targetAgents": [
-      "marketing",
-      "sales",
-      "customer-experience"
+      "marketing-manager",
+      "sales-manager",
+      "customer-support"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -158,7 +158,7 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/identity-authorization-review/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/identity-authorization-review/SKILL.md",
     "targetAgents": [
-      "compliance",
+      "quality-compliance",
       "website-operations"
     ],
     "version": 1,
@@ -188,8 +188,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/marketing-growth-analytics/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/marketing-growth-analytics/SKILL.md",
     "targetAgents": [
-      "marketing",
-      "sales"
+      "marketing-manager",
+      "sales-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -218,7 +218,7 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/quality-release/SKILL.md",
     "targetAgents": [
       "website-operations",
-      "compliance"
+      "quality-compliance"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -232,9 +232,9 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/research-market-intelligence/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/research-market-intelligence/SKILL.md",
     "targetAgents": [
-      "marketing",
-      "sales",
-      "product"
+      "marketing-manager",
+      "sales-manager",
+      "product-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -262,7 +262,7 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/seo-accessibility-performance/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/seo-accessibility-performance/SKILL.md",
     "targetAgents": [
-      "seo",
+      "seo-manager",
       "website-operations"
     ],
     "version": 1,
@@ -277,8 +277,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/seo-geo-content-research/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/seo-geo-content-research/SKILL.md",
     "targetAgents": [
-      "seo",
-      "marketing"
+      "seo-manager",
+      "marketing-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
@@ -307,7 +307,7 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/storefront-commerce/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/storefront-commerce/SKILL.md",
     "targetAgents": [
-      "customer-experience",
+      "customer-support",
       "order-manager",
       "inventory-manager"
     ],
@@ -337,8 +337,8 @@ const guides: LadoReferenceSkillGuide[] = [
     "sourcePath": ".agents/skills/video-motion-content/SKILL.md",
     "sourceUrl": "https://github.com/thetharparkarpilani/ladoorganics/blob/main/.agents/skills/video-motion-content/SKILL.md",
     "targetAgents": [
-      "social-media",
-      "marketing"
+      "social-media-manager",
+      "marketing-manager"
     ],
     "version": 1,
     "executionMode": "instruction_reference",
