@@ -101,6 +101,22 @@ try {
   const readOnlyAuthorizationSql = workerSource.slice(workerTemplateStart + 1, workerTemplateEnd);
   await run("UPDATE public.lado_agents SET enabled=TRUE,runtime_ready=TRUE WHERE agent_key='central-manager'");
 
+  const claimQueryStart = workerSource.indexOf("const result = await client.query(", workerQueryStart);
+  const claimTemplateStart = workerSource.indexOf("\`", claimQueryStart);
+  const claimTemplateEnd = workerSource.indexOf("\`", claimTemplateStart + 1);
+  assert.ok(claimQueryStart >= 0 && claimTemplateStart >= 0 && claimTemplateEnd > claimTemplateStart);
+  const workerClaimSql = workerSource.slice(claimTemplateStart + 1, claimTemplateEnd);
+  const claimProbeInput = { source: "daily-enabled-agent-schedule", execution_mode: "deterministic_no_ai", external_actions_enabled: false };
+  const claimProbe = await run(
+    "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES('central-manager','Worker claim probe','Read only worker claim probe','queued',FALSE,'system:enabled-agent-schedule',$1::jsonb) RETURNING id::text",
+    [JSON.stringify(claimProbeInput)]
+  );
+  const claimedReadOnlyTask = await run(workerClaimSql, [3, 1]);
+  assert.equal(claimedReadOnlyTask.rows.length, 1, "Worker claim query must claim a valid allowlisted read-only task.");
+  assert.equal(claimedReadOnlyTask.rows[0].id, claimProbe.rows[0].id);
+  assert.equal(claimedReadOnlyTask.rows[0].requires_approval, false);
+  assert.equal(claimedReadOnlyTask.rows[0].automatic_read_only_authorized, true);
+
   const dailyTaskInput = { source: "daily-enabled-agent-schedule", execution_mode: "deterministic_no_ai", external_actions_enabled: false };
   const dailyTask = await run(
     "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES('central-manager','Daily read-only probe','Read only verified aggregates','running',FALSE,'system:enabled-agent-schedule',$1::jsonb) RETURNING id::text",
