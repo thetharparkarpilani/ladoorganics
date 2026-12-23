@@ -35,6 +35,7 @@ type LadoCustomerSkillBaseMetadata = {
 };
 
 export type LadoCustomerSkillMetadata = LadoCustomerSkillBaseMetadata & {
+  implementation: "native_handler" | "concierge_route_resolver";
   inputSchema: Record<string, unknown>;
   outputSchema: Record<string, unknown>;
   errorHandling: string;
@@ -388,6 +389,7 @@ const customerSkillBaseCatalog: LadoCustomerSkillBaseMetadata[] = [
 
 export const LADO_CUSTOMER_SKILL_CATALOG: readonly LadoCustomerSkillMetadata[] = customerSkillBaseCatalog.map((skill) => ({
   ...skill,
+  implementation: definitions.some((handler) => handler.id === skill.id) ? "native_handler" : "concierge_route_resolver",
   inputSchema: customerSkillInputSchema,
   outputSchema: customerSkillOutputSchema,
   errorHandling: "Use verified public data only; return a safe fallback when no match exists; do not invent prices, stock, policies or customer records; never send a message or perform a purchase.",
