@@ -30,7 +30,7 @@ import {
 import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
 import {
   AI_COPY, detectLadoLocale, localizedActionLabels, localizedCatalogReply,
-  localizedKnowledgeAnswer, normalizeLadoText,
+  localizedKnowledgeAnswer, normalizeLadoText, productAliases,
 } from "@/lib/lado-language";
 
 export const runtime = "nodejs";
