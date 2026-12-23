@@ -216,6 +216,10 @@
     {
       "path": "src/app/trace/page.tsx",
       "area": "public-page"
+    },
+    {
+      "path": "src/app/admin/developer-studio/page.tsx",
+      "area": "admin"
     }
   ],
   "routes": [
@@ -494,6 +498,10 @@
     {
       "path": "src/app/favicon.ico/route.ts",
       "area": "public-page"
+    },
+    {
+      "path": "src/app/api/admin/developer-studio/route.ts",
+      "area": "admin"
     }
   ]
 }
