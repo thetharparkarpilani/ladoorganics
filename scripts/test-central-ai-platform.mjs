@@ -166,7 +166,8 @@ assert.ok(communityPostPlan.steps.some((step) => step.agentKey === "social-media
 assert.equal(classifyCentralRisk("Prepare a post-delivery follow-up report"), "medium");
 assert.equal(maxCentralRisk("low", "high"), "high");
 assert.equal(maxCentralRisk("high", "critical"), "critical");
-assert.match(route, /classifyCentralRisk\(mission\.objective\)/);
+assert.match(route, /planCentralAIMission\(mission\.objective\)/);
+assert.match(route, /classifyCentralRisk\(step\.objective\)/);
 assert.match(route, /maxCentralRisk\(missionRisk/);
 assert.match(route, /replanRequired: true/);
 assert.match(route, /plannedSteps\.length !== storedSteps\.length/);
