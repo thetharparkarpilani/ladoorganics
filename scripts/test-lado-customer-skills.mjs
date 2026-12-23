@@ -18,6 +18,9 @@ test("customer skill registry contains executable, deterministic, public-read sk
     assert.equal(skill.executionMode, "deterministic");
     assert.equal(skill.requiresApproval, false);
     assert.ok(skill.requiredPermissions.length > 0);
+    assert.equal(skill.inputSchema.type, "object");
+    assert.equal(skill.outputSchema.type, "object");
+    assert.ok(skill.errorHandling.length > 0);
     assert.equal(skill.version, 1);
   }
 });
