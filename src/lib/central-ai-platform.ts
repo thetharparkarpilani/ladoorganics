@@ -36,8 +36,8 @@ const rules: Array<{ pattern: RegExp; agent: string; title: string; description:
   { pattern: /supplier|procurement|purchase/i, agent: "supplier-manager", title: "Review supplier and procurement needs", description: "Review available supplier records and draft a purchase recommendation for owner review." },
 ];
 
-const highRisk = /send|email customer|whatsapp|publish|deploy|merge|refund|payment|change price|update price|delete|remove|production|grant access|secret|credential/i;
-const criticalRisk = /refund|payment|change price|update price|delete|remove|production deploy|grant access|secret|credential/i;
+const highRisk = /\b(?:send|email|whatsapp|publish|deploy|merge|refund|payment|price|delete|remove|production|grant access|secret|credential)\b/i;
+const criticalRisk = /\b(?:refund|payment|delete|remove|secret|credential|api key)\b|\b(?:change|update|set)\b.{0,30}\b(?:price|pricing)\b|\bproduction\b.{0,24}\b(?:deploy(?:ment)?|code|database|migration)\b|\bdeploy(?:ment)?\b.{0,24}\bproduction\b|\bmerge\b.{0,24}\b(?:main|production)\b|\b(?:grant|change|elevate)\b.{0,24}\baccess\b/i;
 
 export function classifyCentralRisk(instruction: string): CentralRisk {
   if (criticalRisk.test(instruction)) return "critical";
@@ -66,9 +66,10 @@ export function planCentralAIMission(instruction: string): CentralMissionPlan {
     description: rule.description,
     agentKey: rule.agent,
     riskLevel: risk,
-    requiresOwnerApproval: risk === "high" || risk === "critical",
+    requiresOwnerApproval: risk === "high" || risk === "critical"
+      || /\b(code|bug|fix|build|developer|software|github|deploy|merge)\b/i.test(objective),
     executionMode: risk === "critical" && /deploy|merge|production/i.test(objective) ? "production_change"
-      : /code|bug|fix|build|github/i.test(objective) ? "code_change"
+      : /code|bug|fix|build|developer|software|github/i.test(objective) ? "code_change"
       : /send|publish|refund|payment|price|delete/i.test(objective) ? "external_action"
       : "plan_only",
     dependsOn: index ? [index] : [],
