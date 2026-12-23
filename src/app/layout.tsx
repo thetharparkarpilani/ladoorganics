@@ -105,13 +105,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             "@type": "Organization",
             name: "Lado Organics",
             url: siteUrl,
-            logo: new URL("/lado-organics-logo.svg", siteUrl).toString(),
+            "@id": `${siteUrl}/#organization`,
+            logo: new URL("/images/lado-organics/Ladologo.png", siteUrl).toString(),
             description: "Lado Organics is a brand inspired by Indian traditions, farm heritage and natural goodness, based in Pilani, Rajasthan, India.",
             email: "contact@ladoorganics.in",
+            contactPoint: {
+              "@type": "ContactPoint",
+              email: "contact@ladoorganics.in",
+              contactType: "customer support",
+              availableLanguage: ["English", "Hindi"],
+            },
             address: {
               "@type": "PostalAddress",
+              streetAddress: "Near Ganesh Mandir",
               addressLocality: "Pilani",
               addressRegion: "Rajasthan",
+              postalCode: "333031",
               addressCountry: "IN"
             },
             sameAs: [

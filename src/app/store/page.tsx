@@ -2,15 +2,16 @@ import { db } from "@/lib/db";
 import { getServerLocale } from "@/lib/server-locale";
 import StoreCatalogExperience, { type StoreCatalogItem } from "@/components/StoreCatalogExperience";
 import { productImageFallback } from "@/lib/product-images";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata = {
-  title: "Circular Store | Lado Organics",
-  description: "Explore current products and listed pack prices from Lado Organics in Pilani, Rajasthan.",
-  alternates: { canonical: "/store" },
-};
+export const metadata = createPageMetadata({
+  title: "Shop A2 Bilona Ghee & Farm Products | Lado Organics",
+  description: "Explore Lado Organics products from Pilani, Rajasthan, including traditional Tharparkar A2 Bilona Ghee, farm dhoop and vermicompost. Check current pack details and listed prices.",
+  path: "/store",
+});
 
 type StoreProduct = {
   slug: string;

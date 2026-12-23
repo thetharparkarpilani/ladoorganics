@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
-  title: "Customer Support & FAQs | Lado Organics",
-  description: "Reach Lado Organics in Pilani, Rajasthan on WhatsApp or email for orders, Bhunga stays, Gau Seva, and product questions.",
-  alternates: { canonical: "/contact" },
-};
+export const metadata = createPageMetadata({
+  title: "Contact Lado Organics | Pilani, Rajasthan",
+  description: "Contact Lado Organics in Pilani, Rajasthan for product questions, orders, farm enquiries and customer support through the official contact channels.",
+  path: "/contact",
+});
 
 export default function ContactLayout({ children }: { children: React.ReactNode }) {
   return children;
