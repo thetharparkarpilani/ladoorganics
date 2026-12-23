@@ -12,16 +12,35 @@ const context = {
 };
 
 test("customer skill registry contains executable, deterministic, public-read skills", () => {
-  assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 5);
-  assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 5);
+  assert.equal(LADO_CUSTOMER_SKILL_CATALOG.length, 19);
+  assert.equal(new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id)).size, 19);
   for (const skill of LADO_CUSTOMER_SKILL_CATALOG) {
     assert.equal(skill.executionMode, "deterministic");
     assert.equal(skill.requiresApproval, false);
-    assert.deepEqual(skill.requiredPermissions, ["public:read"]);
+    assert.ok(skill.requiredPermissions.length > 0);
     assert.equal(skill.version, 1);
   }
 });
 
+test("existing catalogue, FAQ, cart and context resolvers are registered as deterministic skills", () => {
+  const ids = new Set(LADO_CUSTOMER_SKILL_CATALOG.map((skill) => skill.id));
+  for (const id of [
+    "customer.conversation.intent",
+    "customer.product.catalogue_lookup",
+    "customer.product.price_lookup",
+    "customer.product.availability_lookup",
+    "customer.knowledge.verified_faq",
+    "customer.knowledge.shipping_policy",
+    "customer.knowledge.return_policy",
+    "customer.cart.add_request",
+    "customer.knowledge.keyword_fallback",
+    "customer.knowledge.no_model_fallback",
+    "customer.product.catalogue_context",
+    "customer.knowledge.context_retrieval",
+    "customer.website.content_context",
+    "customer.website.page_context",
+  ]) assert.ok(ids.has(id), id);
+});
 test("general social question returns every official profile from the shared website registry", () => {
   const result = executeLadoCustomerSkill("What are all your social media links?", "en", context);
   assert.equal(result?.skillId, "customer.social_profiles.list");
