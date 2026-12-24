@@ -11,6 +11,8 @@ const EXCLUDED_PREFIXES = [
   "/checkout",
   "/dashboard",
   "/experience-3d",
+  "/connect",
+  "/community",
   "/api",
 ];
 
