@@ -96,8 +96,18 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
   return (
     <main className="store-page min-h-screen px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="store-editorial-hero mb-10 sm:mb-14">
-          <div className="store-editorial-copy">
+        <header className="store-editorial-hero relative isolate mb-10 overflow-hidden sm:mb-14">
+          <Image
+            src="/images/lado-organics/Lado Organics Rustic Farm Showcase.png"
+            alt=""
+            fill
+            priority
+            quality={78}
+            sizes="(max-width: 768px) 100vw, 1280px"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center"
+          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(7,25,16,.94)_0%,rgba(9,34,21,.78)_54%,rgba(9,34,21,.28)_100%),linear-gradient(0deg,rgba(7,25,16,.35),transparent_55%)]" />
+          <div className="store-editorial-copy z-20">
             <span className="store-eyebrow">{copy.kicker}</span>
             <h1>{copy.title}</h1>
             <p>{copy.subtitle}</p>
@@ -116,7 +126,7 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
               </Link>
             </div>
           </div>
-          <div className="store-editorial-mark" aria-hidden="true">
+          <div className="store-editorial-mark z-20" aria-hidden="true">
             <Image
               src="/images/lado-organics/Lado Organics Farm-Fresh Collection.png"
               alt="Lado Organics Pilani farm collection"
@@ -127,6 +137,12 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
             />
           </div>
         </header>
+
+        <section className="store-origin-strip mb-9 grid gap-5 md:grid-cols-3" aria-label="The Lado Organics collection">
+          <article><span className="store-origin-index">01 / ORIGIN</span><h2>Rooted in Pilani</h2><p>A collection connected to our place in Rajasthan and the stories behind each listing.</p></article>
+          <article><span className="store-origin-index">02 / CRAFT</span><h2>Traditional methods</h2><p>Discover product details, sourcing notes and preparation methods where they are recorded.</p></article>
+          <article><span className="store-origin-index">03 / CLARITY</span><h2>Details before decisions</h2><p>Review the current pack, listed price and availability before contacting the team.</p></article>
+        </section>
 
         {products.length === 0 ? (
           <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-9 text-center sm:p-12">
