@@ -1,0 +1,139 @@
+/*
+ * Lado Organics — visible, site-wide farm atmosphere for public inner pages.
+ * The homepage keeps its dedicated cinematic hero and the 3D farm keeps its
+ * own interactive scene. This layer is decorative and never intercepts input.
+ */
+html {
+  background: #173b28;
+}
+
+body {
+  isolation: isolate;
+  background: transparent !important;
+}
+
+.lado-sitewide-atmosphere {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #173b28;
+}
+
+.lado-sitewide-atmosphere img {
+  object-fit: cover;
+  object-position: center 46%;
+  opacity: .92;
+  filter: saturate(.96) contrast(1.04);
+}
+
+.lado-sitewide-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 29, 18, .16) 0%, rgba(10, 34, 21, .08) 34%, rgba(12, 35, 22, .22) 100%),
+    linear-gradient(90deg, rgba(13, 37, 23, .10), transparent 42%, rgba(13, 37, 23, .12)),
+    radial-gradient(ellipse at 50% 0%, rgba(244, 218, 157, .14), transparent 62%);
+}
+
+/* Editorial page canvases are deliberately translucent: the farm photograph
+   should be plainly visible between content groups, not hidden by a flat fill. */
+.store-page,
+.product-detail-page,
+.lado-story-page,
+.lado-trace-page,
+.lado-library-page,
+.lado-corporate-page,
+.lado-essentials-page,
+.lado-contact-page,
+.lado-community-page,
+.lado-knowledge-page,
+.lado-policies-page,
+.lado-search-page {
+  background: rgba(250, 244, 230, .64) !important;
+  backdrop-filter: saturate(1.05);
+}
+
+.store-page {
+  border-top: 1px solid rgba(233, 199, 107, .22);
+}
+
+.product-detail-page {
+  border: 1px solid rgba(233, 199, 107, .34);
+  border-radius: 28px;
+  box-shadow: 0 26px 76px rgba(9, 30, 18, .18);
+  overflow: clip;
+}
+
+/* Hero panels keep their forest identity while allowing the real farm scene
+   to read through the overlay. The store hero's own optimized image remains
+   the primary art direction on that page. */
+.lado-heritage-hero,
+.lado-library-hero {
+  background:
+    linear-gradient(118deg, rgba(8, 30, 18, .68), rgba(18, 55, 34, .60) 58%, rgba(11, 36, 22, .70)) !important;
+  border-color: rgba(233, 199, 107, .54) !important;
+  box-shadow: 0 24px 64px rgba(10, 30, 18, .22);
+}
+
+.product-detail-hero {
+  background:
+    linear-gradient(112deg, rgba(8, 29, 18, .74), rgba(20, 57, 36, .68) 56%, rgba(21, 54, 35, .62)) !important;
+}
+
+/* Content cards retain strong contrast and legibility over the photograph. */
+.store-product-card,
+.store-toolbar,
+.product-detail-buy,
+.product-detail-origin,
+.product-detail-reviews {
+  backdrop-filter: blur(10px) saturate(1.08);
+}
+
+.store-product-card {
+  background: rgba(255, 253, 247, .94) !important;
+}
+
+.store-toolbar {
+  background: rgba(255, 253, 247, .88) !important;
+}
+
+.product-detail-buy,
+.product-detail-origin,
+.product-detail-reviews {
+  background: rgba(255, 253, 247, .92);
+}
+
+/* Avoid a fixed-photo repaint penalty and respect the visitor's motion choice. */
+@media (max-width: 760px) {
+  .lado-sitewide-atmosphere img {
+    object-position: center 42%;
+  }
+
+  .store-page,
+  .product-detail-page,
+  .lado-story-page,
+  .lado-trace-page,
+  .lado-library-page,
+  .lado-corporate-page,
+  .lado-essentials-page,
+  .lado-contact-page,
+  .lado-community-page,
+  .lado-knowledge-page,
+  .lado-policies-page,
+  .lado-search-page {
+    background: rgba(250, 244, 230, .70) !important;
+  }
+
+  .product-detail-page {
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lado-sitewide-atmosphere img {
+    filter: none;
+  }
+}
