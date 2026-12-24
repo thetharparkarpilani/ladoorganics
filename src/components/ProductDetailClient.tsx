@@ -8,6 +8,7 @@ import { useLocale } from "@/context/LocaleContext";
 import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
 import ResilientProductImage from "@/components/ResilientProductImage";
 import ShareButton from "@/components/ShareButton";
+import ProductOrderFaq from "@/components/ProductOrderFaq";
 import { trackAddToCart, trackViewItem } from "@/lib/analytics";
 
 type LoadState = "loading" | "ready" | "not-found" | "error";
@@ -202,7 +203,6 @@ export default function ProductDetailClient({
           <p className="product-detail-description">{displayDescription}</p>
           <div className="product-detail-tags">
             <span>Rooted in Pilani, Rajasthan</span>
-            <span>Product details from the live catalogue</span>
           </div>
           <div className="product-detail-note">
             <span className="product-detail-note-mark">L</span>
@@ -279,6 +279,8 @@ export default function ProductDetailClient({
           <article><span>03</span><h3>{labels.storage}</h3><p>{product.storageInstructions || "Follow the instructions on the current product label."}</p></article>
         </div>
       </section>
+
+      <ProductOrderFaq slug={product.slug} locale={locale} />
 
       <div className="product-detail-reviews">
         <ProductReviewsSection productSlug={product.slug} />
