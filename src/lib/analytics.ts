@@ -159,3 +159,18 @@ export function trackConnectCardEvent(
     // Analytics is optional and must never block a visitor action.
   }
 }
+
+export type EnquiryChannel = "whatsapp" | "email" | "phone";
+
+/** A visitor started a conversation. Sends the channel and page path only, never the message. */
+export function trackEnquiry(channel: EnquiryChannel) {
+  if (!hasAnalyticsConsent()) return;
+  try {
+    const params = { channel, page_path: window.location.pathname };
+    trackAnalyticsEvent("generate_lead", params);
+    window.umami?.track("enquiry", params);
+    window.fbq?.("track", "Contact");
+  } catch {
+    // Analytics is strictly optional
+  }
+}

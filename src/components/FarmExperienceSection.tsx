@@ -164,14 +164,14 @@ export default function FarmExperienceSection({ whatsappNumber }: FarmExperience
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <label className="block text-xs font-bold uppercase">{copy.name}
-                <input type="text" required value={sponsorName} onChange={(event) => setSponsorName(event.target.value)} placeholder={copy.fullName} className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+                <input type="text" required value={sponsorName} autoComplete="name" onChange={(event) => setSponsorName(event.target.value)} placeholder={copy.fullName} className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
               </label>
               <label className="block text-xs font-bold uppercase">{copy.email}
-                <input type="email" required value={sponsorEmail} onChange={(event) => setSponsorEmail(event.target.value)} placeholder="you@example.com" className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+                <input type="email" required value={sponsorEmail} autoComplete="email" onChange={(event) => setSponsorEmail(event.target.value)} placeholder="you@example.com" className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
               </label>
             </div>
             <label className="block text-xs font-bold uppercase">{copy.phone}
-              <input type="tel" value={sponsorPhone} onChange={(event) => setSponsorPhone(event.target.value)} placeholder="+91..." required className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+              <input type="tel" value={sponsorPhone} autoComplete="tel" onChange={(event) => setSponsorPhone(event.target.value)} placeholder="+91..." required className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
             </label>
             {sponMessage && <div role="status" className={`p-3.5 rounded-xl text-xs font-medium ${sponMessage.type === "ok" ? "bg-green-50 text-green-900 border border-green-200" : "bg-red-50 text-red-900 border border-red-200"}`}>{sponMessage.text}</div>}
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -199,14 +199,14 @@ export default function FarmExperienceSection({ whatsappNumber }: FarmExperience
             </label>
             <div className="grid sm:grid-cols-2 gap-4">
               <label className="block text-xs font-bold uppercase">{copy.guestName}
-                <input type="text" required value={guestName} onChange={(event) => setGuestName(event.target.value)} placeholder={copy.fullName} className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+                <input type="text" required value={guestName} autoComplete="name" onChange={(event) => setGuestName(event.target.value)} placeholder={copy.fullName} className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
               </label>
               <label className="block text-xs font-bold uppercase">{copy.email}
-                <input type="email" required value={guestEmail} onChange={(event) => setGuestEmail(event.target.value)} placeholder="you@example.com" className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+                <input type="email" required value={guestEmail} autoComplete="email" onChange={(event) => setGuestEmail(event.target.value)} placeholder="you@example.com" className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
               </label>
             </div>
             <label className="block text-xs font-bold uppercase">{copy.phone}
-              <input type="tel" required value={guestPhone} onChange={(event) => setGuestPhone(event.target.value)} placeholder="+91..." className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+              <input type="tel" required value={guestPhone} autoComplete="tel" onChange={(event) => setGuestPhone(event.target.value)} placeholder="+91..." className="mt-1 w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
             </label>
             {bookMessage && <div role="status" className={`p-3.5 rounded-xl text-xs font-medium ${bookMessage.type === "ok" ? "bg-green-50 text-green-900 border border-green-200" : "bg-red-50 text-red-900 border border-red-200"}`}>{bookMessage.text}</div>}
             <div className="flex flex-wrap items-center gap-3">
