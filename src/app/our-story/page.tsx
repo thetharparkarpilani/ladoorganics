@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import ShareButton from "@/components/ShareButton";
+import FarmShortsSection from "@/components/FarmShortsSection";
 
 export const metadata: Metadata = {
   title: "Our Story | Lado Organics",
@@ -121,6 +122,10 @@ export default function OurStoryPage() {
           </div>
         </div>
       </section>
+
+      <div className="mx-auto max-w-6xl pb-12">
+        <FarmShortsSection locale="en" />
+      </div>
     </main>
   );
 }

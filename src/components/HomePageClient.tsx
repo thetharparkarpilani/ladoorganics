@@ -9,17 +9,13 @@ import type { ProductDTO, LocaleCode } from "@/types/domain";
 import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
 import ResilientProductImage from "@/components/ResilientProductImage";
-import EssentialsClubSection from "@/components/EssentialsClubSection";
-import CorporateGiftingSection from "@/components/CorporateGiftingSection";
-import FarmExperienceSection from "@/components/FarmExperienceSection";
-import BuildYourOwnExperience from "@/components/BuildYourOwnExperience";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import CinematicHeroStage from "@/components/CinematicHeroStage";
+import LivingHeroInteractionLayer from "@/components/LivingHeroInteractionLayer";
+import AmbientFarmFlyers from "@/components/AmbientFarmFlyers";
 import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
 import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
-import FarmShortsSection from "@/components/FarmShortsSection";
-import ShareAndReferSection from "@/components/ShareAndReferSection";
 import SocialLinks from "@/components/SocialLinks";
 import {
   BilonaChurnAnimatedIcon,
@@ -530,6 +526,7 @@ export default function HomePage() {
   };
 
   const handleHeroPointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = heroRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -542,7 +539,8 @@ export default function HomePage() {
   return (
     <div className="lado-cine-home">
       <CinematicSvgDefs />
-      <a href="#main-content" className="lado-cine-skip">Skip to content</a>
+      <a href="#main-content" className="lado-skip-link lado-cine-skip">Skip to content</a>
+      <AmbientFarmFlyers mode={heroMode} />
 
       {/* Floating Top Pill Navbar */}
       <div className="lado-cine-nav-shell">
@@ -559,6 +557,10 @@ export default function HomePage() {
             <Link href="/community" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavCommunityIcon size={18} /></span>
               <span>{copy.community}</span>
+            </Link>
+            <Link href="/experiences" className="lado-cine-nav-item">
+              <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
+              <span>Experiences</span>
             </Link>
             <Link href="/our-story" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
@@ -694,6 +696,7 @@ export default function HomePage() {
           </div>
           <div className="lado-cine-hero-vignette" aria-hidden="true" />
           <CinematicHeroStage mode={heroMode} />
+          <LivingHeroInteractionLayer mode={heroMode} spotlightIndex={slideIndex} />
 
           <div className="lado-cine-hero-head">
             <p className="lado-cine-eyebrow">
@@ -1057,8 +1060,6 @@ export default function HomePage() {
             </div>
           </section>
 
-          <EssentialsClubSection />
-
           <section className="lado-cine-trace-band" aria-labelledby="lado-cine-trace-title">
             <div className="lado-cine-trace-inner">
               <div>
@@ -1072,44 +1073,40 @@ export default function HomePage() {
             </div>
           </section>
 
-          <CorporateGiftingSection whatsappNumber={whatsappNumber} />
-
-          <section className="lado-cine-more-band">
-            <div>
+          <section className="lado-eco-section" aria-labelledby="lado-eco-heading">
+            <div className="lado-eco-head">
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">{copy.more}</p>
-              <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-medium text-[#102a1b]">There is more to discover.</h2>
-              <p className="mt-3 text-sm text-[#515e52]">{copy.moreBody}</p>
+              <h2 id="lado-eco-heading" className="mt-2 font-serif text-3xl sm:text-4xl font-medium text-[#102a1b]">Explore the Pilani ecosystem</h2>
+              <p className="mt-2 text-sm text-[#515e52] max-w-2xl">Everything beyond shopping lives on its own calm, dedicated page.</p>
             </div>
-            <div className="lado-cine-more-links">
-              <Link href="/knowledge">Knowledge hub ↗</Link>
-              <Link href="/community">Member community ↗</Link>
-              <Link href="/contact?topic=milk">{copy.milk} · {copy.enquire} ↗</Link>
-              <Link href="/contact?topic=kesar">{copy.kesar} · {copy.enquire} ↗</Link>
-              <Link href="/dashboard">Customer account ↗</Link>
-              <Link href="/policies">{copy.policies} ↗</Link>
+            <div className="lado-eco-grid">
+              <Link href="/experiences" className="lado-eco-card">
+                <span className="lado-eco-tag">Stays &amp; Visits</span>
+                <h3>Farm Experiences &amp; Bhunga Stays</h3>
+                <p>Plan Deep Work mud-house stays, Bilona mornings, and custom Pilani farm itineraries.</p>
+                <span className="lado-eco-link">Explore Experiences ↗</span>
+              </Link>
+              <Link href="/essentials-club" className="lado-eco-card">
+                <span className="lado-eco-tag">Recurring Delivery</span>
+                <h3>Essentials Club</h3>
+                <p>Set up monthly A2 Bilona Ghee and farm staples on your preferred schedule.</p>
+                <span className="lado-eco-link">View Essentials Club ↗</span>
+              </Link>
+              <Link href="/corporate" className="lado-eco-card">
+                <span className="lado-eco-tag">Gifting &amp; Bulk</span>
+                <h3>Corporate &amp; Festive Hampers</h3>
+                <p>Curated Pilani heritage boxes and bulk enquiries for teams and families.</p>
+                <span className="lado-eco-link">Request Gifting Quote ↗</span>
+              </Link>
+              <Link href="/connect" className="lado-eco-card">
+                <span className="lado-eco-tag">Share &amp; Rewards</span>
+                <h3>Connect Card &amp; Referrals</h3>
+                <p>Share the Lado Organics card, watch @TheTharparkar stories, and unlock rewards.</p>
+                <span className="lado-eco-link">Open Connect Card ↗</span>
+              </Link>
             </div>
           </section>
-
-          <motion.section
-            initial={false}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: "some" }}
-            className="mx-auto w-[min(1240px,calc(100%-32px))] pt-4 pb-10 space-y-6"
-          >
-            <div className="grid gap-6">
-              <FarmExperienceSection whatsappNumber={whatsappNumber} />
-              <div>
-                <BuildYourOwnExperience whatsappNumber={whatsappNumber} />
-              </div>
-            </div>
-          </motion.section>
         </div>
-
-        {/* YouTube Shorts from @TheTharparkar */}
-        <FarmShortsSection locale={locale} />
-
-        {/* Share & Referral Rewards Section */}
-        <ShareAndReferSection locale={locale} />
 
         {/* Interactive Living Farm Animation Strip */}
         <InteractiveLivingFarm locale={locale} />
@@ -1161,7 +1158,7 @@ export default function HomePage() {
               <Link href="/dashboard">{copy.account}</Link>
               <Link href="/dashboard/rewards">Rewards &amp; Refer</Link>
               <Link href="/connect">Connect Card</Link>
-              <a href="#share-and-refer">Share Lado</a>
+              <Link href="/connect">Share Lado</Link>
               <Link href="/policies">{copy.policies}</Link>
               <button
                 type="button"

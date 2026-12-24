@@ -56,6 +56,7 @@ export default function GlobalSiteChrome() {
           </button>
           <nav id="lado-global-nav" className={menuOpen ? "lado-global-nav is-open" : "lado-global-nav"} aria-label="Primary navigation">
             <Link href="/store" aria-current={isCurrent("/store") ? "page" : undefined} onClick={closeMenu}>{labels.shop}</Link>
+            <Link href="/experiences" aria-current={isCurrent("/experiences") ? "page" : undefined} onClick={closeMenu}>Experiences</Link>
             <Link href="/knowledge" aria-current={isCurrent("/knowledge") ? "page" : undefined} onClick={closeMenu}>{labels.knowledge}</Link>
             <Link href="/community" aria-current={isCurrent("/community") ? "page" : undefined} onClick={closeMenu}>{labels.community}</Link>
             <Link href="/our-story" aria-current={isCurrent("/our-story") ? "page" : undefined} onClick={closeMenu}>{labels.story}</Link>

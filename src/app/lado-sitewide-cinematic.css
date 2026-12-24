@@ -325,3 +325,303 @@ body {
   .product-detail-back,
   .product-detail-trace { transition: none; }
 }
+
+/* ==========================================================================
+   Phase 1–5: Living Hero Glitter, Ambient Flyers, Ecosystem Cards & Mobile Dock
+   ========================================================================== */
+.lado-experiences-page {
+  background: rgba(250, 244, 230, .64) !important;
+  backdrop-filter: saturate(1.05);
+}
+
+.lado-hero-glitter-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lado-cine-hero {
+  --lado-hero-px: 0;
+  --lado-hero-py: 0;
+}
+
+.lado-cine-hero .lado-cine-hero-backdrop img {
+  transform: scale(1.035);
+}
+
+/* Ambient butterflies (morning) / glowing fireflies (night) */
+.lado-flyers-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .lado-flyer:nth-child(n+4) {
+    display: none;
+  }
+}
+
+.lado-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.lado-butterfly {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 18px;
+}
+
+.lado-butterfly-body {
+  width: 2.5px;
+  height: 11px;
+  border-radius: 999px;
+  background: #3b2314;
+  z-index: 2;
+}
+
+.lado-wing {
+  position: absolute;
+  width: 10px;
+  height: 13px;
+  border-radius: 70% 30% 60% 40%;
+  background: radial-gradient(circle at 35% 35%, #fff5cc, var(--flyer-color, #f1d38a) 68%, #9e7424);
+  box-shadow: 0 2px 6px rgba(16, 42, 27, 0.22);
+  transform-origin: center right;
+  animation: ladoWingFlap 0.08s linear infinite alternate;
+}
+
+.lado-wing.is-left {
+  left: 0;
+  transform-origin: center right;
+}
+
+.lado-wing.is-right {
+  right: 0;
+  transform-origin: center left;
+  border-radius: 30% 70% 40% 60%;
+  animation-name: ladoWingFlapRight;
+}
+
+@keyframes ladoWingFlap {
+  from { transform: rotateY(0deg) rotate(-14deg); }
+  to { transform: rotateY(68deg) rotate(-22deg); }
+}
+
+@keyframes ladoWingFlapRight {
+  from { transform: rotateY(0deg) rotate(14deg); }
+  to { transform: rotateY(-68deg) rotate(22deg); }
+}
+
+.lado-firefly-core {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d6 0%, #f1d38a 45%, rgba(241, 211, 138, 0) 78%);
+  box-shadow: 0 0 12px 4px rgba(241, 211, 138, 0.65);
+  animation: ladoFireflyPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes ladoFireflyPulse {
+  0%, 100% { opacity: 0.38; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+/* Decluttered Homepage Ecosystem Discovery Cards */
+.lado-eco-section {
+  margin: 0 auto;
+  width: min(1240px, calc(100% - 32px));
+  padding: 56px 0 64px;
+}
+
+.lado-eco-head {
+  margin-bottom: 24px;
+}
+
+.lado-eco-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.lado-eco-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid rgba(212, 173, 85, 0.42);
+  background: linear-gradient(160deg, rgba(255, 253, 247, 0.96), rgba(243, 233, 210, 0.9));
+  box-shadow: 0 12px 32px rgba(15, 54, 33, 0.08);
+  text-decoration: none;
+  color: #163719;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.lado-eco-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(164, 119, 39, 0.68);
+  box-shadow: 0 20px 44px rgba(15, 54, 33, 0.14);
+}
+
+.lado-eco-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a5e19;
+}
+
+.lado-eco-card h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #0f3621;
+}
+
+.lado-eco-card p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #4f5e50;
+  flex: 1;
+}
+
+.lado-eco-link {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #14462b;
+}
+
+@media (max-width: 1024px) {
+  .lado-eco-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .lado-eco-grid { grid-template-columns: 1fr; }
+}
+
+/* Rich Espresso Footer Alignment */
+.lado-global-footer,
+.lado-cine-footer {
+  border-top: 1px solid rgba(212, 173, 85, 0.36);
+}
+
+/* Mobile 5-slot Quick Navigation Dock */
+.lado-mobile-dock {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .lado-mobile-dock {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    padding: 8px 6px;
+    border-radius: 22px;
+    border: 1px solid rgba(212, 173, 85, 0.45);
+    background: rgba(11, 41, 25, 0.94);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+  }
+
+  .lado-mobile-dock a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(248, 241, 225, 0.85);
+    text-decoration: none;
+    padding: 4px 2px;
+  }
+
+  .lado-mobile-dock a.is-active {
+    color: #f1d38a;
+  }
+
+  .lado-mobile-dock-fab {
+    position: relative;
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-top: -18px;
+    border-radius: 999px;
+    border: 2px solid #fffaf0;
+    background: linear-gradient(145deg, #f1d38a, #b88a32);
+    color: #0f3621;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+    cursor: pointer;
+  }
+
+  .lado-mobile-dock-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #0f3621;
+    color: #f8e296;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    border: 1px solid rgba(241, 211, 138, 0.7);
+  }
+
+  body:has(.lado-mobile-dock) {
+    padding-bottom: 92px;
+  }
+
+  body:has(.lado-mobile-dock) .lado-whatsapp-float,
+  body:has(.lado-mobile-dock) .lado-ai-launcher {
+    bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)) !important;
+  }
+
+  body:has(.lado-mobile-dock) .lado-ai-panel {
+    bottom: max(150px, calc(env(safe-area-inset-bottom) + 142px)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lado-hero-glitter-canvas,
+  .lado-flyers-layer {
+    display: none !important;
+  }
+
+  .lado-cine-hero .lado-cine-hero-backdrop,
+  .lado-cine-hero .lado-cine-hero-backdrop img,
+  .lado-cine-spotlight-pedestal,
+  .lado-eco-card {
+    transform: none !important;
+    transition: none !important;
+  }
+}

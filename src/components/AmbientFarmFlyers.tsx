@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { lissajousOffset } from "@/lib/hero-cow-springs";
+
+type HeroAtmosphere = "morning" | "night";
+
+interface FlyerSeed {
+  baseX: number;
+  baseY: number;
+  ampX: number;
+  ampY: number;
+  freqA: number;
+  freqB: number;
+  phase: number;
+  scale: number;
+  hue: string;
+}
+
+const FLYER_SEEDS: FlyerSeed[] = [
+  { baseX: 0.82, baseY: 0.24, ampX: 68, ampY: 38, freqA: 0.62, freqB: 0.88, phase: 0.2, scale: 1.0, hue: "#f1d38a" },
+  { baseX: 0.22, baseY: 0.34, ampX: 54, ampY: 34, freqA: 0.48, freqB: 0.72, phase: 1.9, scale: 0.86, hue: "#f8e296" },
+  { baseX: 0.68, baseY: 0.56, ampX: 74, ampY: 32, freqA: 0.55, freqB: 0.94, phase: 3.1, scale: 0.92, hue: "#e6b85c" },
+  { baseX: 0.36, baseY: 0.62, ampX: 60, ampY: 42, freqA: 0.44, freqB: 0.66, phase: 4.4, scale: 0.78, hue: "#ffe9a8" },
+  { baseX: 0.88, baseY: 0.64, ampX: 46, ampY: 28, freqA: 0.58, freqB: 0.82, phase: 5.2, scale: 0.82, hue: "#d4ad55" },
+];
+
+/**
+ * Ambient Tharparkar butterflies (Morning) / golden fireflies (Night) using
+ * Lissajous orbits, CSS wingbeat fluttering, and 130px cursor repulsion.
+ */
+export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
+  const nodesRef = useRef<Array<HTMLDivElement | null>>([]);
+  const pointerRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: -9999,
+    y: -9999,
+    active: false,
+  });
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const isMobile = window.innerWidth < 768;
+    const activeCount = isMobile ? 3 : FLYER_SEEDS.length;
+    const offsets = FLYER_SEEDS.map(() => ({ rx: 0, ry: 0, prevX: 0, prevY: 0 }));
+    let rafId = 0;
+    let visible = document.visibilityState !== "hidden";
+    const startAt = performance.now();
+
+    const onPointerMove = (e: PointerEvent) => {
+      pointerRef.current.x = e.clientX;
+      pointerRef.current.y = e.clientY;
+      pointerRef.current.active = true;
+    };
+
+    const tick = (now: number) => {
+      if (!visible) {
+        rafId = 0;
+        return;
+      }
+      const t = (now - startAt) / 1000;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const ptr = pointerRef.current;
+
+      for (let i = 0; i < activeCount; i++) {
+        const el = nodesRef.current[i];
+        if (!el) continue;
+        const seed = FLYER_SEEDS[i];
+        const liss = lissajousOffset(t, seed.ampX, seed.ampY, seed.freqA, seed.freqB, seed.phase);
+        const x0 = seed.baseX * vw + liss.dx;
+        const y0 = seed.baseY * vh + liss.dy;
+
+        const st = offsets[i];
+        if (ptr.active) {
+          const dx = x0 + st.rx - ptr.x;
+          const dy = y0 + st.ry - ptr.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.1 && dist < 130) {
+            const push = Math.pow(1 - dist / 130, 2) * 14;
+            st.rx += (dx / dist) * push;
+            st.ry += (dy / dist) * push;
+          }
+        }
+        st.rx *= 0.94;
+        st.ry *= 0.94;
+
+        const fx = x0 + st.rx;
+        const fy = y0 + st.ry;
+        const vx = fx - st.prevX;
+        const vy = fy - st.prevY;
+        st.prevX = fx;
+        st.prevY = fy;
+        const angle = Math.abs(vx) + Math.abs(vy) > 0.05 ? Math.max(-28, Math.min(28, (vx * 6))) : 0;
+
+        el.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) scale(${seed.scale}) rotate(${angle.toFixed(1)}deg)`;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const onVisibility = () => {
+      visible = document.visibilityState !== "hidden";
+      if (visible && !rafId) rafId = window.requestAnimationFrame(tick);
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pointermove", onPointerMove);
+    };
+  }, []);
+
+  const isNight = mode === "night";
+
+  return (
+    <div className="lado-flyers-layer" aria-hidden="true" data-mode={mode}>
+      {FLYER_SEEDS.map((seed, idx) => (
+        <div
+          key={idx}
+          ref={(el) => {
+            nodesRef.current[idx] = el;
+          }}
+          className={`lado-flyer ${isNight ? "is-firefly" : "is-butterfly"}`}
+          style={{ ["--flyer-color" as string]: seed.hue }}
+        >
+          {isNight ? (
+            <span className="lado-firefly-core" />
+          ) : (
+            <span className="lado-butterfly">
+              <span className="lado-wing is-left" />
+              <span className="lado-butterfly-body" />
+              <span className="lado-wing is-right" />
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

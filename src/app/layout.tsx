@@ -22,6 +22,7 @@ import { getServerLocale } from "@/lib/server-locale";
 import { GoogleCustomerReviewsBadge } from "@/components/GoogleCustomerReviews";
 import EnquiryTracker from "@/components/EnquiryTracker";
 import SitewideFarmAtmosphere from "@/components/SitewideFarmAtmosphere";
+import MobileQuickDock from "@/components/MobileQuickDock";
 
 const dmSans = localFont({
   src: "./fonts/dm-sans-latin.woff2",
@@ -149,6 +150,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <GlobalSiteChrome />
                 <div id="main-content" className="min-h-screen" tabIndex={-1}>{children}</div>
                 <GlobalSiteFooter />
+                <MobileQuickDock />
                 <CommandPalette whatsappNumber={whatsappNumber} />
                 <ConciergeWidget whatsappNumber={whatsappNumber} />
               </CartProvider>

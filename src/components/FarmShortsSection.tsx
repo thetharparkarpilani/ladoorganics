@@ -258,7 +258,7 @@ export default function FarmShortsSection({
             <ShareButton
               title="Daily Moments from @TheTharparkar · Lado Organics Pilani"
               text="Watch real farm Shorts from our Pilani Tharparkar homestead:"
-              path="/#farm-shorts"
+              path="/our-story#farm-shorts"
               label="Share Shorts"
               variant="dark"
             />

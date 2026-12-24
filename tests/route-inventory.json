@@ -150,6 +150,10 @@
       "area": "public-page"
     },
     {
+      "path": "src/app/experiences/page.tsx",
+      "area": "public-page"
+    },
+    {
       "path": "src/app/experience-3d/page.tsx",
       "area": "public-page"
     },
