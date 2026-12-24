@@ -91,7 +91,7 @@ export default function FarmWorldSection() {
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
                 {chapters.map((item) => (
                   <button key={item.id} type="button" onClick={() => setActive(item.id)} aria-pressed={active === item.id} className={`farm-chapter-button ${active === item.id ? "is-active" : ""}`}>
-                    <span>{item.icon}</span><span>{copy.chapters[chapters.findIndex((chapterItem) => chapterItem.id === item.id)][0]}</span><span className="ml-auto opacity-55">{item.number}</span>
+                    <span>{item.icon}</span><span>{copy.chapters[chapters.findIndex((chapterItem) => chapterItem.id === item.id)][0]}</span><span className="ml-auto">{item.number}</span>
                   </button>
                 ))}
               </div>

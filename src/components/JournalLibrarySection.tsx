@@ -124,7 +124,7 @@ export default function JournalLibrarySection({ locale }: JournalLibrarySectionP
               <div>
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--terracotta)] mb-2">
                   <span>{art.category}</span>
-                  <span className="opacity-70">{art.readTime}</span>
+                  <span>{art.readTime}</span>
                 </div>
                 <h3 className="text-xl font-serif font-bold mb-2.5">{art.title}</h3>
                 <p className="text-xs sm:text-sm opacity-80 leading-relaxed mb-5">{art.excerpt}</p>
