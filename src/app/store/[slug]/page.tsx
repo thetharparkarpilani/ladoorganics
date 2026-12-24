@@ -93,6 +93,16 @@ async function fetchProductBySlug(slug: string): Promise<ProductDTO | null> {
   }
 }
 
+/** Cut at a word boundary and say where the product comes from. */
+function productMetaDescription(text: string): string {
+  const suffix = " From Lado Organics, Pilani, Rajasthan.";
+  const limit = 158 - suffix.length;
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= limit) return `${clean}${suffix}`;
+  const cut = clean.slice(0, limit);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.—-]+$/, "")}…${suffix}`;
+}
+
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { slug } = await props.params;
   const product = await fetchProductBySlug(slug);
@@ -105,8 +115,8 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   }
 
   const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
-  const title = `${product.nameEn}${defaultVariant ? ` (₹${defaultVariant.priceInr.toLocaleString("en-IN")})` : ""} | Lado Organics`;
-  const description = product.descriptionEn.slice(0, 158);
+  const title = `${product.nameEn}${defaultVariant ? ` (₹${defaultVariant.priceInr.toLocaleString("en-IN")})` : ""} | Lado Organics, Pilani`;
+  const description = productMetaDescription(product.descriptionEn);
   const image = product.imageUrl || "/images/lado-organics/Ladologo.png";
 
   return {
