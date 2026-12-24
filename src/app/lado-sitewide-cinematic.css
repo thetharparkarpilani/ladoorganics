@@ -1,0 +1,327 @@
+/*
+ * Lado Organics — visible, site-wide farm atmosphere for public inner pages.
+ * The homepage keeps its dedicated cinematic hero and the 3D farm keeps its
+ * own interactive scene. This layer is decorative and never intercepts input.
+ */
+html {
+  background: #173b28;
+}
+
+body {
+  isolation: isolate;
+  background: transparent !important;
+}
+
+.lado-sitewide-atmosphere {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #173b28;
+}
+
+.lado-sitewide-atmosphere img {
+  object-fit: cover;
+  object-position: center 46%;
+  opacity: .92;
+  filter: saturate(.96) contrast(1.04);
+}
+
+.lado-sitewide-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 29, 18, .16) 0%, rgba(10, 34, 21, .08) 34%, rgba(12, 35, 22, .22) 100%),
+    linear-gradient(90deg, rgba(13, 37, 23, .10), transparent 42%, rgba(13, 37, 23, .12)),
+    radial-gradient(ellipse at 50% 0%, rgba(244, 218, 157, .14), transparent 62%);
+}
+
+/* Editorial page canvases are deliberately translucent: the farm photograph
+   should be plainly visible between content groups, not hidden by a flat fill. */
+.store-page,
+.product-detail-page,
+.lado-story-page,
+.lado-trace-page,
+.lado-library-page,
+.lado-corporate-page,
+.lado-essentials-page,
+.lado-contact-page,
+.lado-community-page,
+.lado-knowledge-page,
+.lado-policies-page,
+.lado-search-page {
+  background: rgba(250, 244, 230, .64) !important;
+  backdrop-filter: saturate(1.05);
+}
+
+.store-page {
+  border-top: 1px solid rgba(233, 199, 107, .22);
+}
+
+.product-detail-page {
+  border: 1px solid rgba(233, 199, 107, .34);
+  border-radius: 28px;
+  box-shadow: 0 26px 76px rgba(9, 30, 18, .18);
+  overflow: clip;
+}
+
+/* Hero panels keep their forest identity while allowing the real farm scene
+   to read through the overlay. The store hero's own optimized image remains
+   the primary art direction on that page. */
+.lado-heritage-hero,
+.lado-library-hero {
+  background:
+    linear-gradient(118deg, rgba(8, 30, 18, .68), rgba(18, 55, 34, .60) 58%, rgba(11, 36, 22, .70)) !important;
+  border-color: rgba(233, 199, 107, .54) !important;
+  box-shadow: 0 24px 64px rgba(10, 30, 18, .22);
+}
+
+.product-detail-hero {
+  background:
+    linear-gradient(112deg, rgba(8, 29, 18, .74), rgba(20, 57, 36, .68) 56%, rgba(21, 54, 35, .62)) !important;
+}
+
+/* Content cards retain strong contrast and legibility over the photograph. */
+.store-product-card,
+.store-toolbar,
+.product-detail-buy,
+.product-detail-origin,
+.product-detail-reviews {
+  backdrop-filter: blur(10px) saturate(1.08);
+}
+
+.store-product-card {
+  background: rgba(255, 253, 247, .94) !important;
+}
+
+.store-toolbar {
+  background: rgba(255, 253, 247, .88) !important;
+}
+
+.product-detail-buy,
+.product-detail-origin,
+.product-detail-reviews {
+  background: rgba(255, 253, 247, .92);
+}
+
+/* Avoid a fixed-photo repaint penalty and respect the visitor's motion choice. */
+@media (max-width: 760px) {
+  .lado-sitewide-atmosphere img {
+    object-position: center 42%;
+  }
+
+  .store-page,
+  .product-detail-page,
+  .lado-story-page,
+  .lado-trace-page,
+  .lado-library-page,
+  .lado-corporate-page,
+  .lado-essentials-page,
+  .lado-contact-page,
+  .lado-community-page,
+  .lado-knowledge-page,
+  .lado-policies-page,
+  .lado-search-page {
+    background: rgba(250, 244, 230, .70) !important;
+  }
+
+  .product-detail-page {
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lado-sitewide-atmosphere img {
+    filter: none;
+  }
+}
+
+/* The store's lead visual is a real Lado farm photograph, not a flat panel. */
+.store-editorial-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(440px, 56vw, 620px);
+  display: flex;
+  align-items: center;
+  padding: clamp(28px, 5vw, 68px);
+  border: 1px solid rgba(226, 196, 133, .52);
+  border-radius: 30px;
+  background: #183b28;
+  box-shadow: 0 30px 90px rgba(18, 43, 27, .28);
+}
+.store-editorial-copy {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 74%);
+}
+.store-editorial-copy .store-eyebrow,
+.store-editorial-copy .store-editorial-note {
+  color: #f1d8a4;
+  text-shadow: 0 2px 18px rgba(0,0,0,.32);
+}
+.store-editorial-copy h1 {
+  max-width: 760px;
+  color: #fffaf0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.8rem, 6.6vw, 6.2rem);
+  font-weight: 500;
+  letter-spacing: -.055em;
+  line-height: .98;
+  text-wrap: balance;
+  text-shadow: 0 5px 32px rgba(0,0,0,.28);
+}
+.store-editorial-copy > p {
+  max-width: 570px;
+  margin-top: 22px;
+  color: rgba(255,250,240,.9);
+  font-size: clamp(.96rem, 1.35vw, 1.15rem);
+  line-height: 1.85;
+}
+.store-editorial-mark {
+  position: absolute;
+  z-index: 2;
+  right: clamp(22px, 5vw, 72px);
+  bottom: clamp(22px, 4vw, 56px);
+  width: clamp(112px, 16vw, 205px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid rgba(239,211,158,.7);
+  border-radius: 50%;
+  box-shadow: 0 18px 55px rgba(0,0,0,.28), 0 0 0 8px rgba(255,255,255,.08);
+}
+.store-origin-strip article {
+  min-height: 180px;
+  padding: 25px 26px;
+  border: 1px solid rgba(111, 91, 59, .2);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255,253,246,.96), rgba(244,235,218,.92));
+  box-shadow: 0 12px 35px rgba(53, 61, 39, .09);
+}
+.store-origin-index {
+  color: #9a7047;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .2em;
+}
+.store-origin-strip h2 {
+  margin-top: 15px;
+  color: #254431;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  line-height: 1.15;
+}
+.store-origin-strip p {
+  margin-top: 10px;
+  color: #756b5b;
+  font-size: 13px;
+  line-height: 1.75;
+}
+@media (max-width: 760px) {
+  .store-editorial-hero {
+    min-height: 540px;
+    align-items: flex-start;
+    padding: 34px 24px 175px;
+    border-radius: 23px;
+  }
+  .store-editorial-copy { width: 100%; }
+  .store-editorial-copy h1 { max-width: 13ch; font-size: clamp(2.65rem, 12vw, 4.3rem); }
+  .store-editorial-copy > p { max-width: 34ch; font-size: .94rem; }
+  .store-editorial-mark { right: 22px; bottom: 20px; width: 112px; }
+  .store-origin-strip article { min-height: 0; padding: 21px; }
+}
+
+/* Product storytelling: cinematic forest glass hero with a protected,
+   uncluttered product-art stage and readable purchase panel. */
+.product-detail-page {
+  max-width: 1320px !important;
+  position: relative;
+}
+.product-detail-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(225,194,132,.42) !important;
+  border-radius: 30px !important;
+  background:
+    linear-gradient(112deg, rgba(8,29,18,.82), rgba(20,57,36,.76) 56%, rgba(21,54,35,.68)) !important;
+  box-shadow: 0 28px 78px rgba(13,37,22,.22);
+}
+.product-detail-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .55;
+  background:
+    radial-gradient(ellipse at 16% 12%, rgba(226,194,132,.2), transparent 38%),
+    radial-gradient(ellipse at 92% 90%, rgba(112,145,91,.22), transparent 44%),
+    linear-gradient(135deg, transparent 48%, rgba(255,255,255,.035));
+}
+.product-detail-art {
+  background: linear-gradient(145deg, rgba(246,237,217,.97), rgba(225,218,194,.94)) !important;
+  border: 1px solid rgba(239,218,173,.62);
+  box-shadow: 0 20px 54px rgba(0,0,0,.2);
+}
+.product-detail-copy h1 {
+  color: #fffaf0 !important;
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  text-shadow: 0 4px 25px rgba(0,0,0,.2);
+}
+.product-detail-copy .product-detail-description {
+  color: rgba(255,250,240,.84) !important;
+  line-height: 1.85;
+}
+.product-detail-copy .product-detail-tags span {
+  border-color: rgba(237,211,163,.32) !important;
+  background: rgba(255,255,255,.075) !important;
+  color: #f1dfbc !important;
+}
+.product-detail-note {
+  border-color: rgba(237,211,163,.26) !important;
+  background: rgba(255,255,255,.075) !important;
+  color: #fff7e8 !important;
+}
+.product-detail-buy,
+.product-detail-origin,
+.product-detail-reviews {
+  border: 1px solid rgba(110,91,60,.14);
+  border-radius: 26px;
+  background: rgba(255,253,247,.94);
+  box-shadow: 0 16px 44px rgba(47,58,38,.07);
+}
+.product-detail-buy { padding: clamp(22px,4vw,42px); }
+.product-detail-origin { padding: clamp(22px,4vw,42px); }
+.product-detail-reviews { padding: clamp(18px,3vw,32px); }
+.product-detail-buy-heading h2,
+.product-detail-origin-heading h2 {
+  color: #244832;
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -.035em;
+}
+.product-detail-origin-grid article {
+  border-color: rgba(116,94,58,.16) !important;
+  background: linear-gradient(145deg, #fffdf7, #f4eddf) !important;
+  border-radius: 20px;
+}
+.product-detail-back,
+.product-detail-trace {
+  border-radius: 999px;
+  transition: background .2s ease, transform .2s ease;
+}
+.product-detail-back:hover,
+.product-detail-trace:hover { transform: translateY(-1px); }
+@media (max-width: 760px) {
+  .product-detail-hero { border-radius: 23px !important; }
+  .product-detail-buy,
+  .product-detail-origin,
+  .product-detail-reviews { border-radius: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-detail-back,
+  .product-detail-trace { transition: none; }
+}
