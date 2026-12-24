@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { productImageFallback } from "@/lib/product-images";
 import type { ProductDTO } from "@/types/domain";
@@ -10,7 +11,8 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-async function fetchProductBySlug(slug: string): Promise<ProductDTO | null> {
+// null: no such active product. undefined: the database could not be asked.
+async function fetchProductBySlug(slug: string): Promise<ProductDTO | null | undefined> {
   try {
     const result = await db.query(
       `SELECT
@@ -89,7 +91,7 @@ async function fetchProductBySlug(slug: string): Promise<ProductDTO | null> {
       })),
     };
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -141,7 +143,9 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
 export default async function ProductDetailPage(props: PageProps) {
   const { slug } = await props.params;
-  const initialProduct = await fetchProductBySlug(slug);
+  const found = await fetchProductBySlug(slug);
+  if (found === null) notFound();
+  const initialProduct = found ?? null;
   const defaultVariant =
     initialProduct?.variants.find((v) => v.isDefault) || initialProduct?.variants[0];
 
@@ -231,8 +235,26 @@ export default async function ProductDetailPage(props: PageProps) {
       }
     : null;
 
+  const breadcrumbLd = initialProduct
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://ladoorganics.in/" },
+          { "@type": "ListItem", position: 2, name: "Store", item: "https://ladoorganics.in/store" },
+          { "@type": "ListItem", position: 3, name: initialProduct.nameEn, item: canonicalUrl },
+        ],
+      }
+    : null;
+
   return (
     <>
+      {breadcrumbLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }}
+        />
+      )}
       {jsonLd && (
         <script
           type="application/ld+json"

@@ -1,10 +1,12 @@
 ﻿import React from "react";
 import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "Shipping Policy | Lado Organics",
-  alternates: { canonical: "/policies/shipping" },
-};
+  description: "Dispatch timelines, delivery regions and how courier charges are confirmed for Lado Organics orders sent from Pilani.",
+  path: "/policies/shipping",
+});
 
 export default function ShippingPolicyPage() {
   return (

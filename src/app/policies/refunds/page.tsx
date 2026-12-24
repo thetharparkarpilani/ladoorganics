@@ -1,11 +1,13 @@
 ﻿import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "No-Return & Cancellations Policy | Lado Organics",
-  alternates: { canonical: "/policies/refunds" },
-};
+  description: "Cancel before dispatch, booking cancellation terms and 24-hour support for jars damaged in transit from Lado Organics.",
+  path: "/policies/refunds",
+});
 
 export default function RefundsPolicyPage() {
   return (

@@ -128,11 +128,11 @@ export default function EssentialsClubSection() {
             </div>
             <div>
               <label className="block font-bold uppercase mb-1" htmlFor="essentials-email">{copy.email}</label>
-              <input id="essentials-email" type="email" required value={subscriberEmail} onChange={(e) => setSubscriberEmail(e.target.value)} placeholder="you@example.com" className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+              <input id="essentials-email" type="email" required value={subscriberEmail} autoComplete="email" onChange={(e) => setSubscriberEmail(e.target.value)} placeholder="you@example.com" className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
             </div>
             <div>
               <label className="block font-bold uppercase mb-1" htmlFor="essentials-phone">{copy.phone}</label>
-              <input id="essentials-phone" type="tel" value={subscriberPhone} onChange={(e) => setSubscriberPhone(e.target.value)} placeholder="+91..." className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
+              <input id="essentials-phone" type="tel" value={subscriberPhone} autoComplete="tel" onChange={(e) => setSubscriberPhone(e.target.value)} placeholder="+91..." className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]" />
             </div>
             {feedback && <p role="status" className={`p-3 rounded-xl font-medium ${feedback.type === "ok" ? "bg-green-50 text-green-900 border border-green-200" : "bg-red-50 text-red-900 border border-red-200"}`}>{feedback.text}</p>}
             <button type="submit" disabled={submitting} className="w-full primary-btn py-3 rounded-xl font-bold cursor-pointer disabled:opacity-50">{submitting ? copy.saving : copy.submit}</button>

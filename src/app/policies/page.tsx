@@ -1,12 +1,13 @@
 ﻿import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "Policies & Store Charter | Lado Organics",
-  description: "Privacy, Terms of Use, Shipping, and Cancellations & No-Return policy for Lado Organics (Pilani, Jhunjhunu, Rajasthan).",
-  alternates: { canonical: "/policies" },
-};
+  description: "Privacy, terms of use, shipping, cancellation and no-return policies for Lado Organics, Pilani, Jhunjhunu, Rajasthan.",
+  path: "/policies",
+});
 
 export default function PoliciesPage() {
   const fssai = process.env.NEXT_PUBLIC_FSSAI_NUMBER?.trim() || "";

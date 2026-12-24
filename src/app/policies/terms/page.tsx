@@ -1,10 +1,12 @@
 ﻿import React from "react";
 import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "Terms and Conditions | Lado Organics",
-  alternates: { canonical: "/policies/terms" },
-};
+  description: "Terms for using ladoorganics.in and ordering from Lado Organics, Pilani: registration, pricing, product notes and jurisdiction.",
+  path: "/policies/terms",
+});
 
 export default function TermsPage() {
   const fssai = process.env.NEXT_PUBLIC_FSSAI_NUMBER?.trim() || "";

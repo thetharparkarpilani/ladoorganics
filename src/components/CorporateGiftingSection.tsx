@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { trackEnquiry } from "@/lib/analytics";
 import React, { useState } from "react";
 
 export default function CorporateGiftingSection({ whatsappNumber }: { whatsappNumber: string }) {
@@ -45,6 +46,7 @@ export default function CorporateGiftingSection({ whatsappNumber }: { whatsappNu
         const text = encodeURIComponent(
           `Corporate gifting enquiry\nName: ${contactName}\nCompany: ${companyName}\nPhone: ${phone}\nEmail: ${email}\nType: ${partnershipType}\nDetails: ${message}`
         );
+        trackEnquiry("whatsapp");
         window.open(`https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${text}`, "_blank", "noopener,noreferrer");
       }
       setStatus({
@@ -67,11 +69,11 @@ export default function CorporateGiftingSection({ whatsappNumber }: { whatsappNu
           </p>
         </div>
         <form onSubmit={submit} className="bg-[var(--surface)] border border-[#d7ccb0] rounded-3xl p-6 space-y-3 text-[#123320]">
-          <input required value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Your full name *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
-          <input required value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Company / organisation *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
+          <input required value={contactName} autoComplete="name" aria-label="Your full name" onChange={(e) => setContactName(e.target.value)} placeholder="Your full name *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
+          <input required value={companyName} autoComplete="organization" aria-label="Company or organisation" onChange={(e) => setCompanyName(e.target.value)} placeholder="Company / organisation *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone / WhatsApp *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
+            <input required type="tel" value={phone} autoComplete="tel" aria-label="Phone or WhatsApp number" onChange={(e) => setPhone(e.target.value)} placeholder="Phone / WhatsApp *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
+            <input required type="email" value={email} autoComplete="email" aria-label="Work email" onChange={(e) => setEmail(e.target.value)} placeholder="Work email *" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
           </div>
           <select value={partnershipType} onChange={(e) => setPartnershipType(e.target.value)} aria-label="Partnership type" className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]">
             <option>Corporate Festive Hampers</option>
@@ -79,7 +81,7 @@ export default function CorporateGiftingSection({ whatsappNumber }: { whatsappNu
             <option>Team Pantry &amp; Subscriptions</option>
             <option>Custom Wedding &amp; Event Favors</option>
           </select>
-          <textarea required value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Estimated quantity, occasion, and requirements *" rows={3} className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
+          <textarea required value={message} aria-label="Quantity, occasion and requirements" onChange={(e) => setMessage(e.target.value)} placeholder="Estimated quantity, occasion, and requirements *" rows={3} className="w-full p-3 rounded-xl border border-[#d7ccb0] bg-white text-sm text-[#123320]" />
           <button className="primary-btn w-full rounded-xl px-5 py-3 font-bold text-sm disabled:opacity-50" type="submit" disabled={loading}>
             {loading ? "Sending enquiry…" : "Send Corporate Enquiry"}
           </button>

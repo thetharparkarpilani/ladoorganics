@@ -1,10 +1,12 @@
 ﻿import React from "react";
 import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "Privacy Policy | Lado Organics",
-  alternates: { canonical: "/policies/privacy" },
-};
+  description: "How Lado Organics handles contact, order, booking and enquiry details, analytics consent and data requests.",
+  path: "/policies/privacy",
+});
 
 export default function PrivacyPolicyPage() {
   return (

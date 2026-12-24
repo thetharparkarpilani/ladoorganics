@@ -19,6 +19,7 @@ import CommandPalette from "@/components/CommandPalette";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
 import { GoogleCustomerReviewsBadge } from "@/components/GoogleCustomerReviews";
+import EnquiryTracker from "@/components/EnquiryTracker";
 
 const dmSans = localFont({
   src: "./fonts/dm-sans-latin.woff2",
@@ -97,6 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="antialiased min-h-screen font-sans">
         <GoogleCustomerReviewsBadge />
+        <EnquiryTracker />
         <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
