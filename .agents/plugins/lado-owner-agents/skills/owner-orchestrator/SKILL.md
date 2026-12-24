@@ -33,17 +33,17 @@ Present integrated results concisely:
 3. **Needs Your Approval (Owner Decisions)** (exact choices awaiting Owner green light)
 4. **Verified Checks** (exact commands, CI run IDs, or browser QA checks passed)
 
-## 4. Local Repo & Skill Routing (`~/.gemini/antigravity/scratch` + Global Skills)
+## 4. Local Plugin & Skill Routing (`~/.gemini/antigravity/scratch` + Workspace Plugins)
 
-When assigning work to a subagent, direct it to inspect only the matching local reference repos or global skills — **never** import incompatible external frameworks (such as Astro, Bagisto/Laravel, Medusa, Saleor, ERPNext, Dyad, or JobSpy) into the Next.js 15 app:
+When assigning work to a subagent, direct it to activate the matching workspace plugin (`.agents/plugins/*`) and project skills first, pulling from `scratch/` reference repos only when needed — **never** import incompatible external frameworks (such as Astro, Bagisto/Laravel, Medusa, Saleor, ERPNext, Dyad, or JobSpy) into the Next.js 15 app:
 
-| Subagent | Primary Global Skills & Local Reference Repos | Sidecar / Future Only (Requires Owner Opt-In) |
-| :--- | :--- | :--- |
-| **`lado-storefront-growth`** | `shadcn-ui`, `magicui`, `tailwindcss`, `lucide`, `motion`, `ui-ux-pro-max-skill`, `awesome-design-md`, `next-seo`, `next-sitemap`, `HEAD` (`html-head-seo`), `claude-seo`, `geo-seo-claude`, `seo-skills`, `open-seo`, `seomachine`, `marketingskills` | `remotion` (marketing videos), `Ghost` (separate editorial blog) |
-| **`lado-orders-inventory`** | `commerce` (Next.js Commerce checkout/cart patterns), `supabase`, `domain-modeling` | `lago` (metered billing service), `medusa` / `saleor` / `bagisto` (reference patterns only) |
-| **`lado-care-community`** | `supabase`, `gemini-skills`, `last30days-skill`, `claude-mem` | `chatwoot` (external inbox), `sellbird` (outreach) |
-| **`lado-farm-bhunga-ops`** | `gemini-skills`, `content-product-compliance` | `cal.diy` (`cal.ladoorganics.in` stay calendar), `twenty` (CRM), `erpnext` (ERP) |
-| **`lado-engineering-qa`** | `ECC`, `superpowers`, `claude-code-best-practice`, `mattpocock-skills`, `spec-kit`, `unlighthouse`, `better-auth` | — |
+| Subagent | Workspace Plugin & Lado Skills | Global Skills & `scratch/` Reference Repos | Sidecar / Future Only (Requires Owner Opt-In) |
+| :--- | :--- | :--- | :--- |
+| **`lado-storefront-growth`** | Plugin **`lado-storefront-growth`**: `lado-ui-motion-craft`, `lado-seo-geo-growth`, `lado-d2c-marketing-connect`, `lado-knowledge-writer`, `lado-cro-auditor` (+ `homepage-conversion`, `seo-accessibility-performance`, `brand-assets-imagery`) | `shadcn-ui`, `magicui`, `tailwindcss`, `lucide`, `motion`, `ui-ux-pro-max-skill`, `awesome-design-md`, `next-seo`, `next-sitemap`, `HEAD`, `claude-seo`, `geo-seo-claude`, `seo-skills`, `open-seo`, `seomachine`, `marketingskills`, `unlighthouse` | `remotion` (marketing videos), `Ghost` (separate editorial blog) |
+| **`lado-orders-inventory`** | Plugin **`lado-commerce-platform`**: `lado-ecommerce-checkout-ops`, `lado-trace-batch-verifier`, `lado-supabase-migration-safety` (+ `storefront-commerce`) | `commerce` (Next.js Commerce patterns), `supabase`, `domain-modeling` | `lago` (metered billing service), `medusa` / `saleor` / `bagisto` (reference patterns only) |
+| **`lado-care-community`** | Plugins **`lado-commerce-platform` + `lado-storefront-growth`**: `lado-gemini-ai-concierge`, `lado-d2c-marketing-connect` (+ `content-product-compliance`) | `supabase`, `gemini-skills`, `omniroute`, `last30days-skill`, `claude-mem` | `chatwoot` (external inbox), `sellbird` (outreach) |
+| **`lado-farm-bhunga-ops`** | Plugins **`lado-commerce-platform` + `lado-storefront-growth`**: `lado-gemini-ai-concierge`, `lado-d2c-marketing-connect`, `lado-knowledge-writer` (+ `content-product-compliance`) | `gemini-skills`, `marketingskills`, `seomachine` | `cal.diy` (`cal.ladoorganics.in` stay calendar), `twenty` (CRM), `erpnext` (ERP) |
+| **`lado-engineering-qa`** | Plugin **`lado-token-ops`** (plus `lado-supabase-migration-safety`): `lado-token-saver`, `lado-engineering-harness`, `lado-repo-audit`, `lado-spec-planner`, `lado-supabase-migration-safety` (+ `auth-admin`, `backend-database-security`, `quality-release`) | `ECC`, `superpowers`, `addyosmani-agent-skills`, `claude-code-best-practice`, `mattpocock-skills`, `ponytail`, `graphify`, `spec-kit`, `unlighthouse`, `better-auth` | — |
 
 Non-Lado repos in `scratch/` (`JobSpy`, `remote-jobs`, `awesome`, `awesome-remote-job`, `awesome-selfhosted`, `awesome-lists`, `bolt.diy`, `dyad`, `rea`) are excluded unless the Owner explicitly requests a task using them.
 

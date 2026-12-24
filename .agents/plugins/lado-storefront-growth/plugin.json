@@ -1,0 +1,15 @@
+{
+  "name": "lado-storefront-growth",
+  "displayName": "Lado Storefront, SEO/GEO & Growth",
+  "version": "1.0.0",
+  "description": "Heritage UI craft, Framer Motion restraint, technical SEO, AI Search/GEO citability, Pilani Knowledge guides, CRO audits, and /connect referral growth for Lado Organics.",
+  "author": {
+    "name": "Lado Organics (Pilani)",
+    "url": "https://ladoorganics.in"
+  },
+  "homepage": "https://ladoorganics.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thetharparkarpilani/ladoorganics"
+  }
+}

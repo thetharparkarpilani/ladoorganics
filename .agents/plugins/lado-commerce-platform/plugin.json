@@ -1,0 +1,15 @@
+{
+  "name": "lado-commerce-platform",
+  "displayName": "Lado Commerce, Supabase & Gemini AI",
+  "version": "1.0.0",
+  "description": "Server-trusted cart/checkout, COD & manual UPI verification, inventory ledger safety, QR batch traceability, Supabase RLS & OAuth PKCE security, and Gemini AI concierge for Lado Organics.",
+  "author": {
+    "name": "Lado Organics (Pilani)",
+    "url": "https://ladoorganics.in"
+  },
+  "homepage": "https://ladoorganics.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thetharparkarpilani/ladoorganics"
+  }
+}

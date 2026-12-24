@@ -24,3 +24,6 @@ pnpm-debug.log*
 
 # Supabase CLI local state (never commit linked project metadata)
 supabase/.temp/
+
+# Local Graphify AST cache & graph outputs
+graphify-out/

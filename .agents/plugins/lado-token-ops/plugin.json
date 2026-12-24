@@ -1,0 +1,15 @@
+{
+  "name": "lado-token-ops",
+  "displayName": "Lado Token Ops & Engineering Harness",
+  "version": "1.0.0",
+  "description": "Token-saving codebase navigation and engineering harness for Lado Organics powered by Graphify AST graphs, Ponytail minimal diffs, OmniRoute compression discipline, and Spec-Kit/ECC release gates.",
+  "author": {
+    "name": "Lado Organics (Pilani)",
+    "url": "https://ladoorganics.in"
+  },
+  "homepage": "https://ladoorganics.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thetharparkarpilani/ladoorganics"
+  }
+}

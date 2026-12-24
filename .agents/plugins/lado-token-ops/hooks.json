@@ -1,0 +1,18 @@
+{
+  "lado-token-ops-graph": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/token-ops-hook.mjs session-start",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/token-ops-hook.mjs stop",
+        "timeout": 20
+      }
+    ]
+  }
+}
