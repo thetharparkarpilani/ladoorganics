@@ -43,5 +43,21 @@ assert.match(atmosphereCss, /\.product-detail-hero/);
 assert.match(atmosphereCss, /opacity: \.92/);
 assert.match(atmosphereCss, /rgba\(8, 29, 18, \.74\)/);
 assert.match(productDetail, /product-detail-page/);
+for (const selector of [
+  ".product-detail-art",
+  ".product-detail-copy h1",
+  ".product-detail-description",
+  ".product-detail-tags span",
+  ".product-detail-note",
+  ".product-detail-buy-heading h2",
+  ".product-detail-origin-heading h2",
+  ".product-detail-origin-grid article",
+  ".product-detail-back",
+  ".product-detail-trace",
+]) {
+  assert.ok(atmosphereCss.includes(selector), `missing product-detail styling: ${selector}`);
+}
+assert.match(atmosphereCss, /@media \\(max-width: 760px\\)[\\s\\S]*?\\.product-detail-hero/);
+assert.match(atmosphereCss, /@media \\(prefers-reduced-motion: reduce\\)[\\s\\S]*?\\.product-detail-back/);
 
 console.log("Cinematic theme and performance contracts passed.");
