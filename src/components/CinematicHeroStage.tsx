@@ -28,7 +28,6 @@ interface GrassBlade {
 export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
   const [mounted, setMounted] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pointerRef = useRef({ x: 0.5, y: 0.5, active: false });
 
   useEffect(() => setMounted(true), []);
 
@@ -45,11 +44,14 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
 
     let rafId = 0;
     let pageVisible = document.visibilityState !== "hidden";
+    let isInViewport = true;
+    let lastFrameAt = 0;
+    const frameInterval = 1000 / 30;
     let width = 0;
     let height = 0;
     let dpr = 1;
 
-    const particles: Particle[] = Array.from({ length: 42 }, (_, i) => ({
+    const particles: Particle[] = Array.from({ length: window.innerWidth < 768 ? 18 : 30 }, (_, i) => ({
       x: ((i * 73) % 100) / 100,
       y: ((i * 53) % 100) / 100,
       r: 1.5 + Math.random() * 2,
@@ -59,7 +61,7 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
       alpha: 0.5 + Math.random() * 0.5,
     }));
 
-    const grassBlades: GrassBlade[] = Array.from({ length: 15 }, (_, i) => ({
+    const grassBlades: GrassBlade[] = Array.from({ length: window.innerWidth < 768 ? 7 : 12 }, (_, i) => ({
       xFrac: i * 0.1,
       height: 20 + Math.random() * 10,
       width: 1 + Math.random() * 3,
@@ -71,7 +73,7 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.25 : 1.5);
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
       canvas.width = Math.round(width * dpr);
@@ -79,20 +81,13 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const onPointerMove = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      pointerRef.current.x = (event.clientX - rect.left) / rect.width;
-      pointerRef.current.y = (event.clientY - rect.top) / rect.height;
-      pointerRef.current.active = true;
-    };
-
-    const onPointerLeave = () => {
-      pointerRef.current.active = false;
-    };
-
-    const draw = () => {
-      if (!pageVisible) return;
+    const draw = (timestamp: number) => {
+      if (!pageVisible || !isInViewport) return;
+      if (timestamp - lastFrameAt < frameInterval) {
+        rafId = window.requestAnimationFrame(draw);
+        return;
+      }
+      lastFrameAt = timestamp;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -127,7 +122,7 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
 
     const onVisibilityChange = () => {
       pageVisible = document.visibilityState !== "hidden";
-      if (pageVisible) {
+      if (pageVisible && isInViewport) {
         if (rafId) window.cancelAnimationFrame(rafId);
         rafId = window.requestAnimationFrame(draw);
       } else if (rafId) {
@@ -137,20 +132,32 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
     };
 
     const resizeObserver = new ResizeObserver(resize);
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        isInViewport = Boolean(entry?.isIntersecting);
+        if (isInViewport && pageVisible && !rafId) {
+          lastFrameAt = 0;
+          rafId = window.requestAnimationFrame(draw);
+        } else if (!isInViewport && rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { rootMargin: "120px" }
+    );
+
     resize();
     resizeObserver.observe(canvas);
+    visibilityObserver.observe(canvas);
     document.addEventListener("visibilitychange", onVisibilityChange);
-    canvas.addEventListener("pointermove", onPointerMove);
-    canvas.addEventListener("pointerleave", onPointerLeave);
 
-    if (pageVisible) rafId = window.requestAnimationFrame(draw);
+    if (pageVisible && isInViewport) rafId = window.requestAnimationFrame(draw);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      visibilityObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerleave", onPointerLeave);
     };
   }, [mounted, reducedMotion, shouldAnimate]);
 
