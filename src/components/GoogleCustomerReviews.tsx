@@ -37,6 +37,7 @@ export function GoogleCustomerReviewsBadge() {
   useEffect(() => {
     let active = true;
     const container = document.createElement("div");
+    container.setAttribute("role", "region");
     container.setAttribute("aria-label", "Google Customer Reviews rating badge");
     container.dataset.ladoGoogleReviewsBadge = "true";
     document.body.appendChild(container);

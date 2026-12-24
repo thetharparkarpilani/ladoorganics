@@ -41,9 +41,12 @@ export default function ResilientProductImage({
     );
   }
 
-  const safeSrc = activeSrc.startsWith("/")
-    ? activeSrc.replace(/,/g, "%2C")
-    : activeSrc;
+  // Repository photos and Supabase uploads are resized by Next.js. The originals are not changed.
+  // Other hosts are not in next.config's remotePatterns, so they are loaded as they are.
+  const optimizable =
+    activeSrc.startsWith("/") || /^https:\/\/[^/]+\.supabase\.co\//.test(activeSrc);
+  // Public files with a comma in the name are only found when it is sent as %2C, also by the optimiser.
+  const safeSrc = activeSrc.startsWith("/") ? activeSrc.replace(/,/g, "%2C") : activeSrc;
 
   return (
     <Image
@@ -54,7 +57,7 @@ export default function ResilientProductImage({
       className={className}
       style={style}
       priority={priority}
-      unoptimized
+      unoptimized={!optimizable}
       onError={() => setFailed(true)}
     />
   );
