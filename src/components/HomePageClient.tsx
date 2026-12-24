@@ -14,6 +14,7 @@ import { FARM_MAPS_URL } from "@/lib/farm-location";
 import CinematicHeroStage from "@/components/CinematicHeroStage";
 import LivingHeroInteractionLayer from "@/components/LivingHeroInteractionLayer";
 import AmbientFarmFlyers from "@/components/AmbientFarmFlyers";
+import CommunityShopShowcase from "@/components/CommunityShopShowcase";
 import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
 import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
 import SocialLinks from "@/components/SocialLinks";
@@ -56,7 +57,7 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: "ghee",
     slug: "a2-bilona-ghee",
-    backdropImage: "/images/lado-organics/Lado Organics Farm-to-Table Collection.png",
+    backdropImage: "/images/lado-organics/hero-pilani-pasture.jpg",
     spotlightImage: "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png",
     isPackShot: true,
     categoryLabel: {
@@ -85,7 +86,7 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: "dhoop",
     slug: "tharparkar-dhoop",
-    backdropImage: "/images/lado-organics/Lado Organics Tharparkar Dhoop Heritage Display.png",
+    backdropImage: "/images/lado-organics/hero-pilani-pasture.jpg",
     spotlightImage: "/images/lado-organics/Lado Organics Natural Dhoop Serenity.png",
     isPackShot: true,
     categoryLabel: {
@@ -114,7 +115,7 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: "soil",
     slug: "pure-kechua-khad",
-    backdropImage: "/images/lado-organics/Lado Organics Farm-to-Table Collection.png",
+    backdropImage: "/images/lado-organics/hero-pilani-pasture.jpg",
     spotlightImage: "/images/lado-organics/Lado Organics Farm-to-Table Collection.png",
     isPackShot: true,
     categoryLabel: {
@@ -143,7 +144,7 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: "farm",
     slug: "deep-work-bhunga-stay",
-    backdropImage: "/images/lado-organics/Lado Organics Rustic Farm Showcase.png",
+    backdropImage: "/images/lado-organics/hero-pilani-pasture.jpg",
     spotlightImage: "/images/lado-organics/Lado Organics Pastoral Product Collection.png",
     isPackShot: false,
     categoryLabel: {
@@ -712,13 +713,23 @@ export default function HomePage() {
               <Link href="/store" className="lado-cine-btn-gold">
                 {copy.explore} <span aria-hidden="true">↗</span>
               </Link>
-              <Link href="/experience-3d" className="lado-cine-btn-glass">
-                {copy.explore3d} <span aria-hidden="true">✦</span>
+              <Link href="#community-shop" className="lado-cine-btn-glass">
+                {copy.community} <span aria-hidden="true">↓</span>
               </Link>
               <Link href="#farm-story-teaser" className="lado-cine-btn-glass">
                 {copy.discover} <span aria-hidden="true">↓</span>
               </Link>
             </div>
+            <ul
+              className="lado-hero-trust-note"
+              aria-label={locale === "hi" ? "स्टोर की विशेषताएं" : locale === "ma" ? "स्टोर री खासियत" : "Store commitments"}
+            >
+              <li>{locale === "hi" ? "बैच ट्रेसबिलिटी" : locale === "ma" ? "बैच जांच" : "Batch-traceable"}</li>
+              <li aria-hidden="true">·</li>
+              <li>{locale === "hi" ? "सीधे पिलानी से" : locale === "ma" ? "सीधो पिलानी सूं" : "Direct from Pilani"}</li>
+              <li aria-hidden="true">·</li>
+              <li>{locale === "hi" ? "COD व UPI उपलब्ध" : locale === "ma" ? "COD अर UPI" : "COD & UPI"}</li>
+            </ul>
           </div>
 
           <div className="lado-cine-hero-stage-center">
@@ -1014,51 +1025,9 @@ export default function HomePage() {
           </div>
         </motion.section>
 
-        {/* Decluttered Lado Ecosystem: Knowledge Hub, Community Garden, Traceability & Membership */}
+        {/* Decluttered Lado Ecosystem: Interactive Community-to-Shop Showcase, Traceability & Membership */}
         <div className="lado-cine-ecosystem">
-          <section className="mx-auto w-[min(1240px,calc(100%-32px))] pt-12 pb-6">
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-3xl border border-[#e3c168]/45 bg-[#fffdf7] p-7 sm:p-9 shadow-sm flex flex-col justify-between gap-5">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">
-                    {copy.knowledge} · Pilani Archive
-                  </p>
-                  <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium text-[#102a1b]">
-                    Bilona craft, herd transparency &amp; farm calculators
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-[#515e52]">
-                    All educational manuals, the 5 stages of Bilona, soil &amp; yield calculators, and
-                    Gau Seva reports are neatly organized in our Knowledge tab.
-                  </p>
-                </div>
-                <div>
-                  <Link href="/knowledge" className="lado-cine-btn-forest">
-                    Open Knowledge Hub ↗
-                  </Link>
-                </div>
-              </div>
-
-              <div className="rounded-3xl border border-[#163a24]/25 bg-[#102a1b] p-7 sm:p-9 text-[#faf4e6] shadow-sm flex flex-col justify-between gap-5">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#f4d47c]">
-                    {copy.community} · Walled Garden
-                  </p>
-                  <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium text-[#fffaf0]">
-                    Share recipes, kitchen photos &amp; farm visits
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-[#faf4e6]/80">
-                    Members-only discussion space for verified Lado households with spam-free posts,
-                    photo sharing, likes, and replies.
-                  </p>
-                </div>
-                <div>
-                  <Link href="/community" className="lado-cine-btn-gold">
-                    Enter Member Community ↗
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </section>
+          <CommunityShopShowcase locale={locale} />
 
           <section className="lado-cine-trace-band" aria-labelledby="lado-cine-trace-title">
             <div className="lado-cine-trace-inner">

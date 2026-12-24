@@ -349,8 +349,40 @@ body {
 }
 
 .lado-cine-hero .lado-cine-hero-backdrop img {
+  object-position: center 48%;
   transform: scale(1.035);
   animation: ladoHeroBreath 14s ease-in-out infinite;
+}
+
+.lado-cine-hero.is-morning .lado-cine-hero-vignette {
+  background:
+    linear-gradient(180deg, rgba(6, 20, 12, 0.72) 0%, rgba(10, 30, 18, 0.30) 36%, rgba(11, 36, 22, 0.34) 72%, rgba(11, 36, 22, 0.94) 100%),
+    radial-gradient(circle at 50% 42%, rgba(233, 199, 107, 0.06), rgba(6, 20, 12, 0.38));
+}
+
+.lado-hero-trust-note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 5px 14px;
+  list-style: none;
+  border-radius: 999px;
+  background: rgba(6, 20, 12, 0.56);
+  border: 1px solid rgba(233, 199, 107, 0.28);
+  color: #fff3c0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px rgba(4, 15, 9, 0.65);
+}
+
+.lado-cine-home .lado-community-shop-card :where(a, button):focus-visible {
+  outline: 3px solid #0f2d1b;
+  outline-offset: 3px;
 }
 
 @keyframes ladoHeroBreath {
