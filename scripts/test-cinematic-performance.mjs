@@ -57,7 +57,7 @@ for (const selector of [
 ]) {
   assert.ok(atmosphereCss.includes(selector), `missing product-detail styling: ${selector}`);
 }
-assert.match(atmosphereCss, /@media \\(max-width: 760px\\)[\\s\\S]*?\\.product-detail-hero/);
-assert.match(atmosphereCss, /@media \\(prefers-reduced-motion: reduce\\)[\\s\\S]*?\\.product-detail-back/);
+assert.match(atmosphereCss, /@media \(max-width: 760px\)[\s\S]*?\.product-detail-hero/);
+assert.match(atmosphereCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.product-detail-back/);
 
 console.log("Cinematic theme and performance contracts passed.");

@@ -9,6 +9,7 @@ import JournalLibrarySection from "@/components/JournalLibrarySection";
 import FarmCalculatorsSuite from "@/components/FarmCalculatorsSuite";
 import GauSevaTransparencySection from "@/components/GauSevaTransparencySection";
 import GeminiKitchenCompanion from "@/components/GeminiKitchenCompanion";
+import PilaniQuickAnswers from "@/components/PilaniQuickAnswers";
 import { KNOWLEDGE_RESOURCES } from "@/lib/knowledge-resources";
 
 const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
@@ -173,6 +174,9 @@ export default function KnowledgePage() {
             ))}
           </div>
         </section>
+
+        {/* Essential Search & AI-Citable Quick Answers */}
+        <PilaniQuickAnswers />
 
         {/* Gemini 4 Hydrogen Kitchen & Farm Companion */}
         <GeminiKitchenCompanion locale={locale} />

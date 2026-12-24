@@ -10,6 +10,7 @@ import type { LocaleCode } from "@/types/domain";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import SocialLinks from "@/components/SocialLinks";
+import AmbientSoundToggle from "@/components/AmbientSoundToggle";
 
 export default function GlobalSiteChrome() {
   const pathname = usePathname();
@@ -112,7 +113,7 @@ export function GlobalSiteFooter() {
         </nav>
       </div>
       <SocialLinks variant="global" />
-      <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>
+      <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><AmbientSoundToggle /><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>
     </footer>
   );
 }

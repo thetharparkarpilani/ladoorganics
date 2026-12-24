@@ -34,7 +34,7 @@ import {
   SoilSproutAnimatedIcon,
   TharparkarCrestIcon,
 } from "@/components/CinematicSvgIcons";
-
+import AmbientSoundToggle from "@/components/AmbientSoundToggle";
 
 const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 
@@ -1154,6 +1154,15 @@ export default function HomePage() {
               <Link href="/our-story">{copy.story}</Link>
               <Link href="/trace">{copy.trace}</Link>
               <Link href="/contact">{copy.contact}</Link>
+              {whatsappNumber && (
+                <a
+                  href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp ↗
+                </a>
+              )}
               <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm Location (Maps) ↗</a>
               <Link href="/dashboard">{copy.account}</Link>
               <Link href="/dashboard/rewards">Rewards &amp; Refer</Link>
@@ -1173,6 +1182,7 @@ export default function HomePage() {
 
         <div className="lado-cine-footer-bottom">
           <span>© {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan, India</span>
+          <AmbientSoundToggle />
           <span>Lado Love Pure</span>
         </div>
       </footer>
