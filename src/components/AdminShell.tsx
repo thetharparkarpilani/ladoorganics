@@ -16,6 +16,7 @@ const navigation = [
   { href: "/admin/3d", label: "3D Command Centre", icon: "◈", badgeKey: "", group: "HOME" },
   { href: "/admin/orders", label: "Orders & Payments", icon: "⇄", badgeKey: "openOrders", group: "COMMERCE" },
   { href: "/admin/inventory", label: "Products & Inventory", icon: "▤", badgeKey: "", group: "COMMERCE" },
+  { href: "/admin/erp", label: "Farm ERP & Ledger", icon: "⊞", badgeKey: "", group: "COMMERCE" },
   { href: "/admin/operations", label: "Business Operations", icon: "⚙", badgeKey: "", group: "COMMERCE" },
   { href: "/admin/bookings", label: "Bhunga Stays", icon: "⌂", badgeKey: "pendingBookings", group: "COMMERCE" },
   { href: "/admin/sponsorships", label: "Gau Seva", icon: "♡", badgeKey: "pendingSponsorships", group: "COMMERCE" },

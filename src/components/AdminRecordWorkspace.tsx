@@ -35,6 +35,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [printRecord, setPrintRecord] = useState<RecordItem | null>(null);
+  const [invoiceRecord, setInvoiceRecord] = useState<RecordItem | null>(null);
   const [totalRecords, setTotalRecords] = useState(0);
   const [modal, setModal] = useState<
     | null
@@ -209,10 +210,61 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
         {kind === "orders" && r.return_status === "requested" && <><button onClick={() => void returnAction(r.id, "approve_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Approve return</button><button onClick={() => void returnAction(r.id, "reject_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Reject return</button></>}
         {kind === "orders" && r.return_status === "approved" && <button onClick={() => void returnAction(r.id, "receive_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Mark return received</button>}
         {kind === "orders" && ["paid", "partially_refunded"].includes(r.payment_status || "") && Number(r.refunded_inr || 0) < Number(r.total_inr || 0) && <button onClick={() => void recordRefund(r.id)} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Record completed refund</button>}
-        {contact(r) && <a href={`mailto:${contact(r)}?subject=${encodeURIComponent("Your Lado Organics request")}&body=${encodeURIComponent(msg)}`} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Email</a>}{phoneDigits && <a href={`https://wa.me/${phoneDigits.length===10?"91":""}${phoneDigits}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#143620] px-3 py-2 text-xs font-bold text-[#faf4e6]">WhatsApp Update</a>}{kind === "orders" && <button type="button" onClick={() => setPrintRecord(r)} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Packing Slip</button>}<button onClick={() => { void navigator.clipboard.writeText(r.id); setNotice("Record ID copied."); }} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Copy ID</button></div>
+        {contact(r) && <a href={`mailto:${contact(r)}?subject=${encodeURIComponent("Your Lado Organics request")}&body=${encodeURIComponent(msg)}`} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Email</a>}{phoneDigits && <a href={`https://wa.me/${phoneDigits.length===10?"91":""}${phoneDigits}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#143620] px-3 py-2 text-xs font-bold text-[#faf4e6]">WhatsApp Update</a>}{kind === "orders" && <button type="button" onClick={() => setPrintRecord(r)} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Packing Slip</button>}{kind === "orders" && <button type="button" onClick={() => setInvoiceRecord(r)} className="rounded-lg border border-[var(--terracotta)]/60 px-3 py-2 text-xs font-bold text-[var(--terracotta)]">GST Invoice</button>}<button onClick={() => { void navigator.clipboard.writeText(r.id); setNotice("Record ID copied."); }} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Copy ID</button></div>
       </article>;
     })}</div>}
     <div className="flex items-center justify-between border-t border-[var(--border)] pt-4 no-print"><button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1 || loading} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm disabled:opacity-40">Previous</button><span className="text-xs opacity-60">Page {page} of {totalPages} · {totalRecords} records</span><button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages || loading} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm disabled:opacity-40">Next</button></div>
+    {invoiceRecord && (
+      <div className="fixed inset-0 z-[12500] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Order tax invoice" onClick={() => setInvoiceRecord(null)}>
+        <div className="lado-print-slip w-full max-w-xl rounded-2xl border border-[var(--border)] bg-white p-6 text-[#102a1b] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-start justify-between border-b border-gray-200 pb-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-amber-800">Lado Organics · Pilani, Jhunjhunu, Rajasthan</p>
+              <h2 className="mt-1 font-serif text-2xl font-bold">Tax Invoice / Bill of Supply</h2>
+              <p className="mt-1 font-mono text-xs text-gray-600">Invoice Ref: INV-{invoiceRecord.order_number || invoiceRecord.id.slice(0, 8).toUpperCase()}</p>
+              <p className="mt-0.5 text-[11px] text-gray-500">
+                MSME: UDYAM-RJ-21-0104324
+                {process.env.NEXT_PUBLIC_GSTIN ? ` · GSTIN: ${process.env.NEXT_PUBLIC_GSTIN}` : ""}
+                {process.env.NEXT_PUBLIC_FSSAI_NUMBER ? ` · FSSAI: ${process.env.NEXT_PUBLIC_FSSAI_NUMBER}` : ""}
+              </p>
+            </div>
+            <button type="button" onClick={() => setInvoiceRecord(null)} className="no-print rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-700">Close</button>
+          </div>
+          <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-bold uppercase text-gray-500">Bill To</p>
+              <p className="mt-1 font-semibold">{invoiceRecord.guest_name || "Customer"}</p>
+              <p className="text-xs text-gray-600">{invoiceRecord.guest_phone || "—"}</p>
+              <p className="text-xs text-gray-600">{invoiceRecord.guest_email || "—"}</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase text-gray-500">Order Details</p>
+              <p className="mt-1 text-xs"><strong>Order:</strong> {invoiceRecord.order_number || invoiceRecord.id}</p>
+              <p className="text-xs"><strong>Date:</strong> {date(invoiceRecord.created_at)}</p>
+              <p className="text-xs"><strong>Payment:</strong> {(invoiceRecord.payment_method || "—").replace(/_/g, " ")} ({(invoiceRecord.payment_status || "—").replace(/_/g, " ")})</p>
+            </div>
+          </div>
+          <div className="mt-4 rounded-xl border border-gray-200 p-3 text-xs">
+            <p><strong>Ship To:</strong> {invoiceRecord.shipping_summary || "As confirmed with customer"}</p>
+          </div>
+          <div className="mt-4 border-t border-gray-200 pt-3 text-sm">
+            <div className="flex justify-between">
+              <span>Order Total (incl. applicable taxes / charges)</span>
+              <strong className="font-mono text-base">{money(invoiceRecord.total_inr)}</strong>
+            </div>
+            <p className="mt-2 text-[11px] text-gray-500">
+              {process.env.NEXT_PUBLIC_GSTIN
+                ? "Confirm HSN/SAC tax breakup with your CA before filing GSTR-1."
+                : "Bill of Supply — add NEXT_PUBLIC_GSTIN in Vercel Environment Variables once GST registration is active."}
+            </p>
+          </div>
+          <div className="no-print mt-6 flex gap-2 border-t border-gray-200 pt-4">
+            <button type="button" onClick={() => window.print()} className="flex-1 rounded-xl bg-[#102a1b] px-4 py-2.5 text-sm font-bold text-[#fff3c0]">Print / Save PDF</button>
+            <button type="button" onClick={() => setInvoiceRecord(null)} className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-bold text-gray-700">Done</button>
+          </div>
+        </div>
+      </div>
+    )}
     {printRecord && (
       <div className="fixed inset-0 z-[12500] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Order packing slip" onClick={() => setPrintRecord(null)}>
         <div className="lado-print-slip w-full max-w-lg rounded-2xl border border-[var(--border)] bg-white p-6 text-[#102a1b] shadow-2xl" onClick={(e) => e.stopPropagation()}>

@@ -75,21 +75,31 @@ export default function DashboardPage() {
   const [isRestrictedNotice, setIsRestrictedNotice] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const params = new URLSearchParams(window.location.search);
-    setIsRestrictedNotice(params.get("restricted") === "true");
+    const restricted = params.get("restricted") === "true";
 
     fetch("/api/dashboard/customer", { cache: "no-store" })
       .then(async (res) => {
+        if (active) setIsRestrictedNotice(restricted);
         const json = await res.json();
         if (!res.ok) {
           throw new Error(json.error || "Please log in to view your journey.");
         }
-        setData(json as DashboardData);
+        if (active) setData(json as DashboardData);
       })
       .catch((err) => {
-        setError(err instanceof Error ? err.message : "Unable to load your account.");
+        if (active) {
+          setIsRestrictedNotice(restricted);
+          setError(err instanceof Error ? err.message : "Unable to load your account.");
+        }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/context/CartContext";
@@ -48,6 +48,11 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
+  const msgSeqRef = useRef(0);
+  const nextId = (prefix: string) => {
+    msgSeqRef.current += 1;
+    return `${prefix}-${msgSeqRef.current}`;
+  };
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();
@@ -72,15 +77,17 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
     return () => window.removeEventListener("lado:open-ai", openFromSidebar);
   }, []);
 
-  useEffect(() => {
-    setMessages((previous) => previous.length === 1 && previous[0].id === "welcome"
-      ? [{ ...WELCOME, text: copy.welcome }]
-      : previous);
-  }, [copy.welcome]);
+  const displayedMessages = useMemo(
+    () =>
+      messages.length === 1 && messages[0].id === "welcome"
+        ? [{ ...WELCOME, text: copy.welcome }]
+        : messages,
+    [messages, copy.welcome]
+  );
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, loading]);
+  }, [displayedMessages, loading]);
 
   const askQuestion = async (question: string) => {
     const text = question.trim();
@@ -89,7 +96,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
       .filter((m) => m.id !== "welcome")
       .slice(-8)
       .map((m) => ({ role: m.sender === "user" ? "user" : "assistant", content: m.text }));
-    const userMessage: ChatMessage = { id: `user-${Date.now()}`, sender: "user", text };
+    const userMessage: ChatMessage = { id: nextId("user"), sender: "user", text };
     setMessages((previous) => [...previous, userMessage]);
     setInput("");
     setError("");
@@ -133,7 +140,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
           ? { productName: rawCart.productName.slice(0, 100), variants: cartVariants }
           : undefined;
       setMessages((previous) => [...previous, {
-        id: `bot-${Date.now()}`,
+        id: nextId("bot"),
         sender: "bot",
         text: typeof data.reply === "string" ? data.reply : "I couldn't prepare an answer. Please contact our team.",
         actions,
@@ -156,7 +163,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
       const data = await response.json();
       if (!response.ok) {
         setMessages((previous) => [...previous, {
-          id: `orders-${Date.now()}`,
+          id: nextId("orders"),
           sender: "bot",
           text: typeof data.error === "string" ? data.error : "Please sign in to view your orders.",
           actions: data.signInRequired ? [{ label: "Sign in / My Account", href: "/dashboard" }] : [{ label: "Open Order History", href: "/dashboard/orders" }],
@@ -190,7 +197,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
     setMessages((previous) => [
       ...previous.map((message) => message.id === messageId ? { ...message, cartSuggestion: undefined } : message),
       {
-        id: `cart-added-${Date.now()}`,
+        id: nextId("cart-added"),
         sender: "bot",
         text: copy.added(productName, variant.label),
       },
@@ -261,7 +268,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
 
           <div ref={scrollRef} className="lado-ai-messages" aria-live="polite" aria-relevant="additions text">
             <div className="lado-ai-day-label"><span /> {locale === "hi" ? "खेत से जुड़ी जानकारी" : locale === "ma" ? "खेत री सच्ची बात" : "A LITTLE FARM WISDOM"} <span /></div>
-            {messages.map((message) => (
+            {displayedMessages.map((message) => (
               <div key={message.id} className={`lado-ai-message-row ${message.sender === "user" ? "is-user" : "is-assistant"}`}>
                 {message.sender === "bot" && <span className="lado-ai-mini-avatar" aria-hidden="true">L</span>}
                 <div className="lado-ai-message-content">

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { isExternalAnchor, stripExternalUrls } from "@/lib/community-sanitize";
 import {
   COMMUNITY_IMAGE_MAX_BYTES,
@@ -57,6 +58,7 @@ function formatDate(iso: string): string {
 }
 
 export default function CommunityPage() {
+  const router = useRouter();
   const feedContainerRef = useRef<HTMLDivElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<"feed" | "reviews">("feed");
@@ -114,7 +116,7 @@ export default function CommunityPage() {
     try {
       const res = await fetch("/api/community/posts", { cache: "no-store" });
       if (res.status === 401) {
-        window.location.href = "/dashboard?restricted=true";
+        router.push("/dashboard?restricted=true");
         return;
       }
       const data = await res.json();
@@ -130,10 +132,12 @@ export default function CommunityPage() {
     } finally {
       setLoadingPosts(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
-    loadFeed();
+    const id = window.setTimeout(() => {
+      void loadFeed();
+    }, 0);
     fetch("/api/community/reviews")
       .then((res) => res.json())
       .then((data) => {
@@ -141,6 +145,7 @@ export default function CommunityPage() {
       })
       .catch(() => undefined)
       .finally(() => setLoadingReviews(false));
+    return () => window.clearTimeout(id);
   }, [loadFeed]);
 
   const clearSelectedImage = () => {

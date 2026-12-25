@@ -272,9 +272,9 @@ export default function Cinematic3DExperience() {
 
   // Collapse the info panel by default on smaller/narrow viewports so the 3D farm stays wide open
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth < 1100) {
-      setInfoExpanded(false);
-    }
+    if (typeof window === "undefined" || window.innerWidth >= 1100) return;
+    const raf = window.requestAnimationFrame(() => setInfoExpanded(false));
+    return () => window.cancelAnimationFrame(raf);
   }, []);
 
   const selectedProduct = useMemo(
