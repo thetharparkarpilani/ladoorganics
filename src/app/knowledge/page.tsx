@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useLocale } from "@/context/LocaleContext";
+import { FarmShorts } from "@/components/premium/PageSections";
 import FarmWorldSection from "@/components/FarmWorldSection";
 import TrustAndProcessSection from "@/components/TrustAndProcessSection";
 import JournalLibrarySection from "@/components/JournalLibrarySection";
@@ -188,6 +189,7 @@ export default function KnowledgePage() {
         {/* Gau Seva Transparency */}
         <section id="gau-seva" className="space-y-4">
           <GauSevaTransparencySection />
+          <FarmShorts />
         </section>
       </div>
     </main>

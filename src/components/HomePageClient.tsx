@@ -17,6 +17,10 @@ import AmbientFarmFlyers from "@/components/AmbientFarmFlyers";
 import CommunityShopShowcase from "@/components/CommunityShopShowcase";
 import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
 import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
+import FarmLife from "@/components/premium/FarmLife";
+import MotionToggle from "@/components/premium/MotionToggle";
+import ScrollStory from "@/components/premium/ScrollStory";
+import HomeClosing from "@/components/premium/HomeClosing";
 import SocialLinks from "@/components/SocialLinks";
 import {
   BilonaChurnAnimatedIcon,
@@ -505,7 +509,7 @@ export default function HomePage() {
 
   const addHomeProduct = (product: ProductDTO) => {
     const variant = product.variants.find((item) => item.isDefault) || product.variants[0];
-    if (!variant || variant.stockQty <= 0) return;
+    if (!variant || variant.stockQty <= 0 || variant.priceInr <= 0) return;
     addToCart({
       variantId: variant.id,
       sku: variant.sku,
@@ -718,6 +722,7 @@ export default function HomePage() {
           <div className="lado-cine-hero-vignette" aria-hidden="true" />
           <div className="lado-hero-sunbeams" aria-hidden="true" />
           <div className="lado-hero-mist" aria-hidden="true" />
+          <FarmLife />
           <CinematicHeroStage mode={heroMode} />
           <LivingHeroInteractionLayer mode={heroMode} spotlightIndex={slideIndex} />
 
@@ -823,6 +828,8 @@ export default function HomePage() {
                 <span>{copy.night}</span>
               </button>
             </div>
+
+            <MotionToggle locale={locale} />
 
             <div className="lado-cine-hero-dots" role="tablist" aria-label="Featured farm offerings">
               {HERO_SLIDES.map((slide, idx) => (
@@ -996,56 +1003,13 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Warm Cream Farm Story & Bilona Craft Teaser */}
-        <motion.section
-          id="farm-story-teaser"
-          className="lado-cine-teaser"
-          aria-labelledby="lado-cine-story-heading"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.14 }}
-        >
-          <div className="lado-cine-teaser-grid">
-            <div className="lado-cine-teaser-photo">
-              <Image
-                src="/images/lado-organics/Lado Organics Heritage Product Collection.png"
-                alt="Lado Organics heritage farm and product traditions in Pilani"
-                fill
-                sizes="(max-width: 960px) 100vw, 50vw"
-              />
-            </div>
-
-            <div className="lado-cine-teaser-copy">
-              <p className="lado-cine-eyebrow-dark">{copy.approach}</p>
-              <h2 id="lado-cine-story-heading">{copy.farmTitle}</h2>
-              <p>{copy.farmBody}</p>
-              <div className="lado-cine-bilona-cards">
-                {copy.bilonaSteps.map(([stepTitle, stepDesc]) => (
-                  <div key={stepTitle}>
-                    <strong>{stepTitle}</strong>
-                    <small>{stepDesc}</small>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Link href="/our-story" className="lado-cine-btn-forest">
-                  {copy.readStory} ↗
-                </Link>
-                <Link href="/experience-3d" className="lado-cine-btn-forest-outline">
-                  {copy.explore3d} ✦
-                </Link>
-                <a
-                  href={FARM_MAPS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="lado-cine-btn-forest-outline"
-                >
-                  📍 Google Maps ↗
-                </a>
-              </div>
-            </div>
-          </div>
-        </motion.section>
+        <ScrollStory
+          eyebrow={copy.approach}
+          title={copy.farmTitle}
+          body={copy.farmBody}
+          scenes={[copy.trust[0], ...copy.bilonaSteps] as unknown as [string, string][]}
+          storyLabel={copy.readStory}
+        />
 
         {/* Decluttered Lado Ecosystem: Interactive Community-to-Shop Showcase, Traceability & Membership */}
         <div className="lado-cine-ecosystem">
@@ -1101,6 +1065,7 @@ export default function HomePage() {
 
         {/* Interactive Living Farm Animation Strip */}
         <InteractiveLivingFarm locale={locale} />
+        <HomeClosing locale={locale} products={products} whatsappNumber={whatsappNumber} />
       </main>
 
       {/* Deep Forest Green & Gold Footer */}

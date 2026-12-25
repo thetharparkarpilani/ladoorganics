@@ -8,6 +8,7 @@ import "./lado-major-upgrade.css";
 import "./lado-design-system.css";
 import "./lado-heritage-theme.css";
 import "./lado-sitewide-cinematic.css";
+import "./lado-premium.css";
 import { CartProvider } from "@/context/CartContext";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
 import PWARegistration from "@/components/PWARegistration";
@@ -20,6 +21,7 @@ import CommandPalette from "@/components/CommandPalette";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { getServerLocale } from "@/lib/server-locale";
 import { GoogleCustomerReviewsBadge } from "@/components/GoogleCustomerReviews";
+import GlitterCursor from "@/components/premium/GlitterCursor";
 import EnquiryTracker from "@/components/EnquiryTracker";
 import SitewideFarmAtmosphere from "@/components/SitewideFarmAtmosphere";
 import MobileQuickDock from "@/components/MobileQuickDock";
@@ -101,6 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="antialiased min-h-screen font-sans">
         <SitewideFarmAtmosphere />
+        <GlitterCursor />
         <GoogleCustomerReviewsBadge />
         <EnquiryTracker />
         <script
