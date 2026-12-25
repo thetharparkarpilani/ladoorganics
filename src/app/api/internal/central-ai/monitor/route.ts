@@ -30,7 +30,11 @@ async function monitor(req: NextRequest) {
     const i = integrations.rows[0] || { total: 0, connected: 0, degraded: 0 };
     const queueStatus = Number(q.stale_running) > 0 ? "degraded" : Number(q.failed) > 0 ? "degraded" : "healthy";
     const workforceStatus = Number(a.ready) === Number(a.total) && Number(a.total) > 0 ? "healthy" : "degraded";
-    const integrationStatus = Number(i.degraded) > 0 ? "degraded" : "unknown";
+    const integrationStatus = Number(i.degraded) > 0
+      ? "degraded"
+      : Number(i.total) > 0 && Number(i.connected) === Number(i.total)
+        ? "healthy"
+        : "unknown";
     const checks = [
       { key: "database", status: "healthy", latency: Date.now() - started, details: { reachable: true } },
       { key: "agent-queue", status: queueStatus, latency: null, details: q },

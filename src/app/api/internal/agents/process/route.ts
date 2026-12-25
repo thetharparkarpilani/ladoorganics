@@ -1,4 +1,4 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
@@ -111,6 +111,46 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
     automaticReadOnlyAuthorized,
     executionMode: "draft_only" as const,
   };
+}
+
+async function recoverStaleTerminalTasks(): Promise<number> {
+  const client = await db.getClient();
+  try {
+    await client.query("BEGIN");
+    const recovered = await client.query(
+      `UPDATE public.lado_agent_tasks
+       SET status='failed',
+           last_error=COALESCE(NULLIF(last_error,''),'Task timed out after maximum retry attempts.'),
+           updated_at=NOW()
+       WHERE status='running'
+         AND attempts>=$1
+         AND started_at<NOW()-INTERVAL '10 minutes'
+       RETURNING id::text,assigned_agent_key,input`,
+      [MAX_ATTEMPTS],
+    );
+    for (const row of recovered.rows) {
+      const taskId = String(row.id);
+      const agentKey = String(row.assigned_agent_key || "");
+      const input = (row.input || {}) as Record<string, unknown>;
+      const missionId = typeof input.mission_id === "string" ? input.mission_id : "";
+      const missionStepId = typeof input.mission_step_id === "string" ? input.mission_step_id : "";
+      if (/^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
+        await client.query("UPDATE public.central_ai_mission_steps SET status='blocked',updated_at=NOW() WHERE id=$1::uuid AND mission_id=$2::uuid", [missionStepId, missionId]);
+        await client.query("UPDATE public.central_ai_missions SET status='blocked',updated_at=NOW() WHERE id=$1::uuid", [missionId]);
+      }
+      await client.query(
+        "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.attempt_failed','Agent task marked failed after timing out at retry limit.',$3::jsonb,'system:agent-worker')",
+        [agentKey, taskId, JSON.stringify({ error: "Task timed out after maximum retry attempts.", recovered: true })],
+      );
+    }
+    await client.query("COMMIT");
+    return recovered.rowCount || 0;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function claimTasks(): Promise<ClaimedTask[]> {
@@ -360,7 +400,7 @@ async function saveFailure(task: ClaimedTask, error: unknown) {
   }
   await db.query(
     "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'task.attempt_failed',$3,$4::jsonb,'system:agent-worker')",
-    [task.assigned_agent_key, task.id, terminal ? "Agent task failed after retry limit." : "Agent task will be retried after a temporary failure.", JSON.stringify({ attempt: task.attempts })],
+    [task.assigned_agent_key, task.id, terminal ? "Agent task failed after retry limit." : "Agent task will be retried after a temporary failure.", JSON.stringify({ attempt: task.attempts, error: message })],
   );
 }
 
@@ -478,58 +518,58 @@ async function executeDraft(task: ClaimedTask) {
   }
 }
 
-function scheduleQueueDrain(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET || "";
-  if (secret.length < 32) return false;
-  const workerUrl = new URL("/api/internal/agents/process", req.url);
-  after(async () => {
-    try {
-      const response = await fetch(workerUrl, {
-        method: "POST",
-        headers: { authorization: "Bearer " + secret, "cache-control": "no-store" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(110_000),
-      });
-      if (!response.ok) console.error("Lado agent queue continuation returned:", response.status);
-    } catch (error) {
-      console.error("Lado agent queue continuation failed; remaining tasks stay queued:", error);
-    }
-  });
-  return true;
-}
+const MAX_DRAIN_BATCHES = 16;
+const DRAIN_BUDGET_MS = 85_000;
 
 async function processQueue(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized." }, { status: 401, headers });
-  let tasks: ClaimedTask[];
+  const startedAt = Date.now();
+  let totalClaimed = 0, completed = 0, retried = 0, failed = 0, recovered = 0;
+
   try {
-    tasks = await claimTasks();
+    recovered = await recoverStaleTerminalTasks();
   } catch (error) {
-    console.error("Lado agent queue claim failed:", error);
-    return NextResponse.json({ error: "Agent queue is unavailable. Check migration 036 and database connectivity." }, { status: 503, headers });
+    console.error("Lado agent stale task recovery failed:", error);
   }
-  let completed = 0, retried = 0, failed = 0;
-  for (const task of tasks) {
+
+  for (let batch = 0; batch < MAX_DRAIN_BATCHES; batch++) {
+    if (Date.now() - startedAt >= DRAIN_BUDGET_MS) break;
+    let tasks: ClaimedTask[];
     try {
-      const finished = await executeDraft(task);
-      if (finished) completed++; else retried++;
+      tasks = await claimTasks();
     } catch (error) {
-      console.error("Lado agent draft failed:", task.id, error);
+      if (batch === 0) {
+        console.error("Lado agent queue claim failed:", error);
+        return NextResponse.json({ error: "Agent queue is unavailable. Check migration 036 and database connectivity." }, { status: 503, headers });
+      }
+      console.error("Lado agent queue claim failed mid-drain:", error);
+      break;
+    }
+    if (!tasks.length) break;
+    totalClaimed += tasks.length;
+    for (const task of tasks) {
       try {
-        const message = error instanceof Error ? error.message : "";
-        if (/Central AI policy|owner approval is required/i.test(message)) {
-          await savePolicyBlock(task, error);
-          failed++;
-        } else {
-          await saveFailure(task, error);
-          if (task.attempts >= MAX_ATTEMPTS) failed++; else retried++;
+        const finished = await executeDraft(task);
+        if (finished) completed++; else retried++;
+      } catch (error) {
+        console.error("Lado agent draft failed:", task.id, error);
+        try {
+          const message = error instanceof Error ? error.message : "";
+          if (/Central AI policy|owner approval is required/i.test(message)) {
+            await savePolicyBlock(task, error);
+            failed++;
+          } else {
+            await saveFailure(task, error);
+            if (task.attempts >= MAX_ATTEMPTS) failed++; else retried++;
+          }
+        } catch (saveError) {
+          console.error("Could not persist Lado agent failure state:", task.id, saveError);
         }
-      } catch (saveError) {
-        console.error("Could not persist Lado agent failure state:", task.id, saveError);
       }
     }
   }
-  const queueDrainScheduled = tasks.length > 0 ? scheduleQueueDrain(req) : false;
-  return NextResponse.json({ claimed: tasks.length, completed, retried, failed, mode: "draft_only", queueDrainScheduled, external_actions_taken: false }, { headers });
+
+  return NextResponse.json({ claimed: totalClaimed, completed, retried, failed, recovered, mode: "draft_only", queueDrainScheduled: false, external_actions_taken: false }, { headers });
 }
 
 export async function GET(req: NextRequest) { return processQueue(req); }

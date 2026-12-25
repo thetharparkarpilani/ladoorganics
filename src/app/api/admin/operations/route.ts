@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,11 +16,13 @@ const isValidIsoDate = (value: string) => {
 };
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_operations_read", 60, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "inventory");
   if (!actor) return NextResponse.json({ error: "Inventory access is required." }, { status: 401 });
   const finance = Boolean(await getAdminActor(req, "finance"));
   try {
-    const [inventory, suppliers, movements, batches, expenses, audit] = await Promise.all([
+    const [inventory, suppliers, movements, batches, expenses, expenseTotalResult, audit] = await Promise.all([
       db.query(
         "SELECT p.id AS product_id,p.slug,p.name_en,v.id AS variant_id,v.sku,v.label,v.price_inr,v.stock_qty,v.is_default " +
         "FROM products p JOIN product_variants v ON v.product_id=p.id ORDER BY p.name_en,v.is_default DESC,v.label"
@@ -42,11 +45,12 @@ export async function GET(req: NextRequest) {
         "SELECT e.id,e.expense_date,e.category,e.amount_inr,e.payment_method,e.reference,e.description,e.created_by,e.created_at,s.name AS supplier_name " +
         "FROM business_expenses e LEFT JOIN suppliers s ON s.id=e.supplier_id ORDER BY e.expense_date DESC,e.created_at DESC LIMIT 150"
       ) : Promise.resolve({ rows: [] }),
+      finance ? db.query("SELECT COALESCE(SUM(amount_inr),0)::bigint AS total FROM business_expenses") : Promise.resolve({ rows: [{ total: 0 }] }),
       db.query("SELECT id,action,entity_type,entity_id,created_at FROM audit_logs WHERE action IN ('PRODUCT_CREATED','PRODUCT_VARIANT_CREATED','PRODUCT_INVENTORY_UPDATED','PRODUCT_AVAILABILITY_UPDATED','PRODUCT_IMAGE_UPDATED','STOCK_MOVEMENT_RECORDED','SUPPLIER_CREATED','SUPPLIER_STATUS_UPDATED','BATCH_CREATED','BATCH_PUBLISHED','BATCH_DRAFT_CREATED') ORDER BY created_at DESC LIMIT 50")
     ]);
     const stockUnits = inventory.rows.reduce((sum, row) => sum + Number(row.stock_qty || 0), 0);
     const lowStock = inventory.rows.filter(row => Number(row.stock_qty || 0) <= 5).length;
-    const expenseTotal = expenses.rows.reduce((sum, row) => sum + Number(row.amount_inr || 0), 0);
+    const expenseTotal = Number(expenseTotalResult.rows[0]?.total || 0);
     return NextResponse.json({
       inventory: inventory.rows, suppliers: suppliers.rows, movements: movements.rows,
       batches: batches.rows, expenses: expenses.rows, audit: audit.rows,
@@ -63,6 +67,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_operations_write", 40, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "inventory");
   if (!actor) return NextResponse.json({ error: "Inventory access is required." }, { status: 401 });
   const body = await req.json().catch(() => null);

@@ -147,6 +147,12 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
     finally { setBusyId(""); }
   };
 
+  const escapeCsvCell = (value: unknown) => {
+    const raw = String(value ?? "");
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+
   const exportCsv = () => {
     const rows = [["Record", "Name", "Email", "Status", "Amount", "Created"]];
     for (const r of filtered) rows.push([
@@ -154,7 +160,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
       contact(r), r.status, String(r.total_inr ?? r.total_amount_inr ?? r.amount_inr ?? ""),
       r.created_at || "",
     ]);
-    const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = rows.map(row => row.map(escapeCsvCell).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = `lado-${kind}-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
   };

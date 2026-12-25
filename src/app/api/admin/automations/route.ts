@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {db} from "@/lib/db";
 import {getAdminActor} from "@/lib/admin-auth";
 import {executeAutomationWorkflow,type AutomationAction,type AutomationMetric,type AutomationOperator} from "@/lib/admin-automation";
+import {enforceRateLimit} from "@/lib/rate-limit";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private,no-store,max-age=0"};
 const metrics=new Set<AutomationMetric>(["pending_orders","paid_orders_today","low_stock_variants","open_support_tickets","pending_agent_approvals","unapproved_batches"]);
@@ -20,6 +21,7 @@ export async function GET(req:NextRequest){
  }catch(error){console.error("Automation workspace read failed:",error);return NextResponse.json({error:"Automation schema is not installed. Apply migration 038."},{status:503,headers});}
 }
 export async function POST(req:NextRequest){
+ const limited=await enforceRateLimit(req,"admin_automations_write",30,300);if(limited)return limited;
  const actor=await getAdminActor(req,"operations");if(!actor)return NextResponse.json({error:"Operations workspace access required."},{status:401,headers});
  const body=await req.json().catch(()=>null),action=clean(body?.action,30);
  try{
@@ -53,5 +55,5 @@ export async function POST(req:NextRequest){
    return NextResponse.json({ok:true,...result},{headers});
   }
   return NextResponse.json({error:"Unsupported automation action."},{status:400,headers});
- }catch(error){console.error("Automation workflow action failed:",error);return NextResponse.json({error:error instanceof Error?error.message:"Automation action failed."},{status:500,headers});}
+ }catch(error){console.error("Automation workflow action failed:",error);return NextResponse.json({error:"Automation action failed."},{status:500,headers});}
 }

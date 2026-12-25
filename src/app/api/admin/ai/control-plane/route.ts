@@ -1,6 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { classifyCentralRisk, maxCentralRisk, planCentralAIMission, type CentralRisk } from "@/lib/central-ai-platform";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
@@ -12,6 +13,7 @@ import { createSign } from "node:crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const agentSkillRegistry = createLadoAgentSkillRegistry(LADO_AGENT_DEFINITIONS, evaluateLadoAgentTask);
@@ -38,6 +40,8 @@ function scheduleMissionWorker(req: NextRequest): boolean {
 }
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_control_plane_read", 60, 300);
+  if (limited) return limited;
   const startedAt = Date.now();
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
@@ -94,6 +98,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_control_plane_write", 30, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const body = await req.json().catch(() => null);

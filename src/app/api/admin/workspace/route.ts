@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -27,6 +28,8 @@ const CONFIG = {
 type Kind = keyof typeof CONFIG;
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_workspace_read", 80, 300);
+  if (limited) return limited;
   if (!(await getAdminActor(req, "operations"))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   const params = req.nextUrl.searchParams;
   const kind = params.get("kind") as Kind | null;

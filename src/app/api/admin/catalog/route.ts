@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -11,6 +12,8 @@ function clean(value: unknown, maxLength: number): string {
 }
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_catalog_read", 60, 300);
+  if (limited) return limited;
   if (!(await getAdminActor(req, "inventory"))) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
@@ -30,6 +33,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_catalog_write", 40, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "inventory");
   if (!actor) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
@@ -128,7 +133,7 @@ export async function POST(req: NextRequest) {
       const price = Number(body?.priceInr);
       const stock = Number(body?.stockQty);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(variantId) ||
-          !Number.isSafeInteger(price) || price < 0 || price > 100000000 ||
+          !Number.isSafeInteger(price) || price < 1 || price > 100000000 ||
           !Number.isInteger(stock) || stock < 0 || stock > 1000000) {
         return NextResponse.json({ error: "Enter a valid variant, whole-rupee price and whole-number stock quantity." }, { status: 400 });
       }
@@ -177,7 +182,7 @@ export async function POST(req: NextRequest) {
       if (imageUrl) {
         try {
           const parsed = new URL(imageUrl);
-          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("Invalid protocol");
+          if (parsed.protocol !== "https:") throw new Error("Invalid protocol");
         } catch {
           return NextResponse.json({ error: "Enter a valid public image URL beginning with https://." }, { status: 400 });
         }

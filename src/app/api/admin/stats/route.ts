@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_stats_read", 60, 300);
+  if (limited) return limited;
   if (!(await getAdminActor(req, "analytics"))) return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
   try {
     const [orders, products, bookings, sponsorships, customers, trend, communityPending, supportOpen, connectEvents] = await Promise.all([
@@ -30,8 +33,8 @@ export async function GET(req: NextRequest) {
         FROM generate_series((NOW() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '13 days', (NOW() AT TIME ZONE 'Asia/Kolkata')::date, INTERVAL '1 day') AS calendar(day)
         LEFT JOIN orders o ON (o.created_at AT TIME ZONE 'Asia/Kolkata')::date=calendar.day::date
         GROUP BY calendar.day ORDER BY calendar.day`),
-      db.query("SELECT COUNT(*)::int AS count FROM community_posts WHERE status = 'pending'").catch(() => ({ rows: [{ count: 0 }] })),
-      db.query("SELECT COUNT(*)::int AS count FROM support_tickets WHERE status IN ('open','in_progress')").catch(() => ({ rows: [{ count: 0 }] })),
+      db.query("SELECT COUNT(*)::int AS count FROM community_posts WHERE status = 'pending'").catch((err) => { console.error("Stats community_posts failed:", err); return { rows: [{ count: 0 }] }; }),
+      db.query("SELECT COUNT(*)::int AS count FROM support_tickets WHERE status IN ('open','in_progress')").catch((err) => { console.error("Stats support_tickets failed:", err); return { rows: [{ count: 0 }] }; }),
       db.query(`SELECT event_name, COALESCE(platform,'other') AS platform, COUNT(*)::int AS count
         FROM public.connect_card_events
         WHERE created_at >= NOW() - INTERVAL '30 days'

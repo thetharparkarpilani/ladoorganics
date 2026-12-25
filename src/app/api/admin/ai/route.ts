@@ -1,10 +1,12 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const uuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -93,6 +95,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_ai_chat", 30, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const body = await req.json().catch(() => null);
@@ -101,24 +105,27 @@ export async function POST(req: NextRequest) {
   if (message.length < 2) return NextResponse.json({ error: "Enter a message of at least two characters." }, { status: 400, headers });
   if (conversationId && !uuid(conversationId)) return NextResponse.json({ error: "Invalid conversation." }, { status: 400, headers });
 
-  const client = await db.getClient();
-  try {
-    await client.query("BEGIN");
-    if (conversationId) {
-      const found = await client.query("SELECT id FROM ai_conversations WHERE id=$1::uuid AND owner_email=$2 FOR UPDATE", [conversationId, actor.email]);
-      if (!found.rows[0]) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Conversation not found." }, { status: 404, headers }); }
-    } else {
-      const created = await client.query("INSERT INTO ai_conversations(owner_email,title) VALUES($1,$2) RETURNING id::text", [actor.email, message.slice(0, 72)]);
-      conversationId = created.rows[0].id as string;
+  {
+    const client = await db.getClient();
+    try {
+      await client.query("BEGIN");
+      if (conversationId) {
+        const found = await client.query("SELECT id FROM ai_conversations WHERE id=$1::uuid AND owner_email=$2 FOR UPDATE", [conversationId, actor.email]);
+        if (!found.rows[0]) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Conversation not found." }, { status: 404, headers }); }
+      } else {
+        const created = await client.query("INSERT INTO ai_conversations(owner_email,title) VALUES($1,$2) RETURNING id::text", [actor.email, message.slice(0, 72)]);
+        conversationId = created.rows[0].id as string;
+      }
+      await client.query("INSERT INTO ai_messages(conversation_id,owner_email,role,content) VALUES($1::uuid,$2,'user',$3)", [conversationId, actor.email, message]);
+      await client.query("UPDATE ai_conversations SET updated_at=NOW() WHERE id=$1::uuid", [conversationId]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      console.error("Central AI message save failed:", error);
+      return NextResponse.json({ error: "Unable to save this message." }, { status: 503, headers });
+    } finally {
+      client.release();
     }
-    await client.query("INSERT INTO ai_messages(conversation_id,owner_email,role,content) VALUES($1::uuid,$2,'user',$3)", [conversationId, actor.email, message]);
-    await client.query("UPDATE ai_conversations SET updated_at=NOW() WHERE id=$1::uuid", [conversationId]);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    client.release();
-    console.error("Central AI message save failed:", error);
-    return NextResponse.json({ error: "Unable to save this message." }, { status: 503, headers });
   }
 
   try {
@@ -128,14 +135,13 @@ export async function POST(req: NextRequest) {
     const approvalCommand = message.match(/^(?:please\s+)?(approve|reject)(?:\s+(?:that|this))?(?:\s+task)?(?:\s+([0-9a-f-]{36}))?\s*[.!]?$/i);
     if (approvalCommand) {
       if (actor.role !== "owner") {
-        client.release();
         return NextResponse.json({ error: "Only the account owner can approve or reject tasks." }, { status: 403, headers });
       }
       const decision = approvalCommand[1].toLowerCase() === "approve" ? "approved" : "rejected";
       const requestedTaskId = approvalCommand[2] || "";
-      const reviewClient = await db.getClient();
       let approvalId = "";
       let taskId = "";
+      const reviewClient = await db.getClient();
       try {
         await reviewClient.query("BEGIN");
         const pending = requestedTaskId
@@ -143,8 +149,6 @@ export async function POST(req: NextRequest) {
           : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [conversationId]);
         if (pending.rows.length !== 1) {
           await reviewClient.query("ROLLBACK");
-          reviewClient.release();
-          client.release();
           const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Say approve task followed by the full task ID." : "I could not find one unexpired pending task for this conversation. Open the pending approval card or provide its full task ID.";
           return NextResponse.json({ error: reason }, { status: 409, headers });
         }
@@ -156,10 +160,10 @@ export async function POST(req: NextRequest) {
         await reviewClient.query("COMMIT");
       } catch (error) {
         await reviewClient.query("ROLLBACK").catch(() => undefined);
-        reviewClient.release();
         throw error;
+      } finally {
+        reviewClient.release();
       }
-      reviewClient.release();
       let dispatchScheduled = false;
       const secret = process.env.CRON_SECRET || "";
       if (decision === "approved" && secret.length >= 32) {
@@ -182,22 +186,25 @@ export async function POST(req: NextRequest) {
       const title = message.slice(0, 160);
       let taskId = "";
       let approvalId = "";
-      await client.query("BEGIN");
+      const taskClient = await db.getClient();
       try {
-        const inserted = await client.query(
+        await taskClient.query("BEGIN");
+        const inserted = await taskClient.query(
           "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
           [agentKey, title, message, actor.email, JSON.stringify({ source: "central-ai-chat", conversation_id: conversationId, routed_by: "deterministic_intent_router" })],
         );
         task = inserted.rows[0] as Record<string, unknown>;
         taskId = String(task.id);
-        const approvalResult = await client.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3) RETURNING id::text", [taskId, definition.risk, actor.email]);
+        const approvalResult = await taskClient.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3) RETURNING id::text", [taskId, definition.risk, actor.email]);
         approvalId = String(approvalResult.rows[0]?.id || "");
         task.approval_id = approvalId;
-        await client.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
-        await client.query("COMMIT");
+        await taskClient.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
+        await taskClient.query("COMMIT");
       } catch (error) {
-        await client.query("ROLLBACK").catch(() => undefined);
+        await taskClient.query("ROLLBACK").catch(() => undefined);
         throw error;
+      } finally {
+        taskClient.release();
       }
       responseText = `I assigned this request to **Lado Central AI → ${definition.name}**. Review the task below and approve or reject it here in chat. Once approved, the deterministic worker will run and return its evidence-based result. No external AI provider is called.`;
       metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, task_title: title, approval_id: approvalId, risk_level: definition.risk, approval_required: true };
@@ -208,10 +215,8 @@ export async function POST(req: NextRequest) {
     }
     await db.query("INSERT INTO ai_messages(conversation_id,owner_email,role,content,metadata) VALUES($1::uuid,$2,'assistant',$3,$4::jsonb)", [conversationId, actor.email, responseText, JSON.stringify(metadata)]);
     await db.query("UPDATE ai_conversations SET updated_at=NOW() WHERE id=$1::uuid", [conversationId]);
-    client.release();
     return NextResponse.json({ conversationId, response: { role: "assistant", content: responseText, metadata }, task }, { headers });
   } catch (error) {
-    client.release();
     console.error("Central AI request failed:", error);
     return NextResponse.json({ error: "I saved your message, but could not complete the request. No external action or AI provider call was made." }, { status: 503, headers });
   }

@@ -45,6 +45,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "You cannot disable your own staff access." }, { status: 409 });
   }
   try {
+    if (actor.role !== "owner") {
+      if (role === "manager") {
+        return NextResponse.json({ error: "Only the account owner can grant manager access." }, { status: 403 });
+      }
+      const existing = await db.query("SELECT role FROM staff_accounts WHERE lower(email) = $1", [email]);
+      if (existing.rows[0]?.role === "manager") {
+        return NextResponse.json({ error: "Only the account owner can modify or disable manager accounts." }, { status: 403 });
+      }
+    }
     const r = await db.query(
       `INSERT INTO staff_accounts(email, role, is_active)
        VALUES($1, $2, $3)
