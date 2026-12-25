@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "description": "Drop optimized KTX2+Meshopt .glb assets here and map each slot to its URL. Empty slots automatically use procedural placeholders.",
+  "models": {}
+}

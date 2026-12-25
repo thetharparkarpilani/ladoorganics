@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "description": "Drop CC0 1K/2K .hdr environment maps here (e.g. morning.hdr, golden.hdr, night.hdr) and register them below. Empty slots fall back seamlessly to the procedural atmospheric dome.",
+  "hdri": {}
+}
