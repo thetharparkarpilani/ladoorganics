@@ -1,0 +1,89 @@
+/* Lado premium layer: forest green, ghee gold and warm cream, shared by the homepage and public pages. */
+.lado-glitter { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2000; }
+
+/* ---------- hero farm life ---------- */
+.lado-farmlife { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.lado-cow-track { position: absolute; bottom: 54px; left: clamp(4px, 3vw, 56px); width: clamp(120px, 19vw, 260px); animation: lado-cow-enter 6.4s linear both; }
+.lado-cow-track.is-arrived, .lado-farmlife.is-still .lado-cow-track { animation: none; }
+@keyframes lado-cow-enter { from { transform: translateX(-130%); } to { transform: translateX(0); } }
+.lado-cow { display: block; width: 100%; height: auto; overflow: visible; --stride: 1.6s; filter: drop-shadow(0 8px 14px rgba(0,0,0,.3)); }
+.lado-cow-hip, .lado-cow-knee, .lado-cow-neck, .lado-cow-tail, .lado-cow-ear { transform-box: view-box; transform-origin: 0 0; }
+.lado-cow-knee { transform-origin: 0 32px; }
+.lado-cow.is-walk .lado-cow-hip { animation: lado-hip var(--stride) linear infinite; }
+.lado-cow.is-walk .lado-cow-knee { animation: lado-knee var(--stride) linear infinite; }
+/* foot on the ground for two thirds of the stride, then swung forward */
+@keyframes lado-hip { 0% { transform: rotate(-15deg); } 66% { transform: rotate(15deg); } 100% { transform: rotate(-15deg); } }
+@keyframes lado-knee { 0%, 66% { transform: rotate(0); } 82% { transform: rotate(32deg); } 100% { transform: rotate(0); } }
+.lado-cow.is-walk .lado-cow-neck { animation: lado-nod calc(var(--stride) / 2) ease-in-out infinite; }
+.lado-cow.is-walk .lado-cow-body { animation: lado-bob calc(var(--stride) / 2) ease-in-out infinite; }
+@keyframes lado-nod { 50% { transform: rotate(5deg); } }
+@keyframes lado-bob { 50% { transform: translateY(2.5px); } }
+.lado-cow-neck { transition: transform 1.4s ease-in-out; }
+.lado-cow.is-graze .lado-cow-neck { transform: rotate(56deg); }
+.lado-cow.is-stand .lado-cow-body, .lado-cow.is-graze .lado-cow-body { animation: lado-bob 3.6s ease-in-out infinite; }
+.lado-cow-tail { animation: lado-tail 3.1s ease-in-out infinite; }
+@keyframes lado-tail { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(14deg); } }
+.lado-cow-ear { animation: lado-ear 4.7s ease-in-out infinite; }
+@keyframes lado-ear { 0%, 88%, 100% { transform: rotate(0); } 93% { transform: rotate(-20deg); } }
+.lado-cow-eye { transform-box: fill-box; transform-origin: center; animation: lado-blink 5.3s infinite; }
+@keyframes lado-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.lado-farmlife.is-still * { animation: none !important; transition: none !important; }
+.lado-bee { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; }
+.lado-farmlife.is-still .lado-bee { display: none; }
+.lado-bee-wings { transform-box: fill-box; transform-origin: bottom center; animation: lado-wings .07s linear infinite alternate; }
+@keyframes lado-wings { to { transform: scaleY(.45); opacity: .4; } }
+.lado-motion-toggle { border: 1px solid rgba(233,199,107,.45); border-radius: 999px; padding: 7px 14px; background: rgba(9,30,18,.55); color: #fff3c0; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+/* ---------- homepage sections ---------- */
+.lado-kicker { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: #e9c76b; }
+.lado-center { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.lado-section-head { max-width: 760px; margin: 0 auto 40px; text-align: center; }
+.lado-section-head h2, .lado-stay-copy h2, .lado-ask h2, .lado-banner h1 { margin: 0 0 12px; font-family: "Playfair Display", "Noto Serif Devanagari", Georgia, serif; font-weight: 600; line-height: 1.12; text-wrap: balance; }
+.lado-section-head h2 { font-size: clamp(28px, 4vw, 48px); color: #fffaf0; }
+.lado-section-head p:not(.lado-kicker) { color: rgba(250,244,230,.82); line-height: 1.7; }
+.lado-story { padding: clamp(56px, 8vw, 100px) 18px; background: radial-gradient(ellipse at 50% 0%, #1f5234, #0e2a1a 68%); }
+.lado-story-track { position: relative; max-width: 860px; margin: 0 auto 36px; padding: 0; list-style: none; display: grid; gap: 28px; }
+.lado-story-track::before { content: ""; position: absolute; top: 40px; bottom: 40px; left: 55px; width: 2px; background: linear-gradient(transparent, #e9c76b 12%, #e9c76b 88%, transparent); }
+.lado-story-track li { position: relative; display: flex; align-items: center; gap: 22px; }
+.lado-story-arch { flex: none; display: grid; place-items: center; width: 112px; height: 132px; border: 2px solid #e9c76b; border-radius: 60px 60px 14px 14px; background: linear-gradient(#f9efd6, #fffaf0); box-shadow: 0 14px 34px rgba(0,0,0,.34), 0 0 0 5px rgba(233,199,107,.14); }
+.lado-story-text { flex: 1; border: 1px solid rgba(233,199,107,.35); border-radius: 22px; padding: 20px 24px; background: rgba(255,250,240,.07); }
+.lado-story-text h3 { margin: 0 0 6px; font-family: "Playfair Display", "Noto Serif Devanagari", Georgia, serif; font-size: 22px; color: #f4d47c; }
+.lado-story-text p { margin: 0; color: #faf4e6; line-height: 1.65; }
+.lado-stay { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; padding: clamp(48px, 7vw, 90px) max(18px, calc((100% - 1160px) / 2)); background: linear-gradient(#fbf4e2, #fffaf0); }
+.lado-stay-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 2px solid #e3c168; border-radius: 220px 220px 24px 24px; box-shadow: 0 24px 50px rgba(16,42,27,.24); }
+.lado-stay-photo img { object-fit: cover; }
+.lado-stay-copy h2 { font-size: clamp(26px, 3.4vw, 40px); color: #102a1b; }
+.lado-stay-copy p { color: #515e52; line-height: 1.7; }
+.lado-stay-copy .lado-kicker { color: #8a5e19; }
+.lado-stay-price { font-family: "Playfair Display", Georgia, serif; font-size: 30px; color: #102a1b !important; }
+.lado-stay-price small { font-size: 13px; }
+.lado-ask { text-align: center; padding: clamp(52px, 7vw, 90px) 18px; background: radial-gradient(ellipse at 50% 100%, #23593a, #0e2a1a 70%); color: rgba(250,244,230,.85); }
+.lado-ask h2 { font-size: clamp(28px, 3.6vw, 44px); color: #fffaf0; }
+.lado-ask-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+
+/* ---------- inner pages ---------- */
+.lado-banner { position: relative; overflow: hidden; text-align: center; padding: 96px 18px 190px; background: radial-gradient(ellipse at 50% 0%, #25603f, #0e2a1a 72%); color: rgba(250,244,230,.86); border-bottom: 3px solid #e3c168; }
+.lado-banner > :not(.lado-farmlife) { position: relative; z-index: 4; }
+.lado-banner h1 { font-size: clamp(34px, 5vw, 62px); color: #fffaf0; }
+.lado-banner .lado-cow-track { bottom: 4px; width: clamp(120px, 16vw, 210px); }
+.lado-page-body { display: grid; gap: 28px; width: min(1240px, calc(100% - 32px)); margin: 0 auto; padding: 40px 0; }
+.lado-page-links { padding: 32px 16px; background: #0e2a1a; border-radius: 24px; }
+/* a gold arch under page titles ties inner pages to the hero */
+body :is(.store-page, .product-detail-page, .lado-story-page, .lado-trace-page, .lado-library-page, .lado-corporate-page, .lado-essentials-page, .lado-contact-page, .lado-community-page, .lado-knowledge-page, .lado-policies-page, .lado-search-page) h1 { font-family: "Playfair Display", "Noto Serif Devanagari", Georgia, serif; }
+body :is(.store-page, .product-detail-page, .lado-story-page, .lado-trace-page, .lado-library-page, .lado-corporate-page, .lado-essentials-page, .lado-contact-page, .lado-community-page, .lado-knowledge-page, .lado-policies-page, .lado-search-page) h1::after { content: ""; display: block; width: 86px; height: 18px; margin-top: 10px; border-top: 2px solid #d8ab45; border-radius: 50% 50% 0 0; }
+body :is(.store-page, .product-detail-page, .lado-story-page, .lado-trace-page, .lado-library-page, .lado-corporate-page, .lado-essentials-page, .lado-contact-page, .lado-community-page, .lado-knowledge-page, .lado-policies-page, .lado-search-page) :is(article, .rounded-3xl) { border-color: rgba(216,171,69,.45); box-shadow: 0 10px 30px rgba(16,42,27,.09); }
+
+@media (max-width: 900px) {
+  .lado-stay { grid-template-columns: 1fr; }
+  .lado-cow-track { bottom: 84px; width: 116px; }
+}
+@media (max-width: 560px) {
+  .lado-story-track::before { left: 37px; }
+  .lado-story-arch { width: 76px; height: 96px; }
+  .lado-story-arch svg { width: 56px; height: 56px; }
+  .lado-story-track li { gap: 12px; }
+  .lado-story-text { padding: 14px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lado-cow-track, .lado-cow * { animation: none !important; }
+}

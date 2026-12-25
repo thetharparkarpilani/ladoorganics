@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,22 +8,17 @@ import type { ProductDTO, LocaleCode } from "@/types/domain";
 import { useLocale } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
 import ResilientProductImage from "@/components/ResilientProductImage";
-import EssentialsClubSection from "@/components/EssentialsClubSection";
-import CorporateGiftingSection from "@/components/CorporateGiftingSection";
-import FarmExperienceSection from "@/components/FarmExperienceSection";
-import BuildYourOwnExperience from "@/components/BuildYourOwnExperience";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import CinematicHeroStage from "@/components/CinematicHeroStage";
-import Cinematic3DTileCarousel from "@/components/Cinematic3DTileCarousel";
-import InteractiveLivingFarm from "@/components/InteractiveLivingFarm";
-import FarmShortsSection from "@/components/FarmShortsSection";
-import ShareAndReferSection from "@/components/ShareAndReferSection";
+import FarmLife from "@/components/premium/FarmLife";
+import MotionToggle from "@/components/premium/MotionToggle";
+import ScrollStory from "@/components/premium/ScrollStory";
+import HomeClosing from "@/components/premium/HomeClosing";
 import SocialLinks from "@/components/SocialLinks";
 import {
   BilonaChurnAnimatedIcon,
   CinematicSvgDefs,
-  DhoopSmokeAnimatedIcon,
   GheeBowlAnimatedIcon,
   NavAccountIcon,
   NavBagIcon,
@@ -35,12 +29,17 @@ import {
   NavTraceIcon,
   PilaniMoonOrbIcon,
   PilaniSunOrbIcon,
-  SoilSproutAnimatedIcon,
   TharparkarCrestIcon,
 } from "@/components/CinematicSvgIcons";
 
 
 const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
+
+const TABS = {
+  en: { farm: "Our Farm", visit: "Visit & Gifting" },
+  hi: { farm: "हमारा फ़ार्म", visit: "भ्रमण और उपहार" },
+  ma: { farm: "म्हारो फार्म", visit: "घूमणो अर भेंट" },
+} satisfies Record<LocaleCode, { farm: string; visit: string }>;
 
 type HeroSlide = {
   id: string;
@@ -377,13 +376,6 @@ function categoryBadgeForSlug(slug: string, locale: LocaleCode): string {
   return "LADO · PILANI";
 }
 
-function SlideIcon({ kind }: { kind: HeroSlide["iconKind"] }) {
-  if (kind === "ghee") return <GheeBowlAnimatedIcon size={40} />;
-  if (kind === "dhoop") return <DhoopSmokeAnimatedIcon size={40} />;
-  if (kind === "soil") return <SoilSproutAnimatedIcon size={40} />;
-  return <TharparkarCrestIcon size={40} />;
-}
-
 function ProductCard({
   product,
   locale,
@@ -461,7 +453,6 @@ export default function HomePage() {
   const [products, setProducts] = useState<ProductDTO[]>([]);
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [search, setSearch] = useState("");
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const [heroMode, setHeroMode] = useState<"morning" | "night">("morning");
   const [slideIndex, setSlideIndex] = useState(0);
@@ -508,7 +499,7 @@ export default function HomePage() {
 
   const addHomeProduct = (product: ProductDTO) => {
     const variant = product.variants.find((item) => item.isDefault) || product.variants[0];
-    if (!variant || variant.stockQty <= 0) return;
+    if (!variant || variant.stockQty <= 0 || variant.priceInr <= 0) return;
     addToCart({
       variantId: variant.id,
       sku: variant.sku,
@@ -517,12 +508,6 @@ export default function HomePage() {
       quantity: 1,
       maxStock: variant.stockQty,
     });
-  };
-
-  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const value = search.trim();
-    window.location.href = value ? `/search?q=${encodeURIComponent(value)}` : "/search";
   };
 
   const stepHeroSlide = (delta: number) => {
@@ -548,21 +533,21 @@ export default function HomePage() {
       <div className="lado-cine-nav-shell">
         <header className="lado-cine-nav-pill">
           <div className="lado-cine-nav-group is-left">
-            <Link href="#collection" className="lado-cine-nav-item">
+            <Link href="/store" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavGridIcon size={18} /></span>
               <span>{copy.shop}</span>
             </Link>
-            <Link href="/knowledge" className="lado-cine-nav-item">
-              <span className="lado-cine-nav-icon-ring"><NavStoryIcon size={18} /></span>
-              <span>{copy.knowledge}</span>
-            </Link>
-            <Link href="/community" className="lado-cine-nav-item">
-              <span className="lado-cine-nav-icon-ring"><NavCommunityIcon size={18} /></span>
-              <span>{copy.community}</span>
+            <Link href="/our-farm" className="lado-cine-nav-item">
+              <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
+              <span>{TABS[locale].farm}</span>
             </Link>
             <Link href="/our-story" className="lado-cine-nav-item">
-              <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
+              <span className="lado-cine-nav-icon-ring"><NavStoryIcon size={18} /></span>
               <span>{copy.story}</span>
+            </Link>
+            <Link href="/visit" className="lado-cine-nav-item">
+              <span className="lado-cine-nav-icon-ring"><NavCommunityIcon size={18} /></span>
+              <span>{TABS[locale].visit}</span>
             </Link>
           </div>
 
@@ -596,9 +581,9 @@ export default function HomePage() {
           </Link>
 
           <div className="lado-cine-nav-group is-right">
-            <Link href="/trace" className="lado-cine-nav-item">
+            <Link href="/knowledge" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavTraceIcon size={18} /></span>
-              <span>{copy.trace}</span>
+              <span>{copy.knowledge}</span>
             </Link>
             <Link href="/dashboard" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavAccountIcon size={18} /></span>
@@ -642,7 +627,9 @@ export default function HomePage() {
 
       {menuOpen && (
         <nav id="lado-cine-mobile-nav" className="lado-cine-mobile-drawer" aria-label="Mobile navigation">
-          <Link href="#collection" onClick={() => setMenuOpen(false)}>{copy.shop} <span>→</span></Link>
+          <Link href="/store" onClick={() => setMenuOpen(false)}>{copy.shop} <span>→</span></Link>
+          <Link href="/our-farm" onClick={() => setMenuOpen(false)}>{TABS[locale].farm} <span>→</span></Link>
+          <Link href="/visit" onClick={() => setMenuOpen(false)}>{TABS[locale].visit} <span>→</span></Link>
           <Link href="/knowledge" onClick={() => setMenuOpen(false)}>{copy.knowledge} <span>→</span></Link>
           <Link href="/community" onClick={() => setMenuOpen(false)}>{copy.community} <span>→</span></Link>
           <Link href="/our-story" onClick={() => setMenuOpen(false)}>{copy.story} <span>→</span></Link>
@@ -694,6 +681,7 @@ export default function HomePage() {
           </div>
           <div className="lado-cine-hero-vignette" aria-hidden="true" />
           <CinematicHeroStage mode={heroMode} />
+          <FarmLife />
 
           <div className="lado-cine-hero-head">
             <p className="lado-cine-eyebrow">
@@ -788,6 +776,8 @@ export default function HomePage() {
               </button>
             </div>
 
+            <MotionToggle locale={locale} />
+
             <div className="lado-cine-hero-dots" role="tablist" aria-label="Featured farm offerings">
               {HERO_SLIDES.map((slide, idx) => (
                 <button
@@ -813,60 +803,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Synchronized Metallic Gold Selected Product Banner */}
-        <section className="lado-cine-info-section" aria-label="Selected offering highlight">
-          <div className="lado-cine-info-card">
-            <div className="lado-cine-info-left">
-              <div className="lado-cine-info-orb">
-                <SlideIcon kind={activeSlide.iconKind} />
-              </div>
-              <div className="lado-cine-info-copy">
-                <h2>{spotlightTitle}</h2>
-                <span className="lado-cine-info-sub">{activeSlide.subtitle[locale]}</span>
-                <div className="lado-cine-info-chips">
-                  {activeSlide.chips[locale].map((chip) => (
-                    <span key={chip}>✦ {chip}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="lado-cine-info-right">
-              <div className="lado-cine-info-price">
-                {spotlightPrice !== null && spotlightPack ? <>₹{spotlightPrice.toLocaleString("en-IN")} <small>/ {spotlightPack}</small></> : <small>{copy.pricePending}</small>}
-              </div>
-              <div className="lado-cine-info-actions">
-                {matchedLiveProduct && matchedVariant && matchedVariant.stockQty > 0 && matchedVariant.priceInr > 0 ? (
-                  <>
-                    <button
-                      type="button"
-                      className="lado-cine-btn-forest"
-                      onClick={() => addHomeProduct(matchedLiveProduct)}
-                    >
-                      ⚡ {copy.quickAdd} · ₹{matchedVariant.priceInr.toLocaleString("en-IN")}
-                    </button>
-                    <Link href={activeSlide.href} className="lado-cine-btn-forest-outline">
-                      {copy.viewProduct} ↗
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link href={activeSlide.href} className="lado-cine-btn-forest">
-                      {copy.viewProduct} ↗
-                    </Link>
-                    <Link href="/store" className="lado-cine-btn-forest-outline">
-                      {copy.explore} ↗
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 3D Perspective Arc Tile Carousel */}
-        <Cinematic3DTileCarousel locale={locale} products={products} />
-
         {/* Deep Forest Premium Product Grid & Trust Badges Strip */}
         <span id="collection" className="block h-0 scroll-mt-24" aria-hidden="true" />
         <section id="store" className="lado-cine-shop" aria-labelledby="lado-cine-collection-heading">
@@ -875,18 +811,6 @@ export default function HomePage() {
               <h2 id="lado-cine-collection-heading">{copy.collectionTitle}</h2>
             </div>
             <p className="lado-cine-shop-sub">{copy.collectionBody}</p>
-
-            <form className="lado-cine-search-bar" onSubmit={handleSearch} role="search">
-              <label className="sr-only" htmlFor="lado-cine-product-search">{copy.search}</label>
-              <input
-                id="lado-cine-product-search"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={copy.searchPlaceholder}
-              />
-              <button type="submit" aria-label={copy.search}>⌕</button>
-            </form>
 
             {catalogState === "loading" ? (
               <div className="rounded-3xl border border-[rgba(233,199,107,0.3)] bg-[rgba(11,36,22,0.7)] p-10 text-center text-sm text-[#fff3c0]" role="status">
@@ -926,6 +850,19 @@ export default function HomePage() {
               </Link>
             </div>
 
+          </div>
+        </section>
+
+        <ScrollStory
+          eyebrow={copy.approach}
+          title={copy.farmTitle}
+          body={copy.farmBody}
+          scenes={[copy.trust[0], ...copy.bilonaSteps] as unknown as [string, string][]}
+          storyLabel={copy.readStory}
+        />
+
+        <section className="lado-cine-shop lado-trust-only" aria-label="Why Lado">
+          <div className="lado-cine-shop-inner">
             {/* Trust Badges Strip */}
             <div className="lado-cine-trust-strip" aria-label="Lado Organics commitments">
               <div className="lado-cine-trust-item">
@@ -957,162 +894,13 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+            <div className="lado-center mt-6">
+              <Link href="/trace" className="lado-cine-btn-glass">{copy.traceAction} ↗</Link>
+            </div>
           </div>
         </section>
 
-        {/* Warm Cream Farm Story & Bilona Craft Teaser */}
-        <motion.section
-          id="farm-story-teaser"
-          className="lado-cine-teaser"
-          aria-labelledby="lado-cine-story-heading"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.14 }}
-        >
-          <div className="lado-cine-teaser-grid">
-            <div className="lado-cine-teaser-photo">
-              <Image
-                src="/images/lado-organics/Lado Organics Heritage Product Collection.png"
-                alt="Lado Organics heritage farm and product traditions in Pilani"
-                fill
-                sizes="(max-width: 960px) 100vw, 50vw"
-              />
-            </div>
-
-            <div className="lado-cine-teaser-copy">
-              <p className="lado-cine-eyebrow-dark">{copy.approach}</p>
-              <h2 id="lado-cine-story-heading">{copy.farmTitle}</h2>
-              <p>{copy.farmBody}</p>
-              <div className="lado-cine-bilona-cards">
-                {copy.bilonaSteps.map(([stepTitle, stepDesc]) => (
-                  <div key={stepTitle}>
-                    <strong>{stepTitle}</strong>
-                    <small>{stepDesc}</small>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Link href="/our-story" className="lado-cine-btn-forest">
-                  {copy.readStory} ↗
-                </Link>
-                <Link href="/experience-3d" className="lado-cine-btn-forest-outline">
-                  {copy.explore3d} ✦
-                </Link>
-                <a
-                  href={FARM_MAPS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="lado-cine-btn-forest-outline"
-                >
-                  📍 Google Maps ↗
-                </a>
-              </div>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* Decluttered Lado Ecosystem: Knowledge Hub, Community Garden, Traceability & Membership */}
-        <div className="lado-cine-ecosystem">
-          <section className="mx-auto w-[min(1240px,calc(100%-32px))] pt-12 pb-6">
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-3xl border border-[#e3c168]/45 bg-[#fffdf7] p-7 sm:p-9 shadow-sm flex flex-col justify-between gap-5">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">
-                    {copy.knowledge} · Pilani Archive
-                  </p>
-                  <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium text-[#102a1b]">
-                    Bilona craft, herd transparency &amp; farm calculators
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-[#515e52]">
-                    All educational manuals, the 5 stages of Bilona, soil &amp; yield calculators, and
-                    Gau Seva reports are neatly organized in our Knowledge tab.
-                  </p>
-                </div>
-                <div>
-                  <Link href="/knowledge" className="lado-cine-btn-forest">
-                    Open Knowledge Hub ↗
-                  </Link>
-                </div>
-              </div>
-
-              <div className="rounded-3xl border border-[#163a24]/25 bg-[#102a1b] p-7 sm:p-9 text-[#faf4e6] shadow-sm flex flex-col justify-between gap-5">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#f4d47c]">
-                    {copy.community} · Walled Garden
-                  </p>
-                  <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium text-[#fffaf0]">
-                    Share recipes, kitchen photos &amp; farm visits
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-[#faf4e6]/80">
-                    Members-only discussion space for verified Lado households with spam-free posts,
-                    photo sharing, likes, and replies.
-                  </p>
-                </div>
-                <div>
-                  <Link href="/community" className="lado-cine-btn-gold">
-                    Enter Member Community ↗
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <EssentialsClubSection />
-
-          <section className="lado-cine-trace-band" aria-labelledby="lado-cine-trace-title">
-            <div className="lado-cine-trace-inner">
-              <div>
-                <p className="lado-cine-eyebrow">{copy.trace}</p>
-                <h2 id="lado-cine-trace-title">{copy.traceTitle}</h2>
-                <p>{copy.traceBody}</p>
-              </div>
-              <Link href="/trace" className="lado-cine-btn-gold shrink-0">
-                {copy.traceAction} ↗
-              </Link>
-            </div>
-          </section>
-
-          <CorporateGiftingSection whatsappNumber={whatsappNumber} />
-
-          <section className="lado-cine-more-band">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">{copy.more}</p>
-              <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-medium text-[#102a1b]">There is more to discover.</h2>
-              <p className="mt-3 text-sm text-[#515e52]">{copy.moreBody}</p>
-            </div>
-            <div className="lado-cine-more-links">
-              <Link href="/knowledge">Knowledge hub ↗</Link>
-              <Link href="/community">Member community ↗</Link>
-              <Link href="/contact?topic=milk">{copy.milk} · {copy.enquire} ↗</Link>
-              <Link href="/contact?topic=kesar">{copy.kesar} · {copy.enquire} ↗</Link>
-              <Link href="/dashboard">Customer account ↗</Link>
-              <Link href="/policies">{copy.policies} ↗</Link>
-            </div>
-          </section>
-
-          <motion.section
-            initial={false}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: "some" }}
-            className="mx-auto w-[min(1240px,calc(100%-32px))] pt-4 pb-10 space-y-6"
-          >
-            <div className="grid gap-6">
-              <FarmExperienceSection whatsappNumber={whatsappNumber} />
-              <div>
-                <BuildYourOwnExperience whatsappNumber={whatsappNumber} />
-              </div>
-            </div>
-          </motion.section>
-        </div>
-
-        {/* YouTube Shorts from @TheTharparkar */}
-        <FarmShortsSection locale={locale} />
-
-        {/* Share & Referral Rewards Section */}
-        <ShareAndReferSection locale={locale} />
-
-        {/* Interactive Living Farm Animation Strip */}
-        <InteractiveLivingFarm locale={locale} />
+        <HomeClosing locale={locale} products={products} whatsappNumber={whatsappNumber} />
       </main>
 
       {/* Deep Forest Green & Gold Footer */}
@@ -1146,6 +934,11 @@ export default function HomePage() {
               <Link href="/store/pure-kechua-khad">Pure Kechua Khad</Link>
               <Link href="/store">{copy.explore}</Link>
               <Link href="/experience-3d">{copy.explore3d}</Link>
+              <Link href="/essentials-club">Essentials Club</Link>
+              <Link href="/visit">{TABS[locale].visit}</Link>
+              <Link href="/corporate">Corporate gifting</Link>
+              <Link href="/contact?topic=milk">{copy.milk} · {copy.enquire}</Link>
+              <Link href="/contact?topic=kesar">{copy.kesar} · {copy.enquire}</Link>
             </nav>
           </div>
 
@@ -1161,7 +954,7 @@ export default function HomePage() {
               <Link href="/dashboard">{copy.account}</Link>
               <Link href="/dashboard/rewards">Rewards &amp; Refer</Link>
               <Link href="/connect">Connect Card</Link>
-              <a href="#share-and-refer">Share Lado</a>
+              <Link href="/connect#share-and-refer">Share Lado</Link>
               <Link href="/policies">{copy.policies}</Link>
               <button
                 type="button"

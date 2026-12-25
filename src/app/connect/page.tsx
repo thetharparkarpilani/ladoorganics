@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ShareAndRefer } from "@/components/premium/PageSections";
 import LadoConnectCard from "@/components/LadoConnectCard";
 import { buildConnectCardImageUrl } from "@/lib/connect-card";
 
@@ -49,6 +50,7 @@ export default function ConnectCardPage() {
           <p className="mt-3 max-w-xl text-sm leading-6 text-[#e8e0d0]/65">Send this card to a friend. They can message our team, find our Pilani farm, explore the 3D tour and discover everything Lado in one place.</p>
         </header>
         <LadoConnectCard />
+        <div id="share-and-refer"><ShareAndRefer /></div>
         <p className="mt-7 text-center text-[9px] uppercase tracking-[.22em] text-[#e8e0d0]/35">Lado Love Pure · Proudly rooted in Pilani, Rajasthan</p>
       </div>
     </main>
