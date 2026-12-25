@@ -7,6 +7,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { createMaterialLibrary, type MaterialLibrary } from "./materials";
+import { createEstateAssetLoader, type EstateAssetSlot } from "./loaders";
 import {
   FLAG_FRAGMENT_SHADER,
   FLAG_VERTEX_SHADER,
@@ -207,11 +208,13 @@ function createTerrainMesh(segments: number): THREE.Mesh {
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const grassA = new THREE.Color("#3c6430");
-  const grassB = new THREE.Color("#527538");
-  const sandPath = new THREE.Color("#b89563");
-  const courtyard = new THREE.Color("#c5a170");
-  const duneCol = new THREE.Color("#9e8356");
+  const grassA = new THREE.Color("#3b5f2d");
+  const grassB = new THREE.Color("#567739");
+  const sandPath = new THREE.Color("#bf9966");
+  const courtyard = new THREE.Color("#c9a574");
+  const dampEarth = new THREE.Color("#4e4230");
+  const duneCol = new THREE.Color("#9f8356");
+  const cliffRock = new THREE.Color("#8d6747");
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -226,12 +229,20 @@ function createTerrainMesh(segments: number): THREE.Mesh {
         ? Math.max(0, 1 - Math.hypot(x * 0.55, (z - 0.5) * 0.25))
         : 0;
     const duneBlend = clamp((Math.hypot(x, z + 1.5) - 12.5) / 8.5, 0, 1);
+    const rockSlope = clamp((y - 1.2) / 3.6, 0, 1);
+    const dampZone = Math.max(
+      0,
+      1 - Math.hypot(x - -1.95, z - 1.85) / 2.2
+    );
 
     const patch = 0.5 + 0.5 * Math.sin(x * 0.42 + Math.cos(z * 0.35) * 1.6);
-    c.copy(grassA).lerp(grassB, patch);
-    c.lerp(sandPath, onPath * 0.92);
+    const micro = 0.5 + 0.5 * Math.sin(x * 1.7 + z * 1.3);
+    c.copy(grassA).lerp(grassB, patch * 0.78 + micro * 0.22);
+    c.lerp(sandPath, onPath * 0.9);
     c.lerp(courtyard, courtMask * 0.65);
-    c.lerp(duneCol, duneBlend * 0.78);
+    c.lerp(dampEarth, dampZone * 0.42);
+    c.lerp(duneCol, duneBlend * 0.74);
+    c.lerp(cliffRock, rockSlope * 0.62);
 
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
@@ -243,8 +254,8 @@ function createTerrainMesh(segments: number): THREE.Mesh {
 
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.93,
-    metalness: 0.02,
+    roughness: 0.94,
+    metalness: 0.015,
   });
 
   const mesh = new THREE.Mesh(geo, mat);
@@ -376,10 +387,10 @@ function buildCowRig(mats: MaterialLibrary, scale: number, phase: number): CowRi
   earR.position.set(0.12 * scale, 0.04 * scale, 0.25 * scale);
   earR.rotation.x = -0.65;
 
-  const eyeGeo = new THREE.SphereGeometry(0.036 * scale, 8, 6);
-  const eyeL = new THREE.Mesh(eyeGeo, mats.cowHoof);
+  const eyeGeo = new THREE.SphereGeometry(0.036 * scale, 10, 8);
+  const eyeL = new THREE.Mesh(eyeGeo, mats.cowEye);
   eyeL.position.set(0.28 * scale, 0.1 * scale, -0.12 * scale);
-  const eyeR = new THREE.Mesh(eyeGeo, mats.cowHoof);
+  const eyeR = new THREE.Mesh(eyeGeo, mats.cowEye);
   eyeR.position.set(0.28 * scale, 0.1 * scale, 0.12 * scale);
 
   // Curved lyre-shaped Tharparkar horns
@@ -497,34 +508,84 @@ function buildGuideRig(mats: MaterialLibrary): GuideRig {
   };
 }
 
+function buildContactShadow(
+  tex: THREE.CanvasTexture,
+  rx: number,
+  rz: number,
+  opacity = 0.62
+): THREE.Mesh {
+  const geo = new THREE.PlaneGeometry(rx * 2, rz * 2);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const decal = new THREE.Mesh(geo, mat);
+  decal.position.y = 0.015;
+  decal.renderOrder = 1;
+  return decal;
+}
+
 function buildNeemTree(mats: MaterialLibrary, x: number, z: number, scale: number): THREE.Group {
   const g = new THREE.Group();
   const y = terrainHeight(x, z);
   g.position.set(x, y, z);
 
+  // Subtle grounded canopy shadow decal
+  const shadow = buildContactShadow(mats.contactShadowTex, 1.55 * scale, 1.45 * scale, 0.5);
+  g.add(shadow);
+
+  // Organic tapered trunk + angled primary branches
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.095 * scale, 0.16 * scale, 1.45 * scale, 10),
+    new THREE.CylinderGeometry(0.085 * scale, 0.165 * scale, 1.58 * scale, 10),
     mats.trunk
   );
-  trunk.position.y = 0.72 * scale;
+  trunk.position.y = 0.78 * scale;
   trunk.castShadow = true;
   trunk.receiveShadow = true;
   g.add(trunk);
 
-  const clusters: Array<[number, number, number, number, THREE.Material]> = [
-    [0, 1.85, 0, 0.92, mats.leafDark],
-    [-0.45, 2.02, 0.18, 0.66, mats.leafLight],
-    [0.48, 1.88, -0.15, 0.62, mats.leafLight],
-    [0.05, 2.38, 0.05, 0.58, mats.leafLight],
-    [-0.2, 1.68, -0.45, 0.54, mats.leafDark],
+  const branches: Array<[number, number, number, number, number, number]> = [
+    [-0.24, 1.55, 0.08, 0.2, 0.0, 0.52],
+    [0.26, 1.48, -0.08, -0.18, 0.4, -0.48],
+    [0.02, 1.62, -0.22, -0.46, 0.2, 0.08],
+    [-0.08, 1.64, 0.24, 0.48, -0.15, 0.12],
   ];
-  for (const [cx, cy, cz, r, mat] of clusters) {
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), mat);
-    crown.scale.set(1.08, 0.88, 1.02);
-    crown.position.set(cx * scale, cy * scale, cz * scale);
-    crown.castShadow = true;
-    crown.receiveShadow = true;
-    g.add(crown);
+  for (const [bxPos, byPos, bzPos, rx, ry, rz] of branches) {
+    const b = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032 * scale, 0.068 * scale, 0.92 * scale, 7),
+      mats.trunk
+    );
+    b.position.set(bxPos * scale, byPos * scale, bzPos * scale);
+    b.rotation.set(rx, ry, rz);
+    b.castShadow = true;
+    g.add(b);
+  }
+
+  // Layered crossed alpha-cutout botanical leaf sprig cards (replaces solid blob spheres)
+  const cardGeo = new THREE.PlaneGeometry(1.42 * scale, 1.38 * scale);
+  const sprays: Array<[number, number, number, number, number, boolean]> = [
+    [0, 2.02, 0, 0.0, 0.1, false],
+    [0, 2.05, 0, Math.PI / 2, -0.12, true],
+    [-0.58, 1.88, 0.22, 0.65, 0.28, true],
+    [0.62, 1.82, -0.18, -0.58, -0.24, false],
+    [0.12, 2.42, 0.06, 0.3, 0.52, true],
+    [-0.18, 1.72, -0.54, 1.12, 0.22, false],
+    [0.25, 1.75, 0.52, -0.95, 0.3, true],
+    [-0.42, 2.26, -0.28, 2.1, -0.32, true],
+  ];
+  for (const [cxPos, cyPos, czPos, yaw, tilt, sunlit] of sprays) {
+    const card = new THREE.Mesh(cardGeo, sunlit ? mats.leafClusterSunlit : mats.leafCluster);
+    card.position.set(cxPos * scale, cyPos * scale, czPos * scale);
+    card.rotation.set(tilt, yaw, (tilt * 0.4));
+    card.castShadow = true;
+    card.receiveShadow = true;
+    g.add(card);
   }
   return g;
 }
@@ -562,6 +623,9 @@ export function mountLadoThreeWorld(
 
   let envTex = buildProceduralEnvMap(renderer);
   scene.environment = envTex;
+  const assetLoader = createEstateAssetLoader(renderer);
+  const loadedHdrEnvs: Partial<Record<FarmAtmosphere, THREE.Texture>> = {};
+  const loadedModelSlots = new Set<EstateAssetSlot>();
 
   const camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.15, 160);
   const initCam = ACTIVITY_CAMERAS.overview;
@@ -620,9 +684,9 @@ export function mountLadoThreeWorld(
     if (profile.bloom) {
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(width, height),
-        0.28, // restrained luxury bloom
-        0.42,
-        1.12 // only flames, lantern glass, and bright sun bloom
+        0.18, // subtle filmic highlight bloom (zero foggy glow)
+        0.36,
+        1.32 // reserved for diya flames, hearth embers, and sun speculars
       );
       composer.addPass(bloomPass);
     }
@@ -640,13 +704,14 @@ export function mountLadoThreeWorld(
   sunLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
   sunLight.shadow.camera.near = 1;
   sunLight.shadow.camera.far = 55;
-  const shadowExtent = 16;
+  const shadowExtent = 14.5;
   sunLight.shadow.camera.left = -shadowExtent;
   sunLight.shadow.camera.right = shadowExtent;
   sunLight.shadow.camera.top = shadowExtent;
   sunLight.shadow.camera.bottom = -shadowExtent;
-  sunLight.shadow.bias = -0.0005;
-  sunLight.shadow.normalBias = 0.025;
+  sunLight.shadow.bias = -0.00035;
+  sunLight.shadow.normalBias = 0.018;
+  sunLight.shadow.radius = 2.4;
   scene.add(sunLight);
 
   const hemiLight = new THREE.HemisphereLight("#a7d0ea", "#6f5b3a", 0.92);
@@ -1047,7 +1112,11 @@ export function mountLadoThreeWorld(
       return rig;
     })(),
   ];
-  for (const c of cows) scene.add(c.root);
+  for (const c of cows) {
+    const sc = c === cows[2] ? 0.68 : 1.0;
+    c.root.add(buildContactShadow(mats.contactShadowTex, 1.05 * sc, 0.56 * sc, 0.58));
+    scene.add(c.root);
+  }
 
   // -------------------------------------------------------------------------
   // ZONE 2: BILONA DAIRY PAVILION & LIVE WOODEN MATHANI
@@ -1257,28 +1326,35 @@ export function mountLadoThreeWorld(
   const plinthX = 1.9, plinthZ = 2.0, plinthY = terrainHeight(plinthX, plinthZ);
   const plinthGroup = new THREE.Group();
   plinthGroup.position.set(plinthX, plinthY, plinthZ);
-  const tierA = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.18, 0.24, 36), mats.biogasDome);
+  const plinthShadow = buildContactShadow(mats.contactShadowTex, 1.38, 1.38, 0.62);
+  const tierA = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.18, 0.24, 40), mats.biogasDome);
   tierA.position.y = 0.12;
   tierA.receiveShadow = true;
   tierA.castShadow = true;
-  const tierB = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.05, 0.1, 36), mats.brass);
-  tierB.position.y = 0.29;
-  const tierC = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.94, 0.12, 36), mats.ivoryFrame);
-  tierC.position.y = 0.4;
+  const tierB = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.06, 0.09, 40), mats.brass);
+  tierB.position.y = 0.285;
+  const tierC = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.94, 0.12, 40), mats.ivoryFrame);
+  tierC.position.y = 0.39;
   tierC.receiveShadow = true;
+  const slateTop = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.86, 0.03, 40), mats.plinthSlate);
+  slateTop.position.y = 0.455;
+  slateTop.receiveShadow = true;
+  const showroomKey = new THREE.PointLight("#fff2d2", 0.95, 5.5, 2);
+  showroomKey.position.set(0.45, 2.35, 1.15);
   let productMesh = buildProductShowcase(initialKind, mats);
   const floatLogo = new THREE.Mesh(
     new THREE.PlaneGeometry(0.76, 0.5),
     new THREE.MeshBasicMaterial({ map: mats.logoTex, transparent: true })
   );
   floatLogo.position.y = 2.15;
-  plinthGroup.add(tierA, tierB, tierC, productMesh, floatLogo);
+  plinthGroup.add(plinthShadow, tierA, tierB, tierC, slateTop, showroomKey, productMesh, floatLogo);
   scene.add(plinthGroup);
 
   // -------------------------------------------------------------------------
   // ARTICULATED KAKA JI TOUR GUIDE
   // -------------------------------------------------------------------------
   const guide = buildGuideRig(mats);
+  guide.root.add(buildContactShadow(mats.contactShadowTex, 0.48, 0.44, 0.55));
   scene.add(guide.root);
 
   // -------------------------------------------------------------------------
@@ -1434,7 +1510,8 @@ export function mountLadoThreeWorld(
     mats.lanternGlass.emissiveIntensity = mode === "night" ? 2.6 : mode === "golden" ? 1.8 : 0.85;
 
     for (const pl of lanternLights) pl.intensity = p.lanternIntensity;
-    if (bloomPass) bloomPass.strength = mode === "night" ? 0.36 : mode === "golden" ? 0.3 : 0.22;
+    if (loadedHdrEnvs[mode]) scene.environment = loadedHdrEnvs[mode]!;
+    if (bloomPass) bloomPass.strength = mode === "night" ? 0.26 : mode === "golden" ? 0.22 : 0.16;
     schedule();
   };
 
@@ -1803,6 +1880,59 @@ export function mountLadoThreeWorld(
   ro?.observe(canvas);
   schedule();
 
+  // Optional manifest-driven real HDRI skies & future Blender .glb upgrades (zero 404s when empty)
+  void (async () => {
+    const [envManifest, modelManifest] = await Promise.all([
+      assetLoader.loadEnvManifest(),
+      assetLoader.loadModelManifest(),
+    ]);
+    if (disposed) return;
+
+    for (const mode of ["morning", "golden", "night"] as const) {
+      const hdrUrl = envManifest.hdri[mode];
+      if (!hdrUrl) continue;
+      try {
+        const tex = await assetLoader.loadHdrEnv(hdrUrl);
+        if (disposed) return;
+        loadedHdrEnvs[mode] = tex;
+        if (currentAtmosphere === mode) {
+          scene.environment = tex;
+          schedule();
+        }
+      } catch (err) {
+        console.warn(`Optional HDRI (${mode}) skipped:`, err);
+      }
+    }
+
+    // Load optional real sculpted/scanned hero .glb assets if registered in manifest.json
+    const slotEntries = Object.entries(modelManifest.models) as Array<[EstateAssetSlot, string | undefined]>;
+    for (const [slot, url] of slotEntries) {
+      if (!url || loadedModelSlots.has(slot)) continue;
+      try {
+        const glb = await assetLoader.loadGlb(url);
+        if (disposed) return;
+        loadedModelSlots.add(slot);
+        glb.name = `glb-${slot}`;
+        if (slot === "bhunga") {
+          glb.position.set(bx, by, bz);
+          scene.add(glb);
+        } else if (slot === "bilona") {
+          glb.position.set(cx, cy, cz);
+          scene.add(glb);
+        } else if (slot === "biogas") {
+          glb.position.set(gx, gy, gz);
+          scene.add(glb);
+        } else if (slot === "gate") {
+          glb.position.set(0, gateY, 6.2);
+          scene.add(glb);
+        }
+        schedule();
+      } catch (err) {
+        console.warn(`Optional 3D asset (${slot}) skipped:`, err);
+      }
+    }
+  })();
+
   return {
     backend: "three-webgl2",
     setActivity: (id) => {
@@ -1905,6 +2035,7 @@ export function mountLadoThreeWorld(
         sunLight.shadow.map.dispose();
         sunLight.shadow.map = null;
       }
+      assetLoader.dispose();
       envTex.dispose();
       mats.dispose();
       renderer.dispose();

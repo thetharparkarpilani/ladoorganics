@@ -42,10 +42,12 @@
 
 | Material / Technique | Status | Source File | Perf Cost | Evidence / Notes |
 |---|---|---|---|---|
-| Procedural Albedo + Bump CanvasTextures (Sandstone, Carved Stone, Mud, Thatch, Teak, Soil, Paving, Terracotta, Lime Plaster, Cow Coat) | **Implemented and verified** | `src/components/world3d/materials.ts` | Low (cached at init) | Resolution scales 512 / 256 / 128 by quality profile |
-| Brushed Brass (`metalness: 0.92, roughness: 0.24`) | **Implemented but not fully verified** | `materials.ts` | Low | Reflects procedural PMREM sky |
-| Clearcoat Glass (`MeshPhysicalMaterial`) for Ghee Jar & Milk Bottle | **Implemented but not fully verified** | `materials.ts` | Low | Used on showroom plinth |
-| KTX2 / Basis Compression & Draco / Meshopt glTF | **Planned but not implemented** | `docs/3D_ARCHITECTURE_AND_PIPELINE.md` | — | Needed once external `.glb` assets are added |
+| Procedural Albedo + Normal (Sobel) + Roughness PBR CanvasTextures (Sandstone, Carved Stone, Mud, Thatch, Teak, Soil, Paving, Terracotta, Lime Plaster, Cow Coat, Showroom Slate) | **Implemented and verified** | `src/components/world3d/materials.ts` | Low (cached at init) | Resolution scales 512 / 256 / 128 by quality profile |
+| Grounded Soft Radial Contact Shadow Decals | **Implemented and verified** | `materials.ts`, `LadoThreeEngine.ts` | Negligible | Placed under herd, Kaka Ji, trees, and showroom plinth |
+| Brushed Brass (`metalness: 0.94, roughness: 0.24`) + Glossy Cow Eye Cornea (`MeshPhysicalMaterial`) | **Implemented but not fully verified** | `materials.ts` | Low | Reflects HDRI / procedural PMREM sky |
+| Alpha-Cutout Botanical Neem/Khejri Foliage Cards + Branched Trunks | **Implemented but not fully verified** | `materials.ts`, `LadoThreeEngine.ts` | Low | Replaces solid sphere blob crowns |
+| Clearcoat Glass (`MeshPhysicalMaterial`) for Ghee Jar & Milk Bottle on Dark-Slate Studio Plinth | **Implemented but not fully verified** | `materials.ts`, `LadoThreeEngine.ts` | Low | Dedicated softbox fill light + recessed slate disc |
+| Self-Hosted `GLTFLoader` + `KTX2Loader` (`/basis/`) + `MeshoptDecoder` + `HDRLoader` Pipeline | **Implemented and verified** | `src/components/world3d/loaders.ts`, `public/basis/`, `scripts/optimize-3d-assets.mjs` | Zero cost until assets added | Manifest-driven (`public/models/lado-farm/manifest.json`, `public/env/manifest.json`) — zero 404s |
 
 ## D. Lighting, Shadows & Atmospheric Effects
 

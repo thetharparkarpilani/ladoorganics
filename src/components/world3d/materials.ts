@@ -42,6 +42,11 @@ export interface MaterialLibrary {
   flame: THREE.MeshBasicMaterial;
   lanternGlass: THREE.MeshStandardMaterial;
   ivoryFrame: THREE.MeshStandardMaterial;
+  plinthSlate: THREE.MeshStandardMaterial;
+  cowEye: THREE.MeshPhysicalMaterial;
+  leafCluster: THREE.MeshStandardMaterial;
+  leafClusterSunlit: THREE.MeshStandardMaterial;
+  contactShadowTex: THREE.CanvasTexture;
   gheeGlass: THREE.MeshPhysicalMaterial;
   milkBottle: THREE.MeshPhysicalMaterial;
   bannerTex: THREE.CanvasTexture;
@@ -77,6 +82,159 @@ function configureTexture(
   tex.anisotropy = 4;
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Convert a grayscale heightfield canvas into a true OpenGL tangent-space Normal Map
+ * using a Sobel filter so directional sunlight catches mortar joints, chiselled pores,
+ * wood grain, and straw mud plaster with physical micro-relief.
+ */
+function heightToNormalCanvas(heightCanvas: HTMLCanvasElement, strength: number): HTMLCanvasElement {
+  const size = heightCanvas.width;
+  const hctx = heightCanvas.getContext("2d")!;
+  const src = hctx.getImageData(0, 0, size, size).data;
+
+  const nc = document.createElement("canvas");
+  nc.width = size;
+  nc.height = size;
+  const nctx = nc.getContext("2d")!;
+  const out = nctx.createImageData(size, size);
+
+  const sample = (x: number, y: number) => {
+    const wx = (x + size) % size;
+    const wy = (y + size) % size;
+    return src[(wy * size + wx) * 4] / 255;
+  };
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const tl = sample(x - 1, y - 1);
+      const t = sample(x, y - 1);
+      const tr = sample(x + 1, y - 1);
+      const l = sample(x - 1, y);
+      const r = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1);
+      const b = sample(x, y + 1);
+      const br = sample(x + 1, y + 1);
+
+      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
+      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
+      const dz = 1.0;
+      const invLen = 1 / Math.hypot(dx, dy, dz);
+
+      const idx = (y * size + x) * 4;
+      out.data[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
+      out.data[idx + 1] = Math.round((-dy * invLen * 0.5 + 0.5) * 255);
+      out.data[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
+      out.data[idx + 3] = 255;
+    }
+  }
+  nctx.putImageData(out, 0, 0);
+  return nc;
+}
+
+/** Derive a roughness map from height: recessed crevices stay rougher/matte, raised edges slightly smoother. */
+function heightToRoughnessCanvas(
+  heightCanvas: HTMLCanvasElement,
+  minRough: number,
+  maxRough: number
+): HTMLCanvasElement {
+  const size = heightCanvas.width;
+  const src = heightCanvas.getContext("2d")!.getImageData(0, 0, size, size).data;
+  const rc = document.createElement("canvas");
+  rc.width = size;
+  rc.height = size;
+  const rctx = rc.getContext("2d")!;
+  const out = rctx.createImageData(size, size);
+  for (let i = 0; i < src.length; i += 4) {
+    const h = src[i] / 255;
+    const rough = maxRough - h * (maxRough - minRough);
+    const v = Math.round(Math.max(0, Math.min(255, rough * 255)));
+    out.data[i] = v;
+    out.data[i + 1] = v;
+    out.data[i + 2] = v;
+    out.data[i + 3] = 255;
+  }
+  rctx.putImageData(out, 0, 0);
+  return rc;
+}
+
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [c, ctx] = makeCanvas(size);
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+  grad.addColorStop(0.0, "rgba(18, 13, 8, 0.52)");
+  grad.addColorStop(0.45, "rgba(18, 13, 8, 0.28)");
+  grad.addColorStop(0.78, "rgba(18, 13, 8, 0.08)");
+  grad.addColorStop(1.0, "rgba(18, 13, 8, 0.0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Painted alpha-cutout neem / khejri leaf cluster sprig texture so trees read as
+ * airy, organic branching canopies with sky filtering through real leaves.
+ */
+function createLeafClusterTexture(seed: number, sunlit: boolean): THREE.CanvasTexture {
+  const size = 256;
+  const rand = seededRand(seed);
+  const [c, ctx] = makeCanvas(size);
+  ctx.clearRect(0, 0, size, size);
+
+  // Subtle branching twig backbone
+  ctx.strokeStyle = "#4b3822";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(size * 0.5, size * 0.96);
+  ctx.quadraticCurveTo(size * 0.48, size * 0.55, size * 0.52, size * 0.14);
+  ctx.stroke();
+
+  const leafCount = 46;
+  for (let i = 0; i < leafCount; i++) {
+    const t = i / leafCount;
+    const angle = (rand() - 0.5) * Math.PI * 1.45;
+    const dist = (0.14 + Math.pow(rand(), 0.72) * 0.34) * size;
+    const cx = size * 0.5 + Math.cos(angle - Math.PI / 2) * dist * 1.08;
+    const cy = size * 0.52 + Math.sin(angle - Math.PI / 2) * dist * 0.92;
+    const len = size * (0.09 + rand() * 0.075);
+    const wid = len * (0.34 + rand() * 0.14);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle + (rand() - 0.5) * 0.8);
+
+    const gShift = Math.floor((rand() - 0.5) * 28 + (sunlit ? 22 : 0) + t * 14);
+    const rCol = Math.max(24, Math.min(132, (sunlit ? 74 : 46) + Math.floor(gShift * 0.65)));
+    const gCol = Math.max(68, Math.min(176, (sunlit ? 124 : 88) + gShift));
+    const bCol = Math.max(24, Math.min(82, (sunlit ? 42 : 34) + Math.floor(gShift * 0.32)));
+    ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -len * 0.5);
+    ctx.quadraticCurveTo(wid, 0, 0, len * 0.5);
+    ctx.quadraticCurveTo(-wid, 0, 0, -len * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Central vein highlight
+    ctx.strokeStyle = `rgba(195,220,130,${sunlit ? 0.38 : 0.22})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -len * 0.4);
+    ctx.lineTo(0, len * 0.42);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -126,9 +284,13 @@ function createSandstoneSet(size: number, baseHex: string, mortarHex: string, se
     bctx.fillRect(gx, gy, gs, gs);
   }
 
+  const normalCanvas = heightToNormalCanvas(bc, 2.35);
+  const roughCanvas = heightToRoughnessCanvas(bc, 0.72, 0.96);
+
   return {
     map: configureTexture(new THREE.CanvasTexture(ac), 1.5, 1.5, true),
-    bumpMap: configureTexture(new THREE.CanvasTexture(bc), 1.5, 1.5, false),
+    normalMap: configureTexture(new THREE.CanvasTexture(normalCanvas), 1.5, 1.5, false),
+    roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), 1.5, 1.5, false),
   };
 }
 
@@ -170,9 +332,13 @@ function createNoiseGrainSet(
   actx.putImageData(img, 0, 0);
   bctx.putImageData(bimg, 0, 0);
 
+  const normalCanvas = heightToNormalCanvas(bc, streakVertical ? 2.1 : 1.75);
+  const roughCanvas = heightToRoughnessCanvas(bc, 0.68, 0.96);
+
   return {
     map: configureTexture(new THREE.CanvasTexture(ac), repeat, repeat, true),
-    bumpMap: configureTexture(new THREE.CanvasTexture(bc), repeat, repeat, false),
+    normalMap: configureTexture(new THREE.CanvasTexture(normalCanvas), repeat, repeat, false),
+    roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), repeat, repeat, false),
   };
 }
 
@@ -232,10 +398,17 @@ export function createMaterialLibrary(
   const terracottaSet = createNoiseGrainSet(textureSize, [168, 86, 52], 20, false, 909, 1);
   const plasterSet = createNoiseGrainSet(textureSize, [242, 234, 214], 12, false, 1010, 1);
 
-  for (const set of [sand, sandCarved, mud, thatch, wood, soil, paving, cowSkin, terracottaSet, plasterSet]) {
+  const slate = createNoiseGrainSet(Math.max(128, Math.floor(textureSize * 0.5)), [28, 34, 30], 14, false, 1111, 1);
+
+  for (const set of [sand, sandCarved, mud, thatch, wood, soil, paving, cowSkin, terracottaSet, plasterSet, slate]) {
     track(set.map);
-    track(set.bumpMap);
+    track(set.normalMap);
+    track(set.roughnessMap);
   }
+
+  const contactShadowTex = track(createContactShadowTexture());
+  const leafTexDark = track(createLeafClusterTexture(1212, false));
+  const leafTexLight = track(createLeafClusterTexture(1313, true));
 
   const bannerTex = track(createGateBannerTexture());
   const loader = new THREE.TextureLoader();
@@ -258,88 +431,99 @@ export function createMaterialLibrary(
   const sandstone = track(
     new THREE.MeshStandardMaterial({
       map: sand.map,
-      bumpMap: sand.bumpMap,
-      bumpScale: 0.045,
-      roughness: 0.86,
-      metalness: 0.04,
+      normalMap: sand.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: sand.roughnessMap,
+      roughness: 0.92,
+      metalness: 0.03,
     })
   );
   const sandstoneCarved = track(
     new THREE.MeshStandardMaterial({
       map: sandCarved.map,
-      bumpMap: sandCarved.bumpMap,
-      bumpScale: 0.06,
-      roughness: 0.82,
-      metalness: 0.06,
+      normalMap: sandCarved.normalMap,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      roughnessMap: sandCarved.roughnessMap,
+      roughness: 0.88,
+      metalness: 0.04,
     })
   );
   const limePlaster = track(
     new THREE.MeshStandardMaterial({
       map: plasterSet.map,
-      bumpMap: plasterSet.bumpMap,
-      bumpScale: 0.018,
-      roughness: 0.78,
-      metalness: 0.02,
+      normalMap: plasterSet.normalMap,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: plasterSet.roughnessMap,
+      roughness: 0.84,
+      metalness: 0.01,
     })
   );
   const bhungaMud = track(
     new THREE.MeshStandardMaterial({
       map: mud.map,
-      bumpMap: mud.bumpMap,
-      bumpScale: 0.055,
-      roughness: 0.94,
-      metalness: 0.02,
+      normalMap: mud.normalMap,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      roughnessMap: mud.roughnessMap,
+      roughness: 0.96,
+      metalness: 0.01,
     })
   );
   const thatchMat = track(
     new THREE.MeshStandardMaterial({
       map: thatch.map,
-      bumpMap: thatch.bumpMap,
-      bumpScale: 0.09,
-      roughness: 0.96,
+      normalMap: thatch.normalMap,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: thatch.roughnessMap,
+      roughness: 0.98,
       metalness: 0.0,
     })
   );
   const teakWood = track(
     new THREE.MeshStandardMaterial({
       map: wood.map,
-      bumpMap: wood.bumpMap,
-      bumpScale: 0.032,
-      roughness: 0.68,
-      metalness: 0.05,
+      normalMap: wood.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: wood.roughnessMap,
+      roughness: 0.72,
+      metalness: 0.04,
     })
   );
   const darkTeak = track(
     new THREE.MeshStandardMaterial({
       color: "#57361f",
-      bumpMap: wood.bumpMap,
-      bumpScale: 0.036,
-      roughness: 0.64,
-      metalness: 0.08,
+      normalMap: wood.normalMap,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughnessMap: wood.roughnessMap,
+      roughness: 0.66,
+      metalness: 0.06,
     })
   );
   const brass = track(
     new THREE.MeshStandardMaterial({
       color: "#dfba5c",
+      normalMap: plasterSet.normalMap,
+      normalScale: new THREE.Vector2(0.14, 0.14),
       roughness: 0.24,
-      metalness: 0.92,
-      envMapIntensity: 1.35,
+      metalness: 0.94,
+      envMapIntensity: 1.45,
     })
   );
   const terracotta = track(
     new THREE.MeshStandardMaterial({
       map: terracottaSet.map,
-      bumpMap: terracottaSet.bumpMap,
-      bumpScale: 0.03,
-      roughness: 0.84,
-      metalness: 0.04,
+      normalMap: terracottaSet.normalMap,
+      normalScale: new THREE.Vector2(0.72, 0.72),
+      roughnessMap: terracottaSet.roughnessMap,
+      roughness: 0.86,
+      metalness: 0.03,
     })
   );
   const compostSoil = track(
     new THREE.MeshStandardMaterial({
       map: soil.map,
-      bumpMap: soil.bumpMap,
-      bumpScale: 0.08,
+      normalMap: soil.normalMap,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      roughnessMap: soil.roughnessMap,
       roughness: 0.98,
       metalness: 0.0,
     })
@@ -347,26 +531,30 @@ export function createMaterialLibrary(
   const biogasDome = track(
     new THREE.MeshStandardMaterial({
       color: "#2d6044",
+      normalMap: plasterSet.normalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28),
       roughness: 0.36,
       metalness: 0.18,
-      envMapIntensity: 0.9,
+      envMapIntensity: 0.95,
     })
   );
   const stonePaving = track(
     new THREE.MeshStandardMaterial({
       map: paving.map,
-      bumpMap: paving.bumpMap,
-      bumpScale: 0.04,
-      roughness: 0.9,
-      metalness: 0.03,
+      normalMap: paving.normalMap,
+      normalScale: new THREE.Vector2(0.88, 0.88),
+      roughnessMap: paving.roughnessMap,
+      roughness: 0.92,
+      metalness: 0.02,
     })
   );
   const cowCoat = track(
     new THREE.MeshStandardMaterial({
       map: cowSkin.map,
-      bumpMap: cowSkin.bumpMap,
-      bumpScale: 0.012,
-      roughness: 0.88,
+      normalMap: cowSkin.normalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughnessMap: cowSkin.roughnessMap,
+      roughness: 0.9,
       metalness: 0.0,
     })
   );
@@ -374,18 +562,56 @@ export function createMaterialLibrary(
     new THREE.MeshStandardMaterial({
       color: "#f2ece0",
       map: cowSkin.map,
-      roughness: 0.9,
+      normalMap: cowSkin.normalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughness: 0.92,
       metalness: 0.0,
     })
   );
-  const cowMuzzle = track(new THREE.MeshStandardMaterial({ color: "#6d4c3b", roughness: 0.55, metalness: 0.0 }));
+  const cowMuzzle = track(new THREE.MeshStandardMaterial({ color: "#6d4c3b", roughness: 0.42, metalness: 0.0 }));
   const cowHoof = track(new THREE.MeshStandardMaterial({ color: "#2c241d", roughness: 0.62, metalness: 0.05 }));
-  const cowHorn = track(new THREE.MeshStandardMaterial({ color: "#b6a481", roughness: 0.48, metalness: 0.04 }));
+  const cowHorn = track(new THREE.MeshStandardMaterial({ color: "#b6a481", roughness: 0.44, metalness: 0.04 }));
+  const cowEye = track(
+    new THREE.MeshPhysicalMaterial({
+      color: "#120e0b",
+      roughness: 0.08,
+      metalness: 0.0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.5,
+    })
+  );
   const peacockBlue = track(new THREE.MeshStandardMaterial({ color: "#124c94", roughness: 0.34, metalness: 0.42 }));
   const peacockEmerald = track(new THREE.MeshStandardMaterial({ color: "#168456", roughness: 0.32, metalness: 0.5 }));
   const leafDark = track(new THREE.MeshStandardMaterial({ color: "#27532a", roughness: 0.84, metalness: 0.0 }));
   const leafLight = track(new THREE.MeshStandardMaterial({ color: "#3d7434", roughness: 0.8, metalness: 0.0 }));
-  const trunk = track(new THREE.MeshStandardMaterial({ color: "#4e3420", bumpMap: wood.bumpMap, bumpScale: 0.06, roughness: 0.94 }));
+  const leafCluster = track(
+    new THREE.MeshStandardMaterial({
+      map: leafTexDark,
+      alphaTest: 0.42,
+      side: THREE.DoubleSide,
+      roughness: 0.78,
+      metalness: 0.0,
+    })
+  );
+  const leafClusterSunlit = track(
+    new THREE.MeshStandardMaterial({
+      map: leafTexLight,
+      alphaTest: 0.42,
+      side: THREE.DoubleSide,
+      roughness: 0.72,
+      metalness: 0.0,
+    })
+  );
+  const trunk = track(
+    new THREE.MeshStandardMaterial({
+      color: "#4e3420",
+      normalMap: wood.normalMap,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      roughnessMap: wood.roughnessMap,
+      roughness: 0.94,
+    })
+  );
   const fodder = track(new THREE.MeshStandardMaterial({ color: "#d5b04d", roughness: 0.95 }));
   const marigold = track(new THREE.MeshStandardMaterial({ color: "#f39d1b", roughness: 0.72 }));
   const saffronPetal = track(new THREE.MeshStandardMaterial({ color: "#8f45b5", roughness: 0.65 }));
@@ -404,7 +630,17 @@ export function createMaterialLibrary(
       metalness: 0.1,
     })
   );
-  const ivoryFrame = track(new THREE.MeshStandardMaterial({ color: "#fcf7eb", roughness: 0.6, metalness: 0.02 }));
+  const ivoryFrame = track(new THREE.MeshStandardMaterial({ color: "#fcf7eb", roughness: 0.56, metalness: 0.02 }));
+  const plinthSlate = track(
+    new THREE.MeshStandardMaterial({
+      map: slate.map,
+      normalMap: slate.normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: slate.roughnessMap,
+      roughness: 0.72,
+      metalness: 0.08,
+    })
+  );
   const gheeGlass = track(
     new THREE.MeshPhysicalMaterial({
       color: "#e6a42b",
@@ -461,6 +697,11 @@ export function createMaterialLibrary(
     flame,
     lanternGlass,
     ivoryFrame,
+    plinthSlate,
+    cowEye,
+    leafCluster,
+    leafClusterSunlit,
+    contactShadowTex,
     gheeGlass,
     milkBottle,
     bannerTex,
