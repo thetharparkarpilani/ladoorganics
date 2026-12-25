@@ -1,0 +1,94 @@
+{
+  "id": "/admin",
+  "name": "Lado Admin",
+  "short_name": "Lado Admin",
+  "description": "Private Business OS for Lado Organics — orders, inventory, bookings, community moderation, and AI agents.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#08120e",
+  "theme_color": "#0d1a14",
+  "orientation": "portrait",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/admin-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Orders & Payments",
+      "short_name": "Orders",
+      "description": "Manage customer orders and payments",
+      "url": "/admin/orders",
+      "icons": [
+        {
+          "src": "/admin-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Products & Inventory",
+      "short_name": "Inventory",
+      "description": "Update prices and stock quantities",
+      "url": "/admin/inventory",
+      "icons": [
+        {
+          "src": "/admin-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Support Centre",
+      "short_name": "Support",
+      "description": "Review open customer tickets",
+      "url": "/admin/support",
+      "icons": [
+        {
+          "src": "/admin-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Agent Control",
+      "short_name": "Agents",
+      "description": "Review pending AI agent approvals",
+      "url": "/admin/agents",
+      "icons": [
+        {
+          "src": "/admin-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

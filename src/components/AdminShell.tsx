@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { getAdminClientToken } from "@/lib/admin-client";
 import AdminCommandPalette from "@/components/AdminCommandPalette";
+import AdminInstallAppButton from "@/components/AdminInstallAppButton";
 
 type QueueCounts = Record<string, number>;
 const THEME_KEY = "lado_admin_theme";
@@ -156,6 +157,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <span className="lado-ide-mobile-title">CONTROL ROOM</span>
         </Link>
         <div className="flex items-center gap-2">
+          <AdminInstallAppButton compact />
           <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} className="lado-ide-theme-btn">
             {theme === "dark" ? "☀" : "☾"}
           </button>
@@ -186,6 +188,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <nav aria-label="Admin navigation" className="lado-ide-navigation">{navigationContent()}</nav>
         <div className="lado-ide-sidebar-bottom">
           <div className="lado-ide-secure-card"><span className="lado-ide-secure-icon" aria-hidden="true">⌑</span><div><strong>Secure session</strong><small>Staff access protected</small></div><span className="lado-ide-secure-led" /></div>
+          <AdminInstallAppButton />
           <Link href="/" className="lado-ide-bottom-link">↗ <span>Open storefront</span></Link>
           <button type="button" onClick={logout} className="lado-ide-logout">⇥ <span>Sign out securely</span></button>
         </div>
