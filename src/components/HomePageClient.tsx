@@ -696,6 +696,8 @@ export default function HomePage() {
             />
           </div>
           <div className="lado-cine-hero-vignette" aria-hidden="true" />
+          <div className="lado-hero-sunbeams" aria-hidden="true" />
+          <div className="lado-hero-mist" aria-hidden="true" />
           <CinematicHeroStage mode={heroMode} />
           <LivingHeroInteractionLayer mode={heroMode} spotlightIndex={slideIndex} />
 

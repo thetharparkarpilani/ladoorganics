@@ -18,28 +18,117 @@ body {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: #173b28;
+  background:
+    radial-gradient(ellipse 90% 60% at 15% 12%, rgba(233, 199, 107, 0.16), transparent 62%),
+    radial-gradient(ellipse 80% 55% at 88% 82%, rgba(62, 128, 76, 0.22), transparent 66%),
+    linear-gradient(155deg, #0b2416 0%, #143823 48%, #0f2c1c 100%);
 }
 
-.lado-sitewide-atmosphere img {
-  object-fit: cover;
-  object-position: center 46%;
-  opacity: .92;
-  filter: saturate(.96) contrast(1.04);
+/* Drifting volumetric golden sunbeams — transform + opacity only */
+.lado-atmo-beam {
+  position: absolute;
+  top: -28%;
+  width: 58vw;
+  height: 165vh;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(244, 218, 148, 0) 0%,
+    rgba(244, 218, 148, 0.1) 42%,
+    rgba(255, 244, 200, 0.06) 58%,
+    rgba(244, 218, 148, 0) 100%
+  );
+  transform: rotate(19deg) translate3d(0, 0, 0);
+  will-change: transform, opacity;
 }
 
-.lado-sitewide-atmosphere::after {
-  content: "";
+.lado-atmo-beam-a {
+  left: -12%;
+  animation: ladoAtmoBeamDriftA 18s ease-in-out infinite;
+}
+
+.lado-atmo-beam-b {
+  right: -18%;
+  opacity: 0.65;
+  animation: ladoAtmoBeamDriftB 24s ease-in-out infinite;
+}
+
+@keyframes ladoAtmoBeamDriftA {
+  0%, 100% { transform: rotate(18deg) translate3d(-4%, 0, 0); opacity: 0.72; }
+  50% { transform: rotate(21deg) translate3d(8%, 0, 0); opacity: 1; }
+}
+
+@keyframes ladoAtmoBeamDriftB {
+  0%, 100% { transform: rotate(16deg) translate3d(4%, 0, 0); opacity: 0.55; }
+  50% { transform: rotate(14deg) translate3d(-8%, 0, 0); opacity: 0.85; }
+}
+
+/* Delicate botanical neem/wheat silhouettes framing edges via GPU transform */
+.lado-atmo-botanical {
+  position: absolute;
+  bottom: -24px;
+  width: clamp(190px, 24vw, 310px);
+  height: auto;
+  pointer-events: none;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.lado-atmo-botanical-left {
+  left: -24px;
+  animation: ladoBotanicalSwayLeft 11s ease-in-out infinite;
+}
+
+.lado-atmo-botanical-right {
+  right: -24px;
+  animation: ladoBotanicalSwayRight 13s ease-in-out infinite;
+}
+
+@keyframes ladoBotanicalSwayLeft {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(2.2deg); }
+}
+
+@keyframes ladoBotanicalSwayRight {
+  0%, 100% { transform: rotate(1.5deg); }
+  50% { transform: rotate(-2.4deg); }
+}
+
+/* Ambient golden pollen glints */
+.lado-atmo-mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 248, 214, 0.95), rgba(233, 199, 107, 0.45) 55%, transparent 100%);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: ladoAtmoMoteFloat 14s ease-in-out infinite;
+}
+
+.lado-atmo-mote-1 { left: 10%; top: 24%; animation-duration: 13s; }
+.lado-atmo-mote-2 { left: 26%; top: 68%; animation-duration: 17s; animation-delay: -4s; }
+.lado-atmo-mote-3 { left: 52%; top: 18%; animation-duration: 15s; animation-delay: -7s; }
+.lado-atmo-mote-4 { left: 74%; top: 52%; animation-duration: 19s; animation-delay: -2s; }
+.lado-atmo-mote-5 { left: 88%; top: 28%; animation-duration: 14s; animation-delay: -9s; }
+.lado-atmo-mote-6 { left: 64%; top: 82%; animation-duration: 16s; animation-delay: -5s; }
+
+@keyframes ladoAtmoMoteFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.85); opacity: 0.28; }
+  50% { transform: translate3d(18px, -28px, 0) scale(1.25); opacity: 0.85; }
+}
+
+/* Organic handmade-paper grain texture (tiny inline SVG, zero image request) */
+.lado-atmo-grain {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(8, 29, 18, .16) 0%, rgba(10, 34, 21, .08) 34%, rgba(12, 35, 22, .22) 100%),
-    linear-gradient(90deg, rgba(13, 37, 23, .10), transparent 42%, rgba(13, 37, 23, .12)),
-    radial-gradient(ellipse at 50% 0%, rgba(244, 218, 157, .14), transparent 62%);
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  pointer-events: none;
 }
 
-/* Editorial page canvases are deliberately translucent: the farm photograph
-   should be plainly visible between content groups, not hidden by a flat fill. */
+/* Editorial page canvases sit cleanly on warm sunlit parchment framed by the
+   living emerald-and-gold botanical edges — zero packaging wallpaper bleed. */
 .store-page,
 .product-detail-page,
 .lado-story-page,
@@ -52,64 +141,58 @@ body {
 .lado-knowledge-page,
 .lado-policies-page,
 .lado-search-page {
-  background: rgba(250, 244, 230, .64) !important;
-  backdrop-filter: saturate(1.05);
+  background: linear-gradient(180deg, rgba(250, 244, 230, 0.96) 0%, rgba(246, 238, 220, 0.94) 100%) !important;
+  box-shadow: 0 24px 68px rgba(6, 20, 12, 0.26);
 }
 
 .store-page {
-  border-top: 1px solid rgba(233, 199, 107, .22);
+  border-top: 1px solid rgba(233, 199, 107, .28);
 }
 
 .product-detail-page {
   border: 1px solid rgba(233, 199, 107, .34);
   border-radius: 28px;
-  box-shadow: 0 26px 76px rgba(9, 30, 18, .18);
+  box-shadow: 0 26px 76px rgba(9, 30, 18, .22);
   overflow: clip;
 }
 
-/* Hero panels keep their forest identity while allowing the real farm scene
-   to read through the overlay. The store hero's own optimized image remains
-   the primary art direction on that page. */
+/* Hero panels keep their deep emerald heritage identity */
 .lado-heritage-hero,
 .lado-library-hero {
   background:
-    linear-gradient(118deg, rgba(8, 30, 18, .68), rgba(18, 55, 34, .60) 58%, rgba(11, 36, 22, .70)) !important;
+    linear-gradient(118deg, rgba(8, 30, 18, .86), rgba(18, 55, 34, .78) 58%, rgba(11, 36, 22, .86)) !important;
   border-color: rgba(233, 199, 107, .54) !important;
   box-shadow: 0 24px 64px rgba(10, 30, 18, .22);
 }
 
 .product-detail-hero {
   background:
-    linear-gradient(112deg, rgba(8, 29, 18, .74), rgba(20, 57, 36, .68) 56%, rgba(21, 54, 35, .62)) !important;
+    linear-gradient(112deg, rgba(8, 29, 18, .88), rgba(20, 57, 36, .82) 56%, rgba(21, 54, 35, .78)) !important;
 }
 
-/* Content cards retain strong contrast and legibility over the photograph. */
-.store-product-card,
-.store-toolbar,
-.product-detail-buy,
-.product-detail-origin,
-.product-detail-reviews {
-  backdrop-filter: blur(10px) saturate(1.08);
-}
-
+/* Crisp solid warm-ivory cards — zero scrolling backdrop-filter blur thrash! */
 .store-product-card {
-  background: rgba(255, 253, 247, .94) !important;
+  background: #fffdf7 !important;
+  border-color: rgba(212, 173, 85, 0.36);
+  box-shadow: 0 12px 32px rgba(9, 30, 18, 0.08);
 }
 
 .store-toolbar {
-  background: rgba(255, 253, 247, .88) !important;
+  background: #fffdf7 !important;
+  border-color: rgba(212, 173, 85, 0.34);
 }
 
 .product-detail-buy,
 .product-detail-origin,
 .product-detail-reviews {
-  background: rgba(255, 253, 247, .92);
+  background: #fffdf7;
+  box-shadow: 0 12px 30px rgba(9, 30, 18, 0.07);
 }
 
-/* Avoid a fixed-photo repaint penalty and respect the visitor's motion choice. */
 @media (max-width: 760px) {
-  .lado-sitewide-atmosphere img {
-    object-position: center 42%;
+  .lado-atmo-botanical {
+    width: 150px;
+    opacity: 0.72;
   }
 
   .store-page,
@@ -124,7 +207,7 @@ body {
   .lado-knowledge-page,
   .lado-policies-page,
   .lado-search-page {
-    background: rgba(250, 244, 230, .70) !important;
+    background: rgba(250, 244, 230, .97) !important;
   }
 
   .product-detail-page {
@@ -133,8 +216,13 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lado-sitewide-atmosphere img {
-    filter: none;
+  .lado-atmo-beam,
+  .lado-atmo-botanical,
+  .lado-atmo-mote,
+  .lado-hero-sunbeams,
+  .lado-hero-mist {
+    animation: none !important;
+    will-change: auto !important;
   }
 }
 
@@ -245,7 +333,7 @@ body {
   border: 1px solid rgba(225,194,132,.42) !important;
   border-radius: 30px !important;
   background:
-    linear-gradient(112deg, rgba(8,29,18,.82), rgba(20,57,36,.76) 56%, rgba(21,54,35,.68)) !important;
+    linear-gradient(112deg, rgba(8, 29, 18, .88), rgba(20, 57, 36, .82) 56%, rgba(21, 54, 35, .78)) !important;
   box-shadow: 0 28px 78px rgba(13,37,22,.22);
 }
 .product-detail-hero::before {
@@ -291,8 +379,8 @@ body {
 .product-detail-reviews {
   border: 1px solid rgba(110,91,60,.14);
   border-radius: 26px;
-  background: rgba(255,253,247,.94);
-  box-shadow: 0 16px 44px rgba(47,58,38,.07);
+  background: #fffdf7;
+  box-shadow: 0 12px 30px rgba(9, 30, 18, 0.07);
 }
 .product-detail-buy { padding: clamp(22px,4vw,42px); }
 .product-detail-origin { padding: clamp(22px,4vw,42px); }
@@ -383,6 +471,78 @@ body {
 .lado-cine-home .lado-community-shop-card :where(a, button):focus-visible {
   outline: 3px solid #0f2d1b;
   outline-offset: 3px;
+}
+
+/* Volumetric golden sunbeams (morning) / soft moonlight shafts (night) */
+.lado-hero-sunbeams {
+  position: absolute;
+  inset: -12% -18%;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 16%,
+      rgba(255, 238, 178, 0.14) 26%,
+      transparent 36%,
+      transparent 52%,
+      rgba(255, 232, 152, 0.12) 60%,
+      transparent 72%
+    );
+  animation: ladoHeroSunbeamSweep 16s ease-in-out infinite;
+}
+
+.lado-cine-hero.is-night .lado-hero-sunbeams {
+  background:
+    linear-gradient(
+      118deg,
+      transparent 20%,
+      rgba(176, 212, 255, 0.11) 30%,
+      transparent 42%,
+      transparent 58%,
+      rgba(196, 224, 255, 0.08) 66%,
+      transparent 78%
+    );
+}
+
+@keyframes ladoHeroSunbeamSweep {
+  0%, 100% { transform: translate3d(-3%, 0, 0) scale(1); opacity: 0.72; }
+  50% { transform: translate3d(4%, -1.5%, 0) scale(1.04); opacity: 1; }
+}
+
+/* Drifting golden morning mist / cool night valley haze */
+.lado-hero-mist {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: -4%;
+  height: 36%;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background:
+    radial-gradient(ellipse 46% 65% at 24% 80%, rgba(255, 240, 196, 0.14), transparent 72%),
+    radial-gradient(ellipse 42% 60% at 76% 85%, rgba(244, 218, 148, 0.11), transparent 70%);
+  animation: ladoHeroMistDrift 22s ease-in-out infinite;
+}
+
+.lado-cine-hero.is-night .lado-hero-mist {
+  background:
+    radial-gradient(ellipse 46% 65% at 24% 80%, rgba(154, 200, 192, 0.11), transparent 72%),
+    radial-gradient(ellipse 42% 60% at 76% 85%, rgba(132, 178, 220, 0.09), transparent 70%);
+}
+
+@keyframes ladoHeroMistDrift {
+  0%, 100% { transform: translate3d(-2.5%, 0, 0); opacity: 0.65; }
+  50% { transform: translate3d(2.5%, -4%, 0); opacity: 0.95; }
+}
+
+/* Skip off-screen layout/paint work on heavy below-the-fold sections.
+   Uses contain-intrinsic-size: auto so measured heights are remembered. */
+#farm-story-teaser {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
 }
 
 @keyframes ladoHeroBreath {

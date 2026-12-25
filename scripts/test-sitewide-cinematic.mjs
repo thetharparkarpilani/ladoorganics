@@ -8,7 +8,7 @@ const [layout, component, styles] = await Promise.all([
   readFile(new URL("../src/app/lado-sitewide-cinematic.css", import.meta.url), "utf8"),
 ]);
 
-testRunner("sitewide cinematic farm atmosphere is mounted from the root layout", () => {
+testRunner("sitewide living botanical atmosphere is mounted from the root layout", () => {
   assert.match(layout, /import SitewideFarmAtmosphere from "@\/components\/SitewideFarmAtmosphere"/);
   assert.match(layout, /<SitewideFarmAtmosphere\s*\/>/);
   assert.match(layout, /lado-sitewide-cinematic\.css/);
@@ -21,22 +21,23 @@ testRunner("homepage and protected or transactional routes keep their dedicated 
   assert.match(component, /pathname === "\/"/);
 });
 
-testRunner("farm photography uses the approved Lado asset and responsive image delivery", () => {
-  assert.match(component, /Lado Organics Rustic Farm Showcase\.png/);
-  assert.match(component, /sizes="100vw"/);
-  assert.match(component, /quality=\{58\}/);
-  assert.match(component, /loading="lazy"/);
+testRunner("inner pages use living GPU botanical layers instead of static packaging wallpaper", () => {
+  assert.doesNotMatch(component, /Lado Organics Rustic Farm Showcase\.png/);
+  assert.match(component, /lado-atmo-beam/);
+  assert.match(component, /lado-atmo-botanical/);
+  assert.match(component, /lado-atmo-mote/);
+  assert.match(component, /lado-atmo-grain/);
   assert.match(component, /data-lado-farm-atmosphere/);
 });
 
-testRunner("the farm image is visibly present without intercepting interaction", () => {
+testRunner("living atmosphere never intercepts interaction and avoids card blur scroll thrash", () => {
   assert.match(styles, /\.lado-sitewide-atmosphere\s*\{[\s\S]*?position:\s*fixed/);
   assert.match(styles, /pointer-events:\s*none/);
-  assert.match(styles, /opacity:\s*\.92/);
-  assert.match(styles, /rgba\(250, 244, 230, \.64\)/);
-  assert.match(styles, /\.store-page[\s\S]*?background:\s*rgba\(250, 244, 230, \.64\)/);
+  assert.match(styles, /\.store-product-card\s*\{[\s\S]*?background:\s*#fffdf7/);
+  assert.doesNotMatch(styles, /\.store-product-card[\s\S]*?backdrop-filter:\s*blur\(10px\)/);
 });
 
 testRunner("reduced-motion visitors receive no animated background effects", () => {
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+  assert.match(styles, /\.lado-atmo-beam,[\s\S]*?animation:\s*none/);
 });

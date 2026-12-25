@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { stepSpring } from "@/lib/hero-cow-springs";
+import { createFarmSpriteAtlas, isConstrainedDevice } from "@/lib/hero-particle-engine";
 
 type HeroAtmosphere = "morning" | "night";
 
@@ -18,38 +19,11 @@ interface StarParticle {
   vrot: number;
 }
 
-function drawFourPointStar(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  rot: number,
-  alpha: number,
-  isNight: boolean
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = isNight ? "rgba(255, 232, 152, 1)" : "rgba(241, 211, 138, 1)";
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const angle = (i * Math.PI) / 4;
-    const radius = i % 2 === 0 ? size : size * 0.28;
-    const px = Math.cos(angle) * radius;
-    const py = Math.sin(angle) * radius;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
 /**
- * Pooled 4-point golden starlight cursor glitter + spring-smoothed subtle hero
- * ambient drift. Kept separate from CinematicHeroStage to preserve its pure
- * passive background contract.
+ * Pooled, sprite-stamped 4-point golden starlight cursor glitter + spring-smoothed
+ * hero parallax drift. Uses pre-rendered offscreen sprites so pointer bursts run
+ * at locked 60/120fps with zero GC allocations. Kept separate from
+ * CinematicHeroStage to preserve its pure passive background contract.
  */
 export default function LivingHeroInteractionLayer({
   mode,
@@ -80,15 +54,17 @@ export default function LivingHeroInteractionLayer({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const sprites = createFarmSpriteAtlas();
     const isMobile = window.innerWidth < 768;
-    const poolSize = isMobile ? 48 : 120;
+    const lowPower = isConstrainedDevice();
+    const poolSize = isMobile ? (lowPower ? 32 : 48) : lowPower ? 72 : 120;
     const pool: StarParticle[] = Array.from({ length: poolSize }, () => ({
       active: false,
       x: 0,
       y: 0,
       vx: 0,
       vy: 0,
-      size: 4,
+      size: 16,
       life: 0,
       maxLife: 1,
       rot: 0,
@@ -121,17 +97,17 @@ export default function LivingHeroInteractionLayer({
       const p = pool[cursor];
       cursor = (cursor + 1) % poolSize;
       const angle = Math.random() * Math.PI * 2;
-      const speed = (14 + Math.random() * 44) * speedScale;
+      const speed = (14 + Math.random() * 46) * speedScale;
       p.active = true;
       p.x = x + (Math.random() - 0.5) * 10;
       p.y = y + (Math.random() - 0.5) * 10;
       p.vx = Math.cos(angle) * speed;
       p.vy = Math.sin(angle) * speed - 18;
-      p.size = 3.2 + Math.random() * 5.2;
+      p.size = 12 + Math.random() * 18;
       p.life = 0;
       p.maxLife = 0.55 + Math.random() * 0.65;
       p.rot = Math.random() * Math.PI;
-      p.vrot = (Math.random() - 0.5) * 3.2;
+      p.vrot = (Math.random() - 0.5) * 2.8;
       ensureLoop();
     };
 
@@ -162,7 +138,7 @@ export default function LivingHeroInteractionLayer({
       targetPx = (x / width - 0.5) * 2;
       targetPy = (y / height - 0.5) * 2;
       const now = performance.now();
-      if (now - lastSpawn >= 24) {
+      if (now - lastSpawn >= 22) {
         lastSpawn = now;
         spawn(x, y, 0.9);
       } else {
@@ -199,7 +175,9 @@ export default function LivingHeroInteractionLayer({
       ctx.clearRect(0, 0, width, height);
       ctx.globalCompositeOperation = "lighter";
       const isNight = modeRef.current === "night";
+      const stamp = isNight ? sprites.starNight : sprites.starMorning;
       let hasActive = false;
+
       for (let i = 0; i < poolSize; i++) {
         const p = pool[i];
         if (!p.active) continue;
@@ -215,10 +193,23 @@ export default function LivingHeroInteractionLayer({
         p.vy *= 0.96;
         p.rot += p.vrot * dt;
         const progress = p.life / p.maxLife;
-        const alpha = Math.sin(progress * Math.PI) * (isNight ? 0.92 : 0.72);
-        drawFourPointStar(ctx, p.x, p.y, p.size * (1 - progress * 0.35), p.rot, alpha, isNight);
+        const drawSize = p.size * (1 - progress * 0.35);
+        const half = drawSize * 0.5;
+        ctx.globalAlpha = Math.sin(progress * Math.PI) * (isNight ? 0.92 : 0.78);
+        ctx.setTransform(
+          dpr * Math.cos(p.rot),
+          dpr * Math.sin(p.rot),
+          -dpr * Math.sin(p.rot),
+          dpr * Math.cos(p.rot),
+          dpr * p.x,
+          dpr * p.y
+        );
+        ctx.drawImage(stamp, -half, -half, drawSize, drawSize);
       }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
 
       const springMoving =
         Math.abs(pxSpring.value - goalX) > 0.002 ||
