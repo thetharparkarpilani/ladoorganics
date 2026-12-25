@@ -35,6 +35,8 @@ export default function AdminProductInventory({ adminToken, initialSearch = "" }
   const [newProduct, setNewProduct] = useState<ProductDraft>(EMPTY_PRODUCT);
   const [creating, setCreating] = useState(false);
   const [variantDrafts, setVariantDrafts] = useState<Record<string, VariantDraft>>({});
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [lowStockOnly, setLowStockOnly] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,6 +70,11 @@ export default function AdminProductInventory({ adminToken, initialSearch = "" }
 
   useEffect(() => { void load(); }, [load]);
 
+  const lowStockCount = useMemo(
+    () => rows.filter((row) => row.variant_id && Number(row.stock_qty ?? 0) <= 5).length,
+    [rows]
+  );
+
   const products = useMemo(() => {
     const grouped = new Map<string, CatalogRow[]>();
     for (const row of rows) {
@@ -75,11 +82,15 @@ export default function AdminProductInventory({ adminToken, initialSearch = "" }
       existing.push(row);
       grouped.set(row.product_id, existing);
     }
-    const needle = initialSearch.trim().toLowerCase();
-    return Array.from(grouped.values()).filter((group) => !needle || group.some((row) =>
-      [row.name_en, row.slug, row.sku, row.label].join(" ").toLowerCase().includes(needle)
-    ));
-  }, [rows, initialSearch]);
+    const needle = searchQuery.trim().toLowerCase();
+    return Array.from(grouped.values()).filter((group) => {
+      const matchesSearch = !needle || group.some((row) =>
+        [row.name_en, row.slug, row.sku, row.label].join(" ").toLowerCase().includes(needle)
+      );
+      const matchesLow = !lowStockOnly || group.some((row) => row.variant_id && Number(row.stock_qty ?? 0) <= 5);
+      return matchesSearch && matchesLow;
+    });
+  }, [rows, searchQuery, lowStockOnly]);
 
   const updateNewProduct = (field: keyof ProductDraft, value: string) => {
     setNewProduct((current) => ({ ...current, [field]: value }));
@@ -281,6 +292,29 @@ export default function AdminProductInventory({ adminToken, initialSearch = "" }
           {creating ? "Creating product…" : "Create hidden product"}
         </button>
       </form>
+
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <input
+          type="search"
+          aria-label="Filter inventory products"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search product, SKU, or pack label…"
+          className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm"
+        />
+        <button
+          type="button"
+          aria-pressed={lowStockOnly}
+          onClick={() => setLowStockOnly((prev) => !prev)}
+          className={`rounded-xl border px-4 py-2.5 text-xs font-bold whitespace-nowrap ${
+            lowStockOnly
+              ? "border-amber-400 bg-amber-500/20 text-amber-200"
+              : "border-[var(--border)] text-[var(--text)]"
+          }`}
+        >
+          {lowStockOnly ? `Showing low stock (${lowStockCount})` : `Low stock alerts (${lowStockCount})`}
+        </button>
+      </div>
 
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">{notice}</p>}

@@ -294,7 +294,23 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
         await read("recent_orders", "SELECT order_number,status,payment_method,payment_status,total_inr,created_at FROM public.orders ORDER BY created_at DESC LIMIT 20");
         break;
       case "inventory-manager":
-        await read("inventory", "SELECT p.slug,p.name_en,p.business_category,v.sku,v.label,v.stock_qty,v.price_inr,v.is_default FROM public.products p JOIN public.product_variants v ON v.product_id=p.id WHERE p.is_active=TRUE ORDER BY v.stock_qty ASC LIMIT 40");
+        await read(
+          "inventory",
+          `SELECT p.slug,p.name_en,p.business_category,v.sku,v.label,v.stock_qty,v.price_inr,v.is_default,
+                  ROUND(COALESCE(sales.qty_30d,0)::numeric/30,2) AS daily_sales_rate
+             FROM public.products p
+             JOIN public.product_variants v ON v.product_id=p.id
+             LEFT JOIN (
+               SELECT oi.product_variant_id,SUM(oi.quantity)::int AS qty_30d
+                 FROM public.order_items oi
+                 JOIN public.orders o ON o.id=oi.order_id
+                WHERE o.status<>'cancelled' AND o.created_at>=NOW()-INTERVAL '30 days'
+                GROUP BY oi.product_variant_id
+             ) sales ON sales.product_variant_id=v.id
+            WHERE p.is_active=TRUE
+            ORDER BY v.stock_qty ASC
+            LIMIT 40`
+        );
         break;
       case "customer-support":
         await read("published_knowledge", "SELECT category,title,question_patterns,answer FROM public.ai_knowledge WHERE is_published=TRUE ORDER BY sort_order ASC LIMIT 30");

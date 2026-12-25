@@ -35,6 +35,14 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const [totalPages, setTotalPages] = useState(1);
   const [printRecord, setPrintRecord] = useState<RecordItem | null>(null);
   const [totalRecords, setTotalRecords] = useState(0);
+  const [modal, setModal] = useState<
+    | null
+    | { type: "cod"; id: string }
+    | { type: "upi"; id: string; reference: string; amount: string }
+    | { type: "return"; id: string; action: "approve_return" | "reject_return" | "receive_return"; restock: boolean }
+    | { type: "refund"; id: string; amount: string; refundMethod: "upi" | "bank_transfer" | "cash"; reference: string }
+    | { type: "status"; id: string; status: string }
+  >(null);
 
   useEffect(() => { const initial = new URLSearchParams(window.location.search).get("search"); if (initial) setQuery(initial); }, []);
 
@@ -68,84 +76,80 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
     return matchesStatus && haystack.includes(query.toLowerCase());
   }), [records, filter, query]);
 
-  const runPaymentAction = async (id: string, action: "confirm_cod_payment" | "confirm_manual_upi_payment", totalInr?: number | string) => {
+  const submitRecordAction = async (id: string, payload: Record<string, unknown>, okMessage: string) => {
     if (!token) return;
-    let payload: Record<string, unknown> = { action, id };
-    if (action === "confirm_manual_upi_payment") {
-      const rawReference = window.prompt("Enter the actual bank UPI transaction reference / UTR (6-80 letters/digits/hyphens):", "");
-      if (rawReference === null) return;
-      const reference = rawReference.trim().toUpperCase();
+    setBusyId(id); setError(""); setNotice("");
+    try {
+      const res = await fetch("/api/admin/records", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Action failed.");
+      setNotice(typeof okMessage === "string" ? okMessage : "Updated.");
+      setModal(null);
+      await load(token, page, query, filter);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to update record.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const confirmCollectedPayment = (id: string) => setModal({ type: "cod", id });
+  const confirmManualPayment = (id: string, totalInr?: number | string) => {
+    const parsedTotal = Number(totalInr || 0);
+    const amount = Number.isFinite(parsedTotal) && parsedTotal > 0 ? String(Math.round(parsedTotal)) : "";
+    setModal({ type: "upi", id, reference: "", amount });
+  };
+  const returnAction = (id: string, action: "approve_return" | "reject_return" | "receive_return") =>
+    setModal({ type: "return", id, action, restock: false });
+  const recordRefund = (id: string) =>
+    setModal({ type: "refund", id, amount: "", refundMethod: "upi", reference: "" });
+  const updateStatus = (id: string, status: string) => setModal({ type: "status", id, status });
+
+  const handleModalSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!modal) return;
+    if (modal.type === "cod") {
+      await submitRecordAction(modal.id, { action: "confirm_cod_payment", id: modal.id }, "COD payment marked received and logged.");
+      return;
+    }
+    if (modal.type === "upi") {
+      const reference = modal.reference.trim().toUpperCase();
+      const amountInr = Number(modal.amount.trim());
       if (!/^[A-Z0-9-]{6,80}$/.test(reference)) {
         setError("Enter a valid bank UPI reference / UTR (6 to 80 alphanumeric or hyphen characters).");
         return;
       }
-      const parsedTotal = Number(totalInr || 0);
-      const defaultAmt = Number.isFinite(parsedTotal) && parsedTotal > 0 ? String(Math.round(parsedTotal)) : "";
-      const rawAmount = window.prompt("Enter the exact received rupee amount (whole rupees):", defaultAmt);
-      if (rawAmount === null) return;
-      const amountInr = Number(rawAmount.trim());
       if (!Number.isSafeInteger(amountInr) || amountInr <= 0) {
         setError("Enter a valid positive whole-rupee received amount.");
         return;
       }
-      if (!window.confirm(`Confirm that ₹${amountInr.toLocaleString("en-IN")} (UTR: ${reference}) reached Lado Organics' bank account?`)) return;
-      payload = { action, id, reference, amountInr };
-    } else if (!window.confirm("Confirm that the COD amount has actually been collected?")) {
+      await submitRecordAction(modal.id, { action: "confirm_manual_upi_payment", id: modal.id, reference, amountInr }, "UPI payment verified and logged.");
       return;
     }
-    setBusyId(id); setError(""); setNotice("");
-    try {
-      const res = await fetch("/api/admin/records", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify(payload) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Payment update failed.");
-      setNotice("Payment marked received and recorded in the audit log.");
-      await load(token, page, query, filter);
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to update payment."); }
-    finally { setBusyId(""); }
-  };
-  const confirmCollectedPayment = (id: string) => runPaymentAction(id, "confirm_cod_payment");
-  const confirmManualPayment = (id: string, totalInr?: number | string) => runPaymentAction(id, "confirm_manual_upi_payment", totalInr);
-
-  const returnAction = async (id: string, action: "approve_return" | "reject_return" | "receive_return") => {
-    if (!token) return;
-    const restock = action === "receive_return" && window.confirm("Are all returned items inspected and suitable for resale? Choose OK to restock them, or Cancel to receive without adding stock.");
-    if (!window.confirm(action === "approve_return" ? "Approve this return request?" : action === "reject_return" ? "Reject this return request?" : "Confirm that the returned parcel has physically arrived?")) return;
-    setBusyId(id); setError(""); setNotice("");
-    try {
-      const res = await fetch("/api/admin/records", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action, id, restock }) });
-      const data = await res.json(); if (!res.ok) throw new Error(data.error || "Return update failed.");
-      setNotice(action === "receive_return" ? (data.inventoryRestocked ? "Return received; inspected stock restored." : "Return received without restocking.") : "Return request updated.");
-      await load(token, page, query, filter);
-    } catch (e) { setError(e instanceof Error ? e.message : "Return update failed."); } finally { setBusyId(""); }
-  };
-  const recordRefund = async (id: string) => {
-    if (!token) return;
-    const amount = Number(window.prompt("Enter the refund amount in whole rupees. Only enter money already sent back to the customer."));
-    if (!Number.isSafeInteger(amount) || amount <= 0) return;
-    const refundMethod = window.prompt("Refund method: upi, bank_transfer, or cash", "upi") || "";
-    const reference = window.prompt("Enter the actual UPI/bank transaction reference or cash receipt number.") || "";
-    if (!reference.trim() || !["upi", "bank_transfer", "cash"].includes(refundMethod)) { setError("A valid refund method and reference are required."); return; }
-    if (!window.confirm("Confirm this refund has already been sent to the customer?")) return;
-    setBusyId(id); setError(""); setNotice("");
-    try {
-      const res = await fetch("/api/admin/records", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action: "record_refund", id, amountInr: amount, refundMethod, reference }) });
-      const data = await res.json(); if (!res.ok) throw new Error(data.error || "Refund could not be recorded.");
-      setNotice(`Refund recorded. Remaining refundable balance: ₹${Number(data.remainingInr).toLocaleString("en-IN")}.`);
-      await load(token, page, query, filter);
-    } catch (e) { setError(e instanceof Error ? e.message : "Refund recording failed."); } finally { setBusyId(""); }
-  };
-
-  const updateStatus = async (id: string, status: string) => {
-    if (!token || !window.confirm(`Update this ${config.singular} to "${status.replace(/_/g, " ")}"?`)) return;
-    setBusyId(id); setError(""); setNotice("");
-    try {
-      const res = await fetch("/api/admin/records", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: JSON.stringify({ action: config.action, id, status }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Status update failed.");
-      setNotice("Status updated and recorded in the audit log.");
-      await load(token, page, query, filter);
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to update status."); }
-    finally { setBusyId(""); }
+    if (modal.type === "return") {
+      const msg = modal.action === "receive_return"
+        ? (modal.restock ? "Return received; inspected stock restored." : "Return received without restocking.")
+        : "Return request updated.";
+      await submitRecordAction(modal.id, { action: modal.action, id: modal.id, restock: modal.restock }, msg);
+      return;
+    }
+    if (modal.type === "refund") {
+      const amountInr = Number(modal.amount.trim());
+      const reference = modal.reference.trim();
+      if (!Number.isSafeInteger(amountInr) || amountInr <= 0 || !reference) {
+        setError("Enter a valid whole-rupee refund amount and transaction reference.");
+        return;
+      }
+      await submitRecordAction(modal.id, { action: "record_refund", id: modal.id, amountInr, refundMethod: modal.refundMethod, reference }, "Refund recorded in the audit log.");
+      return;
+    }
+    if (modal.type === "status") {
+      await submitRecordAction(modal.id, { action: config.action, id: modal.id, status: modal.status }, "Status updated and recorded in the audit log.");
+    }
   };
 
   const escapeCsvCell = (value: unknown) => {
@@ -223,6 +227,65 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
             <button type="button" onClick={() => setPrintRecord(null)} className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-bold text-gray-700">Done</button>
           </div>
         </div>
+      </div>
+    )}
+    {modal && (
+      <div className="fixed inset-0 z-[12600] flex items-center justify-center bg-black/75 p-4 no-print" role="dialog" aria-modal="true" aria-label="Confirm admin action" onClick={() => setModal(null)}>
+        <form onSubmit={handleModalSubmit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md space-y-4 rounded-2xl border border-[#e9c76b]/40 bg-[var(--surface)] p-6 shadow-2xl">
+          <h2 className="font-serif text-xl font-bold">
+            {modal.type === "cod" ? "Confirm COD Payment" : modal.type === "upi" ? "Verify Manual UPI Payment" : modal.type === "return" ? "Update Return Request" : modal.type === "refund" ? "Record Completed Refund" : "Confirm Status Change"}
+          </h2>
+          {modal.type === "cod" && <p className="text-sm opacity-80">Confirm that the Cash on Delivery amount has been physically collected.</p>}
+          {modal.type === "upi" && (
+            <div className="space-y-3">
+              <label className="block text-xs font-bold">Bank UPI Reference / UTR
+                <input required value={modal.reference} onChange={(e) => setModal({ ...modal, reference: e.target.value })} placeholder="e.g. 435912345678" className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 text-sm" />
+              </label>
+              <label className="block text-xs font-bold">Exact Received Amount (₹)
+                <input required type="number" min="1" step="1" value={modal.amount} onChange={(e) => setModal({ ...modal, amount: e.target.value })} className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 text-sm" />
+              </label>
+            </div>
+          )}
+          {modal.type === "return" && (
+            <div className="space-y-3 text-sm">
+              <p className="opacity-80">
+                {modal.action === "approve_return" ? "Approve this return request?" : modal.action === "reject_return" ? "Reject this return request?" : "Confirm the returned parcel has physically arrived."}
+              </p>
+              {modal.action === "receive_return" && (
+                <label className="flex items-center gap-2 text-xs font-bold">
+                  <input type="checkbox" checked={modal.restock} onChange={(e) => setModal({ ...modal, restock: e.target.checked })} />
+                  All items inspected and safe to restock
+                </label>
+              )}
+            </div>
+          )}
+          {modal.type === "refund" && (
+            <div className="space-y-3">
+              <label className="block text-xs font-bold">Refund Amount Sent (₹)
+                <input required type="number" min="1" step="1" value={modal.amount} onChange={(e) => setModal({ ...modal, amount: e.target.value })} className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 text-sm" />
+              </label>
+              <label className="block text-xs font-bold">Refund Method
+                <select value={modal.refundMethod} onChange={(e) => setModal({ ...modal, refundMethod: e.target.value as "upi" | "bank_transfer" | "cash" })} className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 text-sm">
+                  <option value="upi">UPI</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                  <option value="cash">Cash</option>
+                </select>
+              </label>
+              <label className="block text-xs font-bold">Transaction / Receipt Reference
+                <input required value={modal.reference} onChange={(e) => setModal({ ...modal, reference: e.target.value })} className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 text-sm" />
+              </label>
+            </div>
+          )}
+          {modal.type === "status" && <p className="text-sm opacity-80">Update this {config.singular} to <strong>{modal.status.replace(/_/g, " ")}</strong>?</p>}
+          <div className="flex gap-2 pt-2">
+            <button type="submit" disabled={Boolean(busyId)} className="flex-1 rounded-xl bg-[#143620] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#fff3c0] disabled:opacity-50">
+              {busyId ? "Saving…" : "Confirm"}
+            </button>
+            <button type="button" onClick={() => setModal(null)} className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-xs font-bold">
+              Cancel
+            </button>
+          </div>
+        </form>
       </div>
     )}
   </section>;
