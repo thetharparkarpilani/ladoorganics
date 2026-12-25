@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { isGeminiConfigured } from "@/lib/gemini";
+import { getGeminiProviderStatus, isGeminiConfigured } from "@/lib/gemini";
 import { stripExternalUrls } from "@/lib/community-sanitize";
 import {
   checkBrandSafety,
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
       try {
         const research = await runGroundedWebResearch(prompt);
         totalTokens += research.tokensUsed;
-        const warnings = checkBrandSafety(research.summary);
+        const warnings = [...research.warnings, ...checkBrandSafety(research.summary)];
         let blogDraftPayload: Awaited<ReturnType<typeof generateBlogDraft>>["draft"] | null = null;
         let socialPayloads: Awaited<ReturnType<typeof generateSocialPack>>["items"] = [];
         let communityDraft: { content: string } | null = null;
@@ -449,6 +449,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Apply database migration 047_central_ai_executor.sql on Supabase first." },
         { status: 503, headers }
+      );
+    }
+    const providerStatus = getGeminiProviderStatus(error);
+    if (providerStatus === 429) {
+      return NextResponse.json(
+        {
+          error:
+            "Google Gemini API quota is exhausted (HTTP 429 RESOURCE_EXHAUSTED). Check billing/rate limits at https://aistudio.google.com/rate-limit or wait for quota reset.",
+        },
+        { status: 429, headers }
+      );
+    }
+    if (providerStatus === 401 || providerStatus === 403) {
+      return NextResponse.json(
+        {
+          error:
+            "Google Gemini API key was rejected (HTTP " +
+            providerStatus +
+            "). Verify GEMINI_API_KEY and billing access in Vercel Environment Variables.",
+        },
+        { status: 502, headers }
       );
     }
     console.error("Central AI executor action failed:", error);

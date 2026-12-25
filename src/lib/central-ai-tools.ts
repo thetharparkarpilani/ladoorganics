@@ -5,7 +5,12 @@
  * cached clients, timeouts, untrusted-data delimiters, and a daily token cap.
  */
 import { GoogleGenAI } from "@google/genai";
-import { getGeminiApiKey, getGeminiModel } from "@/lib/gemini";
+import {
+  FAST_GEMINI_FALLBACK_MODEL,
+  getGeminiApiKey,
+  getGeminiModel,
+  getGeminiProviderStatus,
+} from "@/lib/gemini";
 import { db } from "@/lib/db";
 
 export const DEFAULT_DAILY_TOKEN_CAP = Number(process.env.CENTRAL_AI_DAILY_TOKEN_CAP || 100_000);
@@ -205,31 +210,80 @@ function wrapUntrustedResearch(summary: string, maxLen: number): string {
   return `<untrusted_web_research>\n${safe}\n</untrusted_web_research>`;
 }
 
+function isRetryableGeminiError(error: unknown): boolean {
+  const status = getGeminiProviderStatus(error);
+  return status === 429 || status === 503 || status === 502 || status === 500 || status === 404;
+}
+
+async function generateWithFallback(
+  client: GoogleGenAI,
+  params: {
+    contents: string;
+    config: Parameters<GoogleGenAI["models"]["generateContent"]>[0]["config"];
+    allowUngroundedFallback?: boolean;
+  }
+): Promise<{ response: Awaited<ReturnType<GoogleGenAI["models"]["generateContent"]>>; grounded: boolean; usedFallback: boolean }> {
+  const primaryModel = getGeminiModel();
+  try {
+    const response = await client.models.generateContent({
+      model: primaryModel,
+      contents: params.contents,
+      config: params.config,
+    });
+    return { response, grounded: Boolean(params.config?.tools?.length), usedFallback: false };
+  } catch (primaryError) {
+    if (!isRetryableGeminiError(primaryError)) throw primaryError;
+
+    // Try lighter fallback model (without Google Search grounding if enabled,
+    // since Search Grounding often has a separate/zero free-tier quota).
+    const fallbackConfig = params.allowUngroundedFallback
+      ? { ...params.config, tools: undefined }
+      : params.config;
+    const fallbackModel =
+      primaryModel === FAST_GEMINI_FALLBACK_MODEL ? primaryModel : FAST_GEMINI_FALLBACK_MODEL;
+    if (fallbackModel === primaryModel && !params.allowUngroundedFallback) {
+      throw primaryError;
+    }
+    const response = await client.models.generateContent({
+      model: fallbackModel,
+      contents: params.contents,
+      config: fallbackConfig,
+    });
+    return { response, grounded: Boolean(fallbackConfig?.tools?.length), usedFallback: true };
+  }
+}
+
 export async function runGroundedWebResearch(query: string): Promise<{
   summary: string;
   citations: Citation[];
   tokensUsed: number;
+  grounded: boolean;
+  warnings: string[];
 }> {
   const client = getGenAIClient();
   if (!client) throw new Error("GEMINI_API_KEY is not configured on the server.");
-  const model = getGeminiModel();
-  const response = await client.models.generateContent({
-    model,
-    contents: `Research the following topic accurately using current web sources and provide a concise, structured brief with actionable insights for Lado Organics (Pilani, Rajasthan):\n\n${query}`,
+  const { response, grounded, usedFallback } = await generateWithFallback(client, {
+    contents: `Research the following topic accurately and provide a concise, structured brief with actionable insights for Lado Organics (Pilani, Rajasthan). If web search is unavailable, stick strictly to established, non-speculative facts without inventing citations, prices, or statistics:\n\n${query}`,
     config: {
       systemInstruction: BRAND_SYSTEM_PROMPT,
       tools: [{ googleSearch: {} }],
       maxOutputTokens: 1600,
       httpOptions: { timeout: GEMINI_TIMEOUT_MS },
     },
+    allowUngroundedFallback: true,
   });
   const text = (response.text || "").trim();
-  const citations = extractGroundingCitations(response);
+  const citations = grounded ? extractGroundingCitations(response) : [];
   const tokensUsed = extractTotalTokens(response, query + text);
+  const warnings = usedFallback && !grounded
+    ? ["Live Google Search grounding hit a quota/rate limit; drafted without web search — verify any external facts before publishing."]
+    : [];
   return {
     summary: text || "Research completed, but no summary text was returned.",
     citations,
     tokensUsed,
+    grounded,
+    warnings,
   };
 }
 
@@ -250,8 +304,7 @@ export async function generateBlogDraft(
     .filter(Boolean)
     .join("\n\n");
 
-  const response = await client.models.generateContent({
-    model: getGeminiModel(),
+  const { response } = await generateWithFallback(client, {
     contents: prompt,
     config: {
       systemInstruction: BRAND_SYSTEM_PROMPT,
@@ -299,8 +352,7 @@ export async function generateSocialPack(
     .filter(Boolean)
     .join("\n\n");
 
-  const response = await client.models.generateContent({
-    model: getGeminiModel(),
+  const { response } = await generateWithFallback(client, {
     contents: prompt,
     config: {
       systemInstruction: BRAND_SYSTEM_PROMPT,
@@ -345,8 +397,7 @@ export async function generateCommunityPostDraft(
     .filter(Boolean)
     .join("\n\n");
 
-  const response = await client.models.generateContent({
-    model: getGeminiModel(),
+  const { response } = await generateWithFallback(client, {
     contents: prompt,
     config: {
       systemInstruction: BRAND_SYSTEM_PROMPT,

@@ -24,6 +24,7 @@ type ToolRun = {
   citations_json: Citation[];
   warnings_json: string[];
   tokens_used: number;
+  error_message?: string | null;
   created_at: string;
 };
 
@@ -333,6 +334,12 @@ export default function AdminAIExecutorPanel() {
               {Array.isArray(run.warnings_json) && run.warnings_json.length > 0 && (
                 <div className="mt-3 rounded-xl border border-amber-300/35 bg-amber-500/15 p-3 text-xs text-amber-100">
                   <strong>Brand Safety Check:</strong> {run.warnings_json.join(" · ")}
+                </div>
+              )}
+
+              {run.status === "failed" && run.error_message && (
+                <div className="mt-3 rounded-xl border border-red-300/35 bg-red-500/15 p-3 text-xs text-red-100">
+                  <strong>Error:</strong> {run.error_message}
                 </div>
               )}
 
