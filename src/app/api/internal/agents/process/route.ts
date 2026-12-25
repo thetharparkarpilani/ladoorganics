@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
+import { isAuthorizedCronRequest } from "@/lib/internal-auth";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
@@ -25,10 +25,7 @@ type DraftResult = {
 };
 
 function authorized(req: NextRequest): boolean {
-  const expected = process.env.CRON_SECRET || "";
-  const supplied = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (expected.length < 32 || supplied.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
+  return isAuthorizedCronRequest(req);
 }
 
 

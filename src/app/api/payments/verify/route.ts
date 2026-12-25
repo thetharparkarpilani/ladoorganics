@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
         await client.query("ROLLBACK");
         return NextResponse.json({ error: "This order is no longer awaiting payment. Please contact support before retrying." }, { status: 409 });
       }
-      if (Number(payment.amount) !== Number(found.rows[0].amount_inr) * 100) {
+      if (Number(payment.amount) !== Math.round(Number(found.rows[0].amount_inr) * 100)) {
         await client.query("ROLLBACK");
         return NextResponse.json({ error: "The captured amount does not match your order." }, { status: 409 });
       }
@@ -76,8 +76,8 @@ export async function POST(req: NextRequest) {
       }
 
       await client.query(
-        "UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = $1 AND status IN ('pending_confirmation', 'paid') AND payment_status NOT IN ('paid', 'partially_refunded', 'refunded')",
-        [found.rows[0].order_id]
+        "UPDATE orders SET status = 'paid', payment_status = 'paid', gateway_payment_id = COALESCE(gateway_payment_id, $2) WHERE id = $1 AND status IN ('pending_confirmation', 'paid') AND payment_status NOT IN ('paid', 'partially_refunded', 'refunded')",
+        [found.rows[0].order_id, paymentId]
       );
       await client.query("COMMIT");
       waitUntil(triggerAutomationEvent("order_paid", String(paymentId), "system:payment-verification", { orderId: found.rows[0].order_id, orderNumber: found.rows[0].order_number, amountInr: Number(payment.amount) / 100 }).catch((error) => console.error("Paid-order automation failed:", error)));

@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getTrustedInternalOrigin } from "@/lib/internal-auth";
 import { classifyCentralRisk, maxCentralRisk, planCentralAIMission, type CentralRisk } from "@/lib/central-ai-platform";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
@@ -22,7 +23,7 @@ const skillCatalog = [...agentSkillRegistry.list(), ...LADO_CUSTOMER_SKILL_CATAL
 function scheduleMissionWorker(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET || "";
   if (secret.length < 32) return false;
-  const workerUrl = new URL("/api/internal/agents/process", req.url);
+  const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
   after(async () => {
     try {
       const response = await fetch(workerUrl, {

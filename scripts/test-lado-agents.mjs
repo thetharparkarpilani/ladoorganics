@@ -7,6 +7,7 @@ const ui=await readFile(new URL("../src/components/AdminAgentConsole.tsx",import
 const doc=await readFile(new URL("../docs/LADO_AI_AGENT_OPERATING_MODEL.md",import.meta.url),"utf8");
 const scheduler=await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts",import.meta.url),"utf8");
 const workerSource=await readFile(new URL("../src/app/api/internal/agents/process/route.ts",import.meta.url),"utf8");
+const internalAuthSource=await readFile(new URL("../src/lib/internal-auth.ts",import.meta.url),"utf8");
 const keys=[...registry.matchAll(/key:"([a-z0-9-]+)"/g)].map(x=>x[1]);
 assert.equal(keys.length,16);assert.equal(new Set(keys).size,16);assert.ok(keys.includes("central-manager"));
 const scheduledKeys=[...scheduler.matchAll(/"([a-z-]+)":\{title:/g)].map(match=>match[1]);
@@ -67,7 +68,9 @@ assert.ok(!worker.includes('new URL("/api/internal/agents/process"'));
 assert.ok(worker.includes("queueDrainScheduled: false"));
 assert.ok(!worker.includes("https://"));
 assert.ok(!worker.includes("isGeminiConfigured"));
-assert.ok(worker.includes("replace(/^Bearer\\s+/i"));
+assert.ok(worker.includes("isAuthorizedCronRequest(req)"));
+assert.ok(internalAuthSource.includes("/^Bearer\\s+(.+)$/i"));
+assert.ok(internalAuthSource.includes("timingSafeEqual"));
 assert.ok(worker.includes("BEGIN READ ONLY"));
 assert.ok(worker.includes("allowlisted_read_only_database_snapshot"));
 assert.ok(worker.includes("contains_customer_personal_data: false"));

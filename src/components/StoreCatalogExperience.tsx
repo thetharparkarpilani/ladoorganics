@@ -102,7 +102,7 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
             alt=""
             fill
             priority
-            quality={78}
+            quality={75}
             sizes="(max-width: 768px) 100vw, 1280px"
             className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center"
           />
@@ -133,7 +133,6 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
               width={240}
               height={240}
               className="h-full w-full rounded-full object-cover"
-              priority
             />
           </div>
         </header>

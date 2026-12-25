@@ -1,10 +1,13 @@
 import {NextRequest,NextResponse} from "next/server";
 import {db} from "@/lib/db";
 import {getAdminActor} from "@/lib/admin-auth";
+import {enforceRateLimit} from "@/lib/rate-limit";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 type SearchResult={id:string;type:"order"|"customer"|"product";title:string;subtitle:string;href:string;};
 const clean=(value:string|null,max:number)=>String(value||"").trim().replace(/[\u0000-\u001f]/g,"").slice(0,max);
 export async function GET(req:NextRequest){
+ const limited=await enforceRateLimit(req,"admin_search_read",60,300);
+ if(limited)return limited;
  const actor=await getAdminActor(req,"operations");
  if(!actor)return NextResponse.json({error:"Admin search access required."},{status:401,headers:{"Cache-Control":"private,no-store"}});
  const query=clean(req.nextUrl.searchParams.get("q"),80);

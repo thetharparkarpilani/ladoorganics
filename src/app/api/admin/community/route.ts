@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { stripExternalUrls } from "@/lib/community-sanitize";
 import {
   deleteCommunityStorageObject,
@@ -14,6 +15,8 @@ import { waitUntil } from "@vercel/functions";
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_community_read", 60, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "content");
   if (!actor) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
@@ -66,6 +69,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_community_write", 40, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "content");
   if (!actor) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });

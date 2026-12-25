@@ -1,6 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
+import { getTrustedInternalOrigin, isAuthorizedCronRequest } from "@/lib/internal-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { taskRequiresAi } from "@/lib/lado-agent-rules";
 import { executeAutomationWorkflow } from "@/lib/admin-automation";
@@ -30,15 +30,13 @@ const DAILY_CHECKS:Record<string,{title:string;instruction:string}> = {
 };
 
 function authorized(req:NextRequest):boolean{
- const expected=process.env.CRON_SECRET||"";
- const supplied=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
- return expected.length>=32&&supplied.length===expected.length&&timingSafeEqual(Buffer.from(expected),Buffer.from(supplied));
+ return isAuthorizedCronRequest(req);
 }
 
 function dispatchWorker(req:NextRequest){
  const secret=process.env.CRON_SECRET||"";
  if(secret.length<32)return false;
- const url=new URL("/api/internal/agents/process",req.url);
+ const url=new URL("/api/internal/agents/process",getTrustedInternalOrigin(req));
  after(async()=>{
   try{
    const response=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+secret,"cache-control":"no-store"},cache:"no-store",signal:AbortSignal.timeout(110000)});

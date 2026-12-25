@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSessionStatus } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_session_read", 60, 300);
+  if (limited) return limited;
   const { actor, signedInEmail } = await getAdminSessionStatus(req);
   if (!actor) {
     const error = signedInEmail

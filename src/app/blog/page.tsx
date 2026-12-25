@@ -9,6 +9,21 @@ export const metadata: Metadata = {
   description:
     "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
   alternates: { canonical: "/blog" },
+  openGraph: {
+    title: "Journal & Guides | Lado Organics Pilani",
+    description:
+      "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
+    url: "https://ladoorganics.in/blog",
+    type: "website",
+    images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Lado Organics Journal" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Journal & Guides | Lado Organics Pilani",
+    description:
+      "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
+    images: ["/connect-card.png?title=Lado+Organics"],
+  },
 };
 
 type BlogSummary = {

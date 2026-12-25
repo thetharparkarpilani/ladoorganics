@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCustomerIdentity } from "@/lib/customer-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { isMissingCommunitySchemaError, isValidUuid } from "@/lib/community-server";
+import { isAllowedPushEndpoint } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
@@ -94,8 +95,8 @@ export async function POST(req: NextRequest) {
       const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint.trim() : "";
       const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh.trim() : "";
       const authSecret = typeof sub?.keys?.auth === "string" ? sub.keys.auth.trim() : "";
-      if (!endpoint.startsWith("https://") || !p256dh || !authSecret) {
-        return NextResponse.json({ error: "Valid push subscription keys are required." }, { status: 400 });
+      if (!isAllowedPushEndpoint(endpoint) || endpoint.length > 2048 || !p256dh || p256dh.length > 512 || !authSecret || authSecret.length > 256) {
+        return NextResponse.json({ error: "Valid push subscription endpoint and keys are required." }, { status: 400 });
       }
       const userAgent = (req.headers.get("user-agent") || "").slice(0, 240);
       await db.query(

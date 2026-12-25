@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { classifyCentralRisk, maxCentralRisk, planCentralAIMission } from "../src/lib/central-ai-platform.ts";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [planner, migration, approvalMigration, route, ui, page, roadmap, shell, palette, worker, monitor, vercelConfig] = await Promise.all([
+const [planner, migration, approvalMigration, route, ui, page, roadmap, shell, palette, worker, monitor, internalAuth, vercelConfig] = await Promise.all([
   read("src/lib/central-ai-platform.ts"),
   read("db/migrations/042_central_ai_mission_control.sql"),
   read("db/migrations/043_approval_action_fingerprints.sql"),
@@ -15,6 +15,7 @@ const [planner, migration, approvalMigration, route, ui, page, roadmap, shell, p
   read("src/components/AdminCommandPalette.tsx"),
   read("src/app/api/internal/agents/process/route.ts"),
   read("src/app/api/internal/central-ai/monitor/route.ts"),
+  read("src/lib/internal-auth.ts"),
   read("vercel.json"),
 ]);
 
@@ -103,8 +104,9 @@ assert.match(monitor, /central_ai_health_checks/);
 assert.match(monitor, /central_ai_events/);
 assert.match(monitor, /stale_running/);
 assert.match(monitor, /externalActionsTaken: false/);
-assert.ok(monitor.includes('.replace(/^Bearer'));
-assert.ok(monitor.includes('/i, "")'));
+assert.ok(monitor.includes("isAuthorizedCronRequest(req)"));
+assert.ok(internalAuth.includes("/^Bearer\\s+(.+)$/i"));
+assert.ok(internalAuth.includes("timingSafeEqual"));
 assert.equal(JSON.parse(vercelConfig).crons.find((item) => item.path === "/api/internal/central-ai/monitor")?.schedule, "0 1 * * *");
 assert.match(ui, /Generate mission plan/);
 assert.match(ui, /queueMission/);

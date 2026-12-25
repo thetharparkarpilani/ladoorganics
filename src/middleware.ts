@@ -60,6 +60,7 @@ export async function middleware(req: NextRequest) {
           headers: { "Content-Type": "application/json", apikey: supabaseKey },
           body: JSON.stringify({ refresh_token: refreshToken }),
           cache: "no-store",
+          signal: AbortSignal.timeout(8000),
         });
         const tokens = await response.json();
 

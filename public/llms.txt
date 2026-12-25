@@ -17,6 +17,8 @@
 
 ## Experiences, Traceability & Farm Charter
 - [Explore 3D Farm](https://ladoorganics.in/experience-3d): Interactive WebGL tour of the Pilani Gaushala, Bilona churn, solar farm, and Bhunga dwellings.
+- [Farm Experiences & Bhunga Stays](https://ladoorganics.in/experiences): Deep Work Bhunga stays, Tharparkar farm visits, Bilona rituals, and custom Pilani itineraries.
+- [Pilani Journal & Guides](https://ladoorganics.in/blog): Research-backed articles on A2 Bilona ghee, Tharparkar heritage, zero-charcoal dhoop, and regenerative soil.
 - [Batch QR Traceability](https://ladoorganics.in/trace): Public lookup for approved batch records. A lab report link appears only when one has been published for that batch.
 - [Our Heritage Story](https://ladoorganics.in/our-story): Indigenous Tharparkar cattle breeding, ethical calf-first milking, and circular farm practices.
 - [Knowledge Hub](https://ladoorganics.in/knowledge): Guides on A2 Bilona preparation, vermicompost soil ratios, Gau Seva transparency, and FAQs.

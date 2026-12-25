@@ -39,7 +39,7 @@ test("customer skill catalogue distinguishes native handlers from legacy route-r
 });
 
 test("every legacy route-skill catalogue entry is referenced by the concierge deterministic resolver path", async () => {
-  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  const route = (await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
   const legacyRouteIds = LADO_CUSTOMER_LEGACY_ROUTE_RESOLVER_IDS;
   for (const id of legacyRouteIds) {
     assert.ok(route.includes(id), "Missing concierge resolver mapping for " + id);
@@ -207,7 +207,7 @@ test("customer deterministic skill module contains no external AI provider depen
 });
 
 test("concierge uses deterministic skills and avoids a second model call for follow-up suggestions", async () => {
-  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  const route = (await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
   assert.match(route, /executeLadoCustomerSkill/);
   assert.ok(route.includes('const keywordMatch = !otherScript\n    ? await dispatchLadoCustomerSkillResolver("customer.knowledge.keyword_fallback"'));
   assert.ok(route.indexOf("const keywordMatch =") < route.indexOf("generateGeminiReply({"));
@@ -217,7 +217,7 @@ test("concierge uses deterministic skills and avoids a second model call for fol
 });
 
 test("concierge tags existing deterministic resolvers and marks only advanced generation external", async () => {
-  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  const route = (await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
   for (const id of [
     "customer.conversation.intent",
     "customer.product.price_lookup",
@@ -246,7 +246,7 @@ test("concierge tags existing deterministic resolvers and marks only advanced ge
 
 test("deterministic customer skill module has no model provider dependency and runs before model fallback", async () => {
   const skillModule = await readFile(new URL("../src/lib/lado-customer-skills.ts", import.meta.url), "utf8");
-  const route = await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8");
+  const route = (await readFile(new URL("../src/app/api/concierge/route.ts", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
   assert.doesNotMatch(skillModule, /OpenAI|Gemini|api[_-]?key|fetch\s*\(/i);
   const providerIndex = route.indexOf("generateGeminiReply({");
   assert.ok(providerIndex > 0);

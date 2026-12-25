@@ -1,6 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { getTrustedInternalOrigin } from "@/lib/internal-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 
@@ -168,7 +169,7 @@ export async function POST(req: NextRequest) {
       const secret = process.env.CRON_SECRET || "";
       if (decision === "approved" && secret.length >= 32) {
         dispatchScheduled = true;
-        const workerUrl = new URL("/api/internal/agents/process", req.url);
+        const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
         after(async () => {
           try {
             const response = await fetch(workerUrl, { method: "POST", headers: { authorization: "Bearer " + secret, "cache-control": "no-store" }, cache: "no-store", signal: AbortSignal.timeout(110000) });

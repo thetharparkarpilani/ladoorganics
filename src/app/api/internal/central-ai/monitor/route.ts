@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
+import { isAuthorizedCronRequest } from "@/lib/internal-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,10 +8,7 @@ export const maxDuration = 30;
 const headers = { "Cache-Control": "no-store" };
 
 function authorized(req: NextRequest): boolean {
-  const expected = process.env.CRON_SECRET || "";
-  const supplied = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  return expected.length >= 32 && supplied.length === expected.length &&
-    timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
+  return isAuthorizedCronRequest(req);
 }
 
 async function monitor(req: NextRequest) {

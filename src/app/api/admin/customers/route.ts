@@ -21,10 +21,20 @@ export async function GET(req: NextRequest) {
     const count = await db.query(`SELECT COUNT(*)::int AS total FROM users u ${where}`, values);
     const rows = await db.query(
       `SELECT u.id, u.full_name, u.email, u.role,
-        (SELECT COUNT(*)::int FROM orders o WHERE lower(o.guest_email) = lower(u.email)) AS order_count,
-        (SELECT COALESCE(SUM(o.total_inr),0)::bigint FROM orders o WHERE lower(o.guest_email) = lower(u.email) AND o.status NOT IN ('cancelled','refunded')) AS order_value_inr,
-        (SELECT MAX(o.created_at) FROM orders o WHERE lower(o.guest_email) = lower(u.email)) AS last_order_at
-       FROM users u ${where}
+        COALESCE(agg.order_count, 0)::int AS order_count,
+        COALESCE(agg.order_value_inr, 0)::bigint AS order_value_inr,
+        agg.last_order_at
+       FROM users u
+       LEFT JOIN (
+         SELECT o.user_id,
+           COUNT(*)::int AS order_count,
+           COALESCE(SUM(o.total_inr) FILTER (WHERE o.status NOT IN ('cancelled','refunded')), 0)::bigint AS order_value_inr,
+           MAX(o.created_at) AS last_order_at
+         FROM orders o
+         WHERE o.user_id IS NOT NULL
+         GROUP BY o.user_id
+       ) agg ON agg.user_id = u.id
+       ${where}
        ORDER BY u.full_name ASC NULLS LAST, u.email ASC
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, pageSize, (page - 1) * pageSize]

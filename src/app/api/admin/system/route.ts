@@ -1,11 +1,13 @@
 import {NextRequest,NextResponse} from "next/server";
 import {db} from "@/lib/db";
 import {getAdminActor} from "@/lib/admin-auth";
+import {enforceRateLimit} from "@/lib/rate-limit";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 export async function GET(req:NextRequest){
+ const limited=await enforceRateLimit(req,"admin_system_read",30,300);if(limited)return limited;
  const actor=await getAdminActor(req,"staff");if(!actor)return NextResponse.json({error:"Owner or manager access required."},{status:401});
  const checks:Record<string,{status:"ready"|"missing"|"degraded";detail:string}>={};
- try{const r=await db.query("SELECT NOW() AS checked_at,current_setting('server_version_num') AS postgres_version");checks.database={status:"ready",detail:"PostgreSQL reachable; version "+String(r.rows[0].postgres_version)+". Checked "+new Date(r.rows[0].checked_at).toISOString()};}
+ try{const r=await db.query("SELECT NOW() AS checked_at");checks.database={status:"ready",detail:"PostgreSQL reachable. Checked "+new Date(r.rows[0].checked_at).toISOString()};}
  catch{checks.database={status:"degraded",detail:"Database connection failed. Check DATABASE_URL and certificate settings in the deployment environment."};}
  try {
   const agents=await db.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled)::int AS enabled,COUNT(*) FILTER (WHERE runtime_ready)::int AS ready FROM public.lado_agents");

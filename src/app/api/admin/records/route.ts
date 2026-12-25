@@ -242,9 +242,9 @@ export async function POST(req: NextRequest) {
           await client.query("ROLLBACK");
           return NextResponse.json({ error: "A shipped, delivered or refunded order cannot be cancelled here. Contact the owner to resolve it." }, { status: 409 });
         }
-        if (status === "cancelled" && current.rows[0].payment_status === "paid") {
+        if (status === "cancelled" && ["paid", "partially_refunded", "refunded", "payment_submitted"].includes(String(current.rows[0].payment_status))) {
           await client.query("ROLLBACK");
-          return NextResponse.json({ error: "This order has already been paid. Resolve the refund or return first; stock will not be restored automatically." }, { status: 409 });
+          return NextResponse.json({ error: "This order has a recorded or submitted payment. Resolve payment verification or refund first; stock will not be restored automatically." }, { status: 409 });
         }
         if (status === "cancelled" && previousStatus !== "cancelled") {
           const released = await client.query(

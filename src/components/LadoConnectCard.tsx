@@ -155,7 +155,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
       <div className="lado-connect-layout">
         <section className="lado-connect-intro">
           <p className="lado-connect-overline">A DIRECT CONNECTION TO OUR FARM</p>
-          <h1>Tradition, goodness<br /><em>and the Lado story.</em></h1>
+          <h2 className="lado-connect-headline">Tradition, goodness<br /><em>and the Lado story.</em></h2>
           <p className="lado-connect-description">Send the Lado card to a friend in one tap. They can open it to message our team, find our Pilani farm, explore the 3D tour, discover our products and follow our journey.</p>
 
           <section className="lado-connect-share-panel" aria-label="Share Lado Organics">
