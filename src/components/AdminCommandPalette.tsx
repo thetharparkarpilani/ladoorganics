@@ -15,6 +15,7 @@ const commands = [
   { href: "/admin/communications", title: "Communications", group: "Relationships", keywords: "email messages templates" },
   { href: "/admin/support", title: "Support centre", group: "Relationships", keywords: "tickets help complaints" },
   { href: "/admin/analytics", title: "Business analytics", group: "Intelligence", keywords: "reports revenue trends" },
+  { href: "/admin/ai", title: "Central AI Workspace", group: "Intelligence", keywords: "chat assistant central ai workspace" },
   { href: "/admin/agents", title: "Lado Central AI agents", group: "Intelligence", keywords: "agents automation tasks approvals" },
   { href: "/admin/ai/mission-control", title: "AI Mission Control", group: "Intelligence", keywords: "missions planning knowledge policies integrations events" },
   { href: "/admin/developer-studio", title: "Developer Studio", group: "Intelligence", keywords: "github repository branches pull requests CI builds engineering code" },
@@ -58,15 +59,15 @@ export default function AdminCommandPalette() {
 
   useEffect(() => {
     if (!pathname?.startsWith("/admin")) return;
-    try {
-      const next = [pathname, ...recent.filter((route) => route !== pathname)].slice(0, 6);
-      setRecent(next);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-    } catch {
-      // Recent navigation is an optional local convenience.
-    }
-  // The route is the only trigger; recent is read from the current state to preserve order.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    setRecent((prev) => {
+      const next = [pathname, ...prev.filter((route) => route !== pathname)].slice(0, 6);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // Recent navigation is an optional local convenience.
+      }
+      return next;
+    });
   }, [pathname]);
 
   useEffect(() => {

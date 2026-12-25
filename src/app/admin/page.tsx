@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { getAdminClientToken, STAFF_SESSION_TOKEN } from "@/lib/admin-client";
 
 const AdminNotificationCentre = dynamic(() => import("@/components/AdminNotificationCentre"), { ssr: false, loading: () => <div className="rounded-2xl border border-white/10 bg-white/[.035] p-6 text-sm text-white/50">Loading request centre…</div> });
@@ -32,6 +33,7 @@ const workspaces = [
 ];
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,7 +68,7 @@ export default function AdminDashboardPage() {
         if (!role) throw new Error("Your staff account does not have an assigned role.");
         const destinations: Record<string, string> = { orders: "/admin/orders", inventory: "/admin/inventory", support: "/admin/support", content: "/admin/content", communications: "/admin/communications", viewer: "/admin/analytics" };
         if (role !== "owner" && role !== "manager") {
-          window.location.replace(destinations[role] || "/login?next=/admin");
+          router.replace(destinations[role] || "/login?next=/admin");
           return;
         }
         const token = await getAdminClientToken();

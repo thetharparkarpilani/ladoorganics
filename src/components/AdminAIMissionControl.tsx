@@ -46,7 +46,13 @@ export default function AdminAIMissionControl() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(timer); }, [load]);
+  const hasActiveTasks = Boolean(summary && (Number(summary.tasks.queued || 0) > 0 || Number(summary.tasks.running || 0) > 0));
+  useEffect(() => {
+    void load();
+    const intervalMs = hasActiveTasks ? 8000 : 60000;
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [load, hasActiveTasks]);
 
   const planMission = async (event: FormEvent) => {
     event.preventDefault();

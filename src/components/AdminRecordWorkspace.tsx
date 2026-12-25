@@ -33,6 +33,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const [notice, setNotice] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [printRecord, setPrintRecord] = useState<RecordItem | null>(null);
   const [totalRecords, setTotalRecords] = useState(0);
 
   useEffect(() => { const initial = new URLSearchParams(window.location.search).get("search"); if (initial) setQuery(initial); }, []);
@@ -192,9 +193,37 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
         {kind === "orders" && r.return_status === "requested" && <><button onClick={() => void returnAction(r.id, "approve_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Approve return</button><button onClick={() => void returnAction(r.id, "reject_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Reject return</button></>}
         {kind === "orders" && r.return_status === "approved" && <button onClick={() => void returnAction(r.id, "receive_return")} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Mark return received</button>}
         {kind === "orders" && ["paid", "partially_refunded"].includes(r.payment_status || "") && Number(r.refunded_inr || 0) < Number(r.total_inr || 0) && <button onClick={() => void recordRefund(r.id)} disabled={busyId === r.id} className="rounded-lg border px-3 py-2 text-xs font-bold">Record completed refund</button>}
-        {contact(r) && <a href={`mailto:${contact(r)}?subject=${encodeURIComponent("Your Lado Organics request")}&body=${encodeURIComponent(msg)}`} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Email</a>}{phoneDigits && <a href={`https://wa.me/${phoneDigits.length===10?"91":""}${phoneDigits}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#143620] px-3 py-2 text-xs font-bold text-[#faf4e6]">WhatsApp Update</a>}<button onClick={() => { void navigator.clipboard.writeText(r.id); setNotice("Record ID copied."); }} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Copy ID</button></div>
+        {contact(r) && <a href={`mailto:${contact(r)}?subject=${encodeURIComponent("Your Lado Organics request")}&body=${encodeURIComponent(msg)}`} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Email</a>}{phoneDigits && <a href={`https://wa.me/${phoneDigits.length===10?"91":""}${phoneDigits}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#143620] px-3 py-2 text-xs font-bold text-[#faf4e6]">WhatsApp Update</a>}{kind === "orders" && <button type="button" onClick={() => setPrintRecord(r)} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Packing Slip</button>}<button onClick={() => { void navigator.clipboard.writeText(r.id); setNotice("Record ID copied."); }} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-bold">Copy ID</button></div>
       </article>;
     })}</div>}
-    <div className="flex items-center justify-between border-t border-[var(--border)] pt-4"><button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1 || loading} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm disabled:opacity-40">Previous</button><span className="text-xs opacity-60">Page {page} of {totalPages} · {totalRecords} records</span><button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages || loading} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm disabled:opacity-40">Next</button></div>
+    <div className="flex items-center justify-between border-t border-[var(--border)] pt-4 no-print"><button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1 || loading} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm disabled:opacity-40">Previous</button><span className="text-xs opacity-60">Page {page} of {totalPages} · {totalRecords} records</span><button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages || loading} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm disabled:opacity-40">Next</button></div>
+    {printRecord && (
+      <div className="fixed inset-0 z-[12500] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Order packing slip" onClick={() => setPrintRecord(null)}>
+        <div className="lado-print-slip w-full max-w-lg rounded-2xl border border-[var(--border)] bg-white p-6 text-[#102a1b] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">Lado Organics · Pilani, Rajasthan</p>
+              <h2 className="mt-1 font-serif text-2xl font-bold">Packing Slip</h2>
+              <p className="mt-1 font-mono text-xs text-gray-600">{printRecord.order_number || printRecord.id}</p>
+            </div>
+            <button type="button" onClick={() => setPrintRecord(null)} className="no-print rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-700">Close</button>
+          </div>
+          <div className="mt-4 space-y-2 text-sm">
+            <p><strong>Customer:</strong> {printRecord.guest_name || "Customer"}</p>
+            <p><strong>Phone:</strong> {printRecord.guest_phone || "—"}</p>
+            <p><strong>Email:</strong> {printRecord.guest_email || "—"}</p>
+            <p><strong>Shipping Address:</strong> {printRecord.shipping_summary || "Not provided"}</p>
+            <p><strong>Payment:</strong> {(printRecord.payment_method || "—").replace(/_/g, " ")} · {(printRecord.payment_status || "—").replace(/_/g, " ")}</p>
+            <p><strong>Order Total:</strong> {money(printRecord.total_inr)}</p>
+            <p><strong>Order Date:</strong> {date(printRecord.created_at)}</p>
+            <p><strong>Status:</strong> {printRecord.status.replace(/_/g, " ")}</p>
+          </div>
+          <div className="no-print mt-6 flex gap-2 border-t border-gray-200 pt-4">
+            <button type="button" onClick={() => window.print()} className="flex-1 rounded-xl bg-[#102a1b] px-4 py-2.5 text-sm font-bold text-[#fff3c0]">Print Packing Slip</button>
+            <button type="button" onClick={() => setPrintRecord(null)} className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-bold text-gray-700">Done</button>
+          </div>
+        </div>
+      </div>
+    )}
   </section>;
 }
