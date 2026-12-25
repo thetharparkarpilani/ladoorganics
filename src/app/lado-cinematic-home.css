@@ -160,7 +160,7 @@
   margin: -6px 0;
   border-radius: 50%;
   border: 2px solid #ffe885;
-  background: radial-gradient(circle at 35% 30%, #fffdf7, #f4e2b3);
+  background: #ffffff;
   box-shadow:
     0 0 10px rgba(255, 232, 133, 0.78),
     0 0 22px rgba(244, 200, 82, 0.42),
@@ -223,9 +223,57 @@
 
 
 .lado-cine-crest-link img {
-  width: 54px;
-  height: 54px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  padding: 3px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.lado-cine-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 199, 107, 0.42);
+  background: rgba(255, 250, 240, 0.08);
+  color: #fff3c0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.lado-cine-theme-toggle:hover {
+  background: rgba(233, 199, 107, 0.2);
+  border-color: rgba(255, 232, 152, 0.72);
+}
+
+.lado-cine-theme-toggle.is-night {
+  background: rgba(233, 199, 107, 0.18);
+  border-color: rgba(244, 212, 124, 0.7);
+}
+
+.lado-cine-drawer-theme-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 16px;
+  margin-top: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(233, 199, 107, 0.34);
+  background: rgba(233, 199, 107, 0.12);
+  color: #fff3c0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .lado-cine-crest-fallback {

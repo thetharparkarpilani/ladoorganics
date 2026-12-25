@@ -538,7 +538,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="lado-cine-home">
+    <div className={`lado-cine-home ${heroMode === "night" ? "is-night" : "is-morning"}`}>
       <CinematicSvgDefs />
       <a href="#main-content" className="lado-skip-link lado-cine-skip">Skip to content</a>
       <AmbientFarmFlyers mode={heroMode} />
@@ -558,10 +558,6 @@ export default function HomePage() {
             <Link href="/community" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavCommunityIcon size={18} /></span>
               <span>{copy.community}</span>
-            </Link>
-            <Link href="/experiences" className="lado-cine-nav-item">
-              <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
-              <span>Experiences</span>
             </Link>
             <Link href="/our-story" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavFarmIcon size={18} /></span>
@@ -599,6 +595,10 @@ export default function HomePage() {
           </Link>
 
           <div className="lado-cine-nav-group is-right">
+            <Link href="/experiences" className="lado-cine-nav-item">
+              <span className="lado-cine-nav-icon-ring"><PilaniSunOrbIcon size={18} /></span>
+              <span>Experiences</span>
+            </Link>
             <Link href="/trace" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavTraceIcon size={18} /></span>
               <span>{copy.trace}</span>
@@ -617,6 +617,17 @@ export default function HomePage() {
                 <span className="lado-cine-bag-count">{itemCount}</span>
               </span>
               <span>{copy.bag}</span>
+            </button>
+            <button
+              type="button"
+              className={`lado-cine-theme-toggle ${heroMode === "night" ? "is-night" : ""}`}
+              aria-pressed={heroMode === "night"}
+              aria-label={heroMode === "night" ? "Switch to light morning mode" : "Switch to dark night mode"}
+              title={heroMode === "night" ? "Light mode" : "Dark mode"}
+              onClick={() => setHeroMode((prev) => (prev === "morning" ? "night" : "morning"))}
+            >
+              {heroMode === "night" ? <PilaniSunOrbIcon size={14} /> : <PilaniMoonOrbIcon size={14} />}
+              <span>{heroMode === "night" ? "Light" : "Dark"}</span>
             </button>
             <div className="lado-cine-locale-wrap">
               <label className="sr-only" htmlFor="lado-cine-locale">Choose language</label>
@@ -675,6 +686,15 @@ export default function HomePage() {
               <option value="ma">मारवाड़ी</option>
             </select>
           </div>
+          <button
+            type="button"
+            className="lado-cine-drawer-theme-btn"
+            aria-pressed={heroMode === "night"}
+            onClick={() => setHeroMode((prev) => (prev === "morning" ? "night" : "morning"))}
+          >
+            {heroMode === "night" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            <span>{heroMode === "night" ? "☀" : "☾"}</span>
+          </button>
         </nav>
       )}
 
