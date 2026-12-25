@@ -87,3 +87,52 @@ body :is(.store-page, .product-detail-page, .lado-story-page, .lado-trace-page, 
 @media (prefers-reduced-motion: reduce) {
   .lado-cow-track, .lado-cow * { animation: none !important; }
 }
+
+/* ---------- premium photo finish ----------
+   CSS only: no new downloads, no filters on large images (filters repaint on scroll and cause lag).
+   A gradient sits on a separate layer, the gold frame is a border, and the zoom uses transform only. */
+.lado-cine-card-media,
+.lado-cine-spotlight-media,
+.lado-stay-photo,
+.lado-cine-teaser-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+}
+.lado-cine-card-media::after,
+.lado-cine-spotlight-media::after,
+.lado-stay-photo::after,
+.lado-cine-teaser-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(233, 199, 107, 0.45), inset 0 -60px 80px -40px rgba(8, 26, 16, 0.38);
+  background: radial-gradient(ellipse at 30% 0%, rgba(255, 243, 192, 0.18), transparent 60%);
+}
+.lado-cine-card-media img,
+.lado-cine-spotlight-media img,
+.lado-stay-photo img,
+.lado-cine-teaser-photo img {
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: auto;
+}
+.lado-cine-product-card:hover .lado-cine-card-media img,
+.lado-cine-spotlight-pedestal:hover .lado-cine-spotlight-media img,
+.lado-stay-photo:hover img {
+  transform: scale(1.035);
+}
+/* Dark mode is not used here; the card photo keeps warm cream behind packshots. */
+.lado-cine-card-media { background: radial-gradient(circle at 50% 35%, #fffaf0, #f1e6c9 80%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lado-cine-card-media img,
+  .lado-cine-spotlight-media img,
+  .lado-stay-photo img { transition: none; }
+  .lado-cine-product-card:hover .lado-cine-card-media img,
+  .lado-cine-spotlight-pedestal:hover .lado-cine-spotlight-media img,
+  .lado-stay-photo:hover img { transform: none; }
+}
