@@ -10,14 +10,18 @@ import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import ShareButton from "@/components/ShareButton";
 import styles from "./Cinematic3DExperience.module.css";
-import {
-  mountLadoWorld,
-  type FarmActivityId,
-  type FarmAtmosphere,
-  type LadoProductKind,
-  type LadoWorldController,
-  type ProjectedHotspot,
-} from "./LadoWorldEngine";
+import { mountLadoWorldAdapter } from "./world3d/mountWorld";
+import { useFarmAudio } from "./world3d/useFarmAudio";
+import FarmMinimap from "./world3d/FarmMinimap";
+import type {
+  EngineTelemetry,
+  FarmActivityId,
+  FarmAtmosphere,
+  LadoProductKind,
+  LadoWorldAdapter,
+  ProjectedHotspot,
+  QualityPreset,
+} from "./world3d/types";
 
 type StationInfo = {
   id: Exclude<FarmActivityId, "overview">;
@@ -199,6 +203,14 @@ export default function Cinematic3DExperience() {
 
   const [activeStation, setActiveStation] = useState<FarmActivityId>("overview");
   const [atmosphere, setAtmosphere] = useState<FarmAtmosphere>("morning");
+  const [qualityPreset, setQualityPreset] = useState<QualityPreset>("auto");
+  const [preferLegacy, setPreferLegacy] = useState(false);
+  const [activeBackend, setActiveBackend] = useState<"three-webgl2" | "legacy-webgl1">("three-webgl2");
+  const [canvasNonce, setCanvasNonce] = useState(0);
+  const [showTelemetry, setShowTelemetry] = useState(false);
+  const [telemetry, setTelemetry] = useState<EngineTelemetry | null>(null);
+  const [contextNotice, setContextNotice] = useState("");
+  const contextTimerRef = useRef<number | null>(null);
   const [autoTour, setAutoTour] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(true);
   const [actionFeedback, setActionFeedback] = useState("");
@@ -206,8 +218,10 @@ export default function Cinematic3DExperience() {
   const [fallbackMessage, setFallbackMessage] = useState("");
   const [sceneReady, setSceneReady] = useState(false);
 
+  const audio = useFarmAudio(atmosphere, locale);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const controllerRef = useRef<LadoWorldController | null>(null);
+  const controllerRef = useRef<LadoWorldAdapter | null>(null);
   const pinRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const dockTrackRef = useRef<HTMLDivElement>(null);
   const activeStationRef = useRef<FarmActivityId>("overview");
@@ -275,41 +289,40 @@ export default function Cinematic3DExperience() {
   );
 
   const playBellTone = useCallback(() => {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(784, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(523.25, ctx.currentTime + 0.65);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.85);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.88);
-    } catch {
-      // Audio optional
-    }
-  }, []);
+    audio.playBell();
+  }, [audio]);
 
-  // Mount WebGL 3D Farm Engine
+  // Mount Three.js WebGL2 PBR Engine; auto-switch to a fresh <canvas> with Legacy WebGL1 if WebGL2 fails
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let active = true;
+    const clearContextTimer = () => {
+      if (contextTimerRef.current !== null) {
+        window.clearTimeout(contextTimerRef.current);
+        contextTimerRef.current = null;
+      }
+    };
     const fail = (error: Error) => {
       console.error("Lado 3D scene could not continue:", error);
-      if (active) {
-        setFallbackMessage(error.message);
-        setFallback(true);
-        setSceneReady(true);
+      if (!active) return;
+      // If Three.js WebGL2 failed, retry once on a brand-new canvas using Legacy WebGL1.
+      if (!preferLegacy) {
+        console.warn("Switching to fresh canvas with Legacy WebGL1 fallback.");
+        setFallback(false);
+        setFallbackMessage("");
+        setPreferLegacy(true);
+        setCanvasNonce((n) => n + 1);
+        return;
       }
+      setFallbackMessage(error.message);
+      setFallback(true);
+      setSceneReady(true);
     };
     setFallback(false);
     setFallbackMessage("");
+    setContextNotice("");
+    setTelemetry(null);
 
     const handleHotspots = (projected: ProjectedHotspot[]) => {
       const current = activeStationRef.current;
@@ -331,8 +344,33 @@ export default function Cinematic3DExperience() {
     };
 
     try {
-      const controller = mountLadoWorld(canvas, selectedKind, fail, handleHotspots);
+      const controller = mountLadoWorldAdapter(
+        canvas,
+        selectedKind,
+        qualityPreset,
+        {
+          onFailure: fail,
+          onHotspotsFrame: handleHotspots,
+          onTelemetry: (stats) => {
+            if (active) setTelemetry(stats);
+          },
+          onContextStatus: (status) => {
+            if (!active) return;
+            clearContextTimer();
+            if (status === "lost") {
+              setContextNotice("Graphics context paused — waiting for GPU restore…");
+            } else if (status === "restored") {
+              setContextNotice("Graphics context restored.");
+              contextTimerRef.current = window.setTimeout(() => {
+                if (active) setContextNotice("");
+              }, 2400);
+            }
+          },
+        },
+        preferLegacy
+      );
       controllerRef.current = controller;
+      setActiveBackend(controller.backend);
       controller.setAtmosphere(atmosphere);
       if (activeStation !== "overview") controller.setActivity(activeStation);
       if (autoTour) controller.setAutoTour(true);
@@ -343,12 +381,17 @@ export default function Cinematic3DExperience() {
 
     return () => {
       active = false;
+      clearContextTimer();
       controllerRef.current?.dispose();
       controllerRef.current = null;
     };
-    // Mount WebGL world once per canvas lifecycle
+    // Remount only when user switches renderer backend or retries on a fresh canvas
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [preferLegacy, canvasNonce]);
+
+  useEffect(() => {
+    controllerRef.current?.setQuality?.(qualityPreset);
+  }, [qualityPreset]);
 
   useEffect(() => {
     controllerRef.current?.setProductFocus(selectedKind);
@@ -371,6 +414,30 @@ export default function Cinematic3DExperience() {
         }
       })
       .catch(() => setCatalogState("error"));
+  }, []);
+
+  // Keyboard number shortcuts (0 = overview, 1-6 = stations) for accessible quick navigation
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "0") {
+        setAutoTour(false);
+        setActionFeedback("");
+        setActiveStation("overview");
+        controllerRef.current?.setActivity("overview");
+      } else if (/^[1-6]$/.test(event.key)) {
+        const station = FARM_STATIONS[Number(event.key) - 1];
+        if (!station) return;
+        setAutoTour(false);
+        setActionFeedback("");
+        setActiveStation(station.id);
+        controllerRef.current?.setActivity(station.id);
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
   }, []);
 
   const selectActivity = (id: FarmActivityId) => {
@@ -474,6 +541,7 @@ export default function Cinematic3DExperience() {
           <div className={styles.canvasFrame}>
             {!fallback ? (
               <canvas
+                key={`${preferLegacy ? "legacy" : "three"}-${canvasNonce}`}
                 ref={canvasRef}
                 className={styles.canvas}
                 aria-label="Interactive three-dimensional Lado farm landscape with Rajasthani main gate, logos, and live farm activities. Drag to orbit, scroll to zoom, or focus this scene and use the arrow keys. Press Home to reset the view."
@@ -532,7 +600,13 @@ export default function Cinematic3DExperience() {
             </p>
           </div>
 
-          {/* Atmosphere & Camera Zoom Controls */}
+          {contextNotice && (
+            <div className={styles.contextBanner} role="status" aria-live="polite">
+              {contextNotice}
+            </div>
+          )}
+
+          {/* Atmosphere, Quality, Audio, Telemetry & Camera Controls */}
           <div className={styles.worldControls}>
             <div className={styles.atmosphereBar} role="group" aria-label="Time of day lighting">
               <button
@@ -563,7 +637,91 @@ export default function Cinematic3DExperience() {
               <button type="button" onClick={() => controllerRef.current?.zoomBy(1.6)} aria-label="Zoom out">－</button>
               <button type="button" onClick={() => selectActivity("overview")}>Reset</button>
             </div>
+            <div className={styles.hudUtilityRow} role="group" aria-label="3D graphics and audio controls">
+              <button
+                type="button"
+                className={`${styles.hudPill} ${audio.enabled ? styles.hudPillActive : ""}`}
+                onClick={audio.toggleAmbient}
+                aria-pressed={audio.enabled}
+                aria-label={audio.enabled ? "Mute ambient farm sound" : "Enable ambient farm sound"}
+              >
+                {audio.enabled ? "🔊 Sound" : "🔇 Sound"}
+              </button>
+              {audio.enabled && (
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={audio.volume}
+                  aria-label="Ambient audio volume"
+                  className={styles.hudVolume}
+                  onChange={(e) => audio.setVolume(Number(e.target.value))}
+                />
+              )}
+              <select
+                aria-label="Graphics quality profile"
+                className={styles.hudSelect}
+                value={qualityPreset}
+                onChange={(e) => setQualityPreset(e.target.value as QualityPreset)}
+                disabled={activeBackend === "legacy-webgl1"}
+              >
+                <option value="auto">Auto</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <button
+                type="button"
+                className={`${styles.hudPill} ${showTelemetry ? styles.hudPillActive : ""}`}
+                onClick={() => setShowTelemetry((v) => !v)}
+                aria-pressed={showTelemetry}
+                aria-label="Toggle 3D performance metrics"
+              >
+                📊 Stats
+              </button>
+              <button
+                type="button"
+                className={`${styles.hudPill} ${activeBackend === "legacy-webgl1" ? styles.hudPillActive : ""}`}
+                aria-pressed={activeBackend === "legacy-webgl1"}
+                onClick={() => {
+                  setFallback(false);
+                  setFallbackMessage("");
+                  setSceneReady(false);
+                  setPreferLegacy((v) => !v);
+                  setCanvasNonce((n) => n + 1);
+                }}
+                title="Switch between Three.js PBR WebGL2 and Legacy WebGL1 renderer"
+              >
+                {activeBackend === "legacy-webgl1" ? "Legacy GL" : "PBR 2.0"}
+              </button>
+            </div>
+            {showTelemetry && (
+              <div className={styles.telemetryBox} role="status" aria-live="off">
+                {activeBackend === "legacy-webgl1" ? (
+                  <span>Renderer: legacy-webgl1 (fallback)</span>
+                ) : telemetry ? (
+                  <>
+                    <div>{telemetry.backend} · {telemetry.quality.toUpperCase()} · {telemetry.dpr.toFixed(2)}× DPR</div>
+                    <div>{telemetry.fps} FPS · {telemetry.drawCalls} calls · {(telemetry.triangles / 1000).toFixed(1)}k tris</div>
+                    <div>Geo {telemetry.geometries} · Tex {telemetry.textures}</div>
+                  </>
+                ) : (
+                  <span>Sampling GPU metrics…</span>
+                )}
+              </div>
+            )}
           </div>
+
+          {!fallback && activeBackend === "three-webgl2" && (
+            <div className={styles.minimapWrap}>
+              <FarmMinimap
+                activeStation={activeStation}
+                cameraYawRad={telemetry?.cameraYawRad ?? 0}
+                onSelectStation={selectActivity}
+              />
+            </div>
+          )}
 
           {/* Compact Collapsible Station Card (keeps 3D farm unobstructed) */}
           {infoExpanded ? (
@@ -590,6 +748,20 @@ export default function Cinematic3DExperience() {
                 <button type="button" className={styles.activityActionBtn} onClick={handleStationAction}>
                   {activeStationInfo.actionLabel[locale]}
                 </button>
+                <button
+                  type="button"
+                  className={styles.nextStationBtn}
+                  onClick={() =>
+                    audio.speaking
+                      ? audio.stopNarration()
+                      : audio.narrate(
+                          `${activeStationInfo.title[locale]}. ${activeStationInfo.description[locale]}`
+                        )
+                  }
+                  aria-pressed={audio.speaking}
+                >
+                  {audio.speaking ? "■ Stop" : "🗣 Listen"}
+                </button>
                 <Link href={activeStationInfo.href} className={styles.activityLink}>
                   {activeStationInfo.ctaLabel[locale]} ↗
                 </Link>
@@ -615,7 +787,7 @@ export default function Cinematic3DExperience() {
           )}
 
           <div className={styles.sceneCaption}>
-            <span>DRAG TO ORBIT · SCROLL TO ZOOM · ARROW KEYS + HOME TO RESET</span>
+            <span>DRAG TO ORBIT · SCROLL TO ZOOM · ARROWS / WASD · KEYS 1–6 · HOME TO RESET</span>
           </div>
 
           {/* Bottom Interactive Activity Tour Dock — Left/Right controls + horizontal scroll */}
