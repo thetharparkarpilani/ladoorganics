@@ -135,7 +135,7 @@ export function runCommerceAgent(input: AgentTaskInput, now: number): AgentTaskR
       );
 
       return makeResult(
-        `${items.length} active variants checked; ${zero.length} out of stock; ${critical.length} critical (1–2); ${low.length} low (3–5); health ${healthScore}/100.`,
+        `${items.length} active variants checked; ${zero.length} out of stock; ${critical.length} critical (1–2); ${low.length} low stock (3–5); health ${healthScore}/100.`,
         [
           `Stock Health Score: ${healthScore}/100 (${healthyCount}/${items.length} variants healthy)`,
           "",

@@ -51,7 +51,7 @@ const inv = run("inventory-manager", {
     { name_en: "Pure Kechua Khad", label: "5kg", sku: "KHAD-5", stock_qty: 4 },
   ],
 });
-assert.match(inv.summary, /1 out of stock; 1 critical \(1–2\); 1 low \(3–5\)/);
+assert.match(inv.summary, /1 out of stock; 1 critical \(1–2\); 1 low stock \(3–5\)/);
 assert.match(inv.analysis, /suggested batch=42 units/);
 
 // 4. shipping-manager
