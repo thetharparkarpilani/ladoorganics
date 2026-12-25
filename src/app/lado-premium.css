@@ -132,3 +132,9 @@ body :is(.store-page, .product-detail-page, .lado-story-page, .lado-trace-page, 
   .lado-cine-spotlight-pedestal:hover .lado-cine-spotlight-media img,
   .lado-stay-photo:hover img { transform: none; }
 }
+
+/* ---------- smooth scroll (UI only; no text or prices change) ---------- */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
