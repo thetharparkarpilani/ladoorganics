@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { ownCommunityStoragePath, sanitizeCommunityImageUrl, stripExternalUrls } from "@/lib/community-sanitize";
+import { countExternalUrls, ownCommunityStoragePath, sanitizeCommunityImageUrl, stripExternalUrls } from "@/lib/community-sanitize";
+import { moderateCommunitySubmission } from "@/lib/community-moderation";
 import { isMissingCommunitySchemaError, requireCommunityMember } from "@/lib/community-server";
 
 export const runtime = "nodejs";
@@ -144,6 +145,7 @@ export async function POST(req: NextRequest) {
   }
 
   const rawContent = typeof body.content === "string" ? body.content.trim() : "";
+  const linksStrippedCount = countExternalUrls(rawContent);
   const sanitizedContent = stripExternalUrls(rawContent);
 
   if (!sanitizedContent || sanitizedContent.length > 1500) {
@@ -172,24 +174,40 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const decision = await moderateCommunitySubmission({
+      kind: "post",
+      content: sanitizedContent,
+      linksStrippedCount,
+    });
     const inserted = await db.query(
-      `INSERT INTO community_posts (user_id, author_name, content, image_url, storage_path, status)
-       VALUES ($1::uuid, $2, $3, $4, $5, 'pending')
+      `INSERT INTO community_posts (user_id, author_name, content, image_url, storage_path, status, moderation_note)
+       VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)
        RETURNING id, author_name, content, image_url, status, moderation_note, likes_count, comments_count, created_at`,
-      [auth.identity.databaseUserId, auth.identity.fullName, sanitizedContent, safeImageUrl, storagePath]
+      [
+        auth.identity.databaseUserId,
+        auth.identity.fullName,
+        sanitizedContent,
+        safeImageUrl,
+        storagePath,
+        decision.status,
+        decision.moderationNote,
+      ]
     );
 
     const row = inserted.rows[0] as Omit<PostRow, "viewer_has_liked">;
     return NextResponse.json(
       {
         ok: true,
+        autoPublished: decision.status === "approved",
+        heldForReview: decision.status === "pending",
+        moderationSource: decision.source,
         linksStripped: sanitizedContent !== rawContent,
         post: {
           id: row.id,
           authorName: row.author_name,
           content: row.content,
           imageUrl: row.image_url,
-          status: row.status || "pending",
+          status: row.status || "approved",
           moderationNote: row.moderation_note,
           likesCount: Number(row.likes_count || 0),
           commentsCount: Number(row.comments_count || 0),

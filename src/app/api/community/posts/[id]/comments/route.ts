@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { stripExternalUrls } from "@/lib/community-sanitize";
+import { countExternalUrls, stripExternalUrls } from "@/lib/community-sanitize";
+import { moderateCommunitySubmission } from "@/lib/community-moderation";
 import { isMissingCommunitySchemaError, isValidUuid, requireCommunityMember } from "@/lib/community-server";
 
 export const runtime = "nodejs";
@@ -29,6 +30,7 @@ export async function POST(
   }
 
   const rawContent = typeof body.content === "string" ? body.content.trim() : "";
+  const linksStrippedCount = countExternalUrls(rawContent);
   const sanitizedContent = stripExternalUrls(rawContent);
 
   if (!sanitizedContent || sanitizedContent.length > 600) {
@@ -40,6 +42,22 @@ export async function POST(
 
   let client;
   try {
+    // Verify post exists and run moderation BEFORE opening a DB transaction
+    // so an AI call never holds a pooled connection/transaction open.
+    const existsBefore = await db.query(
+      "SELECT id FROM community_posts WHERE id = $1::uuid AND status = 'approved' LIMIT 1",
+      [postId]
+    );
+    if (!existsBefore.rows[0]?.id) {
+      return NextResponse.json({ error: "Approved community post not found." }, { status: 404 });
+    }
+
+    const decision = await moderateCommunitySubmission({
+      kind: "comment",
+      content: sanitizedContent,
+      linksStrippedCount,
+    });
+
     client = await db.getClient();
     await client.query("BEGIN");
 
@@ -54,9 +72,9 @@ export async function POST(
 
     const inserted = await client.query(
       `INSERT INTO community_post_comments (post_id, user_id, author_name, content, status)
-       VALUES ($1::uuid, $2::uuid, $3, $4, 'pending')
+       VALUES ($1::uuid, $2::uuid, $3, $4, $5)
        RETURNING id, post_id, author_name, content, status, created_at`,
-      [postId, auth.identity.databaseUserId, auth.identity.fullName, sanitizedContent]
+      [postId, auth.identity.databaseUserId, auth.identity.fullName, sanitizedContent, decision.status]
     );
 
     const updated = await client.query(
@@ -73,13 +91,16 @@ export async function POST(
     return NextResponse.json(
       {
         ok: true,
+        autoPublished: decision.status === "approved",
+        heldForReview: decision.status === "pending",
+        moderationNote: decision.moderationNote,
         linksStripped: sanitizedContent !== rawContent,
         commentsCount: Number(updated.rows[0]?.comments_count || 0),
         comment: {
           id: row.id,
           authorName: row.author_name,
           content: row.content,
-          status: row.status || "pending",
+          status: row.status || "approved",
           createdAt: row.created_at,
         },
       },

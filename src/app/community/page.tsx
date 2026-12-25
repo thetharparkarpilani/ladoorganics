@@ -233,9 +233,12 @@ export default function CommunityPage() {
       setPostText("");
       clearSelectedImage();
       setStatusMessage(
-        postJson.linksStripped
-          ? "Post submitted for Pilani steward approval. External links were replaced to keep the community safe."
-          : "Post submitted for Pilani steward approval. It will appear to all members once approved."
+        postJson.heldForReview
+          ? (postJson.post?.moderationNote ||
+              "Your post was held for quick AI/steward safety review before going live.")
+          : postJson.linksStripped
+            ? "Your post is live! External links were removed so members stay safely inside Lado Organics."
+            : "Your post is now live in the Pilani Walled Garden!"
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Could not publish your post.");
@@ -299,6 +302,11 @@ export default function CommunityPage() {
         )
       );
       setCommentDrafts((prev) => ({ ...prev, [postId]: "" }));
+      if (data.heldForReview) {
+        setStatusMessage(data.moderationNote || "Your comment was held for quick safety review.");
+      } else if (data.linksStripped) {
+        setStatusMessage("Comment posted! External links were removed to keep members safe.");
+      }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Could not post comment.");
     } finally {
@@ -523,6 +531,12 @@ export default function CommunityPage() {
                               : "Walled Garden"}
                         </span>
                       </header>
+
+                      {post.status === "pending" && post.moderationNote && (
+                        <p className="rounded-xl border border-[#e3c168]/70 bg-[#fffbeb] px-4 py-2 text-xs text-[#6b460b]">
+                          {stripExternalUrls(post.moderationNote)}
+                        </p>
+                      )}
 
                       {post.status === "rejected" && post.moderationNote && (
                         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-800">
