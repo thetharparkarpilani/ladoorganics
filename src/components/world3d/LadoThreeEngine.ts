@@ -1497,8 +1497,9 @@ export function mountLadoThreeWorld(
     schedule();
   };
 
+  let readyToRender = false;
   const schedule = () => {
-    if (!disposed && visible && pageVisible && !frame) {
+    if (readyToRender && !disposed && visible && pageVisible && !frame) {
       frame = requestAnimationFrame(render);
     }
   };
@@ -1588,15 +1589,9 @@ export function mountLadoThreeWorld(
         { threshold: 0.01 }
       )
     : null;
-  io?.observe(canvas);
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { resize(); schedule(); }) : null;
-  ro?.observe(canvas);
 
-  setupComposer();
-  resize();
-  applyAtmosphere("morning");
-
-  const render = (now: number) => {
+  function render(now: number) {
     frame = 0;
     if (disposed || !visible || !pageVisible) return;
 
@@ -1798,8 +1793,14 @@ export function mountLadoThreeWorld(
     }
 
     if (!reduced) schedule();
-  };
+  }
 
+  setupComposer();
+  resize();
+  applyAtmosphere("morning");
+  readyToRender = true;
+  io?.observe(canvas);
+  ro?.observe(canvas);
   schedule();
 
   return {

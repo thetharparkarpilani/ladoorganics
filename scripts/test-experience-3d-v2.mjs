@@ -81,6 +81,9 @@ test("LadoThreeEngine implements lifecycle safety, reduced motion, telemetry, an
   assert.match(engine, /disposeComposer/);
   assert.match(engine, /controls\.addEventListener\("change", schedule\)/);
   assert.match(engine, /waterGeo\.rotateX\(-Math\.PI \/ 2\)/);
+  assert.match(engine, /let readyToRender = false/);
+  assert.match(engine, /function render\(now: number\)/);
+  assert.ok(engine.indexOf('applyAtmosphere("morning")') < engine.indexOf("readyToRender = true"));
   assert.match(engine, /UnrealBloomPass/);
   assert.match(engine, /OrbitControls/);
   assert.match(engine, /webglcontextlost/);
