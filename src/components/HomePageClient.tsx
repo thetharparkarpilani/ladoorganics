@@ -879,7 +879,7 @@ export default function HomePage() {
                       className="lado-cine-btn-forest"
                       onClick={() => addHomeProduct(matchedLiveProduct)}
                     >
-                      ⚡ {copy.quickAdd} · ₹{matchedVariant.priceInr.toLocaleString("en-IN")}
+                      {copy.quickAdd} · ₹{matchedVariant.priceInr.toLocaleString("en-IN")}
                     </button>
                     <Link href={activeSlide.href} className="lado-cine-btn-forest-outline">
                       {copy.viewProduct} ↗
@@ -1068,7 +1068,7 @@ export default function HomePage() {
             <div className="lado-eco-head">
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">{copy.more}</p>
               <h2 id="lado-eco-heading" className="mt-2 font-serif text-3xl sm:text-4xl font-medium text-[#102a1b]">Explore the Pilani ecosystem</h2>
-              <p className="mt-2 text-sm text-[#515e52] max-w-2xl">Everything beyond shopping lives on its own calm, dedicated page.</p>
+              <p className="mt-2 text-sm text-[#515e52] max-w-2xl">Visits, memberships, gifting, and rewards from our Pilani homestead.</p>
             </div>
             <div className="lado-eco-grid">
               <Link href="/experiences" className="lado-eco-card">
@@ -1086,13 +1086,13 @@ export default function HomePage() {
               <Link href="/corporate" className="lado-eco-card">
                 <span className="lado-eco-tag">Gifting &amp; Bulk</span>
                 <h3>Corporate &amp; Festive Hampers</h3>
-                <p>Curated Pilani heritage boxes and bulk enquiries for teams and families.</p>
+                <p>Custom Pilani gift boxes and bulk enquiries for teams and families.</p>
                 <span className="lado-eco-link">Request Gifting Quote ↗</span>
               </Link>
               <Link href="/connect" className="lado-eco-card">
                 <span className="lado-eco-tag">Share &amp; Rewards</span>
                 <h3>Connect Card &amp; Referrals</h3>
-                <p>Share the Lado Organics card, watch @TheTharparkar stories, and unlock rewards.</p>
+                <p>Share the Lado Organics card, watch @TheTharparkar stories, and earn member rewards.</p>
                 <span className="lado-eco-link">Open Connect Card ↗</span>
               </Link>
             </div>

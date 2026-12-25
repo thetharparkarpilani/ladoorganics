@@ -119,7 +119,7 @@ export default function DashboardPage() {
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[#faf4e6]/85">
           {isRestrictedNotice
-            ? "The Pilani Walled Garden Community is exclusive to signed-in Lado households. Sign in with your Google account to share recipes, kitchen photos, and farm conversations."
+            ? "The Lado Organics Community is for signed-in Lado households. Sign in with your Google account or email to share recipes, kitchen photos, and farm conversations."
             : error}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">

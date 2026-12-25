@@ -95,7 +95,7 @@ export default function CommunityPage() {
       if (isExternalAnchor(anchor, window.location.hostname)) {
         event.preventDefault();
         event.stopPropagation();
-        setBlockedLinkNotice("External links are disabled inside the Pilani Walled Garden.");
+        setBlockedLinkNotice("External links are disabled in the Lado community.");
       }
     };
 
@@ -172,9 +172,7 @@ export default function CommunityPage() {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setCompressedFile(webpFile);
       setPreviewUrl(URL.createObjectURL(webpFile));
-      setCompressionStats(
-        `Optimized to ${formatBytes(webpFile.size)} WebP (down from ${formatBytes(rawFile.size)})`
-      );
+      setCompressionStats(`Photo ready (${formatBytes(webpFile.size)})`);
     } catch (err) {
       clearSelectedImage();
       setErrorMessage(err instanceof Error ? err.message : "Could not compress image.");
@@ -235,10 +233,10 @@ export default function CommunityPage() {
       setStatusMessage(
         postJson.heldForReview
           ? (postJson.post?.moderationNote ||
-              "Your post was held for quick AI/steward safety review before going live.")
+              "Your post is waiting for a quick safety review before going live.")
           : postJson.linksStripped
             ? "Your post is live! External links were removed so members stay safely inside Lado Organics."
-            : "Your post is now live in the Pilani Walled Garden!"
+            : "Your post is now live in the community!"
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Could not publish your post.");
@@ -325,21 +323,20 @@ export default function CommunityPage() {
             ← Back to Lado Organics Home
           </Link>
           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8b6c30]">
-            Walled Garden · Signed in as {viewerName}
+            Member Circle · Signed in as {viewerName}
           </span>
         </div>
 
-        {/* Members-Only Walled Garden Hero */}
+        {/* Members-Only Community Hero */}
         <section className="lado-heritage-hero p-6 sm:p-11 mb-8">
           <div className="relative z-10">
-            <span className="lado-pilani-seal mb-4">Pilani Member Sanctuary · Rajasthan</span>
+            <span className="lado-pilani-seal mb-4">Pilani Member Circle · Rajasthan</span>
             <h1 className="text-3xl sm:text-5xl font-serif font-bold text-[#fffaf0] mb-4">
               Lado Organics Community
             </h1>
             <p className="text-sm sm:text-base text-[#faf4e6]/85 max-w-2xl leading-relaxed">
-              A private Walled Garden for verified Lado households. Share recipes with A2 Bilona
-              Ghee, kitchen rituals, Bhunga farm visits, and honest feedback without spam or
-              external links.
+              A quiet space for Lado households to share recipes with A2 Bilona Ghee, kitchen
+              rituals, Bhunga farm visits, and honest feedback without spam or outside links.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <button
@@ -525,10 +522,10 @@ export default function CommunityPage() {
                           }`}
                         >
                           {post.status === "pending"
-                            ? "Awaiting Steward Review"
+                            ? "Under Review"
                             : post.status === "rejected"
                               ? "Not Published"
-                              : "Walled Garden"}
+                              : "Member Post"}
                         </span>
                       </header>
 

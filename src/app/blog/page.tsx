@@ -79,10 +79,10 @@ export default async function BlogIndexPage() {
 
         {posts.length === 0 ? (
           <section className="rounded-3xl border border-[#d8b45c]/35 bg-[#fffdf7] p-10 text-center text-[#102a1b] shadow-sm">
-            <h2 className="font-serif text-2xl font-medium">Fresh articles coming soon</h2>
+            <h2 className="font-serif text-2xl font-medium">Read our Pilani farm guides</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#4f5c50]">
-              Our Pilani farm journal is being curated. In the meantime, explore our Bilona craft
-              manuals in the Knowledge Hub or verify any batch live.
+              New journal essays are published periodically. Explore our Bilona craft manuals in
+              the Knowledge Hub or verify any batch record on Trace.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link href="/knowledge" className="lado-cine-btn-forest">

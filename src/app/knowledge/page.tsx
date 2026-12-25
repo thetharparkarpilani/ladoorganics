@@ -41,9 +41,8 @@ export default function KnowledgePage() {
               Lado Farm Knowledge Center
             </h1>
             <p className="text-sm sm:text-base text-[#faf4e6]/85 max-w-3xl leading-relaxed">
-              Every educational guide, circular farm pillar, five-stage Bilona breakdown, soil &amp;
-              dosage calculator, and Tharparkar herd transparency report lives here so the home page
-              stays crisp and focused.
+              Explore traditional Bilona preparation, farm rituals, soil care ratios, and verified
+              batch guides from our Pilani homestead.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="#bilona-process" className="lado-gold-btn">
@@ -175,10 +174,10 @@ export default function KnowledgePage() {
           </div>
         </section>
 
-        {/* Essential Search & AI-Citable Quick Answers */}
+        {/* Essential Quick Answers */}
         <PilaniQuickAnswers />
 
-        {/* Gemini 4 Hydrogen Kitchen & Farm Companion */}
+        {/* Kitchen & Farm Companion Guide */}
         <GeminiKitchenCompanion locale={locale} />
 
         {/* Interactive Soil & Bilona Calculators */}

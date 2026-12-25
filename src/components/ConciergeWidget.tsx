@@ -31,7 +31,7 @@ const STARTERS: Record<"en" | "hi" | "ma", string[]> = {
 const WELCOME: ChatMessage = {
   id: "welcome",
   sender: "bot",
-  text: "Namaste! 🌿 I’m Lado AI. Ask me about our products, prices, farm practices, stays, Gau Seva, orders, payments or anything on this website. If I can’t verify an answer, I’ll say so and help you reach our team.",
+  text: "Namaste! I’m your Lado Organics guide. Ask about our products, prices, farm practices, stays, Gau Seva, orders, or payments. If I can’t confirm a detail, I’ll connect you directly with our Pilani team.",
 };
 
 export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps) {
@@ -252,7 +252,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
           <header className="lado-ai-header">
             <div className="lado-ai-avatar" aria-hidden="true">L</div>
             <div className="min-w-0 flex-1">
-              <p className="lado-ai-title">Lado AI</p>
+              <p className="lado-ai-title">Lado Guide</p>
               <p className="lado-ai-subtitle"><span /> {copy.subtitle}</p>
             </div>
             <button type="button" onClick={resetChat} className="lado-ai-header-action" title={copy.newChat}>{copy.newChat}</button>

@@ -38,7 +38,7 @@ export default function PoliciesPage() {
             <Link href="/policies/privacy" className="text-xs font-bold text-[#164028] hover:underline">Read full policy →</Link>
           </div>
           <p className="text-sm opacity-85 leading-relaxed">
-            Lado Organics collects contact, shipping, booking, and enquiry details strictly to fulfil orders, Bhunga stay reservations, calf sponsorship updates, and requested communications. Messages sent to Lado AI should never include passwords, OTPs, or payment credentials.
+            Lado Organics collects contact, shipping, booking, and enquiry details strictly to fulfil orders, Bhunga stay reservations, calf sponsorship updates, and requested communications. Messages sent through Ask Lado should never include passwords, OTPs, or payment credentials.
           </p>
         </section>
 

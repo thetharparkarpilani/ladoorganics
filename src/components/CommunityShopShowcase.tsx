@@ -220,7 +220,7 @@ const UI_COPY: Record<
     sectionSub:
       "Explore conversation topics from our members-only garden — then shop the exact batch-tracked product behind each topic.",
     tablistLabel: "Community topics",
-    promptsHeading: "Conversation starters inside the walled garden",
+    promptsHeading: "Conversation starters from our community",
     membersOnlyNote: "Members only · Sign in required",
     communityCta: "Sign In to Join Community",
     knowledgeCta: "Read Craft Guides",

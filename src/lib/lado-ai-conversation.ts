@@ -275,10 +275,10 @@ export function handleConversationalIntent(
       kind: "capabilities",
       reply:
         locale === "hi"
-          ? "मैं Lado AI हूँ — पिलानी की Lado Organics टीम का डिजिटल मार्गदर्शक! 🌿 मैं आपकी मदद कर सकता हूँ:\n• A2 बिलोना घी, थारपारकर धूप व केंचुआ खाद के पैक, कीमत व उपयोग\n• लाइव ऑर्डर सहायता, डिलीवरी व बैच ट्रेसबिलिटी\n• पिलानी 3D फार्म टूर, Google Maps लोकेशन, भुंगा स्टे व गौ सेवा\nआप इनमें से किस बारे में बात करना चाहेंगे?"
+          ? "मैं Lado Organics पिलानी का मार्गदर्शक हूँ। मैं आपकी मदद कर सकता हूँ:\n• A2 बिलोना घी, थारपारकर धूप व केंचुआ खाद के पैक, कीमत व उपयोग\n• लाइव ऑर्डर सहायता, डिलीवरी व बैच ट्रेसबिलिटी\n• पिलानी 3D फार्म टूर, Google Maps लोकेशन, भुंगा स्टे व गौ सेवा\nआप इनमें से किस बारे में बात करना चाहेंगे?"
           : locale === "ma"
-            ? "म्हूं Lado AI हूँ — पिलानी री Lado Organics टीम रो डिजिटल साथी! 🌿 म्हूं ई बातां में थारी मदद कर सकूं:\n• A2 बिलोना घी, थारपारकर धूप अर केंचुआ खाद रा पैक, भाव अर रीति\n• ऑर्डर, डिलीवरी अर बैच कोड जांच\n• पिलानी 3D खेत री सैर, Google Maps, भुंगा ठहराव अर गौ सेवा\nथां किण बारे में पूछणो चाहो हो?"
-            : "I'm Lado AI, your Pilani farm and store guide for Lado Organics! 🌿 I can help you with:\n• Farm products (A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad), listed prices & usage\n• Placing orders, delivery/UPI steps, tracking orders & batch codes\n• Our interactive 3D farm tour, Google Maps location, Bhunga mud stays & Gau Seva\nWhich topic sounds most helpful to you right now?",
+            ? "म्हूं Lado Organics पिलानी रो साथी हूँ। म्हूं ई बातां में थारी मदद कर सकूं:\n• A2 बिलोना घी, थारपारकर धूप अर केंचुआ खाद रा पैक, भाव अर रीति\n• ऑर्डर, डिलीवरी अर बैच कोड जांच\n• पिलानी 3D खेत री सैर, Google Maps, भुंगा ठहराव अर गौ सेवा\nथां किण बारे में पूछणो चाहो हो?"
+            : "I'm your Pilani farm and store guide for Lado Organics. I can help you with:\n• Farm products (A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad), listed prices & usage\n• Placing orders, delivery/UPI steps, tracking orders & batch codes\n• Our interactive 3D farm tour, Google Maps location, Bhunga mud stays & Gau Seva\nWhich topic would you like to explore?",
       suggestedQuestions:
         locale === "hi"
           ? ["उपलब्ध उत्पाद और कीमतें बताएं", "3D फार्म टूर दिखाएं", "भुंगा स्टे और गौ सेवा कैसे काम करते हैं?"]

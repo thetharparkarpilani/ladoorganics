@@ -16,7 +16,7 @@
 - [Deep Work Bhunga Stay](https://ladoorganics.in/store/deep-work-bhunga-stay): Listed baseline ₹4,000 per Night — traditional Rajasthani earthen Bhunga retreat at the Pilani homestead (availability confirmed directly with the team).
 
 ## Experiences, Traceability & Farm Charter
-- [Explore 3D Farm](https://ladoorganics.in/experience-3d): Interactive WebGL tour of the Pilani Gaushala, Bilona churn, solar farm, and Bhunga dwellings.
+- [Explore 3D Farm](https://ladoorganics.in/experience-3d): Interactive 3D tour of the Pilani Gaushala, Bilona churn, solar farm, and Bhunga dwellings.
 - [Farm Experiences & Bhunga Stays](https://ladoorganics.in/experiences): Deep Work Bhunga stays, Tharparkar farm visits, Bilona rituals, and custom Pilani itineraries.
 - [Pilani Journal & Guides](https://ladoorganics.in/blog): Research-backed articles on A2 Bilona ghee, Tharparkar heritage, zero-charcoal dhoop, and regenerative soil.
 - [Batch QR Traceability](https://ladoorganics.in/trace): Public lookup for approved batch records. A lab report link appears only when one has been published for that batch.

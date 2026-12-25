@@ -207,7 +207,6 @@ export default function Cinematic3DExperience() {
   const [preferLegacy, setPreferLegacy] = useState(false);
   const [activeBackend, setActiveBackend] = useState<"three-webgl2" | "legacy-webgl1">("three-webgl2");
   const [canvasNonce, setCanvasNonce] = useState(0);
-  const [showTelemetry, setShowTelemetry] = useState(false);
   const [telemetry, setTelemetry] = useState<EngineTelemetry | null>(null);
   const [contextNotice, setContextNotice] = useState("");
   const contextTimerRef = useRef<number | null>(null);
@@ -358,9 +357,9 @@ export default function Cinematic3DExperience() {
             if (!active) return;
             clearContextTimer();
             if (status === "lost") {
-              setContextNotice("Graphics context paused — waiting for GPU restore…");
+              setContextNotice("Pausing the 3D view briefly…");
             } else if (status === "restored") {
-              setContextNotice("Graphics context restored.");
+              setContextNotice("3D view ready.");
               contextTimerRef.current = window.setTimeout(() => {
                 if (active) setContextNotice("");
               }, 2400);
@@ -606,7 +605,7 @@ export default function Cinematic3DExperience() {
             </div>
           )}
 
-          {/* Atmosphere, Quality, Audio, Telemetry & Camera Controls */}
+          {/* Atmosphere, Quality, Audio & Camera Controls */}
           <div className={styles.worldControls}>
             <div className={styles.atmosphereBar} role="group" aria-label="Time of day lighting">
               <button
@@ -660,57 +659,18 @@ export default function Cinematic3DExperience() {
                 />
               )}
               <select
-                aria-label="Graphics quality profile"
+                aria-label="Visual quality"
                 className={styles.hudSelect}
                 value={qualityPreset}
                 onChange={(e) => setQualityPreset(e.target.value as QualityPreset)}
                 disabled={activeBackend === "legacy-webgl1"}
               >
-                <option value="auto">Auto</option>
+                <option value="auto">Auto Quality</option>
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
                 <option value="low">Low</option>
               </select>
-              <button
-                type="button"
-                className={`${styles.hudPill} ${showTelemetry ? styles.hudPillActive : ""}`}
-                onClick={() => setShowTelemetry((v) => !v)}
-                aria-pressed={showTelemetry}
-                aria-label="Toggle 3D performance metrics"
-              >
-                📊 Stats
-              </button>
-              <button
-                type="button"
-                className={`${styles.hudPill} ${activeBackend === "legacy-webgl1" ? styles.hudPillActive : ""}`}
-                aria-pressed={activeBackend === "legacy-webgl1"}
-                onClick={() => {
-                  setFallback(false);
-                  setFallbackMessage("");
-                  setSceneReady(false);
-                  setPreferLegacy((v) => !v);
-                  setCanvasNonce((n) => n + 1);
-                }}
-                title="Switch between Three.js PBR WebGL2 and Legacy WebGL1 renderer"
-              >
-                {activeBackend === "legacy-webgl1" ? "Legacy GL" : "PBR 2.0"}
-              </button>
             </div>
-            {showTelemetry && (
-              <div className={styles.telemetryBox} role="status" aria-live="off">
-                {activeBackend === "legacy-webgl1" ? (
-                  <span>Renderer: legacy-webgl1 (fallback)</span>
-                ) : telemetry ? (
-                  <>
-                    <div>{telemetry.backend} · {telemetry.quality.toUpperCase()} · {telemetry.dpr.toFixed(2)}× DPR</div>
-                    <div>{telemetry.fps} FPS · {telemetry.drawCalls} calls · {(telemetry.triangles / 1000).toFixed(1)}k tris</div>
-                    <div>Geo {telemetry.geometries} · Tex {telemetry.textures}</div>
-                  </>
-                ) : (
-                  <span>Sampling GPU metrics…</span>
-                )}
-              </div>
-            )}
           </div>
 
           {!fallback && activeBackend === "three-webgl2" && (

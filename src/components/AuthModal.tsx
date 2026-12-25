@@ -98,16 +98,10 @@ export default function AuthModal({ isOpen, onClose, inline = false }: AuthModal
 
         <div className="my-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-[var(--border)]" />
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">Other sign-in methods</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">Or continue with email</span>
           <div className="h-px flex-1 bg-[var(--border)]" />
         </div>
-        <div className="space-y-3">
-          <EmailMagicLinkForm />
-          <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-4 text-center">
-            <p className="text-sm font-semibold">Mobile OTP coming soon</p>
-            <p className="mt-1 text-xs text-[var(--muted)]">Phone sign-in will be enabled after a real SMS delivery provider is configured.</p>
-          </div>
-        </div>
+        <EmailMagicLinkForm />
         <p className="mt-5 text-center text-[10px] leading-relaxed text-[var(--muted)]">By continuing, you agree to use your Google account or verified email to create or access your Lado Organics customer account.</p>
       </div>
     </div>

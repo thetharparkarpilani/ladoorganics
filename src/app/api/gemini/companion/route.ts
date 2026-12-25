@@ -240,12 +240,7 @@ export async function POST(req: NextRequest) {
   if (!isGeminiConfigured()) {
     metric("gemini.companion", 1, { source: "curated", slug, mode });
     return NextResponse.json(
-      {
-        guide: curatedFallback(slug, mode, locale),
-        engine: "curated-heritage",
-        model: null,
-        geminiConfigured: false,
-      },
+      { guide: curatedFallback(slug, mode, locale) },
       { headers: { "Cache-Control": "no-store" } }
     );
   }
@@ -283,24 +278,14 @@ ${customNote ? `<customer-note>\n${customNote}\n</customer-note>` : "No custom n
 
     metric("gemini.companion", 1, { source: "gemini", model: getGeminiModel(), slug, mode });
     return NextResponse.json(
-      {
-        guide,
-        engine: "gemini",
-        model: getGeminiModel(),
-        geminiConfigured: true,
-      },
+      { guide },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
-    console.error("Gemini companion generation failed:", error);
+    console.error("Companion guide generation failed:", error);
     metric("gemini.companion", 1, { source: "fallback-error", slug, mode });
     return NextResponse.json(
-      {
-        guide: curatedFallback(slug, mode, locale),
-        engine: "curated-heritage",
-        model: getGeminiModel(),
-        geminiConfigured: true,
-      },
+      { guide: curatedFallback(slug, mode, locale) },
       { headers: { "Cache-Control": "no-store" } }
     );
   }

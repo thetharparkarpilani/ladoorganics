@@ -60,7 +60,7 @@ export default function CorporateGiftingPage() {
                 Corporate Gifting, <em className="text-[#e9c76b] not-italic">Rooted in Heritage.</em>
               </h1>
               <p className="text-[#faf4e6]/85 text-base leading-relaxed font-light">
-                Elevate your corporate milestones and festival gifting with authentic, MSME-registered (UDYAM-RJ-21-0104324) Pilani farm products — custom hampers and volume pricing for pure A2 Bilona Ghee and Tharparkar Dhoop.
+                Thoughtful corporate and festival gifts from our MSME-registered (UDYAM-RJ-21-0104324) Pilani farm — custom hampers and volume pricing for pure A2 Bilona Ghee and Tharparkar Dhoop.
               </p>
             </div>
           </div>

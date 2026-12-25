@@ -19,7 +19,7 @@ export default function PrivacyPolicyPage() {
         <p>At Lado Organics (MSME UDYAM-RJ-21-0104324), operating from Pilani, Jhunjhunu, Rajasthan, India, we respect your privacy and are committed to protecting your personal data in accordance with applicable Indian laws (including the Digital Personal Data Protection Act and IT Rules).</p>
 
         <h2 className="text-xl font-serif font-bold mt-8 mb-4">1. Data Collection</h2>
-        <p>We collect information you provide directly to us when you place an order, create a &quot;My Lado Journey&quot; account (via Google sign-in or email magic link), join the Essentials Club repeat-delivery list, book a Bhunga stay, sponsor a calf, or submit a support case. This includes your name, email address, phone number, and delivery address.</p>
+        <p>We collect information you provide directly to us when you place an order, create a &quot;My Lado Journey&quot; account (via Google sign-in or email sign-in link), join the Essentials Club repeat-delivery list, book a Bhunga stay, sponsor a calf, or submit a support case. This includes your name, email address, phone number, and delivery address.</p>
 
         <h2 className="text-xl font-serif font-bold mt-8 mb-4">2. Order &amp; Payment Information</h2>
         <p>Orders on ladoorganics.in are fulfilled via Cash on Delivery, Manually Verified UPI, or (when enabled) Razorpay secure online checkout. Lado Organics never collects or stores raw credit card numbers, CVVs, or UPI PINs on our servers. Any UTR verification reference shared with our team is used solely to reconcile bank receipt for your order.</p>

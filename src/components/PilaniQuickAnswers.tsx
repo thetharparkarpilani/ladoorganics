@@ -56,7 +56,7 @@ export default function PilaniQuickAnswers() {
       aria-labelledby="quick-answers-title"
     >
       <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">
-        Quick Reference · Search &amp; AI Guide
+        Quick Reference · Frequently Asked
       </p>
       <h2
         id="quick-answers-title"

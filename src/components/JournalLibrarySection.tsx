@@ -93,7 +93,7 @@ export default function JournalLibrarySection({ locale }: JournalLibrarySectionP
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-10">
           <span className="text-xs font-bold uppercase tracking-widest text-[var(--terracotta)]">
-            Pilani, Rajasthan • Grounded Documentation
+            Pilani, Rajasthan · Farm Journal
           </span>
           <h2 className="text-3xl sm:text-5xl font-serif font-bold mt-2">{dict.section_journal}</h2>
         </div>
@@ -166,7 +166,7 @@ export default function JournalLibrarySection({ locale }: JournalLibrarySectionP
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-8">
           <h3 className="text-2xl font-serif font-bold mb-2">Lado Knowledge Library</h3>
           <p className="text-xs sm:text-sm opacity-80 mb-6">
-            Curated farm and household guides based on documented Pilani practices.
+            Practical farm and household guides from Pilani.
           </p>
           <div className="grid md:grid-cols-3 gap-4 text-xs">
             {LIBRARY_RESOURCES.map((res) => (

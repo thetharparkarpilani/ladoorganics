@@ -98,10 +98,10 @@ export default function EmailMagicLinkForm() {
     <form onSubmit={handleSubmit} className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
       <div>
         <label htmlFor="lado-magic-email" className="block text-xs font-bold uppercase tracking-wider text-[var(--mud)]">
-          Sign in with Email Magic Link
+          Sign in with Email
         </label>
         <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-          We send a passwordless one-click sign-in link straight to your inbox.
+          We&apos;ll email you a secure sign-in link — no password needed.
         </p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">

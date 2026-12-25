@@ -81,7 +81,7 @@ const CURATED_BASE_TILES: Record<LocaleCode, TileItem[]> = {
       id: "world-3d",
       theme: "world",
       title: "Interactive 3D Farm",
-      subtitle: "Explore the live WebGL Pilani landscape",
+      subtitle: "Walk through our Pilani farm in 3D",
       badge: "3D WORLD",
       image: "/images/lado-organics/Lado Organics Pastoral Product Collection.png",
       href: "/experience-3d",
@@ -89,7 +89,7 @@ const CURATED_BASE_TILES: Record<LocaleCode, TileItem[]> = {
     {
       id: "corporate-gifting",
       theme: "gift",
-      title: "Curated Gifting",
+      title: "Festive & Bulk Gifting",
       subtitle: "Custom enquiries for teams & occasions",
       badge: "ENQUIRE",
       image: "/images/lado-organics/Lado Organics Premium Product Collection.png",
@@ -158,7 +158,7 @@ const CURATED_BASE_TILES: Record<LocaleCode, TileItem[]> = {
       id: "world-3d",
       theme: "world",
       title: "3D खेत अनुभव",
-      subtitle: "इंटरैक्टिव WebGL पिलानी परिदृश्य",
+      subtitle: "पिलानी खेत की 3D सैर",
       badge: "3D दुनिया",
       image: "/images/lado-organics/Lado Organics Pastoral Product Collection.png",
       href: "/experience-3d",
@@ -235,7 +235,7 @@ const CURATED_BASE_TILES: Record<LocaleCode, TileItem[]> = {
       id: "world-3d",
       theme: "world",
       title: "3D खेत देखो",
-      subtitle: "WebGL सूं पिलानी खेत री सैर",
+      subtitle: "पिलानी खेत री 3D सैर",
       badge: "3D संसार",
       image: "/images/lado-organics/Lado Organics Pastoral Product Collection.png",
       href: "/experience-3d",
@@ -282,10 +282,10 @@ export default function Cinematic3DTileCarousel({
   }, [locale, products]);
 
   const headings = locale === "hi"
-    ? { title: "हमारा कैटलॉग", hint: "होवर, ड्रैग या स्वाइप करें · 3D कार्ड", explore: "देखें" }
+    ? { title: "हमारा कैटलॉग", hint: "आगे बढ़ने के लिए स्वाइप या क्लिक करें", explore: "देखें" }
     : locale === "ma"
-      ? { title: "म्हारो कैटलॉग", hint: "होवर, ड्रैग या स्वाइप करो · 3D कार्ड", explore: "देखो" }
-      : { title: "The Lado Catalogue", hint: "Hover, drag or swipe · Interactive 3D tiles", explore: "Explore" };
+      ? { title: "म्हारो कैटलॉग", hint: "आगै जावण खातर स्वाइप या क्लिक करो", explore: "देखो" }
+      : { title: "The Lado Catalogue", hint: "Drag or swipe to explore", explore: "Explore" };
 
   const step = (delta: number) => {
     setActiveIndex((prev) => (prev + delta + tiles.length) % tiles.length);

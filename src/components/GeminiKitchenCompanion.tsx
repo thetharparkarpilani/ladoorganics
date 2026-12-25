@@ -38,7 +38,6 @@ export default function GeminiKitchenCompanion({ locale }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [guide, setGuide] = useState<CompanionGuide | null>(null);
-  const [engineInfo, setEngineInfo] = useState<{ engine: string; model: string | null } | null>(null);
 
   const handleGenerate = async (event: FormEvent) => {
     event.preventDefault();
@@ -67,9 +66,8 @@ export default function GeminiKitchenCompanion({ locale }: Props) {
         throw new Error(data?.error || "Unable to prepare your guide just now.");
       }
       setGuide(data.guide);
-      setEngineInfo({ engine: data.engine || "curated-heritage", model: data.model || null });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to generate guide right now.");
+      setError(err instanceof Error ? err.message : "Unable to prepare this guide right now.");
     } finally {
       setLoading(false);
     }
@@ -77,25 +75,22 @@ export default function GeminiKitchenCompanion({ locale }: Props) {
 
   return (
     <section
-      id="gemini-companion"
-      aria-labelledby="gemini-companion-title"
+      id="kitchen-companion"
+      aria-labelledby="kitchen-companion-title"
       className="lado-heritage-card p-6 sm:p-10 space-y-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8a5e19]">
-            Gemini 4 Hydrogen · Pilani Kitchen &amp; Farm Companion
+            Pilani Kitchen &amp; Farm Guide
           </p>
-          <h2 id="gemini-companion-title" className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#123320]">
+          <h2 id="kitchen-companion-title" className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#123320]">
             Personalize Recipes, Dhoop Rituals &amp; Garden Ratios
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-[#515e52]">
-            Choose a Lado Organics provision and household goal below to generate a grounded step-by-step kitchen, ritual, soil, or storage guide in your selected language.
+            Choose a Lado Organics provision and how you plan to use it for a practical step-by-step kitchen, ritual, garden, or storage guide in your selected language.
           </p>
         </div>
-        <span className="rounded-full border border-[#c9a66b]/50 bg-[#123320] px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[#f8e296]">
-          Powered by Gemini API
-        </span>
       </div>
 
       <form onSubmit={handleGenerate} className="grid gap-4 rounded-2xl border border-[#c9a66b]/35 bg-[#fffdf7] p-5 md:grid-cols-[1fr_1fr_1.4fr_auto]">
@@ -147,7 +142,7 @@ export default function GeminiKitchenCompanion({ locale }: Props) {
           disabled={loading}
           className="lado-emerald-btn self-end justify-center whitespace-nowrap disabled:opacity-60"
         >
-          {loading ? "Preparing…" : "Generate Guide ✦"}
+          {loading ? "Preparing…" : "Get Guide"}
         </button>
       </form>
 
@@ -162,7 +157,7 @@ export default function GeminiKitchenCompanion({ locale }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-serif text-2xl font-bold text-[#fffaf0]">{guide.title}</h3>
             <span className="rounded-full border border-[#e9c76b]/45 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#f8e296]">
-              {engineInfo?.engine === "gemini" ? `Gemini (${engineInfo.model})` : "Pilani Heritage Guide"}
+              Pilani Craft Guide
             </span>
           </div>
           <p className="text-sm leading-relaxed text-[#faf4e6]/88">{guide.summary}</p>
