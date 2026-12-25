@@ -54,6 +54,10 @@
       "area": "admin"
     },
     {
+      "path": "src/app/admin/developer-studio/page.tsx",
+      "area": "admin"
+    },
+    {
       "path": "src/app/admin/inventory/page.tsx",
       "area": "admin"
     },
@@ -88,6 +92,14 @@
     {
       "path": "src/app/auth/callback/page.tsx",
       "area": "authentication"
+    },
+    {
+      "path": "src/app/blog/[slug]/page.tsx",
+      "area": "public-page"
+    },
+    {
+      "path": "src/app/blog/page.tsx",
+      "area": "public-page"
     },
     {
       "path": "src/app/checkout/page.tsx",
@@ -150,11 +162,11 @@
       "area": "public-page"
     },
     {
-      "path": "src/app/experiences/page.tsx",
+      "path": "src/app/experience-3d/page.tsx",
       "area": "public-page"
     },
     {
-      "path": "src/app/experience-3d/page.tsx",
+      "path": "src/app/experiences/page.tsx",
       "area": "public-page"
     },
     {
@@ -220,10 +232,6 @@
     {
       "path": "src/app/trace/page.tsx",
       "area": "public-page"
-    },
-    {
-      "path": "src/app/admin/developer-studio/page.tsx",
-      "area": "admin"
     }
   ],
   "routes": [
@@ -237,6 +245,10 @@
     },
     {
       "path": "src/app/api/admin/ai/control-plane/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/ai/execute/route.ts",
       "area": "admin"
     },
     {
@@ -257,6 +269,10 @@
     },
     {
       "path": "src/app/api/admin/customers/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/developer-studio/route.ts",
       "area": "admin"
     },
     {
@@ -502,10 +518,6 @@
     {
       "path": "src/app/favicon.ico/route.ts",
       "area": "public-page"
-    },
-    {
-      "path": "src/app/api/admin/developer-studio/route.ts",
-      "area": "admin"
     }
   ]
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { getAdminClientToken } from "@/lib/admin-client";
+import AdminAIExecutorPanel from "@/components/AdminAIExecutorPanel";
 
 type Message = { role: "user" | "assistant"; content: string; metadata?: Record<string, unknown> };
 type Approval = { approval_id: string; task_id: string; requested_action: string; risk_level: string; expires_at: string; title: string; instruction: string; assigned_agent_key: string };
@@ -11,6 +12,7 @@ type Task = { id: string; title: string; status: string; assigned_agent_key: str
 const starters = ["How many orders and how much revenue have we collected?", "Show me low-stock inventory", "How many agents are active?", "Assign the Central Agent to audit the website"];
 
 export default function AdminAIWorkspace() {
+  const [workspaceTab, setWorkspaceTab] = useState<"executor" | "rules">("executor");
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -112,7 +114,12 @@ export default function AdminAIWorkspace() {
       <div><p className="text-[10px] font-bold uppercase tracking-[.24em] text-emerald-400">LADO INTELLIGENCE / CODE-FIRST</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Central AI Workspace</h1><p className="mt-2 max-w-2xl text-sm text-white/55">Ask live business questions or delegate a task to the Central Agent. Deterministic TypeScript workflows; no external AI API key or model tokens for supported requests.</p></div>
       <div className="flex flex-wrap gap-2"><a href="/admin/ai/mission-control" className="rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-100 hover:bg-emerald-300/15">Mission Control ↗</a><button onClick={fresh} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm text-white hover:bg-white/10">＋ New conversation</button></div>
     </header>
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Central AI workspace mode">
+      <button type="button" role="tab" aria-selected={workspaceTab === "executor"} onClick={() => setWorkspaceTab("executor")} className={`rounded-xl px-4 py-2 text-xs font-extrabold tracking-wide transition ${workspaceTab === "executor" ? "bg-[#e9c76b] text-[#0f2e1c]" : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"}`}>⚡ Auto-Research &amp; Execute (Gemini API)</button>
+      <button type="button" role="tab" aria-selected={workspaceTab === "rules"} onClick={() => setWorkspaceTab("rules")} className={`rounded-xl px-4 py-2 text-xs font-extrabold tracking-wide transition ${workspaceTab === "rules" ? "bg-emerald-300 text-[#0f2e1c]" : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"}`}>🛡 Zero-API Instant Rules (₹0)</button>
+    </div>
+    {workspaceTab === "executor" && <AdminAIExecutorPanel />}
+    {workspaceTab === "rules" && <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
       <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#101a19] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><p className="text-sm font-semibold text-white">Lado Central</p><p className="mt-1 text-[11px] text-emerald-300">● Deterministic runtime · AI provider calls: disabled</p></div><span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] text-emerald-200">LOCAL RULE ENGINE</span></div>
         <div className="min-h-[420px] max-h-[62vh] space-y-4 overflow-y-auto p-5">
@@ -130,6 +137,6 @@ export default function AdminAIWorkspace() {
         <section className="rounded-2xl border border-white/10 bg-[#101a19] p-4"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-white">Awaiting your approval</h2><span className="rounded-full bg-amber-300/10 px-2 py-1 text-[10px] text-amber-200">{approvals.length}</span></div><div className="mt-3 space-y-3">{approvals.length ? approvals.map((approval) => <div key={approval.approval_id} className="rounded-xl border border-amber-300/15 bg-amber-300/[.04] p-3"><p className="text-xs font-semibold text-white">{approval.title}</p><p className="mt-1 text-[10px] text-white/45">{approval.assigned_agent_key} · {approval.risk_level} risk</p><p className="mt-2 line-clamp-3 text-[11px] text-white/55">{approval.instruction}</p>{isOwner && <div className="mt-3 flex gap-2"><button disabled={Boolean(actingApproval)} onClick={() => void reviewApproval(approval.approval_id,"approve")} className="rounded-lg bg-emerald-300 px-3 py-2 text-[11px] font-bold text-[#10201b] disabled:opacity-40">Approve & run</button><button disabled={Boolean(actingApproval)} onClick={() => void reviewApproval(approval.approval_id,"reject")} className="rounded-lg border border-red-300/25 px-3 py-2 text-[11px] text-red-200 disabled:opacity-40">Reject</button></div>}</div>) : <p className="text-xs text-white/35">No pending task approvals.</p>}</div></section><section className="rounded-2xl border border-white/10 bg-[#101a19] p-4"><h2 className="text-sm font-semibold text-white">Agent task queue</h2><div className="mt-3 space-y-3">{tasks.length ? tasks.map((task) => <div key={task.id} className="border-b border-white/5 pb-3 last:border-0"><p className="line-clamp-2 text-xs text-white/75">{task.title}</p><p className="mt-1 text-[10px] text-white/35">{task.assigned_agent_key} · {task.status.replaceAll("_", " ")}</p>{task.result?.summary && <p className="mt-2 text-[11px] leading-5 text-emerald-200/75">{task.result.summary}</p>}{task.last_error && <p className="mt-2 text-[10px] text-red-200">{task.last_error}</p>}</div>) : <p className="text-xs text-white/35">No tasks recorded.</p>}</div><a href="/admin/agents" className="mt-3 inline-block text-xs text-emerald-300 hover:text-emerald-200">Open Agent Control ↗</a></section>
         <section className="rounded-2xl border border-amber-300/15 bg-amber-300/[.045] p-4"><h2 className="text-xs font-semibold text-amber-100">Execution boundaries</h2><ul className="mt-2 space-y-2 text-[11px] leading-5 text-white/50"><li>• Live data answers are read-only.</li><li>• Owner can approve or reject directly in this chat.</li><li>• Approved specialist tasks run deterministic reports and drafts without model tokens.</li><li>• External publishing, messages, payments and production deploys remain separately gated; no model API key is used.</li></ul></section>
       </aside>
-    </div>
+    </div>}
   </div>;
 }

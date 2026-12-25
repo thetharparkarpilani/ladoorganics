@@ -1,0 +1,455 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { getAdminClientToken } from "@/lib/admin-client";
+
+type Citation = { title: string; url: string };
+type BlogDraft = { id: string; slug: string; title: string; excerpt?: string; status: string };
+type SocialDraft = { id: string; platform: string; format: string; title: string; caption: string; hashtags: string; media_brief: string; status: string };
+type ToolRun = {
+  id: string;
+  tool_name: string;
+  tier: string;
+  status: string;
+  prompt: string;
+  output_json: {
+    intent?: string;
+    researchSummary?: string;
+    blogDraft?: BlogDraft | null;
+    socialDrafts?: SocialDraft[];
+    communityDraft?: { content: string } | null;
+    communityPostId?: string | null;
+  };
+  citations_json: Citation[];
+  warnings_json: string[];
+  tokens_used: number;
+  created_at: string;
+};
+
+type UsageInfo = { used: number; cap: number; remaining: number };
+
+const MODES = [
+  { id: "auto", label: "Auto-Detect" },
+  { id: "web_research", label: "Web Research" },
+  { id: "blog_post", label: "SEO Blog" },
+  { id: "social_pack", label: "Social Pack" },
+  { id: "community_post", label: "Community Post" },
+  { id: "mixed_campaign", label: "Full Campaign" },
+] as const;
+
+const STARTERS = [
+  "Research A2 Bilona ghee winter benefits & demand in India and write an SEO blog",
+  "Create a 3-post Instagram & WhatsApp campaign for zero-charcoal Tharparkar Dhoop",
+  "Write a warm official post on the Community page asking members about winter ghee recipes",
+  "Research Pilani rural heritage eco-stays and draft a full campaign (blog + social + community)",
+];
+
+const isSafeUrl = (raw: string) => {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+};
+
+export default function AdminAIExecutorPanel() {
+  const [prompt, setPrompt] = useState("");
+  const [mode, setMode] = useState<string>("auto");
+  const [runs, setRuns] = useState<ToolRun[]>([]);
+  const [usage, setUsage] = useState<UsageInfo>({ used: 0, cap: 100000, remaining: 100000 });
+  const [geminiConfigured, setGeminiConfigured] = useState(true);
+  const [migrationPending, setMigrationPending] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [communityEdits, setCommunityEdits] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [actingId, setActingId] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired. Sign in again.");
+      const res = await fetch("/api/admin/ai/execute", {
+        headers: { "x-admin-token": token },
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Unable to load executor.");
+      setGeminiConfigured(Boolean(data?.geminiConfigured));
+      setMigrationPending(Boolean(data?.migrationPending));
+      setIsOwner(Boolean(data?.isOwner));
+      if (data?.usage) setUsage(data.usage);
+      setRuns(Array.isArray(data?.runs) ? data.runs : []);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load executor.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const runTask = async (event?: FormEvent, preset?: string) => {
+    event?.preventDefault();
+    const text = (preset ?? prompt).trim();
+    if (text.length < 6 || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Your admin session has expired.");
+      const res = await fetch("/api/admin/ai/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify({ action: "run_task", prompt: text, mode: mode === "auto" ? undefined : mode }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Executor request failed.");
+      setPrompt("");
+      setNotice("Task completed! Review the generated research & drafts below before publishing live.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Executor failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const publishBlog = async (runId: string, blogId: string) => {
+    setActingId(runId);
+    setError("");
+    setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Session expired.");
+      const res = await fetch("/api/admin/ai/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify({ action: "publish_blog", runId, blogId }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Blog publish failed.");
+      setNotice(`Blog published live at ${data?.url || "/blog"}`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Blog publish failed.");
+    } finally {
+      setActingId("");
+    }
+  };
+
+  const publishCommunity = async (runId: string, content: string) => {
+    setActingId(runId);
+    setError("");
+    setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Session expired.");
+      const res = await fetch("/api/admin/ai/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify({ action: "publish_community", runId, content }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Community publish failed.");
+      setNotice("Official post published live on /community!");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Community publish failed.");
+    } finally {
+      setActingId("");
+    }
+  };
+
+  const rejectRun = async (runId: string) => {
+    setActingId(runId);
+    setError("");
+    setNotice("");
+    try {
+      const token = await getAdminClientToken();
+      if (!token) throw new Error("Session expired.");
+      const res = await fetch("/api/admin/ai/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify({ action: "reject_run", runId }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not dismiss run.");
+      setNotice("Run dismissed.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not dismiss run.");
+    } finally {
+      setActingId("");
+    }
+  };
+
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(`${label} copied to clipboard.`);
+    } catch {
+      setError(`Could not copy ${label}. Please select and copy manually.`);
+    }
+  };
+
+  const usagePct = usage.cap > 0 ? Math.min(100, Math.round((usage.used / usage.cap) * 100)) : 0;
+  const runDisabled = busy || !isOwner || !geminiConfigured || migrationPending;
+
+  return (
+    <div className="space-y-5">
+      <section className="rounded-2xl border border-[#e9c76b]/35 bg-[#101a19] p-5 text-[#eaf1ec] shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#e9c76b]">
+              API-POWERED · GOOGLE SEARCH GROUNDING
+            </p>
+            <h2 className="mt-1 text-xl font-semibold text-white">
+              Autonomous Research, Blog, Social &amp; Community Executor
+            </h2>
+          </div>
+          <div className="min-w-[200px] rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[11px]">
+            <div className="flex justify-between gap-3 text-white/70">
+              <span>Daily Tokens</span>
+              <span className="font-mono text-[#e9c76b]">
+                {usage.used.toLocaleString("en-IN")} / {usage.cap.toLocaleString("en-IN")}
+              </span>
+            </div>
+            <div
+              className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"
+              role="progressbar"
+              aria-label="Daily Gemini token usage"
+              aria-valuemin={0}
+              aria-valuemax={usage.cap}
+              aria-valuenow={usage.used}
+            >
+              <div className="h-full bg-[#e9c76b]" style={{ width: `${usagePct}%` }} />
+            </div>
+          </div>
+        </div>
+
+        {!geminiConfigured && (
+          <p className="mt-4 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-xs text-amber-100">
+            <code>GEMINI_API_KEY</code> is not configured yet on this environment. Add it in Vercel Environment Variables to enable live web research &amp; drafting.
+          </p>
+        )}
+        {migrationPending && (
+          <p className="mt-4 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-xs text-amber-100">
+            Apply database migration <code>047_central_ai_executor.sql</code> in Supabase SQL Editor before running tasks.
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={mode === m.id}
+              onClick={() => setMode(m.id)}
+              className={`rounded-full px-3.5 py-1.5 text-[11px] font-bold transition ${
+                mode === m.id
+                  ? "bg-[#e9c76b] text-[#0f2e1c]"
+                  : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={(e) => void runTask(e)} className="mt-4 space-y-3">
+          <label htmlFor="executor-prompt-input" className="sr-only">Task instruction for Central AI Executor</label>
+          <textarea
+            id="executor-prompt-input"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            rows={3}
+            maxLength={2000}
+            placeholder="Example: Research A2 Bilona ghee winter recipes in India, write an SEO blog post, draft 3 Instagram/WhatsApp posts, and write a warm Community page post…"
+            className="w-full resize-y rounded-xl border border-white/15 bg-[#0a1312] p-3.5 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#e9c76b]/60"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {STARTERS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => void runTask(undefined, s)}
+                  disabled={runDisabled}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] text-white/65 hover:border-[#e9c76b]/40 disabled:opacity-40"
+                >
+                  {s.slice(0, 42)}…
+                </button>
+              ))}
+            </div>
+            <button
+              type="submit"
+              disabled={runDisabled || prompt.trim().length < 6}
+              className="rounded-xl bg-[#e9c76b] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#0f2e1c] disabled:opacity-40"
+            >
+              {busy ? "Researching & Drafting…" : "Run Executor ↗"}
+            </button>
+          </div>
+          {!isOwner && <p className="text-[11px] text-white/50">Only the account owner can execute API tasks and publish live.</p>}
+        </form>
+
+        {error && <p role="alert" className="mt-4 rounded-xl border border-red-300/30 bg-red-500/15 p-3 text-xs text-red-200">{error}</p>}
+        {notice && <p role="status" className="mt-4 rounded-xl border border-emerald-300/30 bg-emerald-500/15 p-3 text-xs text-emerald-200">{notice}</p>}
+      </section>
+
+      <div className="space-y-4">
+        {runs.map((run) => {
+          const out = run.output_json || {};
+          const commText = communityEdits[run.id] ?? out.communityDraft?.content ?? "";
+          const canApprove = run.status === "awaiting_approval" && isOwner;
+          const blogPublished = out.blogDraft?.status === "published";
+          const communityPublished = Boolean(out.communityPostId);
+          return (
+            <article key={run.id} className="rounded-2xl border border-white/12 bg-[#101a19] p-5 text-[#eaf1ec] shadow-lg">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e9c76b]">
+                    {run.tool_name.replaceAll("_", " ")} · {run.status.replaceAll("_", " ")} · {run.tokens_used.toLocaleString("en-IN")} tokens
+                  </p>
+                  <h3 className="mt-1 text-sm font-semibold text-white">{run.prompt}</h3>
+                </div>
+                {canApprove && (
+                  <button
+                    type="button"
+                    disabled={actingId === run.id}
+                    onClick={() => void rejectRun(run.id)}
+                    className="rounded-lg border border-red-300/30 px-3 py-1.5 text-[11px] text-red-200"
+                  >
+                    Dismiss
+                  </button>
+                )}
+              </div>
+
+              {Array.isArray(run.warnings_json) && run.warnings_json.length > 0 && (
+                <div className="mt-3 rounded-xl border border-amber-300/35 bg-amber-500/15 p-3 text-xs text-amber-100">
+                  <strong>Brand Safety Check:</strong> {run.warnings_json.join(" · ")}
+                </div>
+              )}
+
+              {out.researchSummary && (
+                <div className="mt-4">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">Web Research Brief</p>
+                  <p className="mt-1.5 whitespace-pre-wrap text-xs leading-6 text-white/85">{out.researchSummary}</p>
+                  {Array.isArray(run.citations_json) && run.citations_json.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {run.citations_json.filter((c) => isSafeUrl(c.url)).map((c, idx) => (
+                        <a
+                          key={idx}
+                          href={c.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-full border border-emerald-300/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] text-emerald-200 hover:underline"
+                        >
+                          {c.title} ↗
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {out.blogDraft && (
+                <div className="mt-4 rounded-xl border border-[#e9c76b]/30 bg-black/25 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-[#e9c76b]">SEO Blog Draft: {out.blogDraft.title}</p>
+                    <span className="text-[10px] uppercase text-white/55">
+                      {blogPublished ? "Published" : "Draft"} · /blog/{out.blogDraft.slug}
+                    </span>
+                  </div>
+                  {out.blogDraft.excerpt && <p className="mt-1.5 text-xs text-white/75">{out.blogDraft.excerpt}</p>}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {blogPublished ? (
+                      <Link href={`/blog/${out.blogDraft.slug}`} target="_blank" className="rounded-lg border border-emerald-300/35 px-3 py-1.5 text-xs text-emerald-200">
+                        View Live Blog ↗
+                      </Link>
+                    ) : canApprove ? (
+                      <button
+                        type="button"
+                        disabled={actingId === run.id}
+                        onClick={() => void publishBlog(run.id, out.blogDraft!.id)}
+                        className="rounded-lg bg-emerald-300 px-3.5 py-2 text-xs font-bold text-[#0f2e1c] disabled:opacity-40"
+                      >
+                        {actingId === run.id ? "Publishing…" : "Approve & Publish to /blog ↗"}
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-white/45">Draft not published.</span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {Array.isArray(out.socialDrafts) && out.socialDrafts.length > 0 && (
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  {out.socialDrafts.map((s) => (
+                    <div key={s.id} className="rounded-xl border border-white/10 bg-black/25 p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#e9c76b]">
+                        {s.platform} · {s.format}
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-white">{s.title}</p>
+                      <p className="mt-1.5 whitespace-pre-wrap text-[11px] leading-5 text-white/75">{s.caption}</p>
+                      <p className="mt-1.5 text-[10px] text-emerald-300">{s.hashtags}</p>
+                      <button
+                        type="button"
+                        onClick={() => void copyText(`${s.caption}\n\n${s.hashtags}`, `${s.platform} draft`)}
+                        className="mt-2 rounded-lg border border-white/15 px-2.5 py-1 text-[10px] font-bold text-white/80 hover:bg-white/10"
+                      >
+                        Copy Caption
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {out.communityDraft && (
+                <div className="mt-4 rounded-xl border border-emerald-300/30 bg-black/25 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-emerald-300">Official Community Post Preview (as &ldquo;Lado Organics Farm&rdquo;)</p>
+                    <span className="text-[10px] text-white/50">{commText.length}/1500</span>
+                  </div>
+                  <label htmlFor={`community-draft-${run.id}`} className="sr-only">Community post content</label>
+                  <textarea
+                    id={`community-draft-${run.id}`}
+                    rows={4}
+                    maxLength={1500}
+                    disabled={!canApprove || communityPublished}
+                    value={commText}
+                    onChange={(e) => setCommunityEdits((prev) => ({ ...prev, [run.id]: e.target.value }))}
+                    className="mt-2 w-full rounded-lg border border-white/15 bg-[#08120e] p-2.5 text-xs text-white disabled:opacity-65"
+                  />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {communityPublished ? (
+                      <Link href="/community" target="_blank" className="rounded-lg border border-emerald-300/35 px-3 py-1.5 text-xs text-emerald-200">
+                        View /community ↗
+                      </Link>
+                    ) : canApprove ? (
+                      <button
+                        type="button"
+                        disabled={actingId === run.id || commText.trim().length < 10}
+                        onClick={() => void publishCommunity(run.id, commText)}
+                        className="rounded-lg bg-emerald-300 px-3.5 py-2 text-xs font-bold text-[#0f2e1c] disabled:opacity-40"
+                      >
+                        {actingId === run.id ? "Publishing…" : "Approve & Post to /community ↗"}
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-white/45">Draft not published.</span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,223 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+type FaqItem = { q: string; a: string };
+type SourceItem = { title: string; url: string };
+type BlogPost = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  content_md: string;
+  seo_title: string;
+  seo_description: string;
+  faq_json: FaqItem[];
+  sources_json: SourceItem[];
+  author_name: string;
+  published_at: string | null;
+  updated_at: string;
+};
+
+async function loadPost(slug: string): Promise<BlogPost | null> {
+  try {
+    const r = await db.query(
+      `SELECT id::text, slug, title, excerpt, content_md, seo_title, seo_description,
+              faq_json, sources_json, author_name, published_at, updated_at
+         FROM public.blog_posts
+        WHERE slug = $1 AND status = 'published'
+        LIMIT 1`,
+      [slug]
+    );
+    return (r.rows[0] as BlogPost) || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await loadPost(slug);
+  if (!post) return { title: "Article not found | Lado Organics" };
+  return {
+    title: post.seo_title || post.title,
+    description: post.seo_description || post.excerpt,
+    alternates: { canonical: `/blog/${post.slug}` },
+  };
+}
+
+function renderSafeMarkdown(md: string) {
+  const normalized = md.replace(/\r\n/g, "\n");
+  const blocks = normalized.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  return blocks.map((block, idx) => {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 1 && lines[0].startsWith("#")) {
+      const heading = lines[0].replace(/^#{1,3}\s+/, "");
+      const rest = lines.slice(1).join(" ");
+      return (
+        <div key={idx}>
+          <h2 className="mt-9 font-serif text-2xl font-semibold text-[#102a1b]">{heading}</h2>
+          <p className="mt-3 text-base leading-8 text-[#2d3d31]">{rest}</p>
+        </div>
+      );
+    }
+    if (block.startsWith("### ")) {
+      return (
+        <h3 key={idx} className="mt-7 font-serif text-xl font-semibold text-[#102a1b]">
+          {block.slice(4)}
+        </h3>
+      );
+    }
+    if (block.startsWith("## ")) {
+      return (
+        <h2 key={idx} className="mt-9 font-serif text-2xl font-semibold text-[#102a1b]">
+          {block.slice(3)}
+        </h2>
+      );
+    }
+    if (block.startsWith("# ")) {
+      return (
+        <h2 key={idx} className="mt-9 font-serif text-2xl font-semibold text-[#102a1b]">
+          {block.slice(2)}
+        </h2>
+      );
+    }
+    if (lines.every((l) => /^[-*]\s+/.test(l))) {
+      return (
+        <ul key={idx} className="mt-4 list-disc space-y-2 pl-6 text-base leading-relaxed text-[#2d3d31]">
+          {lines.map((line, li) => (
+            <li key={li}>{line.replace(/^[-*]\s+/, "")}</li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <p key={idx} className="mt-4 text-base leading-8 text-[#2d3d31]">
+        {block}
+      </p>
+    );
+  });
+}
+
+export default async function BlogArticlePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const post = await loadPost(slug);
+  if (!post) notFound();
+
+  const faqs = Array.isArray(post.faq_json) ? post.faq_json.filter((f) => f?.q && f?.a) : [];
+  const sources = Array.isArray(post.sources_json)
+    ? post.sources_json.filter((s) => s?.url && /^https?:\/\//i.test(s.url))
+    : [];
+
+  const jsonLd: Array<Record<string, unknown>> = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: post.title,
+      description: post.seo_description || post.excerpt,
+      author: { "@type": "Organization", name: post.author_name || "Lado Organics Farm" },
+      datePublished: post.published_at || post.updated_at,
+      dateModified: post.updated_at,
+    },
+  ];
+  if (faqs.length) {
+    jsonLd.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: { "@type": "Answer", text: item.a },
+      })),
+    });
+  }
+
+  return (
+    <main className="lado-knowledge-page min-h-screen px-4 py-12 sm:px-6 lg:px-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <article className="mx-auto max-w-3xl rounded-[2rem] border border-[#d8b45c]/35 bg-[#fffdf7] p-7 text-[#102a1b] shadow-sm sm:p-12">
+        <Link href="/blog" className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8a5e19] hover:underline">
+          ← Back to Pilani Journal
+        </Link>
+        <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+          {post.title}
+        </h1>
+        <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-[#5c6b5e]">
+          {post.author_name || "Lado Organics Farm"}
+          {post.published_at
+            ? ` · ${new Date(post.published_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}`
+            : ""}
+        </p>
+
+        {post.excerpt && (
+          <p className="mt-6 rounded-2xl border border-[#d8b45c]/30 bg-[#fbf5e6] p-5 text-base leading-relaxed text-[#24392c]">
+            {post.excerpt}
+          </p>
+        )}
+
+        <div className="mt-6">{renderSafeMarkdown(post.content_md)}</div>
+
+        {faqs.length > 0 && (
+          <section className="mt-10 border-t border-[#d8b45c]/30 pt-8">
+            <h2 className="font-serif text-2xl font-semibold">Frequently Asked Questions</h2>
+            <dl className="mt-4 space-y-4">
+              {faqs.map((faq, idx) => (
+                <div key={idx} className="rounded-2xl border border-[#d8b45c]/25 bg-[#fbf5e6]/60 p-4">
+                  <dt className="font-semibold text-[#102a1b]">{faq.q}</dt>
+                  <dd className="mt-2 text-sm leading-relaxed text-[#3a4a3e]">{faq.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {sources.length > 0 && (
+          <section className="mt-10 border-t border-[#d8b45c]/30 pt-6">
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8a5e19]">
+              Research Sources
+            </h2>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {sources.map((src, idx) => (
+                <li key={idx}>
+                  <a
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#14532d] underline underline-offset-2 hover:text-[#8a5e19]"
+                  >
+                    {src.title || src.url} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="mt-10 flex flex-wrap gap-3 border-t border-[#d8b45c]/30 pt-8">
+          <Link href="/store" className="lado-cine-btn-forest">
+            Shop Small-Batch Collection ↗
+          </Link>
+          <Link href="/trace" className="lado-cine-btn-forest-outline">
+            Trace a Batch ↗
+          </Link>
+        </div>
+      </article>
+    </main>
+  );
+}
