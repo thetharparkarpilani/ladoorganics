@@ -1,6 +1,8 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { getTrustedInternalOrigin } from "@/lib/internal-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 
 
@@ -15,7 +17,7 @@ function scheduleApprovedAgentWork(req: NextRequest) {
     console.error("Lado agent dispatch skipped: CRON_SECRET is missing or too short.");
     return false;
   }
-  const workerUrl = new URL("/api/internal/agents/process", req.url);
+  const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
   after(async () => {
     try {
       const response = await fetch(workerUrl, {
@@ -41,7 +43,7 @@ async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean
   const secret = process.env.CRON_SECRET || "";
   if (secret.length < 32) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: "CRON_SECRET is missing or invalid." };
   try {
-    const schedulerUrl = new URL("/api/internal/agents/schedule", req.url);
+    const schedulerUrl = new URL("/api/internal/agents/schedule", getTrustedInternalOrigin(req));
     const response = await fetch(schedulerUrl, {
       method: "POST",
       headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
@@ -52,11 +54,14 @@ async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean
     if (!response.ok) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: payload.error || "Daily scheduler request failed." };
     return { ok: true, created: Number(payload.created || 0), skipped: Number(payload.skipped || 0), dispatchScheduled: payload.dispatchScheduled === true };
   } catch (error) {
-    return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: error instanceof Error ? error.message : "Daily scheduler request failed." };
+    console.error("Daily scheduler dispatch failed:", error);
+    return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: "Daily scheduler request failed." };
   }
 }
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_agents_read", 60, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
@@ -92,6 +97,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_agents_write", 30, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const body = await req.json().catch(() => null);

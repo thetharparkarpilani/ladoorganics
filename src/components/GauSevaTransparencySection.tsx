@@ -39,7 +39,9 @@ export default function GauSevaTransparencySection() {
           setRows(data.summary);
         }
       })
-      .catch(() => {});
+      .catch((error) => {
+        console.warn("Gau Seva transparency ledger unavailable:", error);
+      });
     return () => {
       active = false;
     };
@@ -62,7 +64,7 @@ export default function GauSevaTransparencySection() {
     <section id="transparency-faq" className="py-20 px-4 sm:px-6 lg:px-8 border-t border-[var(--border)]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g, "\\u003c") }}
       />
 
       <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-8 items-start">

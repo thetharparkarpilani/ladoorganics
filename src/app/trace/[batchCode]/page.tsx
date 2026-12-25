@@ -233,9 +233,17 @@ export default function BatchTracePage() {
               <div className="sm:col-span-2 lg:col-span-3 pt-3 border-t border-[var(--border)]">
                 <dt className="text-xs uppercase opacity-60 font-bold">{copy.report}</dt>
                 <dd className="mt-1">
-                  {batch.labReportUrl ? (
+                  {(() => {
+                    if (!batch.labReportUrl) return false;
+                    try {
+                      const parsed = new URL(batch.labReportUrl);
+                      return parsed.protocol === "https:" && !parsed.username && !parsed.password;
+                    } catch {
+                      return false;
+                    }
+                  })() ? (
                     <a
-                      href={batch.labReportUrl}
+                      href={batch.labReportUrl!}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[var(--terracotta)] font-bold underline"

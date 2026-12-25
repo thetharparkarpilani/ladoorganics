@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
         bookings: bookingsRes.rows,
         sponsorships: sponsorshipsRes.rows,
         auditLogs: logsRes.rows
-      });
+      }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     // Customer records are scoped to the verified Supabase session.
@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
       orders: ordersRes.rows,
       bookings: bookingsRes.rows,
       sponsorships: sponsorshipsRes.rows
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     console.error("Customer dashboard request failed:", err);
     return NextResponse.json({ error: "Customer records are temporarily unavailable." }, { status: 503 });

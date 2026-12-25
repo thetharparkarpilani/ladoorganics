@@ -26,6 +26,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
   const [token, setToken] = useState("");
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -44,9 +45,20 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
     | { type: "status"; id: string; status: string }
   >(null);
 
-  useEffect(() => { const initial = new URLSearchParams(window.location.search).get("search"); if (initial) setQuery(initial); }, []);
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("search");
+    if (initial) {
+      setQuery(initial);
+      setDebouncedQuery(initial);
+    }
+  }, []);
 
-  const load = useCallback(async (adminToken: string, nextPage = page, searchText = query, statusFilter = filter) => {
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const load = useCallback(async (adminToken: string, nextPage = page, searchText = debouncedQuery, statusFilter = filter) => {
     setLoading(true); setError("");
     try {
       const params = new URLSearchParams({ kind, page: String(nextPage), pageSize: "25", search: searchText, status: statusFilter });
@@ -58,17 +70,17 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
       setTotalRecords(data.total || 0);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load records."); }
     finally { setLoading(false); }
-  }, [kind, page, query, filter]);
+  }, [kind, page, debouncedQuery, filter]);
 
   useEffect(() => {
     let active = true;
     void getAdminClientToken().then((saved) => {
       if (!active) return;
       setToken(saved);
-      if (saved) void load(saved, page, query, filter); else setLoading(false);
+      if (saved) void load(saved, page, debouncedQuery, filter); else setLoading(false);
     });
     return () => { active = false; };
-  }, [load, page, query, filter]);
+  }, [load, page, debouncedQuery, filter]);
 
   const filtered = useMemo(() => records.filter((r) => {
     const matchesStatus = filter === "all" || r.status === filter;
@@ -89,7 +101,7 @@ export default function AdminRecordWorkspace({ kind }: { kind: Kind }) {
       if (!res.ok) throw new Error(data.error || "Action failed.");
       setNotice(typeof okMessage === "string" ? okMessage : "Updated.");
       setModal(null);
-      await load(token, page, query, filter);
+      await load(token, page, debouncedQuery, filter);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to update record.");
     } finally {

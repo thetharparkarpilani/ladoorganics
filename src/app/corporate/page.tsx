@@ -6,7 +6,7 @@ import Link from "next/link";
 export default function CorporateGiftingPage() {
   const [formData, setFormData] = useState({
     companyName: "", contactName: "", email: "", phone: "",
-    eventType: "Diwali Gifting", estimatedQuantity: "50-100", targetDate: "", requirements: ""
+    eventType: "Diwali Gifting", estimatedQuantity: "50 - 100 Units", targetDate: "", requirements: ""
   });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -38,7 +38,7 @@ export default function CorporateGiftingPage() {
       
       if (!res.ok) throw new Error(data.error);
       setMessage({ type: "ok", text: data.message });
-      setFormData({ companyName: "", contactName: "", email: "", phone: "", eventType: "Diwali Gifting", estimatedQuantity: "50-100", targetDate: "", requirements: "" });
+      setFormData({ companyName: "", contactName: "", email: "", phone: "", eventType: "Diwali Gifting", estimatedQuantity: "50 - 100 Units", targetDate: "", requirements: "" });
     } catch (err) {
       setMessage({ type: "err", text: err instanceof Error ? err.message : "Network error. Please try again." });
     } finally {

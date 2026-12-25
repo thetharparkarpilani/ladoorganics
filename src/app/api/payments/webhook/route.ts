@@ -33,7 +33,13 @@ export async function POST(req: NextRequest) {
         );
         if (!found.rows[0]) {
           console.error("Razorpay webhook: captured payment has no matching order", { gatewayOrderId, paymentId });
-        } else if (Number(payment.amount) !== Number(found.rows[0].amount_inr) * 100) {
+        } else if (payment.currency !== "INR" || (payment.status && payment.status !== "captured")) {
+          console.error("Razorpay webhook: unexpected payment currency or status", { gatewayOrderId, paymentId, currency: payment.currency, status: payment.status });
+          await client.query(
+            "INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('PAYMENT_CURRENCY_MISMATCH', 'order', $1, $2::jsonb)",
+            [found.rows[0].order_id, JSON.stringify({ gatewayOrderId, paymentId, currency: String(payment.currency || ""), status: String(payment.status || "") })]
+          );
+        } else if (Number(payment.amount) !== Math.round(Number(found.rows[0].amount_inr) * 100)) {
           // Money was captured but the amount differs from the order. Do not mark it paid,
           // and leave an audit trail so staff can reconcile or refund manually.
           console.error("Razorpay webhook: captured amount mismatch", { gatewayOrderId, paymentId });
@@ -48,8 +54,8 @@ export async function POST(req: NextRequest) {
           );
           if (paymentUpdate.rows[0]) {
             const orderUpdate = await client.query(
-              "UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = $1 AND status IN ('pending_confirmation', 'paid') RETURNING id",
-              [found.rows[0].order_id]
+              "UPDATE orders SET status = 'paid', payment_status = 'paid', gateway_payment_id = COALESCE(gateway_payment_id, $2) WHERE id = $1 AND status IN ('pending_confirmation', 'paid') AND payment_status NOT IN ('partially_refunded', 'refunded') RETURNING id",
+              [found.rows[0].order_id, paymentId]
             );
             if (orderUpdate.rows[0]) foundOrderId = String(found.rows[0].order_id);
             if (!orderUpdate.rows[0]) {

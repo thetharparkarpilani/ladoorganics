@@ -46,10 +46,28 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await loadPost(slug);
   if (!post) return { title: "Article not found | Lado Organics" };
+  const title = post.seo_title || post.title;
+  const description = post.seo_description || post.excerpt;
+  const url = `https://ladoorganics.in/blog/${post.slug}`;
   return {
-    title: post.seo_title || post.title,
-    description: post.seo_description || post.excerpt,
+    title,
+    description,
     alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "article",
+      publishedTime: post.published_at || post.updated_at,
+      modifiedTime: post.updated_at,
+      images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/connect-card.png?title=Lado+Organics"],
+    },
   };
 }
 
@@ -120,13 +138,17 @@ export default async function BlogArticlePage({
     ? post.sources_json.filter((s) => s?.url && /^https?:\/\//i.test(s.url))
     : [];
 
+  const articleUrl = `https://ladoorganics.in/blog/${post.slug}`;
   const jsonLd: Array<Record<string, unknown>> = [
     {
       "@context": "https://schema.org",
       "@type": "Article",
       headline: post.title,
       description: post.seo_description || post.excerpt,
+      url: articleUrl,
+      mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
       author: { "@type": "Organization", name: post.author_name || "Lado Organics Farm" },
+      publisher: { "@id": "https://ladoorganics.in/#organization" },
       datePublished: post.published_at || post.updated_at,
       dateModified: post.updated_at,
     },

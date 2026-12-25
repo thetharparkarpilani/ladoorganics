@@ -1,4 +1,5 @@
 ﻿import React from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { createPageMetadata } from "@/lib/seo-metadata";
 
@@ -21,7 +22,7 @@ export default function PrivacyPolicyPage() {
         <p>We collect information you provide directly to us when you place an order, create a &quot;My Lado Journey&quot; account (via Google sign-in or email magic link), join the Essentials Club repeat-delivery list, book a Bhunga stay, sponsor a calf, or submit a support case. This includes your name, email address, phone number, and delivery address.</p>
 
         <h2 className="text-xl font-serif font-bold mt-8 mb-4">2. Order &amp; Payment Information</h2>
-        <p>Orders on ladoorganics.in are fulfilled via Cash on Delivery or Manually Verified UPI. Lado Organics never collects or stores raw credit card numbers, CVVs, or UPI PINs on our servers. Any UTR verification reference shared with our team is used solely to reconcile bank receipt for your order.</p>
+        <p>Orders on ladoorganics.in are fulfilled via Cash on Delivery, Manually Verified UPI, or (when enabled) Razorpay secure online checkout. Lado Organics never collects or stores raw credit card numbers, CVVs, or UPI PINs on our servers. Any UTR verification reference shared with our team is used solely to reconcile bank receipt for your order.</p>
 
         <h2 className="text-xl font-serif font-bold mt-8 mb-4">3. Optional Analytics &amp; Web Push Notifications</h2>
         <p>Optional analytics scripts (such as Google Analytics) remain off unless you explicitly click Accept in our privacy banner. Browser push notifications are strictly opt-in from your customer dashboard and can be revoked at any time from your dashboard or browser settings.</p>
@@ -30,7 +31,7 @@ export default function PrivacyPolicyPage() {
         <p>We use your data solely to process orders, provide customer support, publish traceable batch updates, and send requested service updates. We do not sell your personal data to third-party advertisers.</p>
 
         <h2 className="text-xl font-serif font-bold mt-8 mb-4">5. Grievance &amp; Data Requests</h2>
-        <p>To request correction, export, or deletion of your personal data, contact our Grievance Desk in Pilani, Jhunjhunu, Rajasthan at <a href="mailto:contact@ladoorganics.in" className="font-semibold underline text-[#123320]">contact@ladoorganics.in</a> or via our <a href="/contact" className="font-semibold underline text-[#123320]">Customer Support</a> page.</p>
+        <p>To request correction, export, or deletion of your personal data, contact our Grievance Desk in Pilani, Jhunjhunu, Rajasthan at <a href="mailto:contact@ladoorganics.in" className="font-semibold underline text-[#123320]">contact@ladoorganics.in</a> or via our <Link href="/contact" className="font-semibold underline text-[#123320]">Customer Support</Link> page.</p>
       </div>
     </>
   );

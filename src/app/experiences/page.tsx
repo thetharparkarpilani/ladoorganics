@@ -8,6 +8,21 @@ export const metadata: Metadata = {
   description:
     "Explore Deep Work Bhunga stays, Tharparkar farm visits, Bilona rituals, and custom Pilani itineraries at Lado Organics.",
   alternates: { canonical: "/experiences" },
+  openGraph: {
+    title: "Pilani Farm Experiences & Bhunga Stays | Lado Organics",
+    description:
+      "Explore Deep Work Bhunga stays, Tharparkar farm visits, Bilona rituals, and custom Pilani itineraries at Lado Organics.",
+    url: "https://ladoorganics.in/experiences",
+    type: "website",
+    images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Pilani Farm Experiences" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pilani Farm Experiences & Bhunga Stays | Lado Organics",
+    description:
+      "Explore Deep Work Bhunga stays, Tharparkar farm visits, Bilona rituals, and custom Pilani itineraries at Lado Organics.",
+    images: ["/connect-card.png?title=Lado+Organics"],
+  },
 };
 
 export default function ExperiencesPage() {

@@ -1185,30 +1185,10 @@ export default function HomePage() {
             "@context": "https://schema.org",
             "@graph": [
               {
-                "@type": "Organization",
-                name: "Lado Organics",
-                url: "https://ladoorganics.in",
-                logo: "https://ladoorganics.in/brand-icon?size=512",
-                email: "contact@ladoorganics.in",
-                address: {
-                  "@type": "PostalAddress",
-                  addressLocality: "Pilani",
-                  addressRegion: "Rajasthan",
-                  addressCountry: "IN",
-                },
-                sameAs: [
-                  "https://www.instagram.com/ladoorganics/",
-                  "https://www.facebook.com/ladoorganics",
-                  "https://www.youtube.com/@ladoorganics",
-                  "https://www.pinterest.com/ladoorganics/",
-                  "https://www.threads.com/@ladoorganics",
-                  "https://x.com/ladoorganics",
-                ],
-              },
-              {
                 "@type": "LocalBusiness",
                 name: "Lado Organics · Pilani Heritage Farm",
                 url: "https://ladoorganics.in",
+                parentOrganization: { "@id": "https://ladoorganics.in/#organization" },
                 image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
                 address: {
                   "@type": "PostalAddress",
@@ -1226,13 +1206,12 @@ export default function HomePage() {
                 "@type": "WebSite",
                 name: "Lado Organics",
                 url: "https://ladoorganics.in",
+                publisher: { "@id": "https://ladoorganics.in/#organization" },
               },
             ],
           }).replace(/</g, "\\u003c"),
         }}
       />
-
-      <link rel="canonical" href="https://ladoorganics.in/" />
 
       <CartCheckoutDrawer />
     </div>

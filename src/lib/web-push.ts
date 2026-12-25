@@ -3,6 +3,25 @@ import { db } from "@/lib/db";
 
 let vapidConfigured = false;
 
+const ALLOWED_PUSH_HOST_SUFFIXES = [
+  "fcm.googleapis.com",
+  "push.services.mozilla.com",
+  "web.push.apple.com",
+  "notify.windows.com",
+  "android.googleapis.com",
+];
+
+export function isAllowedPushEndpoint(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" || parsed.port !== "" || parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_PUSH_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+  } catch {
+    return false;
+  }
+}
+
 function ensureVapidConfigured(): boolean {
   if (vapidConfigured) return true;
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
@@ -48,6 +67,10 @@ export async function sendCustomerWebPush(
 
     await Promise.all(
       subs.rows.map(async (row: { id: string; endpoint: string; p256dh: string; auth_secret: string }) => {
+        if (!isAllowedPushEndpoint(row.endpoint)) {
+          await db.query("DELETE FROM push_subscriptions WHERE id = $1::uuid", [row.id]).catch(() => undefined);
+          return;
+        }
         try {
           await webpush.sendNotification(
             {

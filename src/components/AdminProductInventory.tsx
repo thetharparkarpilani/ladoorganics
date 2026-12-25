@@ -36,7 +36,13 @@ export default function AdminProductInventory({ adminToken, initialSearch = "" }
   const [creating, setCreating] = useState(false);
   const [variantDrafts, setVariantDrafts] = useState<Record<string, VariantDraft>>({});
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [lowStockOnly, setLowStockOnly] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchQuery), 250);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,7 +88,7 @@ export default function AdminProductInventory({ adminToken, initialSearch = "" }
       existing.push(row);
       grouped.set(row.product_id, existing);
     }
-    const needle = searchQuery.trim().toLowerCase();
+    const needle = debouncedSearch.trim().toLowerCase();
     return Array.from(grouped.values()).filter((group) => {
       const matchesSearch = !needle || group.some((row) =>
         [row.name_en, row.slug, row.sku, row.label].join(" ").toLowerCase().includes(needle)
@@ -90,7 +96,7 @@ export default function AdminProductInventory({ adminToken, initialSearch = "" }
       const matchesLow = !lowStockOnly || group.some((row) => row.variant_id && Number(row.stock_qty ?? 0) <= 5);
       return matchesSearch && matchesLow;
     });
-  }, [rows, searchQuery, lowStockOnly]);
+  }, [rows, debouncedSearch, lowStockOnly]);
 
   const updateNewProduct = (field: keyof ProductDraft, value: string) => {
     setNewProduct((current) => ({ ...current, [field]: value }));

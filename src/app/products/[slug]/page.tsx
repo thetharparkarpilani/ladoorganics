@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 
 export default async function LegacyProductPage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
-  redirect(`/store/${encodeURIComponent(slug)}`);
+  permanentRedirect(`/store/${encodeURIComponent(slug)}`);
 }

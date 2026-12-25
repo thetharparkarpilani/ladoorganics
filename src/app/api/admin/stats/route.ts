@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       db.query(`SELECT event_name, COALESCE(platform,'other') AS platform, COUNT(*)::int AS count
         FROM public.connect_card_events
         WHERE created_at >= NOW() - INTERVAL '30 days'
-        GROUP BY event_name, platform ORDER BY count DESC`),
+        GROUP BY event_name, platform ORDER BY count DESC`).catch((err) => { console.error("Stats connect_card_events failed:", err); return { rows: [] }; }),
     ]);
     const connectTotals = (connectEvents.rows as Array<{event_name:string; platform:string; count:number}>).reduce((acc, row) => {
       acc.total += Number(row.count || 0);

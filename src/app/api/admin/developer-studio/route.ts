@@ -1,6 +1,7 @@
 import { createSign } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,8 @@ async function github<T>(token: string, path: string): Promise<T> {
 }
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "admin_dev_studio_read", 30, 300);
+  if (limited) return limited;
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   const repository = (process.env.GITHUB_REPOSITORY || repositoryDefault).trim();
@@ -76,7 +79,7 @@ export async function GET(req: NextRequest) {
       const content = await github<ContentEntry | { content?: string; encoding?: string; size: number; sha: string; path: string }>(token, prefix + "/contents/" + requestedPath.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(repo.default_branch));
       if (Array.isArray(content)) fileTree = content.slice(0, 100);
       else if (content && "content" in content) {
-        const raw = typeof content.content === "string" && content.encoding === "base64" ? Buffer.from(content.content.replace(/\\s/g, ""), "base64").toString("utf8") : null;
+        const raw = typeof content.content === "string" && content.encoding === "base64" ? Buffer.from(content.content.replace(/\s/g, ""), "base64").toString("utf8") : null;
         filePreview = { path: content.path, sha: content.sha, size: content.size, content: raw && raw.length <= 60000 ? raw : null, truncated: Boolean(raw && raw.length > 60000) };
       }
     } else {

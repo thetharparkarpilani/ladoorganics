@@ -29,7 +29,7 @@ async function resolveAdminIdentity(req: NextRequest): Promise<{ actor: AdminAct
   const expected = process.env.ADMIN_ACCESS_TOKEN || "";
   const header = req.headers.get("x-admin-token") || "";
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (expected && ((header && safeEqual(header, expected)) || (bearer && safeEqual(bearer, expected)))) {
+  if (expected.length >= 32 && ((header && safeEqual(header, expected)) || (bearer && safeEqual(bearer, expected)))) {
     return { actor: { email: "owner", role: "owner" }, signedInEmail: "owner" };
   }
 
