@@ -149,7 +149,12 @@ export async function middleware(req: NextRequest) {
 
   // Admin pages render the sign-in experience. Every admin data API performs
   // its own server-side role/capability check before returning protected data.
-  const response = NextResponse.next();
+  const nonceBytes = new Uint8Array(16);
+  crypto.getRandomValues(nonceBytes);
+  const nonce = btoa(String.fromCharCode(...nonceBytes));
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-nonce", nonce);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
   if (isAdminPage || isDashboardPage || isDashboardApi) {
     response.headers.set("Cache-Control", "private, no-store");
   }

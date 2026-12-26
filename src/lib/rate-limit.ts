@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 
 type LocalE2ERateWindow = { windowStart: number; count: number };
 const localE2ERateWindows = new Map<string, LocalE2ERateWindow>();
+let warnedMissingRateLimitSecret = false;
 
 function enforceLocalE2ERateLimit(
   req: NextRequest,
@@ -49,16 +50,24 @@ export async function enforceRateLimit(
   // token. Prefer a dedicated secret; DATABASE_URL is a server-only fallback
   // so deployments without RATE_LIMIT_SECRET do not disable customer login.
   const secret = process.env.RATE_LIMIT_SECRET || process.env.DATABASE_URL;
+  if (!process.env.RATE_LIMIT_SECRET && !warnedMissingRateLimitSecret) {
+    warnedMissingRateLimitSecret = true;
+    console.warn("RATE_LIMIT_SECRET is not set; using DATABASE_URL fallback. Set a dedicated 32+ char RATE_LIMIT_SECRET in Vercel.");
+  }
   if (!secret || !Number.isInteger(limit) || limit < 1 || !Number.isInteger(windowSeconds) || windowSeconds < 1) {
     console.error("Rate limiting is not configured safely.");
     return NextResponse.json({ error: "This service is temporarily unavailable. Please try again shortly." }, { status: 503 });
   }
 
   const forwarded =
-    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown";
+    process.env.VERCEL_ENV === "production"
+      ? req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+        req.headers.get("x-real-ip")?.trim() ||
+        "unknown"
+      : req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+        req.headers.get("x-real-ip")?.trim() ||
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        "unknown";
   const identifierHash = createHmac("sha256", secret).update(forwarded).digest("hex");
   const windowMs = windowSeconds * 1000;
   const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);
