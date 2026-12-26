@@ -83,7 +83,9 @@ assert.ok(orders.indexOf("enqueueOrderNotifications(client") < orders.indexOf('c
 assert.doesNotMatch(orders, /sendTemplatedNotification|sendAdminRequestAlert/);
 assert.match(outbox, /customer-email/);
 assert.match(outbox, /admin-email/);
-assert.match(worker, /timingSafeEqual/);
+assert.match(worker, /isAuthorizedCronRequest\(req\)/);
+const internalAuth = await read("src/lib/internal-auth.ts");
+assert.match(internalAuth, /timingSafeEqual/);
 assert.match(worker, /FOR UPDATE SKIP LOCKED/);
 assert.match(worker, /attempts<8/);
 assert.match(worker, /make_interval/);

@@ -83,6 +83,8 @@ export default function CommunityPage() {
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [submittingCommentId, setSubmittingCommentId] = useState<string | null>(null);
   const [togglingLikeId, setTogglingLikeId] = useState<string | null>(null);
+  const [reportingPostId, setReportingPostId] = useState<string | null>(null);
+  const [reportedIds, setReportedIds] = useState<string[]>([]);
 
   // Walled Garden: Global click listener blocking external links inside the community feed container
   useEffect(() => {
@@ -247,6 +249,37 @@ export default function CommunityPage() {
       setErrorMessage(err instanceof Error ? err.message : "Could not publish your post.");
     } finally {
       setSubmittingPost(false);
+    }
+  };
+
+  const handleReportPost = async (postId: string) => {
+    setErrorMessage("");
+    setReportingPostId(postId);
+    try {
+      const res = await fetch(`/api/community/posts/${encodeURIComponent(postId)}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "spam" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not report post.");
+      setReportedIds((prev) => (prev.includes(postId) ? prev : [...prev, postId]));
+      if (data.autoHidden) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId
+              ? { ...p, status: "pending", moderationNote: "Auto-held for owner review after multiple member reports." }
+              : p
+          )
+        );
+        setStatusMessage("Thanks — this post has been hidden and sent to the owner for review.");
+      } else {
+        setStatusMessage("Thanks — your report was logged for our moderation team.");
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Could not submit report.");
+    } finally {
+      setReportingPostId(null);
     }
   };
 
@@ -579,6 +612,16 @@ export default function CommunityPage() {
                         <span className="text-xs font-semibold text-[#515e52]">
                           💬 {post.commentsCount} {post.commentsCount === 1 ? "Comment" : "Comments"}
                         </span>
+                        {(post.status === undefined || post.status === "approved") && (
+                          <button
+                            type="button"
+                            onClick={() => void handleReportPost(post.id)}
+                            disabled={reportingPostId === post.id || reportedIds.includes(post.id)}
+                            className="ml-auto text-[11px] font-semibold text-[#7a6b52] hover:text-red-700 disabled:opacity-50"
+                          >
+                            {reportedIds.includes(post.id) ? "Reported" : "Report"}
+                          </button>
+                        )}
                       </div>
 
                       <div className="space-y-2.5 border-t border-[#efe7d3] pt-3">

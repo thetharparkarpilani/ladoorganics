@@ -5,6 +5,6 @@ import { NextResponse } from "next/server";
 export async function POST() {
   return NextResponse.json(
     { error: "Mobile OTP sign-in is not available yet. Please use Google sign-in." },
-    { status: 503 }
+    { status: 410, headers: { "Cache-Control": "no-store" } }
   );
 }

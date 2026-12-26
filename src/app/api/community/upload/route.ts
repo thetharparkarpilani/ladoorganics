@@ -93,6 +93,7 @@ export async function POST(req: NextRequest) {
           "x-upsert": "false",
         },
         body: buffer,
+        signal: AbortSignal.timeout(10000),
       }
     );
 

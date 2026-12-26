@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { DEFAULT_LADO_KNOWLEDGE } from "@/lib/lado-knowledge";
 import { getGeminiModel, isGeminiConfigured } from "@/lib/gemini";
 
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   if (!(await getAdminActor(req, "content"))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const limited = await enforceRateLimit(req, "admin_ai_knowledge_read", 60, 300);
+  if (limited) return limited;
   try {
     const [result, siteContent] = await Promise.all([
       db.query("SELECT id::text,category,title,question_patterns,answer,is_published,sort_order,updated_at FROM ai_knowledge ORDER BY category,title"),
@@ -34,6 +37,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!(await getAdminActor(req, "content"))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const limited = await enforceRateLimit(req, "admin_ai_knowledge_write", 30, 300);
+  if (limited) return limited;
   const body = await req.json().catch(() => null);
   const category = typeof body?.category === "string" ? body.category.trim().toLowerCase().slice(0, 40) : "general";
   const title = typeof body?.title === "string" ? body.title.trim().slice(0, 160) : "";
@@ -58,6 +63,8 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   if (!(await getAdminActor(req, "content"))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const limited = await enforceRateLimit(req, "admin_ai_knowledge_write", 30, 300);
+  if (limited) return limited;
   const body = await req.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id : "";
   const category = typeof body?.category === "string" ? body.category.trim().toLowerCase().slice(0, 40) : "";
@@ -84,6 +91,8 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   if (!(await getAdminActor(req, "content"))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const limited = await enforceRateLimit(req, "admin_ai_knowledge_write", 30, 300);
+  if (limited) return limited;
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Invalid knowledge entry." }, { status: 400 });
   try {
