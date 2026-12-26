@@ -273,7 +273,7 @@ async function callOllamaChat(mode, userPrompt) {
   const schema = buildLocalGemmaSchema(mode);
   const body = {
     model: MODEL_NAME,
-    stream: false,
+    stream: true, // Streaming prevents Node/undici 5-min HeadersTimeoutError on slow CPU generation.
     think: false,
     keep_alive: "5m",
     messages: [
@@ -295,11 +295,52 @@ async function callOllamaChat(mode, userPrompt) {
     const errText = await res.text().catch(() => "");
     throw new Error(`Ollama HTTP ${res.status}: ${errText.slice(0, 240)}`);
   }
-  const payload = await res.json();
-  const content = String(payload?.message?.content || "").trim();
+  if (!res.body) throw new Error("Ollama returned an empty stream.");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let content = "";
+  let chunks = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nl;
+    while ((nl = buffer.indexOf("\n")) !== -1) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line) continue;
+      let parsed;
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (parsed?.error) throw new Error(`Ollama stream error: ${String(parsed.error).slice(0, 240)}`);
+      const token = parsed?.message?.content;
+      if (typeof token === "string" && token) {
+        content += token;
+        chunks++;
+        if (chunks % 100 === 0) {
+          console.log(`[gemma-worker] streaming mode=${mode} tokens=${chunks} elapsed=${Math.round((Date.now() - startedAt) / 1000)}s`);
+        }
+      }
+    }
+  }
+  const finalTail = buffer.trim();
+  if (finalTail) {
+    try {
+      const parsed = JSON.parse(finalTail);
+      if (typeof parsed?.message?.content === "string") content += parsed.message.content;
+    } catch {}
+  }
+
+  content = content.trim();
   if (!content) throw new Error("Ollama returned an empty response.");
   const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
-  console.log(`[gemma-worker] generated mode=${mode} in ${elapsedSec}s (${content.length} chars)`);
+  console.log(`[gemma-worker] generated mode=${mode} in ${elapsedSec}s (${content.length} chars, ${chunks} chunks)`);
   return content;
 }
 
@@ -707,10 +748,13 @@ async function main() {
   console.log(`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
   await updateHeartbeat("online", null);
 
+  let heartbeatInFlight = false;
   const heartbeatTimer = setInterval(() => {
-    if (!shuttingDown) {
-      void updateHeartbeat(activeJobId ? "busy" : "online", activeJobId);
-    }
+    if (shuttingDown || heartbeatInFlight) return;
+    heartbeatInFlight = true;
+    void updateHeartbeat(activeJobId ? "busy" : "online", activeJobId).finally(() => {
+      heartbeatInFlight = false;
+    });
   }, HEARTBEAT_INTERVAL_MS);
 
   try {
