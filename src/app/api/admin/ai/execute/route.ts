@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
     const [usage, runs, blogs, social] = await Promise.all([
       getDailyTokenUsage(),
       db.query(
-        `SELECT id::text, tool_name, tier, status, prompt, output_json, citations_json, warnings_json, tokens_used, error_message, created_at, executed_at
+        `SELECT id::text, tool_name, provider, tier, status, prompt, output_json, citations_json, warnings_json, tokens_used, error_message, created_at, executed_at
            FROM public.ai_tool_runs
           ORDER BY created_at DESC
           LIMIT 25`
@@ -114,17 +114,128 @@ export async function POST(req: NextRequest) {
       if (prompt.length < 6) {
         return NextResponse.json({ error: "Enter a clear task instruction (at least 6 characters)." }, { status: 400, headers });
       }
-      if (!isGeminiConfigured()) {
-        return NextResponse.json(
-          { error: "GEMINI_API_KEY is not configured yet. Add it in Vercel Environment Variables to run live web research and AI drafts." },
-          { status: 503, headers }
-        );
-      }
-
       const requestedMode = clean(body?.mode, 30) as ExecutorIntent;
       const intent: ExecutorIntent = VALID_MODES.has(requestedMode)
         ? requestedMode
         : classifyExecutorIntent(prompt);
+      const requestedEngine = clean(body?.engine, 30);
+      const engine =
+        requestedEngine === "local_gemma" || requestedEngine === "hybrid"
+          ? requestedEngine
+          : "cloud_gemini";
+
+      // 100% Local Offline Gemma queue path (0 cloud tokens, no Vercel timeout).
+      if (engine === "local_gemma") {
+        const client = await db.getClient();
+        try {
+          await client.query("BEGIN");
+          const insertedRun = await client.query(
+            `INSERT INTO public.ai_tool_runs(tool_name, provider, tier, status, prompt, input_json, tokens_used, actor_email)
+             VALUES($1, 'local_gemma', 'auto', 'queued', $2, $3::jsonb, 0, $4)
+             RETURNING id::text, tool_name, provider, tier, status, prompt, output_json, citations_json, warnings_json, tokens_used, created_at`,
+            [intent, prompt, JSON.stringify({ mode: intent, engine: "local_gemma" }), actor.email]
+          );
+          const runId = String(insertedRun.rows[0].id);
+          await client.query(
+            `INSERT INTO public.local_ai_jobs(job_kind, run_id, mode, provider_used, prompt, context_text, status, created_by)
+             VALUES('executor', $1::uuid, $2, 'local_gemma', $3, '', 'queued', $4)`,
+            [runId, intent, prompt, actor.email]
+          );
+          await client.query(
+            "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('LOCAL_GEMMA_EXECUTOR_QUEUED', 'ai_tool_run', $1, $2::jsonb)",
+            [runId, JSON.stringify({ intent, engine: "local_gemma", actor: actor.email })]
+          );
+          await client.query("COMMIT");
+          return NextResponse.json({ ok: true, queued: true, run: insertedRun.rows[0] }, { status: 202, headers });
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => undefined);
+          throw err;
+        } finally {
+          client.release();
+        }
+      }
+
+      // Hybrid path: Gemini grounded web research -> enqueue free Local Gemma drafting.
+      if (engine === "hybrid") {
+        let researchSummary = "";
+        let researchCitations: Array<{ title: string; url: string }> = [];
+        let researchWarnings: string[] = [];
+        let researchTokens = 0;
+
+        if (isGeminiConfigured()) {
+          try {
+            const research = await runGroundedWebResearch(prompt);
+            researchSummary = research.summary;
+            researchCitations = research.citations;
+            researchWarnings = [...research.warnings, ...checkBrandSafety(research.summary)];
+            researchTokens = research.tokensUsed;
+          } catch (err) {
+            const status = getGeminiProviderStatus(err);
+            researchWarnings.push(
+              status === 429
+                ? "Gemini web search hit rate limit (429); queued Local Gemma to draft offline without live web results."
+                : "Gemini web search was unavailable; queued Local Gemma to draft offline — verify external facts before publishing."
+            );
+          }
+        } else {
+          researchWarnings.push("GEMINI_API_KEY is not set; queued Local Gemma to draft offline without web search.");
+        }
+
+        const providerUsed = researchSummary ? "hybrid_gemini_gemma" : "local_gemma";
+        const client = await db.getClient();
+        try {
+          await client.query("BEGIN");
+          const insertedRun = await client.query(
+            `INSERT INTO public.ai_tool_runs(tool_name, provider, tier, status, prompt, input_json, output_json, citations_json, warnings_json, tokens_used, actor_email)
+             VALUES($1, $2, 'auto', 'queued', $3, $4::jsonb, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9)
+             RETURNING id::text, tool_name, provider, tier, status, prompt, output_json, citations_json, warnings_json, tokens_used, created_at`,
+            [
+              intent,
+              providerUsed,
+              prompt,
+              JSON.stringify({ mode: intent, engine: "hybrid" }),
+              JSON.stringify({ intent, researchSummary, blogDraft: null, socialDrafts: [], communityDraft: null, communityPostId: null }),
+              JSON.stringify(researchCitations),
+              JSON.stringify([...new Set(researchWarnings)]),
+              researchTokens,
+              actor.email,
+            ]
+          );
+          const runId = String(insertedRun.rows[0].id);
+          await client.query(
+            `INSERT INTO public.local_ai_jobs(job_kind, run_id, mode, provider_used, prompt, context_text, citations_json, warnings_json, status, created_by)
+             VALUES('executor', $1::uuid, $2, $3, $4, $5, $6::jsonb, $7::jsonb, 'queued', $8)`,
+            [
+              runId,
+              intent,
+              providerUsed,
+              prompt,
+              researchSummary,
+              JSON.stringify(researchCitations),
+              JSON.stringify([...new Set(researchWarnings)]),
+              actor.email,
+            ]
+          );
+          await client.query(
+            "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('LOCAL_GEMMA_HYBRID_QUEUED', 'ai_tool_run', $1, $2::jsonb)",
+            [runId, JSON.stringify({ intent, providerUsed, researchTokens, actor: actor.email })]
+          );
+          await client.query("COMMIT");
+          return NextResponse.json({ ok: true, queued: true, run: insertedRun.rows[0] }, { status: 202, headers });
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => undefined);
+          throw err;
+        } finally {
+          client.release();
+        }
+      }
+
+      if (!isGeminiConfigured()) {
+        return NextResponse.json(
+          { error: "GEMINI_API_KEY is not configured yet. Add it in Vercel Environment Variables or switch engine to Local Gemma." },
+          { status: 503, headers }
+        );
+      }
       const ceiling = estimatedCeilingForIntent(intent);
 
       // Fail-closed preflight + reserve estimated token budget before any paid Gemini call
@@ -430,12 +541,16 @@ export async function POST(req: NextRequest) {
       const runId = clean(body?.runId, 40);
       if (!UUID_RE.test(runId)) return NextResponse.json({ error: "Invalid run ID." }, { status: 400, headers });
       const rejected = await db.query(
-        "UPDATE public.ai_tool_runs SET status = 'rejected', executed_at = NOW() WHERE id = $1::uuid AND status = 'awaiting_approval' RETURNING id::text",
+        "UPDATE public.ai_tool_runs SET status = 'rejected', executed_at = NOW() WHERE id = $1::uuid AND status IN ('awaiting_approval', 'queued', 'running') RETURNING id::text",
         [runId]
       );
       if (!rejected.rows[0]) {
-        return NextResponse.json({ error: "Only runs awaiting approval can be dismissed." }, { status: 409, headers });
+        return NextResponse.json({ error: "Only queued, running, or awaiting-approval runs can be dismissed." }, { status: 409, headers });
       }
+      await db.query(
+        "UPDATE public.local_ai_jobs SET status = 'cancelled', last_error = 'Dismissed by owner.', updated_at = NOW() WHERE run_id = $1::uuid AND status IN ('queued', 'running')",
+        [runId]
+      ).catch(() => undefined);
       await db.query(
         "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('CENTRAL_AI_RUN_REJECTED', 'ai_tool_run', $1, $2::jsonb)",
         [runId, JSON.stringify({ actor: actor.email })]

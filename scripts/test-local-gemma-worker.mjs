@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  buildLocalGemmaOptions,
+  buildLocalGemmaSchema,
+  checkLocalBrandSafety,
+  deriveWorkerDisplayStatus,
+  isLoopbackRequestHost,
+  resolveLoopbackOllamaUrl,
+  stripExternalUrlsSimple,
+} from "../src/lib/local-gemma.ts";
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log(`PASS: ${name}`);
+}
+
+test("SSRF guard allows loopback hosts and blocks remote/metadata hosts", () => {
+  assert.equal(resolveLoopbackOllamaUrl("http://127.0.0.1:11434"), "http://127.0.0.1:11434");
+  assert.equal(resolveLoopbackOllamaUrl("http://localhost:11434/"), "http://localhost:11434");
+  assert.equal(resolveLoopbackOllamaUrl("http://[::1]:11434"), "http://[::1]:11434");
+  assert.throws(() => resolveLoopbackOllamaUrl("https://evil.example.com"));
+  assert.throws(() => resolveLoopbackOllamaUrl("http://169.254.169.254/latest/meta-data"));
+  assert.throws(() => resolveLoopbackOllamaUrl("http://192.168.1.10:11434"));
+  assert.throws(() => resolveLoopbackOllamaUrl("file:///etc/passwd"));
+});
+
+test("CPU-safe laptop guardrails stay pinned (num_thread=2, num_ctx<=4096)", () => {
+  for (const mode of ["web_research", "blog_post", "social_pack", "community_post", "mixed_campaign", "agent_draft"]) {
+    const opts = buildLocalGemmaOptions(mode);
+    assert.equal(opts.num_thread, 2, `${mode} must pin num_thread=2`);
+    assert.ok(opts.num_ctx <= 4096, `${mode} must cap num_ctx <= 4096`);
+    assert.ok(opts.num_predict >= 200 && opts.num_predict <= 1000, `${mode} num_predict out of range`);
+  }
+});
+
+test("Structured JSON schemas exist for draft modes", () => {
+  assert.ok(buildLocalGemmaSchema("blog_post")?.required?.includes("content_md"));
+  assert.ok(buildLocalGemmaSchema("social_pack")?.required?.includes("items"));
+  assert.ok(buildLocalGemmaSchema("community_post")?.required?.includes("content"));
+  assert.ok(buildLocalGemmaSchema("agent_draft")?.required?.includes("recommendations"));
+});
+
+test("Worker heartbeat status treats stale or missing heartbeats as offline", () => {
+  const now = Date.now();
+  assert.equal(deriveWorkerDisplayStatus(null, now), "offline");
+  assert.equal(deriveWorkerDisplayStatus({ status: "online", last_heartbeat_at: new Date(now - 5_000) }, now), "online");
+  assert.equal(deriveWorkerDisplayStatus({ status: "busy", last_heartbeat_at: new Date(now - 10_000) }, now), "busy");
+  assert.equal(deriveWorkerDisplayStatus({ status: "online", last_heartbeat_at: new Date(now - 60_000) }, now), "offline");
+  assert.equal(deriveWorkerDisplayStatus({ status: "offline", last_heartbeat_at: new Date(now - 1_000) }, now), "offline");
+});
+
+test("Loopback request host guard rejects spoofed domains", () => {
+  assert.equal(isLoopbackRequestHost("localhost:3000"), true);
+  assert.equal(isLoopbackRequestHost("127.0.0.1:3000"), true);
+  assert.equal(isLoopbackRequestHost("[::1]:3000"), true);
+  assert.equal(isLoopbackRequestHost("ladoorganics.in"), false);
+  assert.equal(isLoopbackRequestHost("localhost.evil.com"), false);
+  assert.equal(isLoopbackRequestHost(null), false);
+});
+
+test("Brand safety flags medical claims and edible non-food wording; URLs stripped", () => {
+  assert.ok(checkLocalBrandSafety("Our ghee cures diabetes fast!").length >= 1);
+  assert.ok(checkLocalBrandSafety("You can eat Tharparkar dhoop daily").length >= 1);
+  assert.equal(checkLocalBrandSafety("Traditional Bilona ghee churned from cultured A2 curd.").length, 0);
+  const stripped = stripExternalUrlsSimple("Visit https://spam.example.com and wa.me/919999999999 or bit.ly/abc");
+  assert.ok(!stripped.includes("https://spam.example.com"));
+  assert.ok(!stripped.includes("wa.me"));
+  assert.ok(!stripped.includes("bit.ly"));
+});
+
+test("Security contracts on migration 050, worker, and API routes", () => {
+  const sql = readFileSync("db/migrations/050_local_gemma_worker.sql", "utf8");
+  assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.local_ai_workers FROM anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.local_ai_jobs FROM anon, authenticated/);
+
+  const worker = readFileSync("scripts/local-gemma-worker.mjs", "utf8");
+  assert.match(worker, /think:\s*false/);
+  assert.match(worker, /lado_agent_approval_fingerprint/);
+  assert.match(worker, /FOR UPDATE SKIP LOCKED/);
+
+  const localRoute = readFileSync("src/app/api/admin/ai/local/route.ts", "utf8");
+  assert.match(localRoute, /actor\.role !== "owner"/);
+  assert.match(localRoute, /enforceRateLimit/);
+
+  const nextConfig = readFileSync("next.config.ts", "utf8");
+  assert.doesNotMatch(nextConfig, /127\.0\.0\.1:11434|localhost:11434/);
+});
+
+console.log(`\nLocal Gemma integration checks: ${passed}/7 passed.`);
