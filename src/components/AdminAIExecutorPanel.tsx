@@ -312,7 +312,7 @@ export default function AdminAIExecutorPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#e9c76b]">
-              CLOUD GEMINI · LOCAL GEMMA · HYBRID
+              3-TIER AI · SELF-MIND · LOCAL GEMMA · GEMINI API
             </p>
             <h2 className="mt-1 text-xl font-semibold text-white">
               Autonomous Research, Blog, Social &amp; Community Executor

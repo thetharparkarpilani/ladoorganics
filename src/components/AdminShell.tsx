@@ -48,6 +48,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [queues, setQueues] = useState<QueueCounts>({});
+  const [gemmaStatus, setGemmaStatus] = useState<"online" | "busy" | "offline">("offline");
   const [search, setSearch] = useState("");
   const pathname = usePathname();
   const isActive = (href: string) =>
@@ -97,20 +98,35 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     void getAdminClientToken().then(async (token) => {
       if (!active || !token) return;
       try {
-        const res = await fetch("/api/admin/stats", {
-          headers: { "x-admin-token": token },
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as Record<string, unknown>;
-        if (!active) return;
-        setQueues({
-          openOrders: Number(data.openOrders || 0),
-          pendingBookings: Number(data.pendingBookings || 0),
-          pendingSponsorships: Number(data.pendingSponsorships || 0),
-          openTickets: Number(data.openTickets || 0),
-          pendingCommunity: Number(data.pendingCommunity || 0),
-        });
+        const [res, localRes] = await Promise.all([
+          fetch("/api/admin/stats", {
+            headers: { "x-admin-token": token },
+            cache: "no-store",
+          }),
+          fetch("/api/admin/ai/local", {
+            headers: { "x-admin-token": token },
+            cache: "no-store",
+          }).catch(() => null),
+        ]);
+        if (res.ok) {
+          const data = (await res.json()) as Record<string, unknown>;
+          if (active) {
+            setQueues({
+              openOrders: Number(data.openOrders || 0),
+              pendingBookings: Number(data.pendingBookings || 0),
+              pendingSponsorships: Number(data.pendingSponsorships || 0),
+              openTickets: Number(data.openTickets || 0),
+              pendingCommunity: Number(data.pendingCommunity || 0),
+            });
+          }
+        }
+        if (localRes && localRes.ok) {
+          const localData = (await localRes.json()) as { worker?: { status?: string } };
+          const s = localData?.worker?.status;
+          if (active && (s === "online" || s === "busy" || s === "offline")) {
+            setGemmaStatus(s);
+          }
+        }
       } catch {
         // Queue indicators remain neutral when the network is unavailable.
       }
@@ -209,14 +225,17 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch admin to light mode" : "Switch admin to dark mode"} className="lado-ide-theme-btn">
               {theme === "dark" ? "☀ Light" : "☾ Dark"}
             </button>
-            <span className="lado-ide-runtime"><i /> ONLINE</span>
+            <span className="lado-ide-runtime" title="Local Gemma worker status">
+              <i style={{ background: gemmaStatus === "online" ? "#34d399" : gemmaStatus === "busy" ? "#fbbf24" : "#94a3b8" }} />
+              {gemmaStatus === "online" ? "GEMMA ONLINE" : gemmaStatus === "busy" ? "GEMMA BUSY" : "GEMMA OFFLINE"}
+            </span>
             <span className="lado-ide-topbar-divider" />
             <Link href="/admin/agents" className="lado-ide-ai-link"><span aria-hidden="true">✳</span> AGENTS</Link>
             <Link href="/" className="lado-ide-open-site">↗ Storefront</Link>
           </div>
         </div>
         <main className="lado-ide-content"><div className="lado-ide-content-inner">{children}</div></main>
-        <footer className="lado-ide-statusbar"><span><i /> LADO CORE <b>●</b> SECURE</span><span>OWNER WORKSPACE</span><span>DETERMINISTIC RUNTIME · NO AI API REQUIRED FOR ROUTINE TASKS</span><span>INDIA / IST</span></footer>
+        <footer className="lado-ide-statusbar"><span><i /> LADO CORE <b>●</b> SECURE</span><span>OWNER WORKSPACE</span><span>AI: SELF-MIND · LOCAL GEMMA ({gemmaStatus.toUpperCase()}) · GEMINI API</span><span>INDIA / IST</span></footer>
       </div>
       <AdminCommandPalette />
     </div>

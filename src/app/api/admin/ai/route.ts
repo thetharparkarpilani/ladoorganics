@@ -182,6 +182,12 @@ export async function POST(req: NextRequest) {
         : "Rejected. The task has been cancelled and will not run.";
       metadata = { ...metadata, intent: "review_approval", task_id: taskId, approval_id: approvalId, approval_status: decision, dispatch_scheduled: dispatchScheduled };
     } else if (isWorkRequest(message)) {
+      const requestedAiMode = clean(body?.aiMode, 24);
+      const aiMode: "self_mind" | "local_gemma" | "gemini" =
+        requestedAiMode === "self_mind" || requestedAiMode === "gemini"
+          ? requestedAiMode
+          : "local_gemma";
+      const wantsLocalGemma = aiMode === "local_gemma" && actor.role === "owner";
       const agentKey = routeAgent(message);
       const definition = LADO_AGENT_DEFINITIONS.find((agent) => agent.key === agentKey) || LADO_AGENT_DEFINITIONS[0];
       const title = message.slice(0, 160);
@@ -192,14 +198,21 @@ export async function POST(req: NextRequest) {
         await taskClient.query("BEGIN");
         const inserted = await taskClient.query(
           "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
-          [agentKey, title, message, actor.email, JSON.stringify({ source: "central-ai-chat", conversation_id: conversationId, routed_by: "deterministic_intent_router" })],
+          [agentKey, title, message, actor.email, JSON.stringify({ source: "central-ai-chat", conversation_id: conversationId, routed_by: "deterministic_intent_router", ai_mode: aiMode, ...(wantsLocalGemma ? { local_gemma_requested: true } : {}) })],
         );
         task = inserted.rows[0] as Record<string, unknown>;
         taskId = String(task.id);
         const approvalResult = await taskClient.query("INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3) RETURNING id::text", [taskId, definition.risk, actor.email]);
         approvalId = String(approvalResult.rows[0]?.id || "");
         task.approval_id = approvalId;
-        await taskClient.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, "Central AI captured owner instruction and requested execution approval: " + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true })]);
+        if (wantsLocalGemma) {
+          await taskClient.query(
+            `INSERT INTO public.local_ai_jobs(job_kind, agent_task_id, mode, provider_used, prompt, status, created_by)
+             VALUES('agent_task', $1::uuid, 'agent_draft', 'local_gemma', $2, 'queued', $3)`,
+            [taskId, `${title}\n\n${message}`, actor.email],
+          );
+        }
+        await taskClient.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,'task.queued',$3,$4,$5::jsonb)", [agentKey, taskId, `Central AI captured owner instruction (mode: ${aiMode}) and requested execution approval: ` + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true, ai_mode: aiMode, local_gemma: wantsLocalGemma })]);
         await taskClient.query("COMMIT");
       } catch (error) {
         await taskClient.query("ROLLBACK").catch(() => undefined);
@@ -207,8 +220,12 @@ export async function POST(req: NextRequest) {
       } finally {
         taskClient.release();
       }
-      responseText = `I assigned this request to **Lado Central AI → ${definition.name}**. Review the task below and approve or reject it here in chat. Once approved, the deterministic worker will run and return its evidence-based result. No external AI provider is called.`;
-      metadata = { ...metadata, intent: "delegate_task", agent_key: agentKey, task_id: taskId, task_title: title, approval_id: approvalId, risk_level: definition.risk, approval_required: true };
+      responseText = wantsLocalGemma
+        ? `I assigned this request to **Lado Central AI → ${definition.name}** using **Self-Mind + Local Gemma (gemma4:e4b)** (0 cloud tokens). Approve below to run both the deterministic snapshot and your laptop Gemma draft.`
+        : aiMode === "gemini"
+          ? `I assigned this request to **Lado Central AI → ${definition.name}** (Self-Mind task queue). For live web search and cloud **Gemini API** drafting, use the **Auto-Research & Execute** tab with **Cloud Gemini** or **Hybrid** selected.`
+          : `I assigned this request to **Lado Central AI → ${definition.name}** using **Self-Mind** (instant deterministic rules, ₹0, no LLM called). Approve below to run.`;
+      metadata = { ...metadata, intent: "delegate_task", ai_mode: aiMode, agent_key: agentKey, task_id: taskId, task_title: title, approval_id: approvalId, risk_level: definition.risk, approval_required: true };
     } else {
       const result = await answerQuestion(message);
       responseText = result.answer;
