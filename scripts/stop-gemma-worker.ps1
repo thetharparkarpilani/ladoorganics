@@ -20,9 +20,9 @@ if (Test-Path $PidFile) {
   Write-Output "No worker PID file found."
 }
 
-# Mark worker offline cleanly in Supabase via the worker's shared CA-verified pool.
+# Mark worker offline cleanly in Supabase (uses .env.local-worker if present, else authenticated Supabase CLI).
 $EnvFile = Join-Path $RepoRoot ".env.local-worker"
-if (Test-Path $EnvFile) {
+if ((Test-Path $EnvFile) -or (Get-Command supabase -ErrorAction SilentlyContinue)) {
   node (Join-Path $RepoRoot "scripts\local-gemma-worker.mjs") --offline 2>$null
 }
 

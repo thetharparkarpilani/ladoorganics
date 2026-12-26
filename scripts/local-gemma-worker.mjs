@@ -7,9 +7,12 @@
  *
  * Usage: node scripts/local-gemma-worker.mjs
  */
+import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import pg from "pg";
 import {
   LOCAL_GEMMA_DEFAULT_MODEL,
@@ -23,11 +26,11 @@ import {
   stripExternalUrlsSimple,
 } from "../src/lib/local-gemma.ts";
 
+const execFileAsync = promisify(execFile);
 const { Pool } = pg;
 
 const ROOT = process.cwd();
-const POLL_INTERVAL_MS = 4_000;
-const HEARTBEAT_INTERVAL_MS = 10_000;
+const DEFAULT_SUPABASE_PROJECT_REF = "aojsnhnlohakakvnnron";
 const OLLAMA_TIMEOUT_MS = 12 * 60 * 1_000; // generous for CPU-only ~1.9 tok/s blogs
 const MAX_ATTEMPTS = 3;
 
@@ -66,25 +69,154 @@ loadEnvFile(".env.local-worker");
 loadEnvFile(".env.local");
 
 const DATABASE_URL = (process.env.DATABASE_URL || "").trim();
-if (!DATABASE_URL) {
-  console.error("[gemma-worker] Missing DATABASE_URL. Create gitignored .env.local-worker with DATABASE_URL=...");
-  process.exit(1);
-}
-
 const OLLAMA_ORIGIN = resolveLoopbackOllamaUrl(process.env.OLLAMA_BASE_URL || LOCAL_GEMMA_DEFAULT_URL);
 const MODEL_NAME = (process.env.LOCAL_GEMMA_MODEL || LOCAL_GEMMA_DEFAULT_MODEL).trim();
 const WORKER_ID = (process.env.LOCAL_GEMMA_WORKER_ID || LOCAL_GEMMA_WORKER_ID).trim().slice(0, 80);
 
+function detectSupabaseProjectRef() {
+  const fromEnv = (process.env.SUPABASE_PROJECT_REF || "").trim();
+  if (/^[a-z0-9]{15,30}$/.test(fromEnv)) return fromEnv;
+  const linkedFile = path.join(ROOT, "supabase", ".temp", "linked-project.json");
+  if (existsSync(linkedFile)) {
+    try {
+      const parsed = JSON.parse(readFileSync(linkedFile, "utf8"));
+      if (typeof parsed?.ref === "string" && /^[a-z0-9]{15,30}$/.test(parsed.ref)) return parsed.ref;
+    } catch {}
+  }
+  return DEFAULT_SUPABASE_PROJECT_REF;
+}
+
+function findSupabaseExecutable() {
+  if (process.platform === "win32") {
+    const appData = process.env.APPDATA || "";
+    const native = path.join(
+      appData,
+      "npm",
+      "node_modules",
+      "supabase",
+      "node_modules",
+      "@supabase",
+      "cli-windows-x64",
+      "bin",
+      "supabase.exe"
+    );
+    if (existsSync(native)) return native;
+  }
+  return "supabase";
+}
+
+function quotePgLiteral(value) {
+  if (value === null || value === undefined) return "NULL";
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("Non-finite numeric SQL parameter.");
+    return String(value);
+  }
+  const str = String(value);
+  // Random 64-bit hex dollar-quote tag prevents injection even with arbitrary user/model text.
+  let tag = `q_${randomBytes(8).toString("hex")}`;
+  while (str.includes(`$${tag}$`)) {
+    tag = `q_${randomBytes(8).toString("hex")}`;
+  }
+  return `$${tag}$${str}$${tag}$`;
+}
+
+function interpolateSql(sql, params = []) {
+  if (!params.length) return sql;
+  return sql.replace(/\$(\d+)\b/g, (match, rawIndex) => {
+    const idx = Number(rawIndex) - 1;
+    if (idx < 0 || idx >= params.length) return match;
+    return quotePgLiteral(params[idx]);
+  });
+}
+
+function parseSupabaseCliJson(stdout) {
+  const start = stdout.indexOf("{");
+  const end = stdout.lastIndexOf("}");
+  if (start === -1 || end <= start) return [];
+  try {
+    const parsed = JSON.parse(stdout.slice(start, end + 1));
+    return Array.isArray(parsed?.rows) ? parsed.rows : [];
+  } catch {
+    return [];
+  }
+}
+
+function createSupabaseCliPool() {
+  const exe = findSupabaseExecutable();
+  const projectRef = detectSupabaseProjectRef();
+  const runSqlFile = async (sqlText) => {
+    const tmpFile = path.join(os.tmpdir(), `lado-gemma-${process.pid}-${randomBytes(6).toString("hex")}.sql`);
+    writeFileSync(tmpFile, sqlText, "utf8");
+    try {
+      const { stdout } = await execFileAsync(
+        exe,
+        ["db", "query", `--remote=${projectRef}`, "--output-format", "json", "--yes", "-f", tmpFile],
+        { cwd: ROOT, timeout: 45_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true }
+      );
+      return { rows: parseSupabaseCliJson(stdout) };
+    } finally {
+      try { unlinkSync(tmpFile); } catch {}
+    }
+  };
+  return {
+    mode: "supabase-cli",
+    projectRef,
+    query: (sql, params) => runSqlFile(interpolateSql(sql, params)),
+    connect: async () => {
+      let inTx = false;
+      const buffered = [];
+      return {
+        query: async (sql, params) => {
+          const trimmed = sql.trim().replace(/;+\s*$/, "");
+          if (/^BEGIN$/i.test(trimmed)) {
+            inTx = true;
+            buffered.length = 0;
+            return { rows: [] };
+          }
+          if (/^ROLLBACK$/i.test(trimmed)) {
+            inTx = false;
+            buffered.length = 0;
+            return { rows: [] };
+          }
+          if (/^COMMIT$/i.test(trimmed)) {
+            inTx = false;
+            if (!buffered.length) return { rows: [] };
+            const batch = `BEGIN;\n${buffered.join(";\n")};\nCOMMIT;\n`;
+            buffered.length = 0;
+            return runSqlFile(batch);
+          }
+          const rendered = interpolateSql(trimmed, params);
+          // For SELECT/RETURNING reads inside a tx that callers inspect immediately, execute directly.
+          if (inTx && !/\bRETURNING\b/i.test(rendered) && !/^SELECT\b/i.test(rendered)) {
+            buffered.push(rendered);
+            return { rows: [] };
+          }
+          return runSqlFile(`${rendered};\n`);
+        },
+        release: () => undefined,
+      };
+    },
+    end: async () => undefined,
+  };
+}
+
+const USE_DIRECT_PG = Boolean(DATABASE_URL);
+const POLL_INTERVAL_MS = USE_DIRECT_PG ? 4_000 : 8_000;
+const HEARTBEAT_INTERVAL_MS = USE_DIRECT_PG ? 10_000 : 15_000;
+
 const caCert = (process.env.SUPABASE_CA_CERT || "").replace(/\\n/g, "\n").trim();
-const pool = new Pool({
-  connectionString: DATABASE_URL,
-  max: 3,
-  idleTimeoutMillis: 20_000,
-  connectionTimeoutMillis: 15_000,
-  ssl: caCert
-    ? { ca: caCert, rejectUnauthorized: true }
-    : { rejectUnauthorized: false },
-});
+const pool = USE_DIRECT_PG
+  ? new Pool({
+      connectionString: DATABASE_URL,
+      max: 3,
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 15_000,
+      ssl: caCert
+        ? { ca: caCert, rejectUnauthorized: true }
+        : { rejectUnauthorized: false },
+    })
+  : createSupabaseCliPool();
 
 let shuttingDown = false;
 let activeJobId = null;
@@ -237,7 +369,7 @@ async function claimNextJob() {
         `UPDATE public.local_ai_jobs
             SET status = 'running', attempts = attempts + 1, worker_id = $2,
                 claimed_at = NOW(), started_at = NOW(), updated_at = NOW()
-          WHERE id = $1::uuid`,
+          WHERE id = $1::uuid AND status = 'queued'`,
         [row.id, WORKER_ID]
       );
       if (row.job_kind === "executor" && row.run_id) {
@@ -572,7 +704,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN}`);
+  console.log(`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
   await updateHeartbeat("online", null);
 
   const heartbeatTimer = setInterval(() => {

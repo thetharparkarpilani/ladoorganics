@@ -1,4 +1,4 @@
-# Start Lado Organics Local Gemma (gemma4:e4b) pull-queue worker with CPU-only safe guardrails.
+﻿# Start Lado Organics Local Gemma (gemma4:e4b) pull-queue worker with CPU-only safe guardrails.
 # Usage (PowerShell 5.1): powershell -ExecutionPolicy Bypass -File scripts\start-gemma-worker.ps1
 
 $ErrorActionPreference = "Stop"
@@ -8,8 +8,12 @@ $LogFile = Join-Path $RepoRoot ".local-gemma-worker.log"
 $EnvFile = Join-Path $RepoRoot ".env.local-worker"
 
 if (-not (Test-Path $EnvFile) -and -not (Test-Path (Join-Path $RepoRoot ".env.local"))) {
-  Write-Error "Missing .env.local-worker (with DATABASE_URL=...). Create it locally first; never commit it."
-  exit 1
+  if (Get-Command supabase -ErrorAction SilentlyContinue) {
+    Write-Output "No .env.local-worker found — using authenticated local Supabase CLI transport (zero password needed)."
+  } else {
+    Write-Error "Missing .env.local-worker (with DATABASE_URL=...) and supabase CLI is not available."
+    exit 1
+  }
 }
 
 if (Test-Path $PidFile) {
