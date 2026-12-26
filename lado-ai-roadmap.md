@@ -129,4 +129,22 @@
 
 ---
 
+## Alignment with `docs/CENTRAL_AI_ULTIMATE_ROADMAP.md`
+
+The repository also contains an authoritative Central AI platform roadmap:
+[`docs/CENTRAL_AI_ULTIMATE_ROADMAP.md`](docs/CENTRAL_AI_ULTIMATE_ROADMAP.md)
+(delivered through migrations 042/043/047). The two roadmaps are complementary, not duplicate:
+
+| This roadmap (lado-ai-roadmap.md) | Central AI roadmap (docs/CENTRAL_AI_ULTIMATE_ROADMAP.md) |
+|---|---|
+| Marketing/content/UX phases: deterministic customer skills, Lighthouse a11y gates, cinematic hero, Umami analytics, consent-gated GTM, LogoAnimations consolidation, product launch. | Central AI control plane: mission/step storage, policy catalogue, approval fingerprints, agent workforce, Mission Control UI, executor tables (blog drafts, social drafts, AI tool runs), integration verification (GitHub App, Supabase, SMTP). |
+| Deterministic customer skills (Phase 1) overlap with Central AI specialist worker capabilities. | Central AI Stage A (control plane) and Stage J (hardening) already include the control plane, policies, and audit in the current branch. |
+| Phase 7 launch readiness. | Stages E–J (developer studio, business operations, automation studio, proactive ops, hardening). |
+
+The authoritative source for Central AI is
+`docs/CENTRAL_AI_ULTIMATE_ROADMAP.md`; extend it for Central AI work. Extend this file only for
+website/customer-experience phases. Do not create a third roadmap.
+
+---
+
 *Last updated: 2026-12-26 (UTC+5:30 Asia/Calcutta)*
