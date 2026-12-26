@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { isAuthorizedCronRequest } from "@/lib/internal-auth";
+import { getTrustedInternalOrigin, isAuthorizedCronRequest } from "@/lib/internal-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +56,29 @@ async function monitor(req: NextRequest) {
       );
     }
     await db.query("DELETE FROM public.central_ai_health_checks WHERE checked_at<NOW()-INTERVAL '30 days'");
-    return NextResponse.json({ ok: true, checkedAt, durationMs: Date.now() - started, checks, queue: q, workforce: a, integrations: i, externalActionsTaken: false }, { headers });
+
+    // Self-healing: if eligible queued or stale running tasks remain, auto-kick the worker.
+    let recoveryDispatchScheduled = false;
+    const secret = process.env.CRON_SECRET || "";
+    if (secret.length >= 32 && (Number(q.queued) > 0 || Number(q.stale_running) > 0)) {
+      const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
+      after(async () => {
+        try {
+          const res = await fetch(workerUrl, {
+            method: "POST",
+            headers: { authorization: "Bearer " + secret, "cache-control": "no-store" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(110_000),
+          });
+          if (!res.ok) console.error("Monitor self-healing worker returned:", res.status);
+        } catch (err) {
+          console.error("Monitor self-healing worker dispatch failed:", err);
+        }
+      });
+      recoveryDispatchScheduled = true;
+    }
+
+    return NextResponse.json({ ok: true, checkedAt, durationMs: Date.now() - started, checks, queue: q, workforce: a, integrations: i, recoveryDispatchScheduled, externalActionsTaken: false }, { headers });
   } catch (error) {
     console.error("Central AI proactive monitor failed:", error);
     return NextResponse.json({ error: "Central AI monitoring could not complete. No external action was taken." }, { status: 503, headers });

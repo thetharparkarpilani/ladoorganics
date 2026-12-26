@@ -298,12 +298,12 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
              FROM public.products p
              JOIN public.product_variants v ON v.product_id=p.id
              LEFT JOIN (
-               SELECT oi.product_variant_id,SUM(oi.quantity)::int AS qty_30d
+               SELECT oi.variant_sku,SUM(oi.quantity)::int AS qty_30d
                  FROM public.order_items oi
                  JOIN public.orders o ON o.id=oi.order_id
                 WHERE o.status<>'cancelled' AND o.created_at>=NOW()-INTERVAL '30 days'
-                GROUP BY oi.product_variant_id
-             ) sales ON sales.product_variant_id=v.id
+                GROUP BY oi.variant_sku
+             ) sales ON sales.variant_sku=v.sku
             WHERE p.is_active=TRUE
             ORDER BY v.stock_qty ASC
             LIMIT 40`
@@ -515,6 +515,31 @@ async function executeDraft(task: ClaimedTask) {
       await client.query(
         "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) VALUES('mission.step_completed','info','agent-worker','A deterministic mission step completed with recorded evidence.',$1::jsonb)",
         [JSON.stringify({ missionId, missionStepId, taskId: task.id, agentKey: task.assigned_agent_key })],
+      );
+    }
+    await client.query(
+      "UPDATE public.lado_agents SET last_heartbeat_at=NOW(),updated_at=NOW() WHERE agent_key=$1",
+      [task.assigned_agent_key],
+    );
+    const alertEventType = `agent.exception.${task.assigned_agent_key}`;
+    const hasActionableException =
+      (task.assigned_agent_key === "inventory-manager" && /\b(out of stock|low stock|0 unit)\b/i.test(`${result.summary} ${result.analysis}`))
+      || (task.assigned_agent_key === "order-manager" && /\b(pending|overdue|awaiting)\b/i.test(`${result.summary}`))
+      || (task.assigned_agent_key === "quality-compliance" && /\b(unapproved|expired|missing)\b/i.test(`${result.summary}`))
+      || (task.assigned_agent_key === "returns-manager" && /\b(unresolved|open return|pending return)\b/i.test(`${result.summary}`));
+    if (hasActionableException) {
+      await client.query(
+        `INSERT INTO public.central_ai_events(event_type,severity,source,summary,details)
+         SELECT $1,'warning','agent-worker',$2,$3::jsonb
+         WHERE NOT EXISTS (
+           SELECT 1 FROM public.central_ai_events
+           WHERE event_type=$1 AND created_at>NOW()-INTERVAL '18 hours'
+         )`,
+        [
+          alertEventType,
+          `${agent.name}: ${result.summary.slice(0, 260)}`,
+          JSON.stringify({ taskId: task.id, agentKey: task.assigned_agent_key }),
+        ],
       );
     }
     await client.query(

@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const workerSrc = readFileSync("src/app/api/internal/agents/process/route.ts", "utf8");
+const monitorSrc = readFileSync("src/app/api/internal/central-ai/monitor/route.ts", "utf8");
+const consoleSrc = readFileSync("src/components/AdminAgentConsole.tsx", "utf8");
+const wfSql = readFileSync("db/migrations/051_default_automation_workflows.sql", "utf8");
+
+assert.doesNotMatch(workerSrc, /product_variant_id/, "inventory-manager must not reference nonexistent oi.product_variant_id");
+assert.match(workerSrc, /sales\.variant_sku=v\.sku/, "inventory-manager must join order_items on variant_sku = v.sku");
+assert.match(workerSrc, /UPDATE public\.lado_agents SET last_heartbeat_at=NOW\(\)/, "agent worker must record last_heartbeat_at");
+assert.match(workerSrc, /agent\.exception\./, "agent worker must emit deduplicated exception alerts to central_ai_events");
+assert.match(monitorSrc, /recoveryDispatchScheduled/, "monitor must self-heal stuck/queued agent tasks");
+assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat_at");
+assert.match(wfSql, /WHERE NOT EXISTS/, "default automation workflows migration must be idempotent");
+
+console.log("Agent automation contract checks passed (7/7).");
