@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: NextRequest) {
   if (!(await getAdminActor(req, "communications"))) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+  const limited = await enforceRateLimit(req, "admin_templates_read", 60, 300);
+  if (limited) return limited;
 
   try {
     const result = await db.query("SELECT id, subject, html_content, updated_at FROM email_templates ORDER BY id");
@@ -20,6 +23,8 @@ export async function PUT(req: NextRequest) {
   if (!(await getAdminActor(req, "communications"))) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+  const limited = await enforceRateLimit(req, "admin_templates_write", 25, 300);
+  if (limited) return limited;
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) {

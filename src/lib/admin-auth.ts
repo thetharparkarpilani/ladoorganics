@@ -30,6 +30,11 @@ async function resolveAdminIdentity(req: NextRequest): Promise<{ actor: AdminAct
   const header = req.headers.get("x-admin-token") || "";
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (expected.length >= 32 && ((header && safeEqual(header, expected)) || (bearer && safeEqual(bearer, expected)))) {
+    // Best-effort audit log for break-glass token use (never logs token material).
+    void db.query(
+      "INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('ADMIN_BREAK_GLASS_TOKEN_USED', 'security', 'admin-auth', $1::jsonb)",
+      [JSON.stringify({ path: req.nextUrl.pathname, method: req.method })]
+    ).catch(() => undefined);
     return { actor: { email: "owner", role: "owner" }, signedInEmail: "owner" };
   }
 

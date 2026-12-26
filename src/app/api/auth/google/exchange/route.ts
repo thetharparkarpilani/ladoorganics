@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
         headers: { "Content-Type": "application/json", apikey: supabaseKey },
         body: JSON.stringify({ auth_code: code, code_verifier: codeVerifier }),
         cache: "no-store",
+        signal: AbortSignal.timeout(8000),
       }
     );
     const tokens = await tokenResponse.json();

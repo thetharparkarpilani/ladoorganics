@@ -35,10 +35,32 @@ function clearSession(response: NextResponse) {
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  const isApiRoute = path.startsWith("/api/");
+  const isMutatingMethod =
+    req.method === "POST" || req.method === "PUT" || req.method === "PATCH" || req.method === "DELETE";
+
+  // Global CSRF defense-in-depth: block browser cross-origin mutations on cookie-authenticated APIs.
+  // Webhooks (HMAC) and internal cron workers (Bearer secret) are explicitly exempt.
+  if (
+    isApiRoute &&
+    isMutatingMethod &&
+    !path.startsWith("/api/payments/webhook") &&
+    !path.startsWith("/api/internal/")
+  ) {
+    const origin = req.headers.get("origin");
+    if (origin && origin !== req.nextUrl.origin) {
+      return NextResponse.json(
+        { error: "Cross-origin request blocked." },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+
   const isCommunityPage = path === "/community" || path.startsWith("/community/");
   const isRestrictedDashboardNotice = path === "/dashboard" && req.nextUrl.searchParams.get("restricted") === "true";
   const isDashboardPage = path.startsWith("/dashboard");
   const isDashboardApi = path.startsWith("/api/dashboard");
+  const isAdminPage = path.startsWith("/admin");
   const hasSecureSession = Boolean(req.cookies.get(SECURE_SESSION_COOKIE)?.value?.trim());
   const accessToken = req.cookies.get(ACCESS_COOKIE)?.value || "";
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value || "";
@@ -127,7 +149,11 @@ export async function middleware(req: NextRequest) {
 
   // Admin pages render the sign-in experience. Every admin data API performs
   // its own server-side role/capability check before returning protected data.
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (isAdminPage || isDashboardPage || isDashboardApi) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
+  return response;
 }
 
 export const config = {

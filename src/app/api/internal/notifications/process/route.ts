@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
-import {timingSafeEqual} from "crypto";
 import {db} from "@/lib/db";
 import {sendNotification} from "@/lib/email";
+import {isAuthorizedCronRequest} from "@/lib/internal-auth";
 export const runtime="nodejs";
 export const maxDuration=60;
 type OutboxRow={id:string;recipient:string;template_id:string|null;payload:Record<string,unknown>;attempts:number};
@@ -9,10 +9,9 @@ function escapeHtml(v:unknown):string{return String(v??"").replace(/[&<>"']/g,c=
 function renderTemplate(s:string,v:Record<string,unknown>):string{return s.replace(/{{\s*([a-zA-Z0-9_]+)\s*}}/g,(_m,k:string)=>escapeHtml(v[k]??""));}
 // Subjects are plain text, not HTML: never HTML-escape them, but strip line breaks to prevent header injection.
 function renderSubject(s:string,v:Record<string,unknown>):string{return s.replace(/{{\s*([a-zA-Z0-9_]+)\s*}}/g,(_m,k:string)=>String(v[k]??"")).replace(/[\r\n]+/g," ").trim();}
-function authorized(req:NextRequest):boolean{const a=process.env.CRON_SECRET||"",b=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");if(a.length<32||!b)return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);}
 export async function POST(req:NextRequest){
  if(!process.env.CRON_SECRET||process.env.CRON_SECRET.length<32)return NextResponse.json({error:"Notification worker is not configured."},{status:503,headers:{"Cache-Control":"no-store"}});
- if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401,headers:{"Cache-Control":"no-store"}});
+ if(!isAuthorizedCronRequest(req))return NextResponse.json({error:"Unauthorized."},{status:401,headers:{"Cache-Control":"no-store"}});
  let claimed:OutboxRow[];
  // A worker that died during the final attempt leaves the row in 'processing' with attempts>=8; the claim query below
  // skips those, so retire them as dead instead of leaving them stuck forever.
