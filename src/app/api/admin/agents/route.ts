@@ -130,6 +130,7 @@ export async function POST(req: NextRequest) {
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 180) : "";
       const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 5000) : "";
       const agentKey = typeof body.agentKey === "string" ? body.agentKey : "central-manager";
+      const useLocalGemma = body.useLocalGemma === true || body.useLocalGemma === "true";
       const definition = LADO_AGENT_DEFINITIONS.find((item) => item.key === agentKey);
       if (title.length < 3 || instruction.length < 5 || !definition) {
         return NextResponse.json({ error: "Provide a valid agent, task title and instruction." }, { status: 400, headers });
@@ -140,21 +141,30 @@ export async function POST(req: NextRequest) {
         await client.query("BEGIN");
         const inserted = await client.query(
           "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
-          [agentKey, title, instruction, actor.email, JSON.stringify({ source: "admin-console" })],
+          [agentKey, title, instruction, actor.email, JSON.stringify({ source: "admin-console", ...(useLocalGemma ? { local_gemma_requested: true } : {}) })],
         );
         const task = inserted.rows[0];
         await client.query(
           "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)",
           [task.id, definition.risk, actor.email],
         );
+        if (useLocalGemma && actor.role === "owner") {
+          await client.query(
+            `INSERT INTO public.local_ai_jobs(job_kind, agent_task_id, mode, provider_used, prompt, status, created_by)
+             VALUES('agent_task', $1::uuid, 'agent_draft', 'local_gemma', $2, 'queued', $3)`,
+            [task.id, `${title}\n\n${instruction}`, actor.email],
+          );
+        }
         await client.query(
           "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor) VALUES($1,$2::uuid,'task.queued',$3,$4)",
-          [agentKey, task.id, "Task queued and approval requested: " + title, actor.email],
+          [agentKey, task.id, (useLocalGemma ? "Task queued (with Local Gemma draft opt-in) and approval requested: " : "Task queued and approval requested: ") + title, actor.email],
         );
         await client.query("COMMIT");
         return NextResponse.json({
           task,
-          message: "Task and its approval request were saved together. No agent has executed it.",
+          message: useLocalGemma
+            ? "Task and approval request saved. Once approved, Local Gemma will draft analysis when your laptop worker is started."
+            : "Task and its approval request were saved together. No agent has executed it.",
         }, { status: 201, headers });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);

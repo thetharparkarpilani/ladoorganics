@@ -27,3 +27,8 @@ supabase/.temp/
 
 # Local Graphify AST cache & graph outputs
 graphify-out/
+
+# Local Gemma worker runtime PID / state
+.local-gemma-worker.pid
+.local-gemma-worker.log
+
