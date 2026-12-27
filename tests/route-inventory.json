@@ -22,6 +22,10 @@
       "area": "admin"
     },
     {
+      "path": "src/app/admin/ultimate-ai/page.tsx",
+      "area": "admin"
+    },
+    {
       "path": "src/app/admin/ai/page.tsx",
       "area": "admin"
     },
@@ -249,6 +253,10 @@
     },
     {
       "path": "src/app/api/admin/ai/execute/route.ts",
+      "area": "admin"
+    },
+    {
+      "path": "src/app/api/admin/ultimate-ai/route.ts",
       "area": "admin"
     },
     {

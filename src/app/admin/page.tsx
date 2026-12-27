@@ -148,9 +148,9 @@ export default function AdminDashboardPage() {
             {AdminIcon.bot({ className: "h-3.5 w-3.5" })}
             <span>Agents</span>
           </Link>
-          <Link href="/admin/ai" className="admin-btn-primary">
+          <Link href="/admin/ultimate-ai" className="admin-btn-primary">
             {AdminIcon.sparkles({ className: "h-3.5 w-3.5" })}
-            <span>Ask Central AI</span>
+            <span>Ultimate AI</span>
           </Link>
         </div>
       </header>
