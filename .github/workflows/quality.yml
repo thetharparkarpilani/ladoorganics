@@ -38,6 +38,8 @@ jobs:
         run: npm run test:public-docs-route
       - name: Test global navigation accessible naming
         run: npm run test:global-site-accessibility
+      - name: Test strict WebAssembly Content Security Policy
+        run: npm run test:security-headers
       - name: Validate complete App Router inventory
         run: npm run test:route-inventory
       - name: Test customer input validation boundaries
