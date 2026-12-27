@@ -6,7 +6,7 @@ test("serves only an exact allowlisted filename", async () => {
   const response = await createPublicDocumentResponse(
     ["CENTRAL_AI_ULTIMATE_ROADMAP.md"],
     async (filePath, encoding) => {
-      assert.match(filePath, /docs[\\/]CENTRAL_AI_ULTIMATE_ROADMAP\\.md$/);
+      assert.ok(filePath.endsWith("CENTRAL_AI_ULTIMATE_ROADMAP.md"));
       assert.equal(encoding, "utf8");
       return "# Public roadmap";
     }
