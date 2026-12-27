@@ -15,6 +15,7 @@ const commands = [
   { href: "/admin/communications", title: "Communications", group: "Relationships", keywords: "email messages templates" },
   { href: "/admin/support", title: "Support centre", group: "Relationships", keywords: "tickets help complaints" },
   { href: "/admin/analytics", title: "Business analytics", group: "Intelligence", keywords: "reports revenue trends" },
+  { href: "/admin/ultimate-ai", title: "Ultimate AI Goal Agent", group: "Intelligence", keywords: "ultimate ai goal autonomous complete task agent" },
   { href: "/admin/ai", title: "Central AI Workspace", group: "Intelligence", keywords: "chat assistant central ai workspace" },
   { href: "/admin/agents", title: "Lado Central AI agents", group: "Intelligence", keywords: "agents automation tasks approvals" },
   { href: "/admin/ai/mission-control", title: "AI Mission Control", group: "Intelligence", keywords: "missions planning knowledge policies integrations events" },
