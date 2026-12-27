@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPublicDocumentResponse } from "../src/app/docs/[...slug]/route.ts";
+import { loadPublicDocument } from "../src/lib/public-documents.ts";
 
-test("serves only an exact allowlisted filename", async () => {
-  const response = await createPublicDocumentResponse(
+test("loads only an exact allowlisted filename", async () => {
+  const result = await loadPublicDocument(
     ["CENTRAL_AI_ULTIMATE_ROADMAP.md"],
     async (filePath, encoding) => {
       assert.ok(filePath.endsWith("CENTRAL_AI_ULTIMATE_ROADMAP.md"));
@@ -12,10 +12,7 @@ test("serves only an exact allowlisted filename", async () => {
     }
   );
 
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("content-type"), "text/markdown; charset=utf-8");
-  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
-  assert.equal(await response.text(), "# Public roadmap");
+  assert.deepEqual(result, { status: 200, content: "# Public roadmap" });
 });
 
 test("rejects nested paths and path traversal before reading any file", async () => {
@@ -32,15 +29,15 @@ test("rejects nested paths and path traversal before reading any file", async ()
     ["not-allowlisted.md"],
     [],
   ]) {
-    const response = await createPublicDocumentResponse(slug, readDocument);
-    assert.equal(response.status, 404);
+    const result = await loadPublicDocument(slug, readDocument);
+    assert.equal(result.status, 404);
   }
 
   assert.equal(readAttempted, false);
 });
 
 test("reports a missing allowlisted document as 404", async () => {
-  const response = await createPublicDocumentResponse(
+  const result = await loadPublicDocument(
     ["SECURITY_INCIDENT_PLAYBOOK.md"],
     async () => {
       const error = new Error("missing");
@@ -49,22 +46,27 @@ test("reports a missing allowlisted document as 404", async () => {
     }
   );
 
-  assert.equal(response.status, 404);
-  assert.deepEqual(await response.json(), { error: "Document not found" });
+  assert.deepEqual(result, { status: 404, error: "Document not found" });
 });
 
 test("reports filesystem permission and I/O failures as 500", async () => {
-  for (const code of ["EACCES", "EIO"]) {
-    const response = await createPublicDocumentResponse(
-      ["SECURITY_INCIDENT_PLAYBOOK.md"],
-      async () => {
-        const error = new Error("filesystem failure");
-        error.code = code;
-        throw error;
-      }
-    );
+  const originalError = console.error;
+  console.error = () => {};
 
-    assert.equal(response.status, 500);
-    assert.deepEqual(await response.json(), { error: "Unable to read document" });
+  try {
+    for (const code of ["EACCES", "EIO"]) {
+      const result = await loadPublicDocument(
+        ["SECURITY_INCIDENT_PLAYBOOK.md"],
+        async () => {
+          const error = new Error("filesystem failure");
+          error.code = code;
+          throw error;
+        }
+      );
+
+      assert.deepEqual(result, { status: 500, error: "Unable to read document" });
+    }
+  } finally {
+    console.error = originalError;
   }
 });
