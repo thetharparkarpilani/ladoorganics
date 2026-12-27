@@ -7,40 +7,49 @@ import { usePathname, useRouter } from "next/navigation";
 import { getAdminClientToken } from "@/lib/admin-client";
 import AdminCommandPalette from "@/components/AdminCommandPalette";
 import AdminInstallAppButton from "@/components/AdminInstallAppButton";
+import { AdminIcon } from "@/components/AdminIcons";
 
 type QueueCounts = Record<string, number>;
 const THEME_KEY = "lado_admin_theme";
 
-const navigation = [
-  { href: "/admin", label: "Overview", icon: "⌘", badgeKey: "", group: "HOME" },
-  { href: "/admin/3d", label: "3D Command Centre", icon: "◈", badgeKey: "", group: "HOME" },
-  { href: "/admin/orders", label: "Orders & Payments", icon: "⇄", badgeKey: "openOrders", group: "COMMERCE" },
-  { href: "/admin/inventory", label: "Products & Inventory", icon: "▤", badgeKey: "", group: "COMMERCE" },
-  { href: "/admin/erp", label: "Farm ERP & Ledger", icon: "⊞", badgeKey: "", group: "COMMERCE" },
-  { href: "/admin/operations", label: "Business Operations", icon: "⚙", badgeKey: "", group: "COMMERCE" },
-  { href: "/admin/bookings", label: "Bhunga Stays", icon: "⌂", badgeKey: "pendingBookings", group: "COMMERCE" },
-  { href: "/admin/sponsorships", label: "Gau Seva", icon: "♡", badgeKey: "pendingSponsorships", group: "COMMERCE" },
-  { href: "/admin/customers", label: "Customers", icon: "♙", badgeKey: "", group: "CUSTOMERS" },
-  { href: "/admin/support", label: "Support Centre", icon: "?", badgeKey: "openTickets", group: "CUSTOMERS" },
-  { href: "/admin/communications", label: "Communications", icon: "✉", badgeKey: "", group: "CUSTOMERS" },
-  { href: "/admin/community", label: "Community Moderation", icon: "❋", badgeKey: "pendingCommunity", group: "CUSTOMERS" },
-  { href: "/admin/ai", label: "Central AI Workspace", icon: "✳", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/agents", label: "Agent Control", icon: "◉", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/ai/mission-control", label: "AI Mission Control", icon: "◎", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/ai-knowledge", label: "AI Knowledge", icon: "✧", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/automations", label: "Workflow Studio", icon: "⟐", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/analytics", label: "Analytics", icon: "⌁", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/system", label: "System Health", icon: "✓", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/developer-studio", label: "Developer Studio", icon: "</>", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/staff", label: "Staff Access", icon: "♧", badgeKey: "", group: "AI & SYSTEM" },
-  { href: "/admin/content", label: "Website Content", icon: "▧", badgeKey: "", group: "AI & SYSTEM" },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: (p?: { className?: string }) => React.ReactNode;
+  badgeKey: string;
+  group: string;
+};
+
+const navigation: NavItem[] = [
+  { href: "/admin", label: "Overview", icon: AdminIcon.overview, badgeKey: "", group: "Home" },
+  { href: "/admin/3d", label: "Farm Command 3D", icon: AdminIcon.cube, badgeKey: "", group: "Home" },
+  { href: "/admin/orders", label: "Orders & Payments", icon: AdminIcon.orders, badgeKey: "openOrders", group: "Commerce" },
+  { href: "/admin/inventory", label: "Products & Stock", icon: AdminIcon.inventory, badgeKey: "", group: "Commerce" },
+  { href: "/admin/erp", label: "Farm ERP & Ledger", icon: AdminIcon.erp, badgeKey: "", group: "Commerce" },
+  { href: "/admin/operations", label: "Operations", icon: AdminIcon.ops, badgeKey: "", group: "Commerce" },
+  { href: "/admin/bookings", label: "Bhunga Stays", icon: AdminIcon.home, badgeKey: "pendingBookings", group: "Commerce" },
+  { href: "/admin/sponsorships", label: "Gau Seva", icon: AdminIcon.heart, badgeKey: "pendingSponsorships", group: "Commerce" },
+  { href: "/admin/customers", label: "Customers", icon: AdminIcon.users, badgeKey: "", group: "Customers" },
+  { href: "/admin/support", label: "Support", icon: AdminIcon.support, badgeKey: "openTickets", group: "Customers" },
+  { href: "/admin/communications", label: "Communications", icon: AdminIcon.mail, badgeKey: "", group: "Customers" },
+  { href: "/admin/community", label: "Community", icon: AdminIcon.message, badgeKey: "pendingCommunity", group: "Customers" },
+  { href: "/admin/ai", label: "Central AI", icon: AdminIcon.sparkles, badgeKey: "", group: "AI & Automation" },
+  { href: "/admin/agents", label: "Agents (16)", icon: AdminIcon.bot, badgeKey: "", group: "AI & Automation" },
+  { href: "/admin/ai/mission-control", label: "Mission Control", icon: AdminIcon.target, badgeKey: "", group: "AI & Automation" },
+  { href: "/admin/ai-knowledge", label: "AI Knowledge", icon: AdminIcon.book, badgeKey: "", group: "AI & Automation" },
+  { href: "/admin/automations", label: "Automations", icon: AdminIcon.workflow, badgeKey: "", group: "AI & Automation" },
+  { href: "/admin/analytics", label: "Analytics", icon: AdminIcon.activity, badgeKey: "", group: "System" },
+  { href: "/admin/system", label: "System Health", icon: AdminIcon.shield, badgeKey: "", group: "System" },
+  { href: "/admin/content", label: "Site Content", icon: AdminIcon.file, badgeKey: "", group: "System" },
+  { href: "/admin/staff", label: "Staff & Access", icon: AdminIcon.key, badgeKey: "", group: "System" },
+  { href: "/admin/developer-studio", label: "Developer Studio", icon: AdminIcon.code, badgeKey: "", group: "System" },
 ];
 
 const routeName = (pathname: string) => {
   const match = [...navigation].sort((a, b) => b.href.length - a.href.length).find((item) =>
     item.href === "/admin" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/")
   );
-  return match?.label || "Admin workspace";
+  return match?.label || "Overview";
 };
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
@@ -89,9 +98,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     };
   }, [menuOpen]);
 
-  const filteredNavigation = useMemo(() => navigation.filter((item) =>
-    (item.label + " " + item.group).toLowerCase().includes(search.trim().toLowerCase())
-  ), [search]);
+  const filteredNavigation = useMemo(
+    () =>
+      navigation.filter((item) =>
+        (item.label + " " + item.group).toLowerCase().includes(search.trim().toLowerCase())
+      ),
+    [search]
+  );
 
   useEffect(() => {
     let active = true;
@@ -99,14 +112,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       if (!active || !token) return;
       try {
         const [res, localRes] = await Promise.all([
-          fetch("/api/admin/stats", {
-            headers: { "x-admin-token": token },
-            cache: "no-store",
-          }),
-          fetch("/api/admin/ai/local", {
-            headers: { "x-admin-token": token },
-            cache: "no-store",
-          }).catch(() => null),
+          fetch("/api/admin/stats", { headers: { "x-admin-token": token }, cache: "no-store" }),
+          fetch("/api/admin/ai/local", { headers: { "x-admin-token": token }, cache: "no-store" }).catch(() => null),
         ]);
         if (res.ok) {
           const data = (await res.json()) as Record<string, unknown>;
@@ -123,15 +130,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         if (localRes && localRes.ok) {
           const localData = (await localRes.json()) as { worker?: { status?: string } };
           const s = localData?.worker?.status;
-          if (active && (s === "online" || s === "busy" || s === "offline")) {
-            setGemmaStatus(s);
-          }
+          if (active && (s === "online" || s === "busy" || s === "offline")) setGemmaStatus(s);
         }
       } catch {
-        // Queue indicators remain neutral when the network is unavailable.
+        // Keep neutral indicators if offline.
       }
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [pathname]);
 
   const logout = async () => {
@@ -140,102 +147,183 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     router.replace("/login");
   };
 
-  const navigationContent = (mobile = false) => {
+  const renderNav = (mobile = false) => {
     let lastGroup = "";
     return filteredNavigation.map((item) => {
       const count = item.badgeKey ? queues[item.badgeKey] || 0 : 0;
       const showGroup = item.group !== lastGroup;
       lastGroup = item.group;
+      const active = isActive(item.href);
       return (
         <React.Fragment key={item.href}>
-          {showGroup && <p className={"lado-ide-group " + (mobile ? "mobile" : "")}>{item.group}</p>}
+          {showGroup && (
+            <p className={"lado-ide-group " + (mobile ? "mobile" : "")}>{item.group}</p>
+          )}
           <Link
             href={item.href}
             onClick={() => mobile && setMenuOpen(false)}
-            aria-current={isActive(item.href) ? "page" : undefined}
-            className={"lado-ide-link " + (isActive(item.href) ? "is-active" : "")}
+            aria-current={active ? "page" : undefined}
+            className={"lado-ide-link " + (active ? "is-active" : "")}
           >
-            <span className="lado-ide-link-icon" aria-hidden="true">{item.icon}</span>
+            <span className="lado-ide-link-icon">{item.icon({ className: "h-4 w-4" })}</span>
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
-            {count > 0 && <span className="lado-ide-count">{count}</span>}
-            {isActive(item.href) && <span className="lado-ide-active-dot" />}
+            {count > 0 && <span className="lado-ide-count tabular-nums">{count}</span>}
           </Link>
         </React.Fragment>
       );
     });
   };
 
+  const gemmaDotColor =
+    gemmaStatus === "online" ? "#34d399" : gemmaStatus === "busy" ? "#f59e0b" : "#64748b";
+  const gemmaLabel =
+    gemmaStatus === "online" ? "Gemma Online" : gemmaStatus === "busy" ? "Gemma Busy" : "Gemma Offline";
+
   return (
     <div className={`lado-coder-admin min-h-screen ${theme === "light" ? "is-light" : ""}`}>
-      <div className="lado-ide-ambient" aria-hidden="true"><span /><span /><span /></div>
       <header className="lado-ide-mobilebar md:hidden">
-        <Link href="/admin" aria-label="Lado Organics Admin home" className="flex items-center gap-2">
-          <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={104} height={54} priority className="h-9 w-auto object-contain" />
-          <span className="lado-ide-mobile-title">CONTROL ROOM</span>
+        <Link href="/admin" aria-label="Lado Organics Admin home" className="flex items-center gap-2.5">
+          <Image
+            src="/images/lado-organics/Ladologo.png"
+            alt="Lado Organics"
+            width={92}
+            height={48}
+            priority
+            className="h-8 w-auto object-contain"
+          />
+          <span className="text-xs font-semibold tracking-tight opacity-80">Admin</span>
         </Link>
         <div className="flex items-center gap-2">
           <AdminInstallAppButton compact />
-          <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} className="lado-ide-theme-btn">
-            {theme === "dark" ? "☀" : "☾"}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            className="lado-ide-theme-btn"
+          >
+            {theme === "dark" ? AdminIcon.sun({ className: "h-4 w-4" }) : AdminIcon.moon({ className: "h-4 w-4" })}
           </button>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Close admin menu" : "Open admin menu"}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
             className="lado-ide-mobile-toggle"
           >
-            {menuOpen ? "Close" : "Menu"}
+            {menuOpen ? AdminIcon.close({ className: "h-4 w-4" }) : AdminIcon.menu({ className: "h-4 w-4" })}
           </button>
         </div>
       </header>
 
       <aside className="lado-ide-sidebar hidden md:flex">
         <div className="lado-ide-brand">
-          <Link href="/admin" aria-label="Lado Organics Admin home">
-            <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={142} height={76} priority className="h-[54px] w-auto object-contain object-left" />
+          <Link href="/admin" aria-label="Lado Organics Admin home" className="flex items-center gap-2.5">
+            <Image
+              src="/images/lado-organics/Ladologo.png"
+              alt="Lado Organics"
+              width={116}
+              height={62}
+              priority
+              className="h-11 w-auto object-contain object-left"
+            />
           </Link>
-          <div className="lado-ide-brand-meta"><span className="lado-ide-brand-led" /> PRIVATE BUSINESS OS <span>v2.7</span></div>
+          <div className="lado-ide-brand-meta">
+            <span className="lado-ide-brand-led" />
+            <span>Business OS</span>
+          </div>
         </div>
-        <div className="lado-ide-sidebar-caption"><span>WORKSPACES</span><span aria-hidden="true">⌘</span></div>
-        <div className="lado-ide-search">
-          <span aria-hidden="true">⌕</span>
-          <input aria-label="Filter admin workspaces" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filter workspaces…" />
+
+        <div className="lado-ide-search mt-3">
+          {AdminIcon.search({ className: "h-3.5 w-3.5 shrink-0 opacity-60" })}
+          <input
+            aria-label="Filter admin pages"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Find a workspace..."
+          />
         </div>
-        <nav aria-label="Admin navigation" className="lado-ide-navigation">{navigationContent()}</nav>
-        <div className="lado-ide-sidebar-bottom">
-          <div className="lado-ide-secure-card"><span className="lado-ide-secure-icon" aria-hidden="true">⌑</span><div><strong>Secure session</strong><small>Staff access protected</small></div><span className="lado-ide-secure-led" /></div>
+
+        <nav aria-label="Admin navigation" className="lado-ide-navigation">
+          {renderNav()}
+        </nav>
+
+        <div className="lado-ide-sidebar-bottom space-y-1">
           <AdminInstallAppButton />
-          <Link href="/" className="lado-ide-bottom-link">↗ <span>Open storefront</span></Link>
-          <button type="button" onClick={logout} className="lado-ide-logout">⇥ <span>Sign out securely</span></button>
+          <Link href="/" className="lado-ide-bottom-link">
+            {AdminIcon.external({ className: "h-3.5 w-3.5" })}
+            <span>View storefront</span>
+          </Link>
+          <button type="button" onClick={logout} className="lado-ide-logout">
+            {AdminIcon.logout({ className: "h-3.5 w-3.5" })}
+            <span>Sign out</span>
+          </button>
         </div>
       </aside>
 
-      {menuOpen && <nav aria-label="Mobile admin navigation" className="lado-ide-mobile-menu md:hidden">
-        <div className="lado-ide-search"><span aria-hidden="true">⌕</span><input aria-label="Filter admin workspaces" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filter workspaces…" /></div>
-        {navigationContent(true)}
-        <button type="button" onClick={logout} className="lado-ide-logout">⇥ Sign out securely</button>
-      </nav>}
+      {menuOpen && (
+        <nav aria-label="Mobile admin navigation" className="lado-ide-mobile-menu md:hidden">
+          <div className="lado-ide-search">
+            {AdminIcon.search({ className: "h-3.5 w-3.5 shrink-0 opacity-60" })}
+            <input
+              aria-label="Filter admin pages"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Find a workspace..."
+            />
+          </div>
+          {renderNav(true)}
+          <button type="button" onClick={logout} className="lado-ide-logout mt-3">
+            {AdminIcon.logout({ className: "h-3.5 w-3.5" })}
+            <span>Sign out</span>
+          </button>
+        </nav>
+      )}
 
       <div className="lado-ide-main">
         <div className="lado-ide-topbar">
-          <div className="lado-ide-breadcrumb"><span>lado-organics</span><span className="separator">/</span><strong>{routeName(pathname)}</strong><span className="lado-ide-branch">⌁ main</span></div>
+          <div className="lado-ide-breadcrumb">
+            <span>Lado Admin</span>
+            <span className="separator">/</span>
+            <strong>{routeName(pathname)}</strong>
+          </div>
           <div className="lado-ide-topbar-right">
-            <button type="button" onClick={() => window.dispatchEvent(new Event("lado:open-admin-command-palette"))} className="lado-ide-command-trigger" aria-label="Open command palette">⌕ <span>COMMANDS</span> <kbd>⌘ K</kbd></button>
-            <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch admin to light mode" : "Switch admin to dark mode"} className="lado-ide-theme-btn">
-              {theme === "dark" ? "☀ Light" : "☾ Dark"}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("lado:open-admin-command-palette"))}
+              className="lado-ide-command-trigger"
+              aria-label="Open command palette"
+            >
+              {AdminIcon.search({ className: "h-3.5 w-3.5" })}
+              <span>Search</span>
+              <kbd>Ctrl K</kbd>
             </button>
-            <span className="lado-ide-runtime" title="Local Gemma worker status">
-              <i style={{ background: gemmaStatus === "online" ? "#34d399" : gemmaStatus === "busy" ? "#fbbf24" : "#94a3b8" }} />
-              {gemmaStatus === "online" ? "GEMMA ONLINE" : gemmaStatus === "busy" ? "GEMMA BUSY" : "GEMMA OFFLINE"}
-            </span>
-            <span className="lado-ide-topbar-divider" />
-            <Link href="/admin/agents" className="lado-ide-ai-link"><span aria-hidden="true">✳</span> AGENTS</Link>
-            <Link href="/" className="lado-ide-open-site">↗ Storefront</Link>
+            <Link
+              href="/admin/ai"
+              className="lado-ide-runtime"
+              title="3-Tier AI status: Self-Mind, Local Gemma, Gemini API"
+            >
+              <i style={{ background: gemmaDotColor }} />
+              <span>{gemmaLabel}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="lado-ide-theme-btn"
+            >
+              {theme === "dark" ? AdminIcon.sun({ className: "h-3.5 w-3.5" }) : AdminIcon.moon({ className: "h-3.5 w-3.5" })}
+              <span>{theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
           </div>
         </div>
-        <main className="lado-ide-content"><div className="lado-ide-content-inner">{children}</div></main>
-        <footer className="lado-ide-statusbar"><span><i /> LADO CORE <b>●</b> SECURE</span><span>OWNER WORKSPACE</span><span>AI: SELF-MIND · LOCAL GEMMA ({gemmaStatus.toUpperCase()}) · GEMINI API</span><span>INDIA / IST</span></footer>
+        <main className="lado-ide-content">
+          <div className="lado-ide-content-inner">{children}</div>
+        </main>
+        <footer className="lado-ide-statusbar">
+          <span>Lado Organics Business OS</span>
+          <span>3-Tier AI: Self-Mind · Local Gemma ({gemmaStatus}) · Gemini API</span>
+          <span>IST</span>
+        </footer>
       </div>
       <AdminCommandPalette />
     </div>

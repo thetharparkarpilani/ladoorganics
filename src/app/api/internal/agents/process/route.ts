@@ -59,6 +59,9 @@ async function evaluateTaskPolicy(task: ClaimedTask) {
              AND t.requested_by='system:enabled-agent-schedule'
              AND t.input->>'execution_mode'='deterministic_no_ai')
            OR
+           (t.input->>'source'='admin-auto-run'
+             AND t.input->>'execution_mode'='deterministic_no_ai')
+           OR
            (t.input->>'source' IN ('central-ai-mission','central-ai-mission-recovery')
              AND t.input->>'execution_mode'='deterministic_draft_only'
              AND EXISTS (
@@ -208,6 +211,10 @@ async function claimTasks(): Promise<ClaimedTask[]> {
                   AND t.input->>'execution_mode'='deterministic_no_ai'
                 )
                 OR (
+                  t.input->>'source'='admin-auto-run'
+                  AND t.input->>'execution_mode'='deterministic_no_ai'
+                )
+                OR (
                   t.input->>'source' IN ('central-ai-mission','central-ai-mission-recovery')
                   AND t.input->>'execution_mode'='deterministic_draft_only'
                   AND EXISTS (
@@ -279,13 +286,19 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
     await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE owner_email=(SELECT email FROM public.staff_accounts WHERE role='owner' AND is_active=TRUE ORDER BY created_at LIMIT 1) AND verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
     switch (agentKey) {
       case "central-manager":
-        await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready FROM public.lado_agents ORDER BY agent_key");
+        await read("agent_status", "SELECT agent_key,name,enabled,runtime_ready,last_heartbeat_at FROM public.lado_agents ORDER BY agent_key");
         await read("task_status", "SELECT status,COUNT(*)::int AS count FROM public.lado_agent_tasks GROUP BY status ORDER BY status");
         await read("task_outcomes_by_agent", "SELECT assigned_agent_key,status,COUNT(*)::int AS task_count FROM public.lado_agent_tasks GROUP BY assigned_agent_key,status ORDER BY assigned_agent_key,status");
         await read("order_status", "SELECT status,COUNT(*)::int AS count FROM public.orders GROUP BY status ORDER BY status");
         await read("inventory_summary", "SELECT COUNT(*) FILTER (WHERE v.stock_qty<=0)::int AS out_of_stock,COUNT(*) FILTER (WHERE v.stock_qty BETWEEN 1 AND 5)::int AS low_stock FROM public.product_variants v JOIN public.products p ON p.id=v.product_id WHERE p.is_active=TRUE");
         await read("returns_status", "SELECT status,COUNT(*)::int AS count FROM public.order_returns GROUP BY status ORDER BY status");
         await read("batch_status", "SELECT COUNT(*) FILTER (WHERE is_approved=FALSE)::int AS unapproved_batches FROM public.product_batches");
+        await read("support_open", "SELECT COUNT(*) FILTER (WHERE status IN ('open','in_progress','waiting_customer'))::int AS open_tickets FROM public.support_tickets");
+        await read("bookings_pending", "SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending_bookings FROM public.bhunga_bookings");
+        await read("community_health", "SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending_posts,(SELECT COUNT(*)::int FROM public.community_post_reports) AS total_reports FROM public.community_posts");
+        await read("content_pipeline", "SELECT COUNT(*) FILTER (WHERE status='draft')::int AS blog_drafts,COUNT(*) FILTER (WHERE status='published')::int AS blog_published,(SELECT COUNT(*)::int FROM public.social_drafts WHERE status='draft') AS social_drafts FROM public.blog_posts");
+        await read("erp_snapshot", "SELECT (SELECT COUNT(*)::int FROM public.farm_cattle) AS cattle_count,(SELECT COALESCE(SUM(yield_litres),0)::numeric FROM public.farm_milk_logs WHERE log_date>=CURRENT_DATE-INTERVAL '7 days') AS milk_7d_litres,(SELECT COUNT(*)::int FROM public.bilona_batches) AS bilona_batches");
+        await read("local_ai_worker", "SELECT worker_id,model_name,status,last_heartbeat_at FROM public.local_ai_workers LIMIT 5");
         break;
       case "order-manager":
         await read("recent_orders", "SELECT order_number,status,payment_method,payment_status,total_inr,created_at FROM public.orders ORDER BY created_at DESC LIMIT 20");
@@ -312,6 +325,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       case "customer-support":
         await read("published_knowledge", "SELECT category,title,question_patterns,answer FROM public.ai_knowledge WHERE is_published=TRUE ORDER BY sort_order ASC LIMIT 30");
         await read("published_products", "SELECT slug,name_en,description_en,business_category,storage_instructions FROM public.products WHERE is_active=TRUE ORDER BY name_en LIMIT 30");
+        await read("open_ticket_summary", "SELECT status,COUNT(*)::int AS ticket_count FROM public.support_tickets GROUP BY status ORDER BY status");
         break;
       case "customer-follow-up":
         await read("contact_consent_aggregates", "SELECT whatsapp_opt_in,COUNT(*)::int AS customer_count FROM public.customer_profiles GROUP BY whatsapp_opt_in ORDER BY whatsapp_opt_in");
@@ -324,10 +338,13 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       case "social-media-manager":
         await read("published_products", "SELECT slug,name_en,description_en,production_method,storage_instructions FROM public.products WHERE is_active=TRUE ORDER BY name_en LIMIT 30");
         await read("published_site_content", "SELECT content_key,title,body FROM public.site_content WHERE is_published=TRUE ORDER BY content_key LIMIT 20");
+        await read("social_pipeline", "SELECT status,platform,COUNT(*)::int AS draft_count FROM public.social_drafts GROUP BY status,platform ORDER BY status,platform");
+        await read("blog_pipeline", "SELECT status,COUNT(*)::int AS post_count FROM public.blog_posts GROUP BY status ORDER BY status");
         break;
       case "seo-manager":
         await read("public_catalogue", "SELECT slug,name_en,description_en,business_category FROM public.products WHERE is_active=TRUE ORDER BY name_en LIMIT 50");
         await read("published_content_titles", "SELECT content_key,title,updated_at FROM public.site_content WHERE is_published=TRUE ORDER BY updated_at DESC LIMIT 30");
+        await read("blog_seo_titles", "SELECT slug,title,seo_title,status,updated_at FROM public.blog_posts ORDER BY updated_at DESC LIMIT 20");
         break;
       case "sales-manager":
         await read("b2b_enquiry_aggregates", "SELECT status,COUNT(*)::int AS enquiry_count,COALESCE(SUM(CASE WHEN estimated_quantity ~ '^[0-9]+(\\.[0-9]+)?$' THEN estimated_quantity::numeric ELSE 0 END),0)::numeric AS requested_quantity FROM public.b2b_enquiries GROUP BY status ORDER BY status");
@@ -350,6 +367,7 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
         await read("monthly_order_totals", "SELECT date_trunc('month',created_at)::date AS month,COUNT(*)::int AS order_count,SUM(total_inr)::numeric AS order_total_inr FROM public.orders GROUP BY 1 ORDER BY 1 DESC LIMIT 12");
         await read("refund_totals", "SELECT refund_method,SUM(amount_inr)::numeric AS refunded_inr,COUNT(*)::int AS refund_count FROM public.order_refunds GROUP BY refund_method ORDER BY refund_method");
         await read("expense_totals", "SELECT category,SUM(amount_inr)::numeric AS expense_inr,COUNT(*)::int AS expense_count FROM public.business_expenses GROUP BY category ORDER BY category");
+        await read("purchase_totals", "SELECT category,SUM(total_cost_inr)::numeric AS purchase_inr,COUNT(*)::int AS entry_count FROM public.purchase_ledger GROUP BY category ORDER BY category");
         break;
       case "quality-compliance":
         await read("batch_records", "SELECT batch_code,product_slug,product_name,production_date,packaging_date,best_before_date,is_approved,quality_checks,lab_report_url,quantity_produced FROM public.product_batches ORDER BY created_at DESC LIMIT 30");
