@@ -518,6 +518,10 @@
     {
       "path": "src/app/favicon.ico/route.ts",
       "area": "public-page"
+    },
+    {
+      "path": "src/app/docs/[...slug]/route.ts",
+      "area": "public-api"
     }
   ]
 }
