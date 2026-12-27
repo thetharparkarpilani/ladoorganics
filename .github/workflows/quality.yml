@@ -34,6 +34,8 @@ jobs:
 
       - name: Run website unit tests
         run: npm run test:website-unit
+      - name: Test public documentation route security and error handling
+        run: npm run test:public-docs-route
       - name: Validate complete App Router inventory
         run: npm run test:route-inventory
       - name: Test customer input validation boundaries
