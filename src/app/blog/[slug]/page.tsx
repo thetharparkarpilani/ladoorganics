@@ -179,6 +179,7 @@ export default async function BlogArticlePage({
 
   const articleUrl = `https://ladoorganics.in/blog/${post.slug}`;
   const wordCount = post.content_md.trim().split(/\s+/).filter(Boolean).length;
+  const readMins = Math.max(1, Math.round(wordCount / 200));
   const jsonLd: Array<Record<string, unknown>> = [
     {
       "@context": "https://schema.org",
@@ -226,17 +227,20 @@ export default async function BlogArticlePage({
         }}
       />
       <article className="mx-auto max-w-3xl rounded-[2rem] border border-[#d8b45c]/35 bg-[#fffdf7] p-7 text-[#102a1b] shadow-sm sm:p-12">
-        <Link href="/blog" className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8a5e19] hover:underline">
-          ← Back to Pilani Journal
-        </Link>
-        <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#8a5e19]">
+          <Link href="/" className="hover:underline">Home</Link>
+          <span aria-hidden="true">/</span>
+          <Link href="/blog" className="hover:underline">Blog</Link>
+        </nav>
+        <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight text-[#102a1b] sm:text-4xl">
           {post.title}
         </h1>
-        <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-[#5c6b5e]">
+        <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-[#4f5c50]">
           {post.author_name || "Lado Organics Farm"}
           {post.published_at
             ? ` · ${new Date(post.published_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}`
             : ""}
+          {` · ${readMins} min read`}
         </p>
 
         {post.excerpt && (
@@ -283,14 +287,25 @@ export default async function BlogArticlePage({
           </section>
         )}
 
-        <div className="mt-10 flex flex-wrap gap-3 border-t border-[#d8b45c]/30 pt-8">
-          <Link href="/store" className="lado-cine-btn-forest">
-            Shop Small-Batch Collection ↗
-          </Link>
-          <Link href="/trace" className="lado-cine-btn-forest-outline">
-            Trace a Batch ↗
-          </Link>
-        </div>
+        <section className="mt-12 rounded-3xl border border-[#d8b45c]/40 bg-[#0f2d1b] p-7 text-[#faf4e6] sm:p-8">
+          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#f4d47c]">
+            Lado Organics · Direct From Our Farm
+          </p>
+          <h2 className="mt-2 font-serif text-2xl font-semibold text-[#fffdf7]">
+            Ready to experience Pilani purity?
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[#faf4e6]/85">
+            Explore our small-batch A2 Bilona Ghee, zero-charcoal Tharparkar Dhoop, and pure Kechua Khad.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href="/store" className="lado-cine-btn-gold">
+              Shop Now →
+            </Link>
+            <Link href="/blog" className="lado-cine-btn-glass">
+              More Blog Articles
+            </Link>
+          </div>
+        </section>
       </article>
     </main>
   );

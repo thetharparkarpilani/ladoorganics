@@ -42,14 +42,21 @@ type BlogSummary = {
   slug: string;
   title: string;
   excerpt: string;
+  content_md: string;
   published_at: string | null;
   author_name: string;
 };
 
+function readTimeLabel(content: string): string {
+  const words = (content || "").trim().split(/\s+/).filter(Boolean).length;
+  const mins = Math.max(1, Math.round(words / 200));
+  return `${mins} min read`;
+}
+
 async function loadPublishedPosts(): Promise<BlogSummary[]> {
   try {
     const r = await db.query(
-      `SELECT id::text, slug, title, excerpt, published_at, author_name
+      `SELECT id::text, slug, title, excerpt, content_md, published_at, author_name
          FROM public.blog_posts
         WHERE status = 'published'
         ORDER BY published_at DESC NULLS LAST, created_at DESC
@@ -92,7 +99,7 @@ export default async function BlogIndexPage() {
   ];
 
   return (
-    <main className="lado-knowledge-page min-h-screen px-4 py-14 sm:px-6 lg:px-10">
+    <main className="lado-knowledge-page min-h-screen px-4 py-12 sm:px-6 lg:px-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -102,21 +109,21 @@ export default async function BlogIndexPage() {
       <div className="mx-auto max-w-5xl space-y-10">
         <header className="lado-heritage-hero rounded-[2rem] border p-8 text-[#faf4e6] sm:p-12">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#f4d47c]">
-            Lado Organics · Pilani Journal
+            Lado Organics · Pilani Blog
           </p>
           <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight sm:text-5xl">
             Stories, craft guides &amp; living-farm notes
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#faf4e6]/85">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#faf4e6]/90 sm:text-base">
             Practical reading on traditional wooden Bilona A2 ghee, zero-charcoal sacred care,
-            regenerative vermicompost soil, and Tharparkar heritage in Pilani, Rajasthan.
+            organic vermicompost soil, and Tharparkar heritage in Pilani, Rajasthan.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/store" className="lado-cine-btn-gold">
-              Shop Collection ↗
+              Shop Farm Products →
             </Link>
             <Link href="/knowledge" className="lado-cine-btn-glass">
-              Knowledge Hub ↗
+              Knowledge Hub
             </Link>
           </div>
         </header>
@@ -125,27 +132,28 @@ export default async function BlogIndexPage() {
           <section className="rounded-3xl border border-[#d8b45c]/35 bg-[#fffdf7] p-10 text-center text-[#102a1b] shadow-sm">
             <h2 className="font-serif text-2xl font-medium">Read our Pilani farm guides</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#4f5c50]">
-              New journal essays are published periodically. Explore our Bilona craft manuals in
-              the Knowledge Hub or verify any batch record on Trace.
+              New blog articles are published regularly. While you are here, explore our handcrafted
+              Bilona ghee, dhoop, and farm care collection.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link href="/knowledge" className="lado-cine-btn-forest">
-                Open Knowledge Hub ↗
+              <Link href="/store" className="lado-cine-btn-forest">
+                Shop Collection →
               </Link>
-              <Link href="/trace" className="lado-cine-btn-forest-outline">
-                Trace a Batch ↗
+              <Link href="/knowledge" className="lado-cine-btn-forest-outline">
+                Open Knowledge Hub
               </Link>
             </div>
           </section>
         ) : (
-          <section className="grid gap-6 md:grid-cols-2">
+          <section aria-label="Published blog articles" className="grid gap-6 md:grid-cols-2">
             {posts.map((post) => (
-              <article
+              <Link
                 key={post.id}
-                className="flex flex-col justify-between rounded-3xl border border-[#d8b45c]/35 bg-[#fffdf7] p-7 text-[#102a1b] shadow-sm transition hover:shadow-md"
+                href={`/blog/${post.slug}`}
+                className="group flex flex-col justify-between rounded-3xl border border-[#d8b45c]/40 bg-[#fffdf7] p-7 text-[#102a1b] shadow-sm transition hover:-translate-y-1 hover:border-[#8a5e19] hover:shadow-lg"
               >
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a5e19]">
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#8a5e19]">
                     {post.published_at
                       ? new Date(post.published_at).toLocaleDateString("en-IN", {
                           day: "numeric",
@@ -154,26 +162,48 @@ export default async function BlogIndexPage() {
                         })
                       : "Published"}
                     {" · "}
-                    {post.author_name || "Lado Organics Farm"}
+                    {readTimeLabel(post.content_md)}
                   </p>
-                  <h2 className="mt-2 font-serif text-2xl font-medium leading-snug">
-                    <Link href={`/blog/${post.slug}`} className="hover:underline">
-                      {post.title}
-                    </Link>
+                  <h2 className="mt-3 font-serif text-2xl font-semibold leading-snug text-[#102a1b] transition group-hover:text-[#14532d]">
+                    {post.title}
                   </h2>
                   {post.excerpt && (
-                    <p className="mt-3 text-sm leading-relaxed text-[#4f5c50]">{post.excerpt}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-[#425245] sm:text-[15px]">
+                      {post.excerpt}
+                    </p>
                   )}
                 </div>
-                <div className="mt-6">
-                  <Link href={`/blog/${post.slug}`} className="lado-cine-btn-forest">
-                    Read Article ↗
-                  </Link>
+                <div className="mt-7 flex items-center justify-between gap-3">
+                  <span className="lado-cine-btn-forest">
+                    Read Article →
+                  </span>
+                  <span className="text-xs font-medium text-[#5c6b5e]">
+                    {post.author_name || "Lado Organics Farm"}
+                  </span>
                 </div>
-              </article>
+              </Link>
             ))}
           </section>
         )}
+
+        <section className="rounded-3xl border border-[#d8b45c]/40 bg-[#0f2d1b] p-8 text-[#faf4e6] shadow-md sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-10">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#f4d47c]">
+              Direct from Pilani, Rajasthan
+            </p>
+            <h2 className="mt-2 font-serif text-2xl font-semibold sm:text-3xl">
+              Bring pure Lado Organics home
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-[#faf4e6]/85">
+              Small-batch A2 Bilona Ghee, zero-charcoal Tharparkar Dhoop, and pure Kechua Khad.
+            </p>
+          </div>
+          <div className="mt-5 shrink-0 sm:mt-0">
+            <Link href="/store" className="lado-cine-btn-gold">
+              Shop Now →
+            </Link>
+          </div>
+        </section>
       </div>
     </main>
   );

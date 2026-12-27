@@ -868,35 +868,46 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
-  padding: 0 20px;
+  min-height: 44px;
+  padding: 0 22px;
   border-radius: 999px;
   border: 0;
-  background: var(--cine-forest);
+  background: var(--cine-forest, #0f2d1b);
   color: #fffdf7;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .lado-cine-btn-forest:hover:not(:disabled) {
   background: #081c10;
+  color: #fffdf7;
   transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 45, 27, 0.2);
 }
 
 .lado-cine-btn-forest-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding: 0 16px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
   border-radius: 999px;
-  border: 1px solid rgba(15, 45, 27, 0.38);
-  background: rgba(255, 253, 247, 0.55);
-  color: var(--cine-forest-deep);
-  font-size: 12px;
+  border: 1.5px solid rgba(15, 45, 27, 0.42);
+  background: #fffdf7;
+  color: var(--cine-forest-deep, #0b2416);
+  font-size: 13px;
   font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.lado-cine-btn-forest-outline:hover:not(:disabled) {
+  background: #f3ead4;
+  transform: translateY(-1px);
 }
 
 /* ---------------- 3D Perspective Tile Carousel ---------------- */
