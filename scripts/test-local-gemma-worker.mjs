@@ -32,7 +32,7 @@ test("CPU-safe laptop guardrails stay pinned (num_thread=2, num_ctx<=4096)", () 
     const opts = buildLocalGemmaOptions(mode);
     assert.equal(opts.num_thread, 2, `${mode} must pin num_thread=2`);
     assert.ok(opts.num_ctx <= 4096, `${mode} must cap num_ctx <= 4096`);
-    assert.ok(opts.num_predict >= 200 && opts.num_predict <= 1000, `${mode} num_predict out of range`);
+    assert.ok(opts.num_predict >= 200 && opts.num_predict <= 2000, `${mode} num_predict out of range`);
   }
 });
 

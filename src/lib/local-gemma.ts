@@ -55,15 +55,15 @@ export function buildLocalGemmaOptions(mode: LocalGemmaMode): {
   switch (mode) {
     case "blog_post":
     case "mixed_campaign":
-      return { num_thread: 2, num_ctx: 4096, num_predict: 950, temperature: 0.4 };
+      return { num_thread: 2, num_ctx: 4096, num_predict: 1800, temperature: 0.4 };
     case "social_pack":
-      return { num_thread: 2, num_ctx: 3072, num_predict: 620, temperature: 0.5 };
+      return { num_thread: 2, num_ctx: 3072, num_predict: 1100, temperature: 0.5 };
     case "community_post":
-      return { num_thread: 2, num_ctx: 2048, num_predict: 360, temperature: 0.5 };
+      return { num_thread: 2, num_ctx: 2048, num_predict: 600, temperature: 0.5 };
     case "agent_draft":
     case "web_research":
     default:
-      return { num_thread: 2, num_ctx: 2048, num_predict: 380, temperature: 0.3 };
+      return { num_thread: 2, num_ctx: 2048, num_predict: 700, temperature: 0.3 };
   }
 }
 
