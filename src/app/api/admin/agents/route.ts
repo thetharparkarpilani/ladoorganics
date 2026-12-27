@@ -4,6 +4,7 @@ import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getTrustedInternalOrigin } from "@/lib/internal-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
+import { classifyCentralRisk } from "@/lib/central-ai-platform";
 
 
 export const runtime = "nodejs";
@@ -135,19 +136,36 @@ export async function POST(req: NextRequest) {
       if (title.length < 3 || instruction.length < 5 || !definition) {
         return NextResponse.json({ error: "Provide a valid agent, task title and instruction." }, { status: 400, headers });
       }
+      const risk = classifyCentralRisk(`${title} ${instruction}`);
+      const autoExecute = actor.role === "owner" && (risk === "low" || risk === "medium");
 
       const client = await db.getClient();
       try {
         await client.query("BEGIN");
         const inserted = await client.query(
-          "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',TRUE,$4,$5::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at",
-          [agentKey, title, instruction, actor.email, JSON.stringify({ source: "admin-console", ...(useLocalGemma ? { local_gemma_requested: true } : {}) })],
+          "INSERT INTO lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',$4,$5,$6::jsonb) RETURNING id::text,title,status,assigned_agent_key,created_at,requires_approval",
+          [
+            agentKey,
+            title,
+            instruction,
+            !autoExecute,
+            actor.email,
+            JSON.stringify({
+              source: autoExecute ? "admin-auto-run" : "admin-console",
+              execution_mode: "deterministic_no_ai",
+              external_actions_enabled: false,
+              risk_level: risk,
+              ...(useLocalGemma ? { local_gemma_requested: true } : {}),
+            }),
+          ],
         );
         const task = inserted.rows[0];
-        await client.query(
-          "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)",
-          [task.id, definition.risk, actor.email],
-        );
+        if (!autoExecute) {
+          await client.query(
+            "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'execute_task',$2,$3)",
+            [task.id, risk === "critical" ? "critical" : definition.risk, actor.email],
+          );
+        }
         if (useLocalGemma && actor.role === "owner") {
           await client.query(
             `INSERT INTO public.local_ai_jobs(job_kind, agent_task_id, mode, provider_used, prompt, status, created_by)
@@ -156,15 +174,26 @@ export async function POST(req: NextRequest) {
           );
         }
         await client.query(
-          "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor) VALUES($1,$2::uuid,'task.queued',$3,$4)",
-          [agentKey, task.id, (useLocalGemma ? "Task queued (with Local Gemma draft opt-in) and approval requested: " : "Task queued and approval requested: ") + title, actor.email],
+          "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor) VALUES($1,$2::uuid,$3,$4,$5)",
+          [
+            agentKey,
+            task.id,
+            autoExecute ? "task.auto_dispatched" : "task.queued",
+            (autoExecute ? "Auto-executed safe task: " : "High-risk task queued for owner sign-off: ") + title,
+            actor.email,
+          ],
         );
         await client.query("COMMIT");
+        const dispatchScheduled = autoExecute ? scheduleApprovedAgentWork(req) : false;
         return NextResponse.json({
           task,
-          message: useLocalGemma
-            ? "Task and approval request saved. Once approved, Local Gemma will draft analysis when your laptop worker is started."
-            : "Task and its approval request were saved together. No agent has executed it.",
+          autoExecuted: autoExecute,
+          dispatchScheduled,
+          message: autoExecute
+            ? useLocalGemma
+              ? "Running immediately (safe read/draft task) — Local Gemma will also enrich the draft when your laptop worker is online."
+              : "Running immediately (safe read/draft task, no approval click needed)."
+            : `Held for 1-click owner approval (${risk} risk: affects money, prices, live site, messages, or code).`,
         }, { status: 201, headers });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
@@ -241,6 +270,51 @@ export async function POST(req: NextRequest) {
         : scheduled.dispatchScheduled
           ? "No new checks were needed; the approved queue was checked and any eligible work was dispatched."
           : "No new checks created; " + scheduled.skipped + " agents already have active work or completed today's check." }, { headers });
+    }
+
+    if (action === "run_all_now") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can run all agents." }, { status: 403, headers });
+      const client = await db.getClient();
+      let created = 0;
+      try {
+        await client.query("BEGIN");
+        const activeAgents = await client.query("SELECT agent_key,name FROM public.lado_agents WHERE enabled=TRUE AND runtime_ready=TRUE ORDER BY agent_key");
+        for (const ag of activeAgents.rows as Array<{ agent_key: string; name: string }>) {
+          const title = `On-demand sweep: ${ag.name}`;
+          const exists = await client.query(
+            "SELECT 1 FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND status IN ('queued','running') AND input->>'source'='admin-auto-run' LIMIT 1",
+            [ag.agent_key],
+          );
+          if (exists.rows[0]) continue;
+          await client.query(
+            `INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input)
+             VALUES($1,$2,$3,'queued',FALSE,$4,$5::jsonb)`,
+            [
+              ag.agent_key,
+              title,
+              `Run an immediate read-only snapshot and exception report for ${ag.name}.`,
+              actor.email,
+              JSON.stringify({ source: "admin-auto-run", execution_mode: "deterministic_no_ai", external_actions_enabled: false }),
+            ],
+          );
+          created++;
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+      const dispatchScheduled = scheduleApprovedAgentWork(req);
+      return NextResponse.json({
+        ok: true,
+        created,
+        dispatchScheduled,
+        message: created
+          ? `Launched ${created} specialist agents right now — results will appear in seconds.`
+          : "All enabled agents already have an active check running.",
+      }, { headers });
     }
 
     if (action === "run_queue") {
