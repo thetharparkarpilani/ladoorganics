@@ -599,9 +599,14 @@ export default function HomePage() {
               <span className="lado-cine-nav-icon-ring"><PilaniSunOrbIcon size={18} /></span>
               <span>Experiences</span>
             </Link>
-            <Link href="/trace" className="lado-cine-nav-item">
-              <span className="lado-cine-nav-icon-ring"><NavTraceIcon size={18} /></span>
-              <span>{copy.trace}</span>
+            <Link href="/blog" className="lado-cine-nav-item">
+              <span className="lado-cine-nav-icon-ring">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                </svg>
+              </span>
+              <span>{locale === "hi" || locale === "ma" ? "ब्लॉग" : "Blog"}</span>
             </Link>
             <Link href="/dashboard" className="lado-cine-nav-item">
               <span className="lado-cine-nav-icon-ring"><NavAccountIcon size={18} /></span>
@@ -660,7 +665,7 @@ export default function HomePage() {
           <Link href="/knowledge" onClick={() => setMenuOpen(false)}>{copy.knowledge} <span>→</span></Link>
           <Link href="/community" onClick={() => setMenuOpen(false)}>{copy.community} <span>→</span></Link>
           <Link href="/our-story" onClick={() => setMenuOpen(false)}>{copy.story} <span>→</span></Link>
-          <Link href="/trace" onClick={() => setMenuOpen(false)}>{copy.trace} <span>→</span></Link>
+          <Link href="/blog" onClick={() => setMenuOpen(false)}>{locale === "hi" || locale === "ma" ? "ब्लॉग" : "Blog"} <span>→</span></Link>
           <Link href="/experience-3d" onClick={() => setMenuOpen(false)}>{copy.explore3d} <span>↗</span></Link>
           <Link href="/dashboard" onClick={() => setMenuOpen(false)}>{copy.account} <span>→</span></Link>
           <Link href="/contact" onClick={() => setMenuOpen(false)}>{copy.contact} <span>→</span></Link>

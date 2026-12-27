@@ -34,10 +34,10 @@ export default function GlobalSiteChrome() {
   if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) return null;
 
   const labels = locale === "hi"
-    ? { shop: "उत्पाद", knowledge: "ज्ञान केंद्र", community: "समुदाय", story: "हमारी कहानी", trace: "बैच ट्रेस", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
+    ? { shop: "उत्पाद", blog: "ब्लॉग", knowledge: "ज्ञान केंद्र", community: "समुदाय", story: "हमारी कहानी", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
     : locale === "ma"
-      ? { shop: "सामान", knowledge: "ज्ञान केंद्र", community: "समुदाय", story: "म्हारी कहाणी", trace: "बैच जांच", search: "खोज", account: "म्हारो खातो", contact: "संपर्क", bag: "थैली", menu: "मेन्यू", close: "बंद" }
-      : { shop: "Shop", knowledge: "Knowledge", community: "Community", story: "Our story", trace: "Trace a batch", search: "Search", account: "My account", contact: "Contact", bag: "Bag", menu: "Menu", close: "Close" };
+      ? { shop: "सामान", blog: "ब्लॉग", knowledge: "ज्ञान केंद्र", community: "समुदाय", story: "म्हारी कहाणी", search: "खोज", account: "म्हारो खातो", contact: "संपर्क", bag: "थैली", menu: "मेन्यू", close: "बंद" }
+      : { shop: "Shop", blog: "Blog", knowledge: "Knowledge", community: "Community", story: "Our story", search: "Search", account: "My account", contact: "Contact", bag: "Bag", menu: "Menu", close: "Close" };
 
   const closeMenu = () => setMenuOpen(false);
   const isCurrent = (href: string) => href === "/store"
@@ -61,7 +61,7 @@ export default function GlobalSiteChrome() {
             <Link href="/knowledge" aria-current={isCurrent("/knowledge") ? "page" : undefined} onClick={closeMenu}>{labels.knowledge}</Link>
             <Link href="/community" aria-current={isCurrent("/community") ? "page" : undefined} onClick={closeMenu}>{labels.community}</Link>
             <Link href="/our-story" aria-current={isCurrent("/our-story") ? "page" : undefined} onClick={closeMenu}>{labels.story}</Link>
-            <Link href="/trace" aria-current={isCurrent("/trace") ? "page" : undefined} onClick={closeMenu}>{labels.trace}</Link>
+            <Link href="/blog" aria-current={isCurrent("/blog") ? "page" : undefined} onClick={closeMenu}>{labels.blog}</Link>
             <Link href="/search" aria-current={isCurrent("/search") ? "page" : undefined} onClick={closeMenu}>{labels.search}</Link>
             <Link href="/experience-3d" className="lado-3d-nav-link" onClick={closeMenu}>Explore in 3D ↗</Link>
             <Link href="/contact" aria-current={isCurrent("/contact") ? "page" : undefined} onClick={closeMenu}>{labels.contact}</Link>
@@ -109,7 +109,7 @@ export function GlobalSiteFooter() {
         <Link href="/" aria-label="Lado Organics home" className="lado-footer-logo-box">{footerLogoLoadFailed ? <span role="img" aria-label="Lado Organics" className="flex flex-col items-center justify-center leading-none"><strong className="font-serif text-xl">Lado</strong><small className="mt-1 text-[8px] font-bold tracking-[0.25em]">ORGANICS</small></span> : <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={180} height={100} sizes="180px" className="lado-footer-logo-image" loading="eager" onError={() => setFooterLogoLoadFailed(true)} />}</Link>
         <p>Lado Love Pure · Rooted in Rajasthani tradition. Close to nature.</p>
         <nav aria-label="Footer navigation">
-          <Link href="/store">Shop</Link><Link href="/knowledge">Knowledge</Link><Link href="/community">Community</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/connect">Connect Card</Link><Link href="/dashboard/rewards">Rewards &amp; Refer</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("lado:open-consent"))} className="bg-transparent border-0 p-0 text-inherit cursor-pointer underline-offset-4 hover:underline">Privacy &amp; cookies</button>
+          <Link href="/store">Shop</Link><Link href="/blog">Blog</Link><Link href="/knowledge">Knowledge</Link><Link href="/community">Community</Link><Link href="/experience-3d">3D Farm</Link><Link href="/our-story">Our story</Link><Link href="/trace">Batch traceability</Link><Link href="/corporate">Corporate</Link><Link href="/connect">Connect Card</Link><Link href="/dashboard/rewards">Rewards &amp; Refer</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link><a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer">📍 Farm location</a><Link href="/policies">Policies</Link><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("lado:open-consent"))} className="bg-transparent border-0 p-0 text-inherit cursor-pointer underline-offset-4 hover:underline">Privacy &amp; cookies</button>
         </nav>
       </div>
       <SocialLinks variant="global" />

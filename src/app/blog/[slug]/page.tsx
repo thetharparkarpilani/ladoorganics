@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -52,11 +53,13 @@ export async function generateMetadata({
   return {
     title,
     description,
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" } },
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
       title,
       description,
       url,
+      siteName: "Lado Organics",
       type: "article",
       publishedTime: post.published_at || post.updated_at,
       modifiedTime: post.updated_at,
@@ -71,6 +74,42 @@ export async function generateMetadata({
   };
 }
 
+function renderInlineSafe(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const tokenRe = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+    if (match[1] && match[2]) {
+      const href = match[2].trim();
+      if (href.startsWith("/")) {
+        nodes.push(
+          <Link key={key++} href={href} className="font-medium text-[#14532d] underline underline-offset-2 hover:text-[#8a5e19]">
+            {match[1]}
+          </Link>
+        );
+      } else if (/^https?:\/\//i.test(href)) {
+        nodes.push(
+          <a key={key++} href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#14532d] underline underline-offset-2 hover:text-[#8a5e19]">
+            {match[1]}
+          </a>
+        );
+      } else {
+        nodes.push(match[1]);
+      }
+    } else if (match[3]) {
+      nodes.push(<strong key={key++}>{match[3]}</strong>);
+    }
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+  return nodes;
+}
+
 function renderSafeMarkdown(md: string) {
   const normalized = md.replace(/\r\n/g, "\n");
   const blocks = normalized.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
@@ -82,7 +121,7 @@ function renderSafeMarkdown(md: string) {
       return (
         <div key={idx}>
           <h2 className="mt-9 font-serif text-2xl font-semibold text-[#102a1b]">{heading}</h2>
-          <p className="mt-3 text-base leading-8 text-[#2d3d31]">{rest}</p>
+          <p className="mt-3 text-base leading-8 text-[#2d3d31]">{renderInlineSafe(rest)}</p>
         </div>
       );
     }
@@ -111,14 +150,14 @@ function renderSafeMarkdown(md: string) {
       return (
         <ul key={idx} className="mt-4 list-disc space-y-2 pl-6 text-base leading-relaxed text-[#2d3d31]">
           {lines.map((line, li) => (
-            <li key={li}>{line.replace(/^[-*]\s+/, "")}</li>
+            <li key={li}>{renderInlineSafe(line.replace(/^[-*]\s+/, ""))}</li>
           ))}
         </ul>
       );
     }
     return (
       <p key={idx} className="mt-4 text-base leading-8 text-[#2d3d31]">
-        {block}
+        {renderInlineSafe(block)}
       </p>
     );
   });
@@ -139,18 +178,31 @@ export default async function BlogArticlePage({
     : [];
 
   const articleUrl = `https://ladoorganics.in/blog/${post.slug}`;
+  const wordCount = post.content_md.trim().split(/\s+/).filter(Boolean).length;
   const jsonLd: Array<Record<string, unknown>> = [
     {
       "@context": "https://schema.org",
-      "@type": "Article",
+      "@type": "BlogPosting",
       headline: post.title,
       description: post.seo_description || post.excerpt,
       url: articleUrl,
+      inLanguage: "en-IN",
+      wordCount,
+      image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
       mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
       author: { "@type": "Organization", name: post.author_name || "Lado Organics Farm" },
       publisher: { "@id": "https://ladoorganics.in/#organization" },
       datePublished: post.published_at || post.updated_at,
       dateModified: post.updated_at,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://ladoorganics.in/" },
+        { "@type": "ListItem", position: 2, name: "Blog", item: "https://ladoorganics.in/blog" },
+        { "@type": "ListItem", position: 3, name: post.title, item: articleUrl },
+      ],
     },
   ];
   if (faqs.length) {

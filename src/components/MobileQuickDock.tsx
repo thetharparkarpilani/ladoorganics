@@ -44,11 +44,12 @@ export default function MobileQuickDock() {
         </svg>
         {itemCount > 0 && <span className="lado-mobile-dock-badge" aria-hidden="true">{itemCount}</span>}
       </button>
-      <Link href="/trace" className={pathname.startsWith("/trace") ? "is-active" : undefined} aria-current={pathname.startsWith("/trace") ? "page" : undefined}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM18 18h2v2h-2z" />
+      <Link href="/blog" className={pathname.startsWith("/blog") ? "is-active" : undefined} aria-current={pathname.startsWith("/blog") ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
         </svg>
-        <span>Trace</span>
+        <span>Blog</span>
       </Link>
       <Link href="/dashboard" className={pathname.startsWith("/dashboard") ? "is-active" : undefined} aria-current={pathname.startsWith("/dashboard") ? "page" : undefined}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

@@ -5,21 +5,32 @@ import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Journal & Guides | Lado Organics Pilani",
+  title: "Blog & Farm Journal | Lado Organics Pilani",
   description:
-    "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
+    "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, rural eco-stays, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
+  keywords: [
+    "Lado Organics blog",
+    "A2 Bilona ghee guide",
+    "Tharparkar cow Pilani",
+    "Pilani farm stay",
+    "Rajasthan organic farm journal",
+    "natural vermicompost India",
+    "zero charcoal dhoop",
+  ],
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" } },
   alternates: { canonical: "/blog" },
   openGraph: {
-    title: "Journal & Guides | Lado Organics Pilani",
+    title: "Blog & Farm Journal | Lado Organics Pilani",
     description:
       "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
     url: "https://ladoorganics.in/blog",
+    siteName: "Lado Organics",
     type: "website",
-    images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Lado Organics Journal" }],
+    images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Lado Organics Blog" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Journal & Guides | Lado Organics Pilani",
+    title: "Blog & Farm Journal | Lado Organics Pilani",
     description:
       "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
     images: ["/connect-card.png?title=Lado+Organics"],
@@ -52,9 +63,42 @@ async function loadPublishedPosts(): Promise<BlogSummary[]> {
 
 export default async function BlogIndexPage() {
   const posts = await loadPublishedPosts();
+  const blogJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      name: "Lado Organics Blog & Farm Journal",
+      description:
+        "A2 Bilona ghee guides, Tharparkar heritage stories, and rural living essays from Pilani, Rajasthan.",
+      url: "https://ladoorganics.in/blog",
+      inLanguage: "en-IN",
+      publisher: { "@id": "https://ladoorganics.in/#organization" },
+      blogPost: posts.map((post) => ({
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.excerpt,
+        url: `https://ladoorganics.in/blog/${post.slug}`,
+        ...(post.published_at ? { datePublished: post.published_at } : {}),
+      })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://ladoorganics.in/" },
+        { "@type": "ListItem", position: 2, name: "Blog", item: "https://ladoorganics.in/blog" },
+      ],
+    },
+  ];
 
   return (
     <main className="lado-knowledge-page min-h-screen px-4 py-14 sm:px-6 lg:px-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(blogJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className="mx-auto max-w-5xl space-y-10">
         <header className="lado-heritage-hero rounded-[2rem] border p-8 text-[#faf4e6] sm:p-12">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#f4d47c]">
