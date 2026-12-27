@@ -6,7 +6,11 @@ const source = await readFile(
   new URL("../src/components/GlobalSiteChrome.tsx", import.meta.url),
   "utf8"
 );
-const bagButton = source.match(/<button className="lado-global-bag"[\\s\\S]*?<\\/button>/)?.[0];
+const buttonStart = source.indexOf('<button className="lado-global-bag"');
+const buttonEnd = source.indexOf("</button>", buttonStart);
+const bagButton = buttonStart >= 0 && buttonEnd >= 0
+  ? source.slice(buttonStart, buttonEnd + "</button>".length)
+  : "";
 
 test("bag button keeps its visible label in its accessible name", () => {
   assert.ok(bagButton, "global bag button must exist");
