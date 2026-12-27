@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { countExternalUrls, ownCommunityStoragePath, sanitizeCommunityImageUrl, stripExternalUrls } from "@/lib/community-sanitize";
 import { moderateCommunitySubmission } from "@/lib/community-moderation";
+import { isConfiguredOwnerEmail } from "@/lib/admin-auth";
 import { isMissingCommunitySchemaError, requireCommunityMember } from "@/lib/community-server";
 
 export const runtime = "nodejs";
@@ -10,6 +11,10 @@ export const runtime = "nodejs";
 type PostRow = {
   id: string;
   author_name: string;
+  author_email?: string | null;
+  author_role?: string | null;
+  is_staff_author?: boolean | null;
+  moderated_by?: string | null;
   content: string;
   image_url: string | null;
   status: string;
@@ -19,6 +24,31 @@ type PostRow = {
   viewer_has_liked: boolean;
   created_at: string;
 };
+
+const EXECUTOR_MODERATION_NOTE = "Published via Central AI Executor with owner approval.";
+
+function resolvePostAuthorFlags(row: {
+  author_name: string;
+  author_email?: string | null;
+  author_role?: string | null;
+  is_staff_author?: boolean | null;
+  moderation_note?: string | null;
+  moderated_by?: string | null;
+}): { isAdminPost: boolean; isOfficialBrand: boolean } {
+  const role = String(row.author_role || "").toLowerCase();
+  const email = String(row.author_email || "").trim().toLowerCase();
+  const isExecutorPost =
+    Boolean(row.moderated_by) && String(row.moderation_note || "") === EXECUTOR_MODERATION_NOTE;
+  const isAdminPost =
+    role === "admin" ||
+    role === "farm_manager" ||
+    Boolean(row.is_staff_author) ||
+    isConfiguredOwnerEmail(email) ||
+    isExecutorPost;
+  const isOfficialBrand =
+    isAdminPost && /^lado organics(\s+farm)?$/i.test(String(row.author_name || "").trim());
+  return { isAdminPost, isOfficialBrand };
+}
 
 type CommentRow = {
   id: string;
@@ -38,6 +68,14 @@ export async function GET(req: NextRequest) {
       `SELECT
          p.id,
          p.author_name,
+         u.email AS author_email,
+         u.role AS author_role,
+         EXISTS (
+           SELECT 1
+           FROM public.staff_accounts sa
+           WHERE sa.is_active = TRUE AND lower(sa.email) = lower(u.email)
+         ) AS is_staff_author,
+         p.moderated_by,
          p.content,
          p.image_url,
          p.status,
@@ -51,6 +89,7 @@ export async function GET(req: NextRequest) {
            WHERE l.post_id = p.id AND l.user_id = $1::uuid
          ) AS viewer_has_liked
        FROM community_posts p
+       LEFT JOIN public.users u ON u.id = p.user_id
        WHERE p.status = 'approved' OR p.user_id = $1::uuid
        ORDER BY p.created_at DESC
        LIMIT 30`,
@@ -85,25 +124,30 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         viewer: { name: auth.identity.fullName },
-        posts: posts.map((post) => ({
-          id: post.id,
-          authorName: post.author_name,
-          content: stripExternalUrls(String(post.content || "")),
-          imageUrl: post.image_url,
-          status: post.status || "approved",
-          moderationNote: post.moderation_note,
-          likesCount: Number(post.likes_count || 0),
-          commentsCount: Number(post.comments_count || 0),
-          viewerHasLiked: Boolean(post.viewer_has_liked),
-          createdAt: post.created_at,
-          comments: (commentsByPost.get(post.id) || []).map((c) => ({
-            id: c.id,
-            authorName: c.author_name,
-            content: stripExternalUrls(String(c.content || "")),
-            status: c.status || "approved",
-            createdAt: c.created_at,
-          })),
-        })),
+        posts: posts.map((post) => {
+          const { isAdminPost, isOfficialBrand } = resolvePostAuthorFlags(post);
+          return {
+            id: post.id,
+            authorName: post.author_name,
+            isAdminPost,
+            isOfficialBrand,
+            content: stripExternalUrls(String(post.content || "")),
+            imageUrl: post.image_url,
+            status: post.status || "approved",
+            moderationNote: post.moderation_note,
+            likesCount: Number(post.likes_count || 0),
+            commentsCount: Number(post.comments_count || 0),
+            viewerHasLiked: Boolean(post.viewer_has_liked),
+            createdAt: post.created_at,
+            comments: (commentsByPost.get(post.id) || []).map((c) => ({
+              id: c.id,
+              authorName: c.author_name,
+              content: stripExternalUrls(String(c.content || "")),
+              status: c.status || "approved",
+              createdAt: c.created_at,
+            })),
+          };
+        }),
       },
       { headers: { "Cache-Control": "no-store" } }
     );
@@ -195,6 +239,31 @@ export async function POST(req: NextRequest) {
     );
 
     const row = inserted.rows[0] as Omit<PostRow, "viewer_has_liked">;
+    const authorMeta = await db.query(
+      `SELECT u.email AS author_email,
+              u.role AS author_role,
+              EXISTS (
+                SELECT 1
+                FROM public.staff_accounts sa
+                WHERE sa.is_active = TRUE AND lower(sa.email) = lower(u.email)
+              ) AS is_staff_author
+         FROM public.users u
+        WHERE u.id = $1::uuid
+        LIMIT 1`,
+      [auth.identity.databaseUserId]
+    );
+    const meta = (authorMeta.rows[0] || {}) as {
+      author_email?: string | null;
+      author_role?: string | null;
+      is_staff_author?: boolean | null;
+    };
+    const { isAdminPost, isOfficialBrand } = resolvePostAuthorFlags({
+      author_name: row.author_name,
+      author_email: meta.author_email,
+      author_role: meta.author_role,
+      is_staff_author: meta.is_staff_author,
+      moderation_note: row.moderation_note,
+    });
     return NextResponse.json(
       {
         ok: true,
@@ -205,6 +274,8 @@ export async function POST(req: NextRequest) {
         post: {
           id: row.id,
           authorName: row.author_name,
+          isAdminPost,
+          isOfficialBrand,
           content: row.content,
           imageUrl: row.image_url,
           status: row.status || "approved",

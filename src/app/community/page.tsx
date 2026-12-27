@@ -21,6 +21,8 @@ type FeedComment = {
 type FeedPost = {
   id: string;
   authorName: string;
+  isAdminPost?: boolean;
+  isOfficialBrand?: boolean;
   content: string;
   imageUrl: string | null;
   status?: string;
@@ -538,9 +540,20 @@ export default function CommunityPage() {
                     >
                       <header className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#163a24] font-serif text-sm font-bold text-[#f4d47c]">
-                            {post.authorName.slice(0, 1).toUpperCase()}
-                          </span>
+                          {post.isOfficialBrand ? (
+                            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-[#c9a66b]/70 bg-white shadow-sm">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src="/images/lado-organics/Ladologo.png"
+                                alt="Lado Organics logo"
+                                className="h-full w-full object-contain p-0.5"
+                              />
+                            </span>
+                          ) : (
+                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#163a24] font-serif text-sm font-bold text-[#f4d47c]">
+                              {post.authorName.slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
                           <div>
                             <h3 className="text-sm font-bold text-[#102a1b]">
                               {stripExternalUrls(post.authorName)}
@@ -556,14 +569,18 @@ export default function CommunityPage() {
                               ? "bg-[#fffbeb] text-[#9b6a16] border border-[#e3c168]/60"
                               : post.status === "rejected"
                                 ? "bg-red-50 text-red-800 border border-red-200"
-                                : "bg-[#edf5ef] text-[#163a24]"
+                                : post.isAdminPost
+                                  ? "bg-[#163a24] text-[#f4d47c] border border-[#c9a66b]/55"
+                                  : "bg-[#edf5ef] text-[#163a24]"
                           }`}
                         >
                           {post.status === "pending"
                             ? "Under Review"
                             : post.status === "rejected"
                               ? "Not Published"
-                              : "Member Post"}
+                              : post.isAdminPost
+                                ? "Admin Post"
+                                : "Member Post"}
                         </span>
                       </header>
 
