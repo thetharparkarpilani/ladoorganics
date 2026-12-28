@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getAdminClientToken } from "@/lib/admin-client";
 import { AdminIcon } from "@/components/AdminIcons";
+import AdminAILearningPanel from "@/components/AdminAILearningPanel";
 
 type Step = {
   id: string;
@@ -498,6 +499,8 @@ export default function AdminUltimateAI() {
           );
         })}
       </section>
+
+      <AdminAILearningPanel defaultTab="upgrades" isOwner={isOwner} />
     </div>
   );
 }

@@ -538,6 +538,10 @@
     {
       "path": "src/app/api/admin/ai/learning/route.ts",
       "area": "admin"
+    },
+    {
+      "path": "src/app/api/internal/ai/learn/route.ts",
+      "area": "internal"
     }
   ]
 }

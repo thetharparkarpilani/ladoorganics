@@ -13,6 +13,7 @@ import {
   generateCommunityPostDraft,
   generateSocialPack,
   getDailyTokenUsage,
+  humanizeDraftText,
   runGroundedWebResearch,
   slugifyTitle,
   type ExecutorIntent,
@@ -466,6 +467,16 @@ export async function POST(req: NextRequest) {
         ).catch(() => undefined);
         throw err;
       }
+    }
+
+    if (action === "humanize_draft") {
+      const text = clean(body?.text, 18000);
+      const kind = body?.kind === "blog" ? "blog" : "community";
+      if (text.length < 12) {
+        return NextResponse.json({ error: "Enter at least 12 characters to rewrite." }, { status: 400, headers });
+      }
+      const result = await humanizeDraftText(text, kind);
+      return NextResponse.json({ ok: true, ...result }, { headers });
     }
 
     if (action === "publish_blog") {

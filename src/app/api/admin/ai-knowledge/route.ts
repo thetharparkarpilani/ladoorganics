@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { invalidateQaCacheByClass } from "@/lib/concierge-cache";
 import { DEFAULT_LADO_KNOWLEDGE } from "@/lib/lado-knowledge";
 import { getGeminiModel, isGeminiConfigured } from "@/lib/gemini";
 import { LOCAL_GEMMA_WORKER_ID, deriveWorkerDisplayStatus } from "@/lib/local-gemma";
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
       "INSERT INTO ai_knowledge(category,title,question_patterns,answer,is_published,sort_order) VALUES($1,$2,$3,$4,$5,$6) RETURNING id::text,category,title,question_patterns,answer,is_published,sort_order,updated_at",
       [category,title,patterns,answer,published,sortOrder]
     );
+    void invalidateQaCacheByClass((sql, params) => db.query(sql, params), ["evergreen", "policy"]);
     return NextResponse.json({ item: result.rows[0] }, { status: 201 });
   } catch (error) {
     console.error("AI knowledge save failed:", error);
@@ -94,6 +96,7 @@ export async function PUT(req: NextRequest) {
       [id,category,title,patterns,answer,published,sortOrder]
     );
     if (!result.rows[0]) return NextResponse.json({ error: "Knowledge entry not found." }, { status: 404 });
+    void invalidateQaCacheByClass((sql, params) => db.query(sql, params), ["evergreen", "policy"]);
     return NextResponse.json({ item: result.rows[0] });
   } catch (error) {
     console.error("AI knowledge update failed:", error);

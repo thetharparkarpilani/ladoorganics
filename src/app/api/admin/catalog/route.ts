@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { invalidateQaCacheByClass } from "@/lib/concierge-cache";
 
 export const runtime = "nodejs";
 
@@ -162,6 +163,7 @@ export async function POST(req: NextRequest) {
           [variantId,JSON.stringify({priceInr:price,previousStock,stockQty:stock,stockDelta:delta})]
         );
         await client.query("COMMIT");
+        void invalidateQaCacheByClass((sql, params) => db.query(sql, params), ["price_adjacent"]);
         return NextResponse.json({ok:true,variant:result.rows[0]});
       } catch (error) {
         await client.query("ROLLBACK").catch(()=>undefined);
@@ -216,6 +218,7 @@ export async function POST(req: NextRequest) {
          VALUES ('PRODUCT_AVAILABILITY_UPDATED', 'product', $1, $2::jsonb)`,
         [productId, JSON.stringify({ isActive: body.isActive })]
       );
+      void invalidateQaCacheByClass((sql, params) => db.query(sql, params), ["price_adjacent"]);
       return NextResponse.json({ ok: true, product: result.rows[0] });
     }
 

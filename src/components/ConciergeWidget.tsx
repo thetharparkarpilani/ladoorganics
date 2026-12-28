@@ -19,6 +19,8 @@ interface ChatMessage {
   suggestedQuestions?: string[];
   cartSuggestion?: CartSuggestion;
   orders?: CustomerOrder[];
+  learnedCacheId?: string;
+  feedback?: "up" | "down";
 }
 interface ConciergeWidgetProps { whatsappNumber: string; }
 
@@ -146,6 +148,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
         actions,
         suggestedQuestions,
         cartSuggestion,
+        learnedCacheId: typeof data.learnedCacheId === "string" ? data.learnedCacheId : undefined,
       }]);
     } catch (err) {
       setError(err instanceof Error ? err.message : copy.connectionError);
@@ -202,6 +205,19 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
         text: copy.added(productName, variant.label),
       },
     ]);
+  };
+
+  const submitFeedback = async (messageId: string, cacheId: string, vote: "up" | "down") => {
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, feedback: vote } : m)));
+    try {
+      await fetch("/api/concierge/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cacheId, vote }),
+      });
+    } catch {
+      // Non-blocking feedback.
+    }
   };
 
   const resetChat = () => {
@@ -273,6 +289,17 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
                 {message.sender === "bot" && <span className="lado-ai-mini-avatar" aria-hidden="true">L</span>}
                 <div className="lado-ai-message-content">
                   <div className="lado-ai-bubble">{message.text}</div>
+                  {message.sender === "bot" && message.learnedCacheId && (
+                    <div className="mt-1 flex items-center gap-2 text-[11px] opacity-70" aria-label="Rate this answer">
+                      <span>{message.feedback ? (message.feedback === "up" ? "Thanks for the feedback!" : "Thanks — we'll improve this answer.") : "Helpful?"}</span>
+                      {!message.feedback && (
+                        <>
+                          <button type="button" onClick={() => void submitFeedback(message.id, message.learnedCacheId!, "up")} aria-label="Thumbs up" className="rounded px-1.5 py-0.5 hover:bg-black/10">👍</button>
+                          <button type="button" onClick={() => void submitFeedback(message.id, message.learnedCacheId!, "down")} aria-label="Thumbs down" className="rounded px-1.5 py-0.5 hover:bg-black/10">👎</button>
+                        </>
+                      )}
+                    </div>
+                  )}
                   {message.actions && message.actions.length > 0 && (
                     <div className="lado-ai-actions">
                       {message.actions.map((action) => (

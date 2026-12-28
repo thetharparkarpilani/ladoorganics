@@ -5,6 +5,7 @@ import { evaluateLadoAgentTask } from "@/lib/lado-agent-rules";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
 import { evaluateAgentExecutionGate } from "@/lib/lado-agent-execution-policy";
+import { recallRelevantMemories, saveMemoryInstinct } from "@/lib/ai-learning-loop";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -498,6 +499,17 @@ async function executeDraft(task: ClaimedTask) {
     result.recommendations.push("Use the verified knowledge matches as source material; do not extend beyond their stated facts.");
   }
 
+  // Recall active institutional instincts scoped to this agent (untrusted context only).
+  const recalledInstincts = await recallRelevantMemories(
+    (sql, params) => db.query(sql, params),
+    { agentKey: agent.key, domains: ["agent_lesson", "owner_preference", "workflow_sop"], limit: 4 }
+  );
+  if (recalledInstincts.length) {
+    result.analysis += "\n\nLearned memory notes (historical evidence):\n" + recalledInstincts
+      .map((m) => `- [${m.domain} | conf ${m.confidence.toFixed(2)}] ${m.title}: ${m.content}`)
+      .join("\n");
+  }
+
   const client = await db.getClient();
   try {
     await client.query("BEGIN");
@@ -565,6 +577,37 @@ async function executeDraft(task: ClaimedTask) {
       [task.assigned_agent_key, task.id, "Task completed for owner review: " + task.title, JSON.stringify({ policy_evaluation: policyEvaluation, execution_mode: "deterministic_no_ai", ai_provider_called: false, external_actions_taken: false, delegated_task_count: delegatedTasks.length })],
     );
     await client.query("COMMIT");
+    // Distill actionable exception into agent memory & run safe cross-agent handoff.
+    if (hasActionableException) {
+      void saveMemoryInstinct((sql, params) => db.query(sql, params), {
+        scope: "agent",
+        agentKey: task.assigned_agent_key,
+        domain: "agent_lesson",
+        triggerContext: "actionable_exception",
+        title: `${agent.name} exception`,
+        content: result.summary.slice(0, 400),
+        sourceType: "agent_outcome",
+        sourceId: task.id,
+        confidence: 0.65,
+      });
+      // Safe cross-agent handoff: low stock triggers an internal community/social draft task.
+      if (task.assigned_agent_key === "inventory-manager") {
+        void db.query(
+          `INSERT INTO public.lado_agent_tasks(assigned_agent_key, title, instruction, input, requires_approval, automatic_read_only_authorized, requested_by, status)
+           SELECT 'social-media-manager', 'Draft honest small-batch stock update', $1, $2::jsonb, FALSE, TRUE, 'system:cross-agent-handoff', 'queued'
+           WHERE NOT EXISTS (
+             SELECT 1 FROM public.lado_agent_tasks
+              WHERE requested_by = 'system:cross-agent-handoff'
+                AND assigned_agent_key = 'social-media-manager'
+                AND created_at > NOW() - INTERVAL '24 hours'
+           )`,
+          [
+            `Inventory manager flagged low/out-of-stock SKUs: ${result.summary.slice(0, 300)}. Prepare one honest, human-voiced draft update mentioning small-batch churning (do NOT publish automatically or invent restock dates).`,
+            JSON.stringify({ source: "admin-auto-run", execution_mode: "deterministic_no_ai", external_actions_enabled: "false", parent_task_id: task.id }),
+          ]
+        ).catch(() => undefined);
+      }
+    }
     return true;
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

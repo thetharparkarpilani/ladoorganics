@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { getAdminClientToken } from "@/lib/admin-client";
+import AdminAILearningPanel from "@/components/AdminAILearningPanel";
 
 type Entry = {
   id: string;
@@ -343,6 +344,10 @@ export default function AdminAIKnowledge() {
           ))}
         </div>
       )}
+
+      <div className="pt-4">
+        <AdminAILearningPanel defaultTab="answers" isOwner />
+      </div>
     </section>
   );
 }

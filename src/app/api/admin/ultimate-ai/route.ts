@@ -19,6 +19,8 @@ import {
   slugifyTitle,
   type ExecutorIntent,
 } from "@/lib/central-ai-tools";
+import { checkLocalWorkerHealth } from "@/lib/ai-router";
+import { recordAiQualityTelemetry } from "@/lib/ai-learning-loop";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -184,8 +186,16 @@ export async function POST(req: NextRequest) {
     let executorWarnings: string[] = [];
 
     if (needsContent) {
+      const localHealth = await checkLocalWorkerHealth((sql, params) => db.query(sql, params));
       const tryCloud =
-        (engine === "cloud_gemini" || engine === "auto") && isGeminiConfigured();
+        isGeminiConfigured() &&
+        (engine === "cloud_gemini" ||
+          (engine === "auto" && !localHealth.online) ||
+          (engine === "local_gemma" && !localHealth.online));
+
+      if (engine === "local_gemma" && !localHealth.online && isGeminiConfigured()) {
+        executorWarnings.push("Local Gemma is offline — auto-failed over to Gemini API.");
+      }
 
       if (tryCloud) {
         try {
@@ -254,6 +264,14 @@ export async function POST(req: NextRequest) {
           executorProvider = "gemini";
           executorSummary = `Completed via Gemini (${totalTokens.toLocaleString("en-IN")} tokens): ${blogRecord ? "1 blog draft, " : ""}${socialRecords.length ? `${socialRecords.length} social drafts, ` : ""}${communityDraft ? "1 community draft, " : ""}research brief ready.`;
           executorWarnings = [...new Set(warnings)];
+          void recordAiQualityTelemetry((sql, params) => db.query(sql, params), {
+            surface: "ultimate_ai",
+            providerRequested: engine,
+            providerUsed: "gemini",
+            fallbackReason: engine === "local_gemma" && !localHealth.online ? "local_worker_offline" : null,
+            cacheHit: false,
+            tokensUsed: totalTokens,
+          });
         } catch (err) {
           const status = getGeminiProviderStatus(err);
           executorWarnings.push(

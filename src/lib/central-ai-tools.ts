@@ -423,7 +423,7 @@ export async function generateBlogDraft(
 export async function generateSocialPack(
   topic: string,
   researchSummary: string
-): Promise<{ items: SocialDraftItem[]; tokensUsed: number }> {
+): Promise<{ items: SocialDraftItem[]; tokensUsed: number; voiceAudit: VoiceAuditResult }> {
   const client = getGenAIClient();
   if (!client) throw new Error("GEMINI_API_KEY is not configured on the server.");
   const prompt = [
@@ -458,12 +458,31 @@ export async function generateSocialPack(
     .map((item) => ({
       platform: (allowedPlatforms.has(String(item.platform)) ? String(item.platform) : "instagram") as SocialDraftItem["platform"],
       format: (allowedFormats.has(String(item.format)) ? String(item.format) : "post") as SocialDraftItem["format"],
-      title: ensureMinTitle(asText(item.title, "", 180), topic, 2, 180),
-      caption: asText(item.caption, "", 2200),
+      title: normalizeAsciiPunctuation(ensureMinTitle(asText(item.title, "", 180), topic, 2, 180)),
+      caption: normalizeAsciiPunctuation(asText(item.caption, "", 2200)),
       hashtags: asText(item.hashtags, "#LadoOrganics #Pilani", 400),
-      media_brief: asText(item.media_brief, "", 600),
+      media_brief: normalizeAsciiPunctuation(asText(item.media_brief, "", 600)),
     }));
-  return { items, tokensUsed: extractTotalTokens(response, prompt + raw) };
+  const combinedCaptions = items.map((i) => `${i.title}\n${i.caption}`).join("\n\n");
+  const voiceAudit = auditHumanVoice(combinedCaptions, "social");
+  return { items, tokensUsed: extractTotalTokens(response, prompt + raw), voiceAudit };
+}
+
+export async function humanizeDraftText(
+  rawText: string,
+  kind: "blog" | "community" = "community"
+): Promise<{ text: string; tokensUsed: number; voiceAudit: VoiceAuditResult }> {
+  const client = getGenAIClient();
+  if (!client) {
+    const cleaned = normalizeAsciiPunctuation(rawText);
+    return { text: cleaned, tokensUsed: 0, voiceAudit: auditHumanVoice(cleaned, kind) };
+  }
+  const rewritten = await rewriteDraftIfSloppy(client, rawText, kind);
+  return {
+    text: rewritten.text,
+    tokensUsed: rewritten.rewriteTokens,
+    voiceAudit: rewritten.audit,
+  };
 }
 
 export async function generateCommunityPostDraft(
