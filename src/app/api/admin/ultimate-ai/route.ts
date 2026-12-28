@@ -272,7 +272,7 @@ export async function POST(req: NextRequest) {
             surface: "ultimate_ai",
             providerRequested: engine,
             providerUsed: "gemini",
-            fallbackReason: engine === "local_gemma" && !localHealth.online ? "local_worker_offline" : null,
+            fallbackReason: engine === "auto" && !localHealth.online ? "local_worker_offline" : null,
             cacheHit: false,
             tokensUsed: totalTokens,
           });
