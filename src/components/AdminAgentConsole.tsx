@@ -19,6 +19,7 @@ type Agent = {
 type Task = {
   id: string;
   title: string;
+  instruction: string;
   status: string;
   assigned_agent_key: string;
   created_at: string;
