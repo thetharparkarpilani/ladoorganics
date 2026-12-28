@@ -67,6 +67,9 @@ export async function GET(req:NextRequest){
   await client.query("BEGIN");
   await client.query("SELECT pg_advisory_xact_lock(hashtext('lado-agent-daily-scheduler')::bigint)");
   await client.query(
+    "UPDATE public.local_ai_jobs j SET status='cancelled',last_error='Held: no current owner AI permission. Create a fresh task and approve model use.',updated_at=NOW() WHERE j.status='queued' AND ((j.job_kind='agent_task' AND (NOT EXISTS (SELECT 1 FROM public.lado_agent_tasks t WHERE t.id=j.agent_task_id AND t.status NOT IN ('cancelled','failed') AND EXISTS (SELECT 1 FROM public.lado_agent_approvals ai WHERE ai.task_id=t.id AND ai.requested_action='use_ai_tokens' AND ai.status='approved' AND ai.expires_at>NOW() AND ai.action_fingerprint=ai.approved_fingerprint AND ai.action_fingerprint=public.lado_agent_approval_fingerprint(ai.requested_action,ai.risk_level,ai.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval))))) OR (j.job_kind='executor' AND NOT EXISTS (SELECT 1 FROM public.ai_tool_runs r WHERE r.id=j.run_id AND r.status='queued' AND r.input_json->>'allow_model_use'='true')))",
+  );
+  await client.query(
     "UPDATE public.lado_agent_tasks t SET status='cancelled',updated_at=NOW() WHERE t.status IN ('queued','needs_approval') AND t.input->>'source'='daily-content-draft-schedule' AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='use_ai_tokens' AND a.status IN ('pending','expired','approved') AND a.expires_at<=NOW())",
   );
   const enabled=await client.query("SELECT agent_key FROM public.lado_agents WHERE enabled=TRUE AND runtime_ready=TRUE ORDER BY agent_key");
