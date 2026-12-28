@@ -665,7 +665,7 @@ async function processAgentTaskJob(job) {
   } finally {
     clientCheck.release();
   }
-  if (!task || !task.gate_open || !task.ai_permission_open) {
+  if (!task || task.status === "cancelled" || task.status === "failed" || !task.gate_open || !task.ai_permission_open) {
     await pool.query("UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid", [job.id]);
     return;
   }
