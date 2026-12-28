@@ -14,6 +14,7 @@ assert.match(workerSrc, /sales\.variant_sku=v\.sku/, "inventory-manager must joi
 assert.match(workerSrc, /UPDATE public\.lado_agents SET last_heartbeat_at=NOW\(\)/, "agent worker must record last_heartbeat_at");
 assert.match(workerSrc, /agent\.exception\./, "agent worker must emit deduplicated exception alerts to central_ai_events");
 assert.match(workerSrc, /jsonb_build_object\(\x27task_id\x27,\$2::text,\x27summary\x27,\$3::text/, "mission evidence JSON parameters must have explicit text types");
+assert.match(workerSrc, /ai_permission_open/, "agent worker must require a separately approved AI permission before Local Gemma use");
 assert.match(monitorSrc, /recoveryDispatchScheduled/, "monitor must self-heal stuck/queued agent tasks");
 assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat_at");
 assert.match(consoleSrc, /View original instruction/, "agent console must expose the exact task instruction for review");
@@ -30,4 +31,4 @@ assert.match(centralAiRouteSrc, /Owner approval requested before Local Gemma mod
 assert.match(centralAiUiSrc, /useState<"self_mind" \| "local_gemma" \| "gemini">\("self_mind"\)/, "Central AI chat must default to zero-token Self-Mind");
 assert.match(centralAiUiSrc, /Approve AI use/, "Central AI UI must label model permission approval separately");
 
-console.log("Agent automation contract checks passed (20/20).");
+console.log("Agent automation contract checks passed (21/21).");
