@@ -225,7 +225,7 @@ export default function AdminAgentConsole() {
           {data?.permissions.isOwner && (
             <>
               <button type="button" disabled={Boolean(busy) || !data.runtime.executionEnabled} onClick={() => void act("verify_draft_runtime")} className="admin-btn-secondary disabled:opacity-45">Verify code-first runtime</button>
-              <button type="button" disabled={Boolean(busy) || !data.runtime.schedulerConfigured} onClick={() => void act("run_daily_checks")} className="admin-btn-secondary disabled:opacity-45">Schedule daily checks now</button>
+              <button type="button" disabled={Boolean(busy) || !data.runtime.schedulerConfigured} onClick={() => void act("run_daily_checks")} className="admin-btn-secondary disabled:opacity-45">Queue daily checks & draft approvals</button>
             </>
           )}
           {data?.permissions.isOwner && (
@@ -305,7 +305,7 @@ export default function AdminAgentConsole() {
           </section>
 
           <form onSubmit={createTask} className="admin-card space-y-3 p-5">
-            <p className="sr-only">Scheduled read-only checks are deterministic and do not use cloud AI tokens.</p>
+            <p className="sr-only">Scheduled read-only checks use zero AI tokens. Blog and community drafts require separate owner approval before Local Gemma runs.</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Assign a task</h2>
