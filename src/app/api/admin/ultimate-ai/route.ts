@@ -255,7 +255,7 @@ export async function POST(req: NextRequest) {
               needsReview ? "approval" : "auto",
               needsReview ? "awaiting_approval" : "completed",
               goal,
-              JSON.stringify({ source: "ultimate-ai", engine }),
+              JSON.stringify({ source: "ultimate-ai", engine, allow_model_use: allowModelUse }),
               JSON.stringify({ intent: contentIntent, researchSummary: research.summary, blogDraft: blogRecord, socialDrafts: socialRecords, communityDraft, communityPostId: null }),
               JSON.stringify(research.citations),
               JSON.stringify([...new Set(warnings)]),
@@ -430,7 +430,7 @@ export async function POST(req: NextRequest) {
           [
             missionId,
             order++,
-            `Generate ${contentIntent.replaceAll("_", " ")} (${executorProvider === "gemini" ? "Gemini API" : executorProvider === "hybrid_gemini_gemma" ? "Hybrid Search + Gemma" : "Local Gemma"})`,
+            `Generate ${contentIntent.replaceAll("_", " ")} (${!allowModelUse ? "waiting for explicit AI permission" : executorProvider === "gemini" ? "Gemini API" : executorProvider === "hybrid_gemini_gemma" ? "Hybrid Search + Gemma" : "Local Gemma"})`,
             allowModelUse
               ? "Prepares drafts inside Blog, Social Drafts, and Community Preview — ready for owner review before any publishing."
               : "Content generation is waiting for explicit per-goal AI permission. No model or API call was made.",
