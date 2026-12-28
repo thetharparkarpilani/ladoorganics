@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
       try {
         await reviewClient.query("BEGIN");
         const pending = requestedTaskId
-          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId])
+          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() AND a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId])
           : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [conversationId]);
         if (pending.rows.length !== 1) {
           await reviewClient.query("ROLLBACK");
