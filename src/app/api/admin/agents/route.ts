@@ -246,17 +246,18 @@ export async function POST(req: NextRequest) {
             [taskId, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: true }), actor.email],
           );
         }
-        await client.query(
-          // Stopping to ask for AI permission used up an attempt without calling the provider.
-          "UPDATE lado_agent_tasks SET status=$2,attempts=CASE WHEN $3::boolean THEN 0 ELSE attempts END,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
-          [taskId, decision === "approved" ? "queued" : "cancelled", approval.rows[0].requested_action === "use_ai_tokens"],
-        );
+        if (requestedAction === "execute_task") {
+          await client.query(
+            "UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
+            [taskId, decision === "approved" ? "queued" : "cancelled"],
+          );
+        }
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
           [taskId, "approval." + decision, (requestedAction === "use_ai_tokens" ? "Local AI model permission " : "Task execution ") + decision + " by the owner in Agent Control. No cloud AI provider is called.", actor.email],
         );
         await client.query("COMMIT");
-        const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
+        const dispatchScheduled = decision === "approved" && requestedAction === "execute_task" ? scheduleApprovedAgentWork(req) : false;
         return NextResponse.json({
           ok: true,
           status: decision,
@@ -264,8 +265,8 @@ export async function POST(req: NextRequest) {
           dispatchScheduled,
           message: decision === "approved"
             ? dispatchScheduled
-              ? "Task approved. The draft worker has been dispatched in the background."
-              : "Task approved, but automatic dispatch is unavailable; it remains queued."
+              ? requestedAction === "use_ai_tokens" ? "Local Gemma permission approved. The local model job is queued; the task execution state was not changed." : "Task approved. The draft worker has been dispatched in the background."
+              : requestedAction === "use_ai_tokens" ? "Local Gemma permission approved. The local model job is queued for the connected local worker." : "Task approved, but automatic dispatch is unavailable; it remains queued."
             : "Task rejected and cancelled.",
         }, { headers });
       } catch (error) {
