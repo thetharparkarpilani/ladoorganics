@@ -13,6 +13,7 @@ assert.match(workerSrc, /agent\.exception\./, "agent worker must emit deduplicat
 assert.match(workerSrc, /jsonb_build_object\(\x27task_id\x27,\$2::text,\x27summary\x27,\$3::text/, "mission evidence JSON parameters must have explicit text types");
 assert.match(monitorSrc, /recoveryDispatchScheduled/, "monitor must self-heal stuck/queued agent tasks");
 assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat_at");
+assert.match(consoleSrc, /View original instruction/, "agent console must expose the exact task instruction for review");
 assert.match(wfSql, /WHERE NOT EXISTS/, "default automation workflows migration must be idempotent");
 
 console.log("Agent automation contract checks passed (7/7).");
