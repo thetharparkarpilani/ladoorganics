@@ -5,6 +5,8 @@ const workerSrc = readFileSync("src/app/api/internal/agents/process/route.ts", "
 const monitorSrc = readFileSync("src/app/api/internal/central-ai/monitor/route.ts", "utf8");
 const consoleSrc = readFileSync("src/components/AdminAgentConsole.tsx", "utf8");
 const routeSrc = readFileSync("src/app/api/admin/agents/route.ts", "utf8");
+const centralAiRouteSrc = readFileSync("src/app/api/admin/ai/route.ts", "utf8");
+const centralAiUiSrc = readFileSync("src/components/AdminAIWorkspace.tsx", "utf8");
 const wfSql = readFileSync("db/migrations/051_default_automation_workflows.sql", "utf8");
 
 assert.doesNotMatch(workerSrc, /product_variant_id/, "inventory-manager must not reference nonexistent oi.product_variant_id");
@@ -22,5 +24,10 @@ assert.match(routeSrc, /requestedAction === "use_ai_tokens"/, "Local AI job crea
 assert.match(routeSrc, /requested_action IN \('execute_task','use_ai_tokens'\)/, "approval inbox must include task and AI permission approvals");
 assert.match(consoleSrc, /useState\(false\)/, "Local Gemma must be off by default");
 assert.match(consoleSrc, /Approve AI use/, "AI permission approvals must be distinct from task execution approvals");
+assert.match(centralAiRouteSrc, /requestedAiMode === "local_gemma"/, "Central AI must only request Local Gemma when explicitly selected");
+assert.match(centralAiRouteSrc, /requested_action IN \('execute_task','use_ai_tokens'\)/, "Central AI approval list must include both approval types");
+assert.match(centralAiRouteSrc, /Owner approval requested before Local Gemma model use/, "Central AI must queue no model job before owner approval");
+assert.match(centralAiUiSrc, /useState<"self_mind" \| "local_gemma" \| "gemini">\\("self_mind"\\)/, "Central AI chat must default to zero-token Self-Mind");
+assert.match(centralAiUiSrc, /Approve AI use/, "Central AI UI must label model permission approval separately");
 
-console.log("Agent automation contract checks passed (15/15).");
+console.log("Agent automation contract checks passed (21/21).");
