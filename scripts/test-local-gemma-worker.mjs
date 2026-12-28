@@ -96,6 +96,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /recoverStaleLocalJobs/, "Local Gemma worker must recover jobs abandoned by a stale worker heartbeat");
   assert.match(worker, /Number\(job\.attempts \|\| 0\) >= MAX_ATTEMPTS/, "Stale jobs at the retry limit must fail instead of remaining queued forever");
   assert.match(worker, /Another process already owns worker ID/, "Local Gemma worker must prevent duplicate processes for the same worker ID");
+  assert.match(worker, /metadata_json->>\x27pid\x27 = EXCLUDED\.metadata_json->>\x27pid\x27/, "A stale process must not overwrite a newer worker lease heartbeat");
   assert.match(worker, /last_heartbeat_at<NOW\(\)-INTERVAL '90 seconds' RETURNING worker_id/, "Worker lease may only be claimed when the previous heartbeat is stale or offline");
   assert.match(worker, /last_heartbeat_at<NOW\(\)-INTERVAL '90 seconds'/, "Stale job recovery must require an expired worker heartbeat");
 
