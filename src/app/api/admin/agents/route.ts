@@ -300,7 +300,7 @@ export async function POST(req: NextRequest) {
         "INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','daily.schedule_requested',$1,$2::jsonb,$3)",
         ["Owner scheduled " + scheduled.created + " deterministic checks and " + scheduled.contentRequestsCreated + " daily content approval requests.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, content_requests_created: scheduled.contentRequestsCreated, content_requests_skipped: scheduled.contentRequestsSkipped, dispatch_scheduled: scheduled.dispatchScheduled, ai_provider_called: false }), actor.email],
       );
-      return NextResponse.json({ ok: true, ...scheduled, message: "Scheduled " + scheduled.created + " deterministic daily checks and " + scheduled.contentRequestsCreated + " daily blog/community draft approval requests. Model generation waits for owner AI permission; no model or cloud API was called." }, { headers });
+      return NextResponse.json({ ...scheduled, message: "Scheduled " + scheduled.created + " deterministic daily checks and " + scheduled.contentRequestsCreated + " daily blog/community draft approval requests. Model generation waits for owner AI permission; no model or cloud API was called." }, { headers });
     }
 
     if (action === "run_all_now") {
