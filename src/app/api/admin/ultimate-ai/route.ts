@@ -164,9 +164,9 @@ export async function POST(req: NextRequest) {
     }
     const rawEngine = clean(body?.engine, 24);
     const engine: EngineMode =
-      rawEngine === "local_gemma" || rawEngine === "hybrid" || rawEngine === "cloud_gemini"
+      rawEngine === "auto" || rawEngine === "local_gemma" || rawEngine === "hybrid" || rawEngine === "cloud_gemini"
         ? rawEngine
-        : "auto";
+        : "local_gemma";
 
     const risk = classifyCentralRisk(goal);
     const missionPlan = planCentralAIMission(goal);
