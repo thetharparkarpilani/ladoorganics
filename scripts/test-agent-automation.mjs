@@ -46,7 +46,8 @@ assert.ok(localGemmaWorkerSrc.includes("input_json->>'allow_model_use'='true'"),
 assert.match(schedulerSrc, /DAILY_CONTENT_REQUESTS/, "Daily scheduler must queue blog and community content requests");
 assert.match(schedulerSrc, /use_ai_tokens/, "Daily content requests must require separate owner AI permission");
 assert.doesNotMatch(schedulerSrc, /INSERT INTO public\.local_ai_jobs/, "Daily scheduler must not enqueue a model job before approval");
+assert.match(schedulerSrc, /Held: no current owner AI permission/, "Daily scheduler must close legacy queued jobs without valid AI permission");
 assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
 assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
 
-console.log("Agent automation contract checks passed (35/35).");
+console.log("Agent automation contract checks passed (36/36).");
