@@ -6,37 +6,48 @@ The control plane registers 16 logical roles: one Central Manager and 15 special
 ## Code-first by default — zero AI tokens
 - Routine monitoring, counting, validation, aggregate analysis, exception detection and checklist generation run in deterministic TypeScript using allowlisted, read-only database snapshots.
 - The standard agent worker does not require a Gemini API key and does not call an AI provider for routine tasks.
-- Each result records its execution mode and whether an AI provider was called.
+- Each result records its execution mode, provider/model attribution and whether an AI provider was called.
 - No agent may infer missing business facts. If a required data source is unavailable, the result identifies the missing evidence rather than inventing it.
-- The worker processes one task per invocation, uses bounded retries, and claims only owner-approved tasks for enabled/runtime-ready agents.
+- The worker processes one task per invocation, uses bounded retries, and claims only authorized tasks for enabled/runtime-ready agents.
 - PostgreSQL row locking prevents duplicate task claims. Read queries run in read-only transactions with a bounded statement timeout.
 - Customer names, emails, phone numbers, addresses, user IDs and payment identifiers are excluded from agent snapshots.
 - Agents cannot change live orders, inventory, customer data, payments, supplier records or website content. They cannot send, publish, purchase, refund, change prices or deploy.
 
-## AI is opt-in, per task
-- Tasks involving original copy, creative concepts, translation, ambiguous free-text interpretation or other generative work pause before any provider request.
-- The worker creates a separate approval with `requested_action='use_ai_tokens'` and marks the task `needs_approval`.
-- The owner must approve that exact AI permission separately from the original task execution approval.
-- Rejection cancels the task. Pending permission means zero provider requests and zero tokens.
-- Only an approved, task-specific AI permission allows the Gemini gateway call. The provider key remains server-side.
-- AI outputs remain drafts for owner review; approval to use AI is not approval to publish or perform an external action.
-- No automatic provider fallback, alternate paid provider, or unapproved retry is permitted by this agent workflow.
+## Separate task approval from AI permission
+- A task may be safe to execute deterministically while its optional AI enrichment remains blocked.
+- Selecting Local Gemma creates a separate \`requested_action='use_ai_tokens'\` approval. It does not enqueue a model job.
+- The owner must approve the exact AI permission separately from any \`execute_task\` approval. Both approvals are bound to the task payload fingerprint and rechecked by the local worker.
+- Rejecting AI permission leaves a manual deterministic task unaffected. A scheduled content-only request is cancelled when its AI permission is rejected or expires.
+- The local worker does not claim agent-task jobs unless a current, fingerprint-valid owner AI permission exists. High-risk tasks also need a valid execution approval.
+- Approval to use a model is never approval to publish or perform an external action.
+
+## Ultimate AI model consent
+- Ultimate AI defaults to Local Gemma and the per-goal AI permission checkbox starts unchecked.
+- With the checkbox unchecked, deterministic specialist work may run, but content generation/research is paused and no model or API is called.
+- The permission is reset after each submitted goal. The owner must explicitly authorize the selected engine for each new goal.
+- Selecting Local Gemma never silently falls back to a cloud provider. Cloud Gemini use is available only when the owner explicitly selects a cloud-capable engine and checks the per-goal permission.
+- Local Gemma jobs are queued for the connected local worker. If that worker is offline, jobs wait; the UI displays worker heartbeat and queue status.
 
 ## Runtime readiness and scheduling
 - Runtime verification is a local deterministic self-check and does not call Gemini.
-- A random `CRON_SECRET` of at least 32 characters protects the worker endpoint.
-- The owner can click **Schedule daily checks now** in the admin console; the operation is idempotent for the UTC day and also dispatches any existing approved queue. Vercel Cron creates one daily read-only task per enabled agent and the bounded worker chain drains the approved queue. Vercel Cron runs only on production deployments; Preview can be tested through the owner-only manual trigger when `CRON_SECRET` is configured. Hobby Cron is not a 24/7 guarantee; missed runs are not guaranteed to be backfilled.
+- A random \`CRON_SECRET\` of at least 32 characters protects the worker endpoint.
+- Vercel Cron runs the daily scheduler. It creates deterministic read-only checks for enabled agents and two draft-only requests: one SEO blog draft for Marketing and one community post for Social Media.
+- Each daily blog/community request appears in the owner approval inbox as a separate Local Gemma permission request. The scheduler does not create a model job or call a provider. The owner approves each request before Local Gemma is queued.
+- Daily content outputs remain task drafts for review. They are not written to Blog Studio, the Community page, or social platforms and are never auto-published.
+- The owner can manually trigger **Queue daily checks & draft approvals** in Agent Control. The operation is idempotent for the UTC day and reports how many content approval requests it created or skipped.
+- Vercel Cron runs only on production deployments; Preview can be tested through the owner-only manual trigger when \`CRON_SECRET\` is configured. Hobby Cron is not a 24/7 guarantee; missed runs are not guaranteed to be backfilled.
 - All agents remain owner-controlled. Enabling an agent does not grant it permission to use AI or perform external actions.
 
 ## Rollout and validation
 1. Keep the existing migration 036 tables and approval history; this code-first change does not require a schema migration.
-2. Configure the server-side `CRON_SECRET`.
+2. Configure the server-side \`CRON_SECRET\`.
 3. Verify the code-first runtime in the owner console; no AI key is needed for this check.
 4. Enable only the agents intended for use.
-5. Wait for the daily scheduler or queue a manual routine task. Scheduled checks are auto-approved only because the owner enabled that agent; confirm the result says `deterministic_no_ai` and `ai_provider_called=false`.
-6. Queue a genuinely generative task. Confirm it pauses with a separate `use_ai_tokens` approval and makes no provider call.
-7. Reject that approval and confirm no provider call occurs. For a positive test, explicitly approve a test task's AI permission and inspect its audit record.
-8. Run typecheck, agent contract tests, lint, production build and the repository's security/migration checks before merging.
+5. Confirm the local Gemma worker is online before expecting approved local drafts to complete.
+6. Run the daily scheduler and inspect the two content approval requests. Confirm no local model job exists before owner approval.
+7. Approve a test AI permission and confirm the local worker checks both the permission fingerprint and any required execution approval. Reject another request and confirm it is not generated.
+8. For Ultimate AI, submit one content goal with the checkbox off and confirm no model/API call occurs; then explicitly enable it for a separate test goal and inspect the provider audit.
+9. Run typecheck, agent contract tests, lint, production build and the repository's security/migration checks before merging.
 
 ## Emergency controls
-Pause an agent immediately on unexpected output, repeated failures, permission drift or unapproved external communication. Disable the Vercel Cron schedule and rotate `CRON_SECRET` if the worker endpoint is suspected to be exposed.
+Pause an agent immediately on unexpected output, repeated failures, permission drift or unapproved external communication. Disable the Vercel Cron schedule and rotate \`CRON_SECRET\` if the worker endpoint is suspected to be exposed.
