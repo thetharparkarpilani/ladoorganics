@@ -10,6 +10,7 @@ assert.doesNotMatch(workerSrc, /product_variant_id/, "inventory-manager must not
 assert.match(workerSrc, /sales\.variant_sku=v\.sku/, "inventory-manager must join order_items on variant_sku = v.sku");
 assert.match(workerSrc, /UPDATE public\.lado_agents SET last_heartbeat_at=NOW\(\)/, "agent worker must record last_heartbeat_at");
 assert.match(workerSrc, /agent\.exception\./, "agent worker must emit deduplicated exception alerts to central_ai_events");
+assert.match(workerSrc, /jsonb_build_object\(\x27task_id\x27,\$2::text,\x27summary\x27,\$3::text/, "mission evidence JSON parameters must have explicit text types");
 assert.match(monitorSrc, /recoveryDispatchScheduled/, "monitor must self-heal stuck/queued agent tasks");
 assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat_at");
 assert.match(wfSql, /WHERE NOT EXISTS/, "default automation workflows migration must be idempotent");
