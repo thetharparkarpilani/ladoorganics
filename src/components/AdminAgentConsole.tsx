@@ -426,7 +426,7 @@ export default function AdminAgentConsole() {
                       <p className="mt-0.5 text-xs opacity-55">{task.assigned_agent_key} · {dateLabel(task.created_at)}</p>
                       <details className="mt-2 text-xs">
                         <summary className="cursor-pointer font-medium opacity-65 hover:opacity-100">View original instruction</summary>
-                        <p className="mt-2 whitespace-pre-wrap leading-relaxed opacity-75">{task.instruction}</p>
+                        <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed opacity-75">{task.instruction}</p>
                       </details>
                     </div>
                     <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge(task.status)}`}>
