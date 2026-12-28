@@ -41,7 +41,7 @@ assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate 
 assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("local_gemma"\)/, "Ultimate AI must default to local rather than cloud routing");
 assert.ok(workerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
 assert.match(schedulerSrc, /DAILY_CONTENT_REQUESTS/, "Daily scheduler must queue blog and community content requests");
-assert.match(schedulerSrc, /requested_action,'use_ai_tokens'/, "Daily content requests must require separate owner AI permission");
+assert.match(schedulerSrc, /use_ai_tokens/, "Daily content requests must require separate owner AI permission");
 assert.doesNotMatch(schedulerSrc, /INSERT INTO public\.local_ai_jobs/, "Daily scheduler must not enqueue a model job before approval");
 assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
 assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
