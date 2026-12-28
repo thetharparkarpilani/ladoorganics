@@ -277,7 +277,7 @@ export default function AdminAgentConsole() {
           <section aria-labelledby="agent-approval-inbox" className="admin-card border-amber-400/35 p-5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 id="agent-approval-inbox" className="text-base font-semibold">Approval inbox · High-risk approvals ({data.approvals.length})</h2>
+                <h2 id="agent-approval-inbox" className="text-base font-semibold">Approval inbox ({data.approvals.length})</h2>
                 <p className="text-xs opacity-65">Review task execution and AI-model permissions separately. High-risk actions remain blocked until approved.</p>
               </div>
             </div>
@@ -292,7 +292,7 @@ export default function AdminAgentConsole() {
                     </div>
                     {data.permissions.isOwner && (
                       <div className="flex shrink-0 gap-2">
-                        <button disabled={Boolean(busy)} onClick={() => void review(item.id, "approve")} className="admin-btn-primary">{item.requested_action === "use_ai_tokens" ? "Approve AI use" : "Approve &amp; Run"}</button>
+                        <button disabled={Boolean(busy)} onClick={() => void review(item.id, "approve")} className="admin-btn-primary">{item.requested_action === "use_ai_tokens" ? "Approve AI use" : "Approve & Run"}</button>
                         <button disabled={Boolean(busy)} onClick={() => void review(item.id, "reject")} className="admin-btn-secondary">Reject</button>
                       </div>
                     )}
@@ -300,11 +300,12 @@ export default function AdminAgentConsole() {
                 ))}
               </div>
             ) : (
-              <p className="mt-4 rounded-lg border border-[var(--ide-line)] p-4 text-sm opacity-65">No tasks are waiting for owner approval.</p>
+              <p className="mt-4 rounded-lg border border-[var(--ide-line)] p-4 text-sm opacity-65">No pending approvals.</p>
             )}
           </section>
 
-          <form onSubmit={createTask} className="admin-card space-y-3 p-5">\n            <p className="sr-only">Scheduled read-only checks are deterministic and do not use cloud AI tokens.</p>
+          <form onSubmit={createTask} className="admin-card space-y-3 p-5">
+            <p className="sr-only">Scheduled read-only checks are deterministic and do not use cloud AI tokens.</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Assign a task</h2>
