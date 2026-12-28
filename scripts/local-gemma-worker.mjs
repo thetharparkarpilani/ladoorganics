@@ -830,6 +830,14 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 async function main() {
   if (process.argv.includes("--offline")) {
+    const offlineLease = await pool.connect();
+    const lease = await offlineLease.query("SELECT pg_try_advisory_lock(hashtext($1)::bigint) AS acquired", [WORKER_ID]);
+    if (lease.rows[0]?.acquired !== true) {
+      offlineLease.release();
+      console.error("[gemma-worker] Cannot mark worker offline while its active process still holds the worker lease.");
+      await pool.end().catch(() => undefined);
+      process.exit(1);
+    }
     await pool.query(
       "UPDATE public.local_ai_workers SET status = 'offline', active_job_id = NULL, updated_at = NOW() WHERE worker_id = $1",
       [WORKER_ID]
@@ -842,6 +850,8 @@ async function main() {
       "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE status = 'running' AND worker_id = $1 AND job_kind <> 'executor'",
       [WORKER_ID],
     ).catch(() => undefined);
+    await offlineLease.query("SELECT pg_advisory_unlock(hashtext($1)::bigint)", [WORKER_ID]).catch(() => undefined);
+    offlineLease.release();
     await pool.end().catch(() => undefined);
     return;
   }
