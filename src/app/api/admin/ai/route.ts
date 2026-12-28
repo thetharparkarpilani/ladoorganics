@@ -167,6 +167,11 @@ export async function POST(req: NextRequest) {
             "INSERT INTO public.local_ai_jobs(job_kind,agent_task_id,mode,provider_used,prompt,status,created_by) SELECT 'agent_task',$1::uuid,'agent_draft','local_gemma',$2,'queued',$3 WHERE NOT EXISTS (SELECT 1 FROM public.local_ai_jobs WHERE agent_task_id=$1::uuid AND provider_used='local_gemma' AND status IN ('queued','running','completed'))",
             [taskId, String(taskRow.rows[0].title) + "\n\n" + String(taskRow.rows[0].instruction), actor.email],
           );
+        } else if (decision === "rejected" && requestedAction === "use_ai_tokens") {
+          await reviewClient.query(
+            "UPDATE public.lado_agent_tasks SET status='cancelled',updated_at=NOW() WHERE id=$1::uuid AND input->>'source'='daily-content-draft-schedule' AND status IN ('queued','needs_approval')",
+            [taskId],
+          );
         }
         await reviewClient.query("INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)", [taskId, "approval." + decision, (requestedAction === "use_ai_tokens" ? "Local AI model permission " : "Task execution ") + decision + " by owner directly in Central AI chat.", actor.email]);
         await reviewClient.query("COMMIT");
