@@ -542,6 +542,10 @@
     {
       "path": "src/app/api/internal/ai/learn/route.ts",
       "area": "internal"
+    },
+    {
+      "path": "src/app/api/admin/antigravity/route.ts",
+      "area": "admin"
     }
   ]
 }

@@ -1,5 +1,5 @@
-import AdminUltimateAI from "@/components/AdminUltimateAI";
+import AdminAntigravityWindow from "@/components/AdminAntigravityWindow";
 
 export default function AdminUltimateAIPage() {
-  return <AdminUltimateAI />;
+  return <AdminAntigravityWindow />;
 }

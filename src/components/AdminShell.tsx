@@ -11,6 +11,8 @@ import { AdminIcon } from "@/components/AdminIcons";
 
 type QueueCounts = Record<string, number>;
 const THEME_KEY = "lado_admin_theme";
+const SIDEBAR_CACHE_TTL_MS = 60_000;
+let sidebarCache: { at: number; queues: QueueCounts; gemma: "online" | "busy" | "offline" } | null = null;
 
 type NavItem = {
   href: string;
@@ -18,32 +20,33 @@ type NavItem = {
   icon: (p?: { className?: string }) => React.ReactNode;
   badgeKey: string;
   group: string;
+  secondary?: boolean;
 };
 
 const navigation: NavItem[] = [
-  { href: "/admin", label: "Overview", icon: AdminIcon.overview, badgeKey: "", group: "Home" },
-  { href: "/admin/3d", label: "Farm Command 3D", icon: AdminIcon.cube, badgeKey: "", group: "Home" },
-  { href: "/admin/orders", label: "Orders & Payments", icon: AdminIcon.orders, badgeKey: "openOrders", group: "Commerce" },
-  { href: "/admin/inventory", label: "Products & Stock", icon: AdminIcon.inventory, badgeKey: "", group: "Commerce" },
-  { href: "/admin/erp", label: "Farm ERP & Ledger", icon: AdminIcon.erp, badgeKey: "", group: "Commerce" },
-  { href: "/admin/operations", label: "Operations", icon: AdminIcon.ops, badgeKey: "", group: "Commerce" },
-  { href: "/admin/bookings", label: "Bhunga Stays", icon: AdminIcon.home, badgeKey: "pendingBookings", group: "Commerce" },
-  { href: "/admin/sponsorships", label: "Gau Seva", icon: AdminIcon.heart, badgeKey: "pendingSponsorships", group: "Commerce" },
-  { href: "/admin/customers", label: "Customers", icon: AdminIcon.users, badgeKey: "", group: "Customers" },
-  { href: "/admin/support", label: "Support", icon: AdminIcon.support, badgeKey: "openTickets", group: "Customers" },
-  { href: "/admin/communications", label: "Communications", icon: AdminIcon.mail, badgeKey: "", group: "Customers" },
-  { href: "/admin/community", label: "Community", icon: AdminIcon.message, badgeKey: "pendingCommunity", group: "Customers" },
-  { href: "/admin/ultimate-ai", label: "Ultimate AI", icon: AdminIcon.sparkles, badgeKey: "", group: "AI & Automation" },
-  { href: "/admin/ai", label: "Central AI", icon: AdminIcon.target, badgeKey: "", group: "AI & Automation" },
-  { href: "/admin/agents", label: "Agents (16)", icon: AdminIcon.bot, badgeKey: "", group: "AI & Automation" },
-  { href: "/admin/ai/mission-control", label: "Mission Control", icon: AdminIcon.activity, badgeKey: "", group: "AI & Automation" },
-  { href: "/admin/ai-knowledge", label: "AI Knowledge", icon: AdminIcon.book, badgeKey: "", group: "AI & Automation" },
-  { href: "/admin/automations", label: "Automations", icon: AdminIcon.workflow, badgeKey: "", group: "AI & Automation" },
-  { href: "/admin/analytics", label: "Analytics", icon: AdminIcon.activity, badgeKey: "", group: "System" },
-  { href: "/admin/system", label: "System Health", icon: AdminIcon.shield, badgeKey: "", group: "System" },
-  { href: "/admin/content", label: "Site Content", icon: AdminIcon.file, badgeKey: "", group: "System" },
-  { href: "/admin/staff", label: "Staff & Access", icon: AdminIcon.key, badgeKey: "", group: "System" },
-  { href: "/admin/developer-studio", label: "Developer Studio", icon: AdminIcon.code, badgeKey: "", group: "System" },
+  { href: "/admin/ultimate-ai", label: "Lado AI", icon: AdminIcon.sparkles, badgeKey: "", group: "Workspace" },
+  { href: "/admin", label: "Overview", icon: AdminIcon.overview, badgeKey: "", group: "Workspace" },
+  { href: "/admin/orders", label: "Orders", icon: AdminIcon.orders, badgeKey: "openOrders", group: "Workspace" },
+  { href: "/admin/inventory", label: "Products", icon: AdminIcon.inventory, badgeKey: "", group: "Workspace" },
+  { href: "/admin/customers", label: "Customers", icon: AdminIcon.users, badgeKey: "", group: "Workspace" },
+  { href: "/admin/community", label: "Community", icon: AdminIcon.message, badgeKey: "pendingCommunity", group: "Workspace" },
+  { href: "/admin/support", label: "Support", icon: AdminIcon.support, badgeKey: "openTickets", group: "Workspace" },
+  { href: "/admin/erp", label: "Farm ERP & Ledger", icon: AdminIcon.erp, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/operations", label: "Operations", icon: AdminIcon.ops, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/bookings", label: "Bhunga Stays", icon: AdminIcon.home, badgeKey: "pendingBookings", group: "More tools", secondary: true },
+  { href: "/admin/sponsorships", label: "Gau Seva", icon: AdminIcon.heart, badgeKey: "pendingSponsorships", group: "More tools", secondary: true },
+  { href: "/admin/communications", label: "Communications", icon: AdminIcon.mail, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/3d", label: "Farm Command 3D", icon: AdminIcon.cube, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/ai", label: "Classic AI Chat", icon: AdminIcon.target, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/agents", label: "Agents (16)", icon: AdminIcon.bot, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/ai/mission-control", label: "Mission Control", icon: AdminIcon.activity, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/ai-knowledge", label: "AI Knowledge", icon: AdminIcon.book, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/automations", label: "Automations", icon: AdminIcon.workflow, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/analytics", label: "Analytics", icon: AdminIcon.activity, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/system", label: "System Health", icon: AdminIcon.shield, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/content", label: "Site Content", icon: AdminIcon.file, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/staff", label: "Staff & Access", icon: AdminIcon.key, badgeKey: "", group: "More tools", secondary: true },
+  { href: "/admin/developer-studio", label: "Developer Studio", icon: AdminIcon.code, badgeKey: "", group: "More tools", secondary: true },
 ];
 
 const routeName = (pathname: string) => {
@@ -57,9 +60,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [queues, setQueues] = useState<QueueCounts>({});
-  const [gemmaStatus, setGemmaStatus] = useState<"online" | "busy" | "offline">("offline");
+  const [queues, setQueues] = useState<QueueCounts>(() => sidebarCache?.queues || {});
+  const [gemmaStatus, setGemmaStatus] = useState<"online" | "busy" | "offline">(() => sidebarCache?.gemma || "offline");
   const [search, setSearch] = useState("");
+  const [showMore, setShowMore] = useState(false);
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
@@ -108,31 +112,40 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   );
 
   useEffect(() => {
+    // 60s in-memory cache so switching tabs is instant (0 redundant DB queries per click).
+    if (sidebarCache && Date.now() - sidebarCache.at < SIDEBAR_CACHE_TTL_MS) {
+      return;
+    }
     let active = true;
     void getAdminClientToken().then(async (token) => {
       if (!active || !token) return;
       try {
         const [res, localRes] = await Promise.all([
-          fetch("/api/admin/stats", { headers: { "x-admin-token": token }, cache: "no-store" }),
-          fetch("/api/admin/ai/local", { headers: { "x-admin-token": token }, cache: "no-store" }).catch(() => null),
+          fetch("/api/admin/stats", { headers: { "x-admin-token": token } }),
+          fetch("/api/admin/ai/local", { headers: { "x-admin-token": token } }).catch(() => null),
         ]);
+        let nextQueues: QueueCounts = sidebarCache?.queues || {};
+        let nextGemma: "online" | "busy" | "offline" = sidebarCache?.gemma || "offline";
         if (res.ok) {
           const data = (await res.json()) as Record<string, unknown>;
-          if (active) {
-            setQueues({
-              openOrders: Number(data.openOrders || 0),
-              pendingBookings: Number(data.pendingBookings || 0),
-              pendingSponsorships: Number(data.pendingSponsorships || 0),
-              openTickets: Number(data.openTickets || 0),
-              pendingCommunity: Number(data.pendingCommunity || 0),
-            });
-          }
+          nextQueues = {
+            openOrders: Number(data.openOrders || 0),
+            pendingBookings: Number(data.pendingBookings || 0),
+            pendingSponsorships: Number(data.pendingSponsorships || 0),
+            openTickets: Number(data.openTickets || 0),
+            pendingCommunity: Number(data.pendingCommunity || 0),
+          };
+          if (active) setQueues(nextQueues);
         }
         if (localRes && localRes.ok) {
           const localData = (await localRes.json()) as { worker?: { status?: string } };
           const s = localData?.worker?.status;
-          if (active && (s === "online" || s === "busy" || s === "offline")) setGemmaStatus(s);
+          if (s === "online" || s === "busy" || s === "offline") {
+            nextGemma = s;
+            if (active) setGemmaStatus(s);
+          }
         }
+        sidebarCache = { at: Date.now(), queues: nextQueues, gemma: nextGemma };
       } catch {
         // Keep neutral indicators if offline.
       }
@@ -140,7 +153,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     return () => {
       active = false;
     };
-  }, [pathname]);
+  }, []);
 
   const logout = async () => {
     localStorage.removeItem("lado_admin_token");
@@ -149,30 +162,50 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   };
 
   const renderNav = (mobile = false) => {
-    let lastGroup = "";
-    return filteredNavigation.map((item) => {
+    const filtering = search.trim().length > 0;
+    const onSecondaryRoute = navigation.some((i) => i.secondary && isActive(i.href));
+    const expanded = filtering || showMore || onSecondaryRoute;
+    const primary = filteredNavigation.filter((i) => !i.secondary);
+    const secondary = filteredNavigation.filter((i) => i.secondary);
+
+    const renderLink = (item: NavItem) => {
       const count = item.badgeKey ? queues[item.badgeKey] || 0 : 0;
-      const showGroup = item.group !== lastGroup;
-      lastGroup = item.group;
       const active = isActive(item.href);
       return (
-        <React.Fragment key={item.href}>
-          {showGroup && (
-            <p className={"lado-ide-group " + (mobile ? "mobile" : "")}>{item.group}</p>
-          )}
-          <Link
-            href={item.href}
-            onClick={() => mobile && setMenuOpen(false)}
-            aria-current={active ? "page" : undefined}
-            className={"lado-ide-link " + (active ? "is-active" : "")}
-          >
-            <span className="lado-ide-link-icon">{item.icon({ className: "h-4 w-4" })}</span>
-            <span className="min-w-0 flex-1 truncate">{item.label}</span>
-            {count > 0 && <span className="lado-ide-count tabular-nums">{count}</span>}
-          </Link>
-        </React.Fragment>
+        <Link
+          key={item.href}
+          href={item.href}
+          onClick={() => mobile && setMenuOpen(false)}
+          aria-current={active ? "page" : undefined}
+          className={"lado-ide-link " + (active ? "is-active" : "")}
+        >
+          <span className="lado-ide-link-icon">{item.icon({ className: "h-4 w-4" })}</span>
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {count > 0 && <span className="lado-ide-count tabular-nums">{count}</span>}
+        </Link>
       );
-    });
+    };
+
+    return (
+      <>
+        {primary.map(renderLink)}
+        {secondary.length > 0 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowMore((prev) => !prev)}
+              aria-expanded={expanded}
+              className={"lado-ide-link mt-2 opacity-75 hover:opacity-100 " + (mobile ? "w-full" : "")}
+            >
+              <span className="lado-ide-link-icon">{AdminIcon.workflow({ className: "h-4 w-4" })}</span>
+              <span className="min-w-0 flex-1 text-left">More tools ({secondary.length})</span>
+              <span aria-hidden="true" className="text-[10px]">{expanded ? "▴" : "▾"}</span>
+            </button>
+            {expanded && <div className="space-y-0.5 pl-2">{secondary.map(renderLink)}</div>}
+          </>
+        )}
+      </>
+    );
   };
 
   const gemmaDotColor =
