@@ -47,4 +47,4 @@ assert.doesNotMatch(schedulerSrc, /INSERT INTO public\.local_ai_jobs/, "Daily sc
 assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
 assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
 
-console.log("Agent automation contract checks passed (34/34).");
+console.log("Agent automation contract checks passed (33/33).");
