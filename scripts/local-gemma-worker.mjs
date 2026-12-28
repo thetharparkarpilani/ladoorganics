@@ -369,7 +369,14 @@ async function checkAgentTaskGate(client, taskId) {
                      t.assigned_agent_key, t.title, t.instruction, t.input, t.requires_approval
                    )
               )
-            ) AS gate_open
+            ) AS gate_open,
+            EXISTS (
+              SELECT 1 FROM public.lado_agent_approvals ai
+               WHERE ai.task_id=t.id
+                 AND ai.requested_action='use_ai_tokens'
+                 AND ai.status='approved'
+                 AND ai.expires_at>NOW()
+            ) AS ai_permission_open
        FROM public.lado_agent_tasks t
       WHERE t.id = $1::uuid`,
     [taskId]
@@ -403,7 +410,7 @@ async function claimNextJob() {
           continue;
         }
         // Hold unapproved agent tasks in queue until the owner approves in Admin.
-        if (!task.gate_open) continue;
+        if (!task.gate_open || !task.ai_permission_open) continue;
       }
 
       await client.query(
@@ -613,7 +620,7 @@ async function processAgentTaskJob(job) {
   } finally {
     clientCheck.release();
   }
-  if (!task || !task.gate_open) {
+  if (!task || !task.gate_open || !task.ai_permission_open) {
     await pool.query("UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid", [job.id]);
     return;
   }
