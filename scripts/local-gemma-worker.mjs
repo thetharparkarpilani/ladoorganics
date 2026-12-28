@@ -753,6 +753,16 @@ async function markJobFailed(job, err) {
       [job.run_id, message]
     ).catch(() => undefined);
   }
+  if (terminal && job.job_kind === "agent_task" && job.agent_task_id) {
+    await pool.query(
+      "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
+      [job.agent_task_id, message],
+    ).catch(() => undefined);
+    await pool.query(
+      "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma draft failed after the retry limit.',$2::jsonb,'local:gemma4:e4b')",
+      [job.agent_task_id, JSON.stringify({ job_id: job.id, error: message, attempts: job.attempts })],
+    ).catch(() => undefined);
+  }
 }
 
 async function shutdown(signal) {
