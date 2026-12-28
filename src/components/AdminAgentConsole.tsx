@@ -400,6 +400,10 @@ export default function AdminAgentConsole() {
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold">{task.title}</h3>
                       <p className="mt-0.5 text-xs opacity-55">{task.assigned_agent_key} · {dateLabel(task.created_at)}</p>
+                      <details className="mt-2 text-xs">
+                        <summary className="cursor-pointer font-medium opacity-65 hover:opacity-100">View original instruction</summary>
+                        <p className="mt-2 whitespace-pre-wrap leading-relaxed opacity-75">{task.instruction}</p>
+                      </details>
                     </div>
                     <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge(task.status)}`}>
                       {task.status.replaceAll("_", " ")}
