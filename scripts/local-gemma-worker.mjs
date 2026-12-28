@@ -770,21 +770,40 @@ async function recoverStaleLocalJobs() {
   try {
     await client.query("BEGIN");
     const stale = await client.query(
-      "UPDATE public.local_ai_jobs j SET status='queued',worker_id=NULL,last_error='Recovered after the previous worker heartbeat expired.',updated_at=NOW() FROM public.local_ai_workers w WHERE j.status='running' AND j.worker_id=w.worker_id AND (j.worker_id=$1 OR w.last_heartbeat_at<NOW()-INTERVAL '90 seconds') RETURNING j.id::text,j.job_kind,j.run_id::text,j.agent_task_id::text",
+      "UPDATE public.local_ai_jobs j SET status='queued',worker_id=NULL,last_error='Recovered after the previous worker heartbeat expired.',updated_at=NOW() FROM public.local_ai_workers w WHERE j.status='running' AND j.worker_id=w.worker_id AND (j.worker_id=$1 OR w.last_heartbeat_at<NOW()-INTERVAL '90 seconds') RETURNING j.id::text,j.job_kind,j.run_id::text,j.agent_task_id::text,j.attempts",
       [WORKER_ID],
     );
     for (const job of stale.rows) {
+      const terminal = Number(job.attempts || 0) >= MAX_ATTEMPTS;
+      const failure = "Local Gemma worker stopped after the final allowed attempt.";
+      if (terminal) {
+        await client.query(
+          "UPDATE public.local_ai_jobs SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid",
+          [job.id, failure],
+        );
+      }
       if (job.job_kind === "executor" && job.run_id) {
         await client.query(
-          "UPDATE public.ai_tool_runs SET status='queued',error_message=NULL WHERE id=$1::uuid AND status='running'",
-          [job.run_id],
+          "UPDATE public.ai_tool_runs SET status=$2,error_message=$3 WHERE id=$1::uuid AND status='running'",
+          [job.run_id, terminal ? "failed" : "queued", terminal ? failure : null],
         );
       }
       if (job.job_kind === "agent_task" && job.agent_task_id) {
-        await client.query(
-          "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_recovered','Local Gemma job requeued after the previous worker heartbeat expired.',$2::jsonb,'local:gemma4:e4b')",
-          [job.agent_task_id, JSON.stringify({ job_id: job.id, recovery: "stale_worker_heartbeat" })],
-        );
+        if (terminal) {
+          await client.query(
+            "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
+            [job.agent_task_id, failure],
+          );
+          await client.query(
+            "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma stopped after the final allowed attempt.',$2::jsonb,'local:gemma4:e4b')",
+            [job.agent_task_id, JSON.stringify({ job_id: job.id, attempts: job.attempts, recovery: "stale_worker_heartbeat" })],
+          );
+        } else {
+          await client.query(
+            "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_recovered','Local Gemma job requeued after the previous worker heartbeat expired.',$2::jsonb,'local:gemma4:e4b')",
+            [job.agent_task_id, JSON.stringify({ job_id: job.id, attempts: job.attempts, recovery: "stale_worker_heartbeat" })],
+          );
+        }
       }
     }
     await client.query("COMMIT");
