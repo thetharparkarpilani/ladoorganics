@@ -291,7 +291,7 @@ export default function AdminAgentConsole() {
             )}
           </section>
 
-          <form onSubmit={createTask} className="admin-card space-y-3 p-5">
+          <form onSubmit={createTask} className="admin-card space-y-3 p-5">\n            <p className="sr-only">Scheduled read-only checks are deterministic and do not use cloud AI tokens.</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Assign a task</h2>
@@ -438,7 +438,7 @@ export default function AdminAgentConsole() {
                       )}
                       {task.result.draft && <p className="whitespace-pre-wrap opacity-85">{task.result.draft}</p>}
                       <p className="pt-1 text-[11px] opacity-50">
-                        {task.result.ai_provider === "local_gemma" ? `Local Gemma (${task.result.ai_model || "gemma4:e4b"})` : "Self-Mind (deterministic)"} · External actions: {task.result.external_actions_taken ? "yes" : "none"}
+                        AI provider: {task.result.ai_provider || "none (deterministic)"} · {task.result.ai_model || "no model"} · External actions: {task.result.external_actions_taken ? "yes" : "none"}
                       </p>
                     </div>
                   )}
