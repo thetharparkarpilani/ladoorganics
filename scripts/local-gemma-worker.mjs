@@ -742,7 +742,7 @@ async function processAgentTaskJob(job) {
 
 async function markJobFailed(job, err) {
   const message = err instanceof Error ? err.message.slice(0, 400) : "Local Gemma job failed.";
-  const terminal = Number(job.attempts || 0) >= MAX_ATTEMPTS;
+  const terminal = Number(job.attempts || 0) + 1 >= MAX_ATTEMPTS;
   await pool.query(
     "UPDATE public.local_ai_jobs SET status = $2, last_error = $3, updated_at = NOW() WHERE id = $1::uuid",
     [job.id, terminal ? "failed" : "queued", message]
