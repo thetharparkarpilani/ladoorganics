@@ -87,6 +87,8 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /FOR UPDATE OF j SKIP LOCKED/);
   assert.match(worker, /Number\(job\.attempts \|\| 0\) \+ 1 >= MAX_ATTEMPTS/, "Local Gemma retry exhaustion must account for the claim increment");
   assert.match(worker, /status='failed',last_error=\$2/, "Terminal Local Gemma agent failures must close the linked task");
+  assert.match(worker, /recoverStaleLocalJobs/, "Local Gemma worker must recover jobs abandoned by a stale worker heartbeat");
+  assert.match(worker, /last_heartbeat_at<NOW\(\)-INTERVAL '90 seconds'/, "Stale job recovery must require an expired worker heartbeat");
 
   const localRoute = readFileSync("src/app/api/admin/ai/local/route.ts", "utf8");
   assert.match(localRoute, /actor\.role !== "owner"/);
