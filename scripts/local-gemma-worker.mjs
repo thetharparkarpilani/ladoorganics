@@ -391,11 +391,37 @@ async function claimNextJob() {
     const candidates = await client.query(
       `SELECT id::text, job_kind, run_id::text, agent_task_id::text, mode, provider_used,
               prompt, context_text, citations_json, warnings_json, attempts, created_by
-         FROM public.local_ai_jobs
-        WHERE status = 'queued' AND attempts < $1
-        ORDER BY created_at ASC
+         FROM public.local_ai_jobs j
+        WHERE j.status = 'queued' AND j.attempts < $1
+          AND (
+            j.job_kind <> 'agent_task'
+            OR EXISTS (
+              SELECT 1
+                FROM public.lado_agent_tasks t
+               WHERE t.id=j.agent_task_id
+                 AND EXISTS (
+                   SELECT 1 FROM public.lado_agent_approvals ai
+                    WHERE ai.task_id=t.id AND ai.requested_action='use_ai_tokens'
+                      AND ai.status='approved' AND ai.expires_at>NOW()
+                 )
+                 AND (
+                   t.requires_approval=FALSE
+                   OR EXISTS (
+                     SELECT 1 FROM public.lado_agent_approvals approval
+                      WHERE approval.task_id=t.id AND approval.requested_action='execute_task'
+                        AND approval.status='approved' AND approval.expires_at>NOW()
+                        AND approval.action_fingerprint=approval.approved_fingerprint
+                        AND approval.action_fingerprint=public.lado_agent_approval_fingerprint(
+                          approval.requested_action,approval.risk_level,approval.requested_by,t.requested_by,
+                          t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval
+                        )
+                   )
+                 )
+            )
+          )
+        ORDER BY j.created_at ASC
         LIMIT 10
-        FOR UPDATE SKIP LOCKED`,
+        FOR UPDATE OF j SKIP LOCKED`,
       [MAX_ATTEMPTS]
     );
 
