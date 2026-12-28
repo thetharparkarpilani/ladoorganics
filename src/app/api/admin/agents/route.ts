@@ -263,11 +263,15 @@ export async function POST(req: NextRequest) {
           status: decision,
           executionStarted: false,
           dispatchScheduled,
-          message: decision === "approved"
-            ? dispatchScheduled
-              ? requestedAction === "use_ai_tokens" ? "Local Gemma permission approved. The local model job is queued; the task execution state was not changed." : "Task approved. The draft worker has been dispatched in the background."
-              : requestedAction === "use_ai_tokens" ? "Local Gemma permission approved. The local model job is queued for the connected local worker." : "Task approved, but automatic dispatch is unavailable; it remains queued."
-            : "Task rejected and cancelled.",
+          message: decision !== "approved"
+            ? requestedAction === "use_ai_tokens"
+              ? "Local Gemma permission rejected. The deterministic task remains unaffected; no model job was queued."
+              : "Task rejected and cancelled."
+            : requestedAction === "use_ai_tokens"
+              ? "Local Gemma permission approved. The local model job is queued; task execution approval remains separate."
+              : dispatchScheduled
+                ? "Task approved. The draft worker has been dispatched in the background."
+                : "Task approved, but automatic dispatch is unavailable; it remains queued."
         }, { headers });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
