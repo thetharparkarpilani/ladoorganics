@@ -841,8 +841,6 @@ async function main() {
       "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE status = 'running' AND worker_id = $1 AND job_kind <> 'executor'",
       [WORKER_ID],
     ).catch(() => undefined);
-    await offlineLease.query("SELECT pg_advisory_unlock(hashtext($1)::bigint)", [WORKER_ID]).catch(() => undefined);
-    offlineLease.release();
     await pool.end().catch(() => undefined);
     return;
   }
