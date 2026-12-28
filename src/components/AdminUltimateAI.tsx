@@ -161,6 +161,7 @@ export default function AdminUltimateAI() {
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "Could not launch goal.");
       setGoal("");
+      setAllowModelUse(false);
       setNotice(data?.message || "Goal launched!");
       await load(true);
     } catch (e) {
