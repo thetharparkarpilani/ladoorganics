@@ -19,6 +19,8 @@ assert.match(workerSrc, /UPDATE public\.lado_agents SET last_heartbeat_at=NOW\(\
 assert.match(workerSrc, /agent\.exception\./, "agent worker must emit deduplicated exception alerts to central_ai_events");
 assert.match(workerSrc, /jsonb_build_object\(\x27task_id\x27,\$2::text,\x27summary\x27,\$3::text/, "mission evidence JSON parameters must have explicit text types");
 assert.match(localGemmaWorkerSrc, /ai_permission_open/, "agent worker must require a separately approved AI permission before Local Gemma use");
+assert.match(localGemmaWorkerSrc, /ai\.action_fingerprint=ai\.approved_fingerprint/, "Local Gemma AI permission must be bound to the approved task fingerprint");
+assert.match(routeSrc, /fingerprint_valid/, "Agent approval API must reject changed task payloads before approval");
 assert.match(monitorSrc, /recoveryDispatchScheduled/, "monitor must self-heal stuck/queued agent tasks");
 assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat_at");
 assert.match(consoleSrc, /View original instruction/, "agent console must expose the exact task instruction for review");
@@ -47,4 +49,4 @@ assert.doesNotMatch(schedulerSrc, /INSERT INTO public\.local_ai_jobs/, "Daily sc
 assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
 assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
 
-console.log("Agent automation contract checks passed (33/33).");
+console.log("Agent automation contract checks passed (35/35).");
