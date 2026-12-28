@@ -88,6 +88,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /requested_action='use_ai_tokens'/, "Local model jobs require a separate approved AI permission");
   assert.match(worker, /ai_permission_open/, "Local worker must enforce AI permission independently of task execution approval");
   assert.match(worker, /task.status === "cancelled" \|\| task.status === "failed"/, "Local Gemma must not process cancelled or failed tasks");
+  assert.match(worker, /status=\x27cancelled\x27,last_error=\$2/, "Local Gemma must cancel jobs when their approval gate closes after claim");
   assert.match(worker, /ai\.action_fingerprint=ai\.approved_fingerprint/, "Local AI permission approval must be bound to the exact task payload");
   assert.ok(worker.includes("input_json->>'allow_model_use'='true'"), "Executor jobs must carry explicit per-goal model permission");
   assert.match(worker, /FOR UPDATE OF j SKIP LOCKED/);
