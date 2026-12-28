@@ -220,6 +220,7 @@ const pool = USE_DIRECT_PG
 
 let shuttingDown = false;
 let activeJobId = null;
+let workerLeaseClient = null;
 
 function slugifyTitle(title) {
   const clean = String(title || "")
@@ -815,6 +816,11 @@ async function shutdown(signal) {
     }
   }
   await updateHeartbeat("offline", null);
+  if (workerLeaseClient) {
+    await workerLeaseClient.query("SELECT pg_advisory_unlock(hashtext($1)::bigint)", [WORKER_ID]).catch(() => undefined);
+    workerLeaseClient.release();
+    workerLeaseClient = null;
+  }
   await pool.end().catch(() => undefined);
   process.exit(0);
 }
@@ -850,8 +856,17 @@ async function main() {
     process.exit(1);
   }
 
+  workerLeaseClient = await pool.connect();
+  const lease = await workerLeaseClient.query("SELECT pg_try_advisory_lock(hashtext($1)::bigint) AS acquired", [WORKER_ID]);
+  if (lease.rows[0]?.acquired !== true) {
+    workerLeaseClient.release();
+    workerLeaseClient = null;
+    console.error("[gemma-worker] Another process already owns worker ID:", WORKER_ID);
+    await pool.end().catch(() => undefined);
+    process.exit(1);
+  }
   await recoverStaleLocalJobs();
-  console.log(`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
+  console.log(\`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
   await updateHeartbeat("online", null);
 
   let heartbeatInFlight = false;
