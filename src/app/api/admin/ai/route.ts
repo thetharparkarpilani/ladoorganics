@@ -143,6 +143,7 @@ export async function POST(req: NextRequest) {
       const requestedTaskId = approvalCommand[2] || "";
       let approvalId = "";
       let taskId = "";
+      let approvalRequestedAction = "execute_task";
       const reviewClient = await db.getClient();
       try {
         await reviewClient.query("BEGIN");
@@ -156,7 +157,8 @@ export async function POST(req: NextRequest) {
         }
         approvalId = String(pending.rows[0].approval_id);
         taskId = String(pending.rows[0].task_id);
-        const requestedAction = String(pending.rows[0].requested_action || "");
+        const requestedAction = String(pending.rows[0].requested_action || "execute_task");
+        approvalRequestedAction = requestedAction;
         await reviewClient.query("UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note='Owner decision submitted in Central AI chat.',reviewed_at=NOW() WHERE id=$1::uuid", [approvalId, decision, actor.email]);
         if (requestedAction === "execute_task") {
           await reviewClient.query("UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')", [taskId, decision === "approved" ? "queued" : "cancelled"]);
@@ -183,7 +185,7 @@ export async function POST(req: NextRequest) {
       }
       let dispatchScheduled = false;
       const secret = process.env.CRON_SECRET || "";
-      if (decision === "approved" && String(pending.rows[0].requested_action) === "execute_task" && secret.length >= 32) {
+      if (decision === "approved" && approvalRequestedAction === "execute_task" && secret.length >= 32) {
         dispatchScheduled = true;
         const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
         after(async () => {
