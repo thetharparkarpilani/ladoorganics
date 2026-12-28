@@ -271,13 +271,29 @@ export async function POST(req: NextRequest) {
           status: "done",
         });
         try {
-          const research = await runGroundedWebResearch(message);
-          tokensUsed += research.tokensUsed;
-          steps.push({
-            label: "Researched topic",
-            detail: research.grounded ? `${research.citations.length} grounded web source(s)` : "Used verified baseline knowledge",
-            status: "done",
-          });
+          let research = {
+            summary: "",
+            citations: [] as Array<{ title: string; url: string }>,
+            tokensUsed: 0,
+            grounded: false,
+            warnings: [] as string[],
+          };
+          try {
+            research = await runGroundedWebResearch(message);
+            tokensUsed += research.tokensUsed;
+            steps.push({
+              label: "Researched topic",
+              detail: research.grounded ? `${research.citations.length} grounded web source(s)` : "Used verified baseline knowledge",
+              status: "done",
+            });
+          } catch {
+            research.warnings.push("Live web search timed out — drafted using verified Pilani farm facts & memory.");
+            steps.push({
+              label: "Web search timed out",
+              detail: "Continued directly with verified Lado facts",
+              status: "note",
+            });
+          }
 
           const warnings = [...research.warnings, ...checkBrandSafety(research.summary)];
           let blogRecord: Record<string, unknown> | null = null;

@@ -26,7 +26,8 @@ import {
 } from "@/lib/ai-learning-loop";
 
 export const DEFAULT_DAILY_TOKEN_CAP = Number(process.env.CENTRAL_AI_DAILY_TOKEN_CAP || 100_000);
-const GEMINI_TIMEOUT_MS = 32_000;
+const GEMINI_TIMEOUT_MS = 28_000;
+const GEMINI_RESEARCH_TIMEOUT_MS = 18_000;
 
 export type Citation = { title: string; url: string };
 
@@ -226,7 +227,19 @@ function wrapUntrustedResearch(summary: string, maxLen: number): string {
 
 function isRetryableGeminiError(error: unknown): boolean {
   const status = getGeminiProviderStatus(error);
-  return status === 429 || status === 503 || status === 502 || status === 500 || status === 404;
+  if (
+    status === 404 ||
+    status === 408 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  ) {
+    return true;
+  }
+  const msg = error instanceof Error ? error.message : String(error || "");
+  return /DEADLINE_EXCEEDED|"code"\s*:\s*504|"code"\s*:\s*429|timeout|timed out|aborted|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(msg);
 }
 
 async function generateWithFallback(
@@ -261,7 +274,10 @@ async function generateWithFallback(
     const response = await client.models.generateContent({
       model: fallbackModel,
       contents: params.contents,
-      config: fallbackConfig,
+      config: {
+        ...fallbackConfig,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+      },
     });
     return { response, grounded: Boolean(fallbackConfig?.tools?.length), usedFallback: true };
   }
@@ -282,7 +298,7 @@ export async function runGroundedWebResearch(query: string): Promise<{
       systemInstruction: BRAND_SYSTEM_PROMPT,
       tools: [{ googleSearch: {} }],
       maxOutputTokens: 1600,
-      httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+      httpOptions: { timeout: GEMINI_RESEARCH_TIMEOUT_MS },
     },
     allowUngroundedFallback: true,
   });
@@ -308,7 +324,7 @@ async function rewriteDraftIfSloppy(
 ): Promise<{ text: string; audit: VoiceAuditResult; rewriteTokens: number }> {
   const cleaned = normalizeAsciiPunctuation(text);
   const afterAscii = auditHumanVoice(cleaned, kind);
-  if (afterAscii.passed || afterAscii.fixInstructions.length === 0) {
+  if (afterAscii.passed || (afterAscii.slopHitsCount === 0 && afterAscii.score >= 80) || afterAscii.fixInstructions.length === 0) {
     return { text: cleaned, audit: afterAscii, rewriteTokens: 0 };
   }
   const rewritePrompt = [
