@@ -770,7 +770,8 @@ async function recoverStaleLocalJobs() {
   try {
     await client.query("BEGIN");
     const stale = await client.query(
-      "UPDATE public.local_ai_jobs j SET status='queued',worker_id=NULL,last_error='Recovered after the previous worker heartbeat expired.',updated_at=NOW() FROM public.local_ai_workers w WHERE j.status='running' AND j.worker_id=w.worker_id AND w.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING j.id::text,j.job_kind,j.run_id::text,j.agent_task_id::text",
+      "UPDATE public.local_ai_jobs j SET status='queued',worker_id=NULL,last_error='Recovered after the previous worker heartbeat expired.',updated_at=NOW() FROM public.local_ai_workers w WHERE j.status='running' AND j.worker_id=w.worker_id AND (j.worker_id=$1 OR w.last_heartbeat_at<NOW()-INTERVAL '90 seconds') RETURNING j.id::text,j.job_kind,j.run_id::text,j.agent_task_id::text",
+      [WORKER_ID],
     );
     for (const job of stale.rows) {
       if (job.job_kind === "executor" && job.run_id) {
