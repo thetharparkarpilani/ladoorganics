@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 180) : "";
       const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 5000) : "";
       const agentKey = typeof body.agentKey === "string" ? body.agentKey : "central-manager";
-      const useLocalGemma = body.useLocalGemma !== false && body.useLocalGemma !== "false";
+      const useLocalGemma = actor.role === "owner" && (body.useLocalGemma === true || body.useLocalGemma === "true");
       const definition = LADO_AGENT_DEFINITIONS.find((item) => item.key === agentKey);
       if (title.length < 3 || instruction.length < 5 || !definition) {
         return NextResponse.json({ error: "Provide a valid agent, task title and instruction." }, { status: 400, headers });
