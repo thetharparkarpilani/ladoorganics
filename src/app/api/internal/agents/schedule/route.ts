@@ -66,6 +66,9 @@ export async function GET(req:NextRequest){
  try{
   await client.query("BEGIN");
   await client.query("SELECT pg_advisory_xact_lock(hashtext('lado-agent-daily-scheduler')::bigint)");
+  await client.query(
+    "UPDATE public.lado_agent_tasks t SET status='cancelled',updated_at=NOW() WHERE t.status IN ('queued','needs_approval') AND t.input->>'source'='daily-content-draft-schedule' AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='use_ai_tokens' AND a.status='pending' AND a.expires_at<=NOW())",
+  );
   const enabled=await client.query("SELECT agent_key FROM public.lado_agents WHERE enabled=TRUE AND runtime_ready=TRUE ORDER BY agent_key");
   for(const row of enabled.rows as Array<{agent_key:string}>){
    const check=DAILY_CHECKS[row.agent_key];
