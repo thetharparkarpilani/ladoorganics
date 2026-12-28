@@ -33,6 +33,9 @@ assert.match(consoleSrc, /useState\(false\)/, "Local Gemma must be off by defaul
 assert.match(consoleSrc, /Approve AI use/, "AI permission approvals must be distinct from task execution approvals");
 assert.match(centralAiRouteSrc, /requestedAiMode === "local_gemma"/, "Central AI must only request Local Gemma when explicitly selected");
 assert.match(centralAiRouteSrc, /requested_action IN \('execute_task','use_ai_tokens'\)/, "Central AI approval list must include both approval types");
+assert.match(centralAiRouteSrc, /let approvalRequestedAction = "execute_task"/, "Central AI approval action must be preserved for the response");
+assert.match(centralAiRouteSrc, /approvalRequestedAction = requestedAction/, "Central AI must retain the selected approval type after the review transaction");
+assert.doesNotMatch(centralAiRouteSrc, /String\(pending\.rows\[0\]\.requested_action\)/, "Central AI response must not reference a transaction-scoped pending variable");
 assert.match(centralAiRouteSrc, /Owner approval requested before Local Gemma model use/, "Central AI must queue no model job before owner approval");
 assert.match(centralAiUiSrc, /useState<"self_mind" \| "local_gemma" \| "gemini">\("self_mind"\)/, "Central AI chat must default to zero-token Self-Mind");
 assert.match(centralAiUiSrc, /Approve AI use/, "Central AI UI must label model permission approval separately");
@@ -51,4 +54,4 @@ assert.match(schedulerSrc, /Held: no current owner AI permission/, "Daily schedu
 assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
 assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
 
-console.log("Agent automation contract checks passed (37/37).");
+console.log("Agent automation contract checks passed (40/40).");
