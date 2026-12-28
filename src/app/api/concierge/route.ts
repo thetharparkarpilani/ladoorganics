@@ -29,6 +29,8 @@ import {
   resolveLadoLiveCatalogAnswer,
 } from "@/lib/lado-customer-resolvers";
 import { recordLadoAiUsage, recordLadoDeterministicSkillExecution } from "@/lib/lado-ai-usage";
+import { lookupLearnedQaCache, storeLearnedQaAnswer } from "@/lib/concierge-cache";
+import { recordAiQualityTelemetry } from "@/lib/ai-learning-loop";
 import {
   AI_COPY, detectLadoLocale, localizedActionLabels,
   localizedKnowledgeAnswer, normalizeLadoText,
@@ -459,6 +461,41 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ reply, actions: actionsFor(lookupQuery, locale), suggestedQuestions: next, cartSuggestion, answerSource: "store-assistant", skillId: "customer.cart.add_request", executionMode: "deterministic", locale }, { headers: { "Cache-Control": "no-store" } });
   }
 
+  // 4b. Self-training learned Q&A cache (0 Gemini tokens for repeat/similar safe questions).
+  if (process.env.DATABASE_URL) {
+    const cachedQa = await lookupLearnedQaCache(
+      (sql, params) => db.query(sql, params),
+      { rawQuestion: lookupQuery, locale }
+    );
+    if (cachedQa) {
+      const estSaved = Math.max(250, Math.ceil((lookupQuery.length + cachedQa.answerText.length) / 3) + 600);
+      metric("concierge.query", 1, { source: "lado-learned-cache", locale });
+      void recordAiQualityTelemetry((sql, params) => db.query(sql, params), {
+        surface: "concierge",
+        providerRequested: "auto",
+        providerUsed: "learned_cache",
+        cacheHit: true,
+        tokensUsed: 0,
+        tokensSavedEst: estSaved,
+        latencyMs: 10,
+      });
+      const cachedReply = `${greetLead}${cachedQa.answerText}`;
+      const next = await suggestedQuestions(lookupQuery, cachedReply, locale);
+      return NextResponse.json(
+        {
+          reply: cachedReply,
+          actions: cachedQa.actions.length ? cachedQa.actions : actionsFor(lookupQuery, locale),
+          suggestedQuestions: next,
+          answerSource: "lado-learned-cache",
+          learnedCacheId: cachedQa.id,
+          executionMode: "learned_cache",
+          locale,
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+
   const geminiActive = isGeminiConfigured();
   const hasGenerativeModel = geminiActive || Boolean(openai);
 
@@ -600,8 +637,25 @@ export async function POST(req: NextRequest) {
 
     if (!reply) throw new Error("Empty AI response");
     metric("concierge.query", 1, { source: sourceTag, locale });
+    const actions = actionsFor(message, locale);
+    let learnedCacheId: string | undefined;
+    if (sourceTag === "gemini" && process.env.DATABASE_URL) {
+      const stored = await storeLearnedQaAnswer(
+        (sql, params) => db.query(sql, params),
+        { rawQuestion: lookupQuery, answerText: reply, actions, locale, sourceProvider: "gemini" }
+      );
+      learnedCacheId = stored.id;
+      void recordAiQualityTelemetry((sql, params) => db.query(sql, params), {
+        surface: "concierge",
+        providerRequested: "gemini",
+        providerUsed: "gemini",
+        cacheHit: false,
+        tokensUsed: Math.ceil((inputCharacters + reply.length) / 4),
+        tokensSavedEst: 0,
+      });
+    }
     const next = await suggestedQuestions(message, reply, locale);
-    return NextResponse.json({ reply, actions: actionsFor(message, locale), suggestedQuestions: next, cartSuggestion: generatedCartSuggestion, answerSource: sourceTag, executionMode: "external_ai", contextSkills, locale }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ reply, actions, suggestedQuestions: next, cartSuggestion: generatedCartSuggestion, answerSource: sourceTag, learnedCacheId, executionMode: "external_ai", contextSkills, locale }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Lado AI request failed:", error);
     return NextResponse.json({

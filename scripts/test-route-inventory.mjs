@@ -31,5 +31,5 @@ test("inventory classifies all routes into a known test domain", () => {
 });
 test("route inventory baseline covers the existing application surface", () => {
   assert.equal(inventory.pages.length, 59);
-  assert.equal(inventory.routes.length, 73);
+  assert.equal(inventory.routes.length, 75);
 });

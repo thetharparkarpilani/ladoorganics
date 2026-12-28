@@ -17,6 +17,18 @@ import {
   slugifyTitle,
   type ExecutorIntent,
 } from "@/lib/central-ai-tools";
+import {
+  checkLocalWorkerHealth,
+  normalizeRouterMode,
+  recordProviderFailure,
+  recordProviderSuccess,
+  selectSmartProvider,
+} from "@/lib/ai-router";
+import {
+  extractOwnerEditLessons,
+  recordAiQualityTelemetry,
+  saveMemoryInstinct,
+} from "@/lib/ai-learning-loop";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -119,13 +131,31 @@ export async function POST(req: NextRequest) {
         ? requestedMode
         : classifyExecutorIntent(prompt);
       const requestedEngine = clean(body?.engine, 30);
-      const engine =
-        requestedEngine === "local_gemma" || requestedEngine === "hybrid"
-          ? requestedEngine
-          : "cloud_gemini";
+      const isHybridRequest = requestedEngine === "hybrid";
+      const routerMode = normalizeRouterMode(requestedEngine);
+      const [localHealth, dailyUsage] = await Promise.all([
+        checkLocalWorkerHealth((sql, params) => db.query(sql, params)),
+        getDailyTokenUsage(),
+      ]);
+      const ceiling = estimatedCeilingForIntent(intent);
+      const routeDecision = selectSmartProvider({
+        mode: routerMode,
+        localWorkerOnline: localHealth.online,
+        localQueueDepth: localHealth.queueDepth,
+        geminiConfigured: isGeminiConfigured(),
+        usedTokens: dailyUsage.used,
+        dailyCap: dailyUsage.cap,
+        estimatedTokens: ceiling,
+      });
 
-      // 100% Local Offline Gemma queue path (0 cloud tokens, no Vercel timeout).
-      if (engine === "local_gemma") {
+      const shouldQueueLocal =
+        !isHybridRequest &&
+        (routerMode === "local_only" || routeDecision.selected === "local_gemma");
+
+      // 100% Local Offline Gemma queue path (used when online/idle OR explicit `local_only`).
+      // When `local_gemma`/`auto` is picked while the laptop worker is OFFLINE, the router
+      // automatically fails over below to Gemini instead of leaving a stuck queued job.
+      if (shouldQueueLocal) {
         const client = await db.getClient();
         try {
           await client.query("BEGIN");
@@ -155,8 +185,9 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Hybrid path: Gemini grounded web research -> enqueue free Local Gemma drafting.
-      if (engine === "hybrid") {
+      // Hybrid path: Gemini grounded web research -> enqueue free Local Gemma drafting
+      // (or auto-complete on Gemini if Local Gemma is offline).
+      if (isHybridRequest && localHealth.online) {
         let researchSummary = "";
         let researchCitations: Array<{ title: string; url: string }> = [];
         let researchWarnings: string[] = [];
@@ -232,11 +263,16 @@ export async function POST(req: NextRequest) {
 
       if (!isGeminiConfigured()) {
         return NextResponse.json(
-          { error: "GEMINI_API_KEY is not configured yet. Add it in Vercel Environment Variables or switch engine to Local Gemma." },
+          { error: "GEMINI_API_KEY is not configured yet and Local Gemma is offline. Start Local Gemma or add GEMINI_API_KEY in Vercel Environment Variables." },
           { status: 503, headers }
         );
       }
-      const ceiling = estimatedCeilingForIntent(intent);
+      const failoverNotice = routeDecision.fallbackReason
+        ? `Local Gemma was unavailable (${routeDecision.fallbackReason.replaceAll("_", " ")}) — auto-routed to Gemini.`
+        : isHybridRequest && !localHealth.online
+          ? "Local Gemma was offline for hybrid drafting — auto-completed via Gemini."
+          : null;
+      const runStartedAt = Date.now();
 
       // Fail-closed preflight + reserve estimated token budget before any paid Gemini call
       let reservedRunId = "";
@@ -277,16 +313,27 @@ export async function POST(req: NextRequest) {
       try {
         const research = await runGroundedWebResearch(prompt);
         totalTokens += research.tokensUsed;
-        const warnings = [...research.warnings, ...checkBrandSafety(research.summary)];
+        const warnings = [
+          ...(failoverNotice ? [failoverNotice] : []),
+          ...research.warnings,
+          ...checkBrandSafety(research.summary),
+        ];
         let blogDraftPayload: Awaited<ReturnType<typeof generateBlogDraft>>["draft"] | null = null;
         let socialPayloads: Awaited<ReturnType<typeof generateSocialPack>>["items"] = [];
         let communityDraft: { content: string } | null = null;
+        let latestVoiceAudit: { score: number; passed: boolean; slopHitsCount: number; flaggedPhrases: string[]; structuralWarnings: string[] } | null = null;
+        let latestSelfEval: Record<string, unknown> | null = null;
 
         if (intent === "blog_post" || intent === "mixed_campaign") {
           const blogOut = await generateBlogDraft(prompt, research.summary);
           totalTokens += blogOut.tokensUsed;
           blogDraftPayload = blogOut.draft;
+          latestVoiceAudit = blogOut.voiceAudit;
+          latestSelfEval = blogOut.selfEval as unknown as Record<string, unknown>;
           warnings.push(...checkBrandSafety(`${blogDraftPayload.title} ${blogDraftPayload.content_md}`));
+          if (!blogOut.voiceAudit.passed && blogOut.voiceAudit.flaggedPhrases.length > 0) {
+            warnings.push(`Human voice check (${blogOut.voiceAudit.score}/100): review flagged terms (${blogOut.voiceAudit.flaggedPhrases.slice(0, 4).join(", ")}).`);
+          }
         }
         if (intent === "social_pack" || intent === "mixed_campaign") {
           const socialOut = await generateSocialPack(prompt, research.summary);
@@ -301,8 +348,14 @@ export async function POST(req: NextRequest) {
           totalTokens += commOut.tokensUsed;
           const safeContent = stripExternalUrls(commOut.draft.content).slice(0, 1500);
           warnings.push(...checkBrandSafety(safeContent));
+          latestVoiceAudit = commOut.voiceAudit;
+          latestSelfEval = commOut.selfEval as unknown as Record<string, unknown>;
+          if (!commOut.voiceAudit.passed && commOut.voiceAudit.flaggedPhrases.length > 0) {
+            warnings.push(`Human voice check (${commOut.voiceAudit.score}/100): review flagged terms (${commOut.voiceAudit.flaggedPhrases.slice(0, 4).join(", ")}).`);
+          }
           communityDraft = { content: safeContent };
         }
+        recordProviderSuccess("gemini");
 
         const uniqueWarnings = [...new Set(warnings)];
         const persistClient = await db.getClient();
@@ -349,6 +402,12 @@ export async function POST(req: NextRequest) {
             socialDrafts: socialRecords,
             communityDraft,
             communityPostId: null,
+            routing: {
+              requested: routerMode,
+              used: "gemini",
+              fallbackReason: routeDecision.fallbackReason || (isHybridRequest && !localHealth.online ? "local_worker_offline" : null),
+            },
+            quality: latestVoiceAudit ? { voiceAudit: latestVoiceAudit, selfEval: latestSelfEval } : null,
           };
 
           const updated = await persistClient.query(
@@ -378,7 +437,20 @@ export async function POST(req: NextRequest) {
             [reservedRunId, JSON.stringify({ intent, tokensUsed: totalTokens, actor: actor.email })]
           );
           await persistClient.query("COMMIT");
-          return NextResponse.json({ ok: true, run: updated.rows[0] }, { headers });
+          void recordAiQualityTelemetry((sql, params) => db.query(sql, params), {
+            surface: "executor",
+            providerRequested: routerMode,
+            providerUsed: "gemini",
+            fallbackReason: routeDecision.fallbackReason || (isHybridRequest && !localHealth.online ? "local_worker_offline" : null),
+            cacheHit: false,
+            tokensUsed: totalTokens,
+            humanVoiceScore: latestVoiceAudit?.score ?? null,
+            slopHitsCount: latestVoiceAudit?.slopHitsCount ?? 0,
+            flaggedPhrases: latestVoiceAudit?.flaggedPhrases ?? [],
+            selfEval: (latestSelfEval as unknown as Parameters<typeof recordAiQualityTelemetry>[1]["selfEval"]) ?? null,
+            latencyMs: Date.now() - runStartedAt,
+          });
+          return NextResponse.json({ ok: true, run: updated.rows[0], failover: Boolean(failoverNotice) }, { headers });
         } catch (err) {
           await persistClient.query("ROLLBACK").catch(() => undefined);
           throw err;
@@ -386,6 +458,7 @@ export async function POST(req: NextRequest) {
           persistClient.release();
         }
       } catch (err) {
+        recordProviderFailure("gemini");
         const msg = err instanceof Error ? err.message.slice(0, 400) : "Executor generation failed.";
         await db.query(
           "UPDATE public.ai_tool_runs SET status = 'failed', tokens_used = GREATEST($2, 0), error_message = $3 WHERE id = $1::uuid",
@@ -528,6 +601,29 @@ export async function POST(req: NextRequest) {
           [postId, JSON.stringify({ runId, actor: actor.email })]
         );
         await client.query("COMMIT");
+        // Learn from owner's real edits (ECC continuous-learning-v2 brand_voice instinct).
+        const originalDraft = String((outJson.communityDraft as Record<string, unknown> | undefined)?.content || "");
+        if (originalDraft && originalDraft.trim() !== content.trim()) {
+          const lessons = extractOwnerEditLessons(originalDraft, content);
+          void db.query(
+            `INSERT INTO public.ai_edit_feedback(content_kind, run_id, ai_draft, owner_final, diff_summary, extracted_rules, created_by)
+             VALUES('community', $1::uuid, $2, $3, $4, $5::jsonb, $6)`,
+            [runId, originalDraft, content, lessons.diffSummary, JSON.stringify(lessons.rules), actor.email]
+          ).catch(() => undefined);
+          for (const rule of lessons.rules.slice(0, 2)) {
+            void saveMemoryInstinct((sql, params) => db.query(sql, params), {
+              scope: "global",
+              domain: "brand_voice",
+              triggerContext: "community_post",
+              title: "Community post edit preference",
+              content: rule,
+              sourceType: "owner_edit",
+              sourceId: runId,
+              confidence: 0.72,
+              ownerVerified: true,
+            });
+          }
+        }
         return NextResponse.json({ ok: true, post: inserted.rows[0], url: "/community" }, { headers });
       } catch (err) {
         await client.query("ROLLBACK").catch(() => undefined);

@@ -530,6 +530,14 @@
     {
       "path": "src/app/docs/[...slug]/route.ts",
       "area": "public-api"
+    },
+    {
+      "path": "src/app/api/concierge/feedback/route.ts",
+      "area": "public-api"
+    },
+    {
+      "path": "src/app/api/admin/ai/learning/route.ts",
+      "area": "admin"
     }
   ]
 }
