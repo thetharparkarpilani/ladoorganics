@@ -866,7 +866,7 @@ async function main() {
     process.exit(1);
   }
   await recoverStaleLocalJobs();
-  console.log(\`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
+  console.log(`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
   await updateHeartbeat("online", null);
 
   let heartbeatInFlight = false;
