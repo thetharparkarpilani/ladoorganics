@@ -765,6 +765,38 @@ async function markJobFailed(job, err) {
   }
 }
 
+async function recoverStaleLocalJobs() {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const stale = await client.query(
+      "UPDATE public.local_ai_jobs j SET status='queued',worker_id=NULL,last_error='Recovered after the previous worker heartbeat expired.',updated_at=NOW() FROM public.local_ai_workers w WHERE j.status='running' AND j.worker_id=w.worker_id AND w.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING j.id::text,j.job_kind,j.run_id::text,j.agent_task_id::text",
+    );
+    for (const job of stale.rows) {
+      if (job.job_kind === "executor" && job.run_id) {
+        await client.query(
+          "UPDATE public.ai_tool_runs SET status='queued',error_message=NULL WHERE id=$1::uuid AND status='running'",
+          [job.run_id],
+        );
+      }
+      if (job.job_kind === "agent_task" && job.agent_task_id) {
+        await client.query(
+          "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_recovered','Local Gemma job requeued after the previous worker heartbeat expired.',$2::jsonb,'local:gemma4:e4b')",
+          [job.agent_task_id, JSON.stringify({ job_id: job.id, recovery: "stale_worker_heartbeat" })],
+        );
+      }
+    }
+    await client.query("COMMIT");
+    if (stale.rows.length) console.log("[gemma-worker] recovered stale jobs:", stale.rows.length);
+    return stale.rows.length;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
@@ -817,6 +849,7 @@ async function main() {
     process.exit(1);
   }
 
+  await recoverStaleLocalJobs();
   console.log(`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
   await updateHeartbeat("online", null);
 
