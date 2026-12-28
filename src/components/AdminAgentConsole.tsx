@@ -69,7 +69,7 @@ type Dashboard = {
   activity: Activity[];
   summary: { total: number; enabled: number; runtimeReady: number; pendingApprovals: number; queuedTasks: number };
   runtime: { schedulerConfigured: boolean; executionEnabled: boolean; note: string };
-  localAiWorker: { worker_id: string; model_name: string; status: string; last_heartbeat_at: string; online: boolean; queued_jobs: number } | null;
+  localAiWorker: { worker_id: string; model_name: string; status: string; last_heartbeat_at: string | null; online: boolean; queued_jobs: number } | null;
   permissions: { isOwner: boolean };
 };
 
