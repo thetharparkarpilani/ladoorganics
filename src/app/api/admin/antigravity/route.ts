@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getGeminiModel, isGeminiConfigured } from "@/lib/gemini";
-import { stripExternalUrls } from "@/lib/community-sanitize";
+import { sanitizeKeepLadoLinks } from "@/lib/lado-internal-links";
 import {
   checkBrandSafety,
   classifyExecutorIntent,
@@ -43,6 +43,13 @@ type ArtifactCard = {
   preview: string;
   runId?: string;
   blogId?: string;
+  communityPostId?: string;
+  slug?: string;
+  authorName?: string;
+  contentMd?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  faqs?: Array<{ q: string; a: string }>;
   href?: string;
   voiceScore?: number;
   status?: "draft" | "published";
@@ -50,7 +57,20 @@ type ArtifactCard = {
 };
 
 type LiveContext = {
-  blogs: Array<{ id: string; slug: string; title: string; status: string; excerpt: string; published_at: string | null }>;
+  blogs: Array<{
+    id: string;
+    slug: string;
+    title: string;
+    status: string;
+    excerpt: string;
+    content_md: string;
+    seo_title: string;
+    seo_description: string;
+    faq_json: Array<{ q: string; a: string }>;
+    author_name: string;
+    published_at: string | null;
+  }>;
+  pendingCommunityPosts: Array<{ id: string; author_name: string; content: string; created_at: string }>;
   pendingExecutorRuns: Array<{ id: string; tool_name: string; provider: string; status: string; prompt: string; output_json: Record<string, unknown> | null }>;
   agentApprovals: Array<{ approval_id: string; task_id: string; assigned_agent_key: string; title: string; risk_level: string }>;
   agentTasksAttention: Array<{ id: string; assigned_agent_key: string; title: string; status: string; requires_approval: boolean; last_error: string | null }>;
@@ -76,6 +96,7 @@ type LiveContext = {
 async function loadFullLiveContext(): Promise<LiveContext> {
   const [
     blogsRes,
+    pendingCommRes,
     runsRes,
     agentApprovalsRes,
     agentTasksRes,
@@ -86,10 +107,20 @@ async function loadFullLiveContext(): Promise<LiveContext> {
     countsRes,
   ] = await Promise.all([
     db.query(
-      `SELECT id::text, slug, title, status, COALESCE(left(excerpt, 220), '') AS excerpt, published_at
+      `SELECT id::text, slug, title, status, COALESCE(excerpt, '') AS excerpt,
+              COALESCE(content_md, '') AS content_md, COALESCE(seo_title, '') AS seo_title,
+              COALESCE(seo_description, '') AS seo_description, faq_json,
+              COALESCE(author_name, 'Lado Organics Farm') AS author_name, published_at
          FROM public.blog_posts
         ORDER BY created_at DESC
         LIMIT 20`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT id::text, author_name, content, created_at
+         FROM public.community_posts
+        WHERE status = 'pending'
+        ORDER BY created_at DESC
+        LIMIT 10`
     ).catch(() => ({ rows: [] })),
     db.query(
       `SELECT id::text, tool_name, provider, status, left(prompt, 140) AS prompt, output_json
@@ -166,7 +197,18 @@ async function loadFullLiveContext(): Promise<LiveContext> {
       title: String(r.title),
       status: String(r.status),
       excerpt: String(r.excerpt || ""),
+      content_md: String(r.content_md || ""),
+      seo_title: String(r.seo_title || ""),
+      seo_description: String(r.seo_description || ""),
+      faq_json: Array.isArray(r.faq_json) ? (r.faq_json as Array<{ q: string; a: string }>) : [],
+      author_name: String(r.author_name || "Lado Organics Farm"),
       published_at: r.published_at ? String(r.published_at) : null,
+    })),
+    pendingCommunityPosts: pendingCommRes.rows.map((r) => ({
+      id: String(r.id),
+      author_name: String(r.author_name || "Lado Member"),
+      content: sanitizeKeepLadoLinks(String(r.content || "")),
+      created_at: String(r.created_at || ""),
     })),
     pendingExecutorRuns: runsRes.rows.map((r) => ({
       id: String(r.id),
@@ -231,18 +273,27 @@ async function loadFullLiveContext(): Promise<LiveContext> {
 
 function buildPendingArtifactCards(ctx: LiveContext): ArtifactCard[] {
   const cards: ArtifactCard[] = [];
+  const seenBlogIds = new Set<string>();
   for (const run of ctx.pendingExecutorRuns) {
     const out = run.output_json || {};
     const blogRef = (out.blogDraft || null) as Record<string, unknown> | null;
     const commRef = (out.communityDraft || null) as Record<string, unknown> | null;
     if (run.status === "awaiting_approval" && blogRef && blogRef.status !== "published" && blogRef.id) {
-      const fullBlog = ctx.blogs.find((b) => b.id === String(blogRef.id));
+      const blogId = String(blogRef.id);
+      seenBlogIds.add(blogId);
+      const fullBlog = ctx.blogs.find((b) => b.id === blogId);
       cards.push({
         kind: "blog",
         title: String(fullBlog?.title || blogRef.title || "Draft Blog"),
         preview: String(fullBlog?.excerpt || blogRef.excerpt || "Draft blog ready to review and publish."),
         runId: run.id,
-        blogId: String(blogRef.id),
+        blogId,
+        slug: fullBlog?.slug || String(blogRef.slug || ""),
+        authorName: fullBlog?.author_name || "Lado Organics Farm",
+        contentMd: fullBlog?.content_md || "",
+        seoTitle: fullBlog?.seo_title || "",
+        seoDescription: fullBlog?.seo_description || "",
+        faqs: fullBlog?.faq_json || [],
         status: "draft",
         meta: "Awaiting your approval",
       });
@@ -251,8 +302,9 @@ function buildPendingArtifactCards(ctx: LiveContext): ArtifactCard[] {
       cards.push({
         kind: "community",
         title: "Pending Community Post",
-        preview: String(commRef.content || ""),
+        preview: sanitizeKeepLadoLinks(String(commRef.content || "")),
         runId: run.id,
+        authorName: "Lado Organics Farm",
         status: "draft",
         meta: "Awaiting your approval",
       });
@@ -266,6 +318,37 @@ function buildPendingArtifactCards(ctx: LiveContext): ArtifactCard[] {
         meta: `${run.provider} · queued`,
       });
     }
+  }
+  // Surface standalone draft blogs not tied to an active executor run.
+  for (const b of ctx.blogs) {
+    if (b.status === "draft" && !seenBlogIds.has(b.id)) {
+      cards.push({
+        kind: "blog",
+        title: b.title,
+        preview: b.excerpt || b.content_md.slice(0, 220),
+        blogId: b.id,
+        slug: b.slug,
+        authorName: b.author_name,
+        contentMd: b.content_md,
+        seoTitle: b.seo_title,
+        seoDescription: b.seo_description,
+        faqs: b.faq_json,
+        status: "draft",
+        meta: "Draft blog · ready to read/edit",
+      });
+    }
+  }
+  // Surface pending community posts awaiting steward approval.
+  for (const p of ctx.pendingCommunityPosts) {
+    cards.push({
+      kind: "community",
+      title: `Community Post by ${p.author_name}`,
+      preview: p.content,
+      communityPostId: p.id,
+      authorName: p.author_name,
+      status: "draft",
+      meta: "Awaiting moderation",
+    });
   }
   return cards;
 }
@@ -613,7 +696,7 @@ export async function POST(req: NextRequest) {
             const ins = await db.query(
               `INSERT INTO public.blog_posts(slug, title, excerpt, content_md, seo_title, seo_description, faq_json, sources_json, status, created_by)
                VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,'draft',$9)
-               RETURNING id::text, slug, title, excerpt, status`,
+               RETURNING id::text, slug, title, excerpt, content_md, seo_title, seo_description, faq_json, author_name, status`,
               [slug, blogOut.draft.title, blogOut.draft.excerpt, blogOut.draft.content_md, blogOut.draft.seo_title, blogOut.draft.seo_description, JSON.stringify(blogOut.draft.faq), JSON.stringify(research.citations), actor.email]
             );
             blogRecord = ins.rows[0];
@@ -641,7 +724,7 @@ export async function POST(req: NextRequest) {
             const commOut = await generateCommunityPostDraft(message, research.summary);
             tokensUsed += commOut.tokensUsed;
             topVoiceScore = topVoiceScore ?? commOut.voiceAudit.score;
-            const safeContent = stripExternalUrls(commOut.draft.content).slice(0, 1500);
+            const safeContent = sanitizeKeepLadoLinks(commOut.draft.content).slice(0, 1500);
             communityDraft = { content: safeContent };
             steps.push({
               label: "Drafted community post",
@@ -671,10 +754,34 @@ export async function POST(req: NextRequest) {
           const runId = String(runIns.rows[0].id);
 
           if (blogRecord) {
-            artifacts.push({ kind: "blog", title: String(blogRecord.title), preview: String(blogRecord.excerpt || ""), runId, blogId: String(blogRecord.id), voiceScore: topVoiceScore, status: "draft", meta: "Awaiting your approval" });
+            artifacts.push({
+              kind: "blog",
+              title: String(blogRecord.title),
+              preview: String(blogRecord.excerpt || ""),
+              runId,
+              blogId: String(blogRecord.id),
+              slug: String(blogRecord.slug || ""),
+              authorName: String(blogRecord.author_name || "Lado Organics Farm"),
+              contentMd: String(blogRecord.content_md || ""),
+              seoTitle: String(blogRecord.seo_title || ""),
+              seoDescription: String(blogRecord.seo_description || ""),
+              faqs: Array.isArray(blogRecord.faq_json) ? (blogRecord.faq_json as Array<{ q: string; a: string }>) : [],
+              voiceScore: topVoiceScore,
+              status: "draft",
+              meta: "Awaiting your approval",
+            });
           }
           if (communityDraft) {
-            artifacts.push({ kind: "community", title: "Community Post Draft", preview: communityDraft.content, runId, voiceScore: topVoiceScore, status: "draft", meta: "Awaiting your approval" });
+            artifacts.push({
+              kind: "community",
+              title: "Community Post Draft",
+              preview: communityDraft.content,
+              runId,
+              authorName: "Lado Organics Farm",
+              voiceScore: topVoiceScore,
+              status: "draft",
+              meta: "Awaiting your approval",
+            });
           }
           for (const s of socialRecords) {
             artifacts.push({ kind: "social", title: String(s.title), preview: String(s.caption), meta: `${String(s.platform)} · ${String(s.format)}`, status: "draft" });

@@ -109,6 +109,34 @@ export default function AdminBlogStudio({ adminToken }: { adminToken: string }) 
     void loadPosts();
   }, [loadPosts]);
 
+  // Support deep-linking directly from Lado AI approval cards: /admin/blogs?edit=<blogId>
+  useEffect(() => {
+    if (!posts.length || mode !== "list") return;
+    try {
+      const editId = new URLSearchParams(window.location.search).get("edit");
+      if (!editId) return;
+      const target = posts.find((p) => p.id === editId);
+      if (target) {
+        setSelectedId(target.id);
+        setForm({
+          slug: target.slug,
+          title: target.title,
+          excerpt: target.excerpt || "",
+          content_md: target.content_md || "",
+          seo_title: target.seo_title || target.title,
+          seo_description: target.seo_description || target.excerpt || "",
+          faq_json: Array.isArray(target.faq_json) && target.faq_json.length > 0 ? target.faq_json : [{ q: "", a: "" }],
+          author_name: target.author_name || "Lado Organics Farm",
+          status: target.status,
+        });
+        setMode("edit");
+        window.history.replaceState({}, "", "/admin/blogs");
+      }
+    } catch {
+      // Ignore query parse failures.
+    }
+  }, [posts, mode]);
+
   const openRead = (post: AdminBlogPost) => {
     setSelectedId(post.id);
     setMode("read");

@@ -5,18 +5,44 @@ import Link from "next/link";
 import { getAdminClientToken } from "@/lib/admin-client";
 import { AdminIcon } from "@/components/AdminIcons";
 import AdminAILearningPanel from "@/components/AdminAILearningPanel";
+import LadoLinkedText from "@/components/LadoLinkedText";
+import {
+  LADO_INTERNAL_DESTINATIONS,
+  auditSeoAndLinks,
+  autoInsertLadoLinks,
+  sanitizeKeepLadoLinks,
+} from "@/lib/lado-internal-links";
 
 type StepLog = { label: string; detail: string; status: "done" | "note" | "warn" };
+type FaqItem = { q: string; a: string };
 type ArtifactCard = {
   kind: "blog" | "community" | "social" | "link" | "approval";
   title: string;
   preview: string;
   runId?: string;
   blogId?: string;
+  communityPostId?: string;
+  slug?: string;
+  authorName?: string;
+  contentMd?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  faqs?: FaqItem[];
   href?: string;
   voiceScore?: number;
   status?: "draft" | "published";
   meta?: string;
+};
+
+type BlogEditState = {
+  title: string;
+  slug: string;
+  authorName: string;
+  excerpt: string;
+  seoTitle: string;
+  seoDescription: string;
+  contentMd: string;
+  faqs: FaqItem[];
 };
 
 type PendingStrip = {
@@ -91,6 +117,41 @@ function renderRichText(text: string): React.ReactNode {
   });
 }
 
+function renderMarkdownPreview(md: string): React.ReactNode {
+  const blocks = (md || "").replace(/\r\n/g, "\n").split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  return blocks.map((block, idx) => {
+    if (block.startsWith("### ")) {
+      return <h4 key={idx} className="mt-3 font-serif text-sm font-semibold">{block.slice(4)}</h4>;
+    }
+    if (block.startsWith("## ") || block.startsWith("# ")) {
+      return <h3 key={idx} className="mt-4 font-serif text-base font-semibold">{block.replace(/^#{1,2}\s+/, "")}</h3>;
+    }
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.every((l) => /^[-*]\s+/.test(l))) {
+      return (
+        <ul key={idx} className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
+          {lines.map((line, i) => (
+            <li key={i}>
+              <LadoLinkedText
+                text={line.replace(/^[-*]\s+/, "")}
+                linkClassName="font-semibold text-emerald-300 underline decoration-amber-300/60 underline-offset-2"
+              />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <p key={idx} className="mt-2 text-xs leading-6 opacity-90">
+        <LadoLinkedText
+          text={block}
+          linkClassName="font-semibold text-emerald-300 underline decoration-amber-300/60 underline-offset-2"
+        />
+      </p>
+    );
+  });
+}
+
 export default function AdminAntigravityWindow() {
   const [token, setToken] = useState("");
   const [isOwner, setIsOwner] = useState(true);
@@ -110,6 +171,12 @@ export default function AdminAntigravityWindow() {
   const [dismissedMap, setDismissedMap] = useState<Record<string, boolean>>({});
   const [editedText, setEditedText] = useState<Record<string, string>>({});
   const [pendingStrip, setPendingStrip] = useState<PendingStrip | null>(null);
+
+  // Per-card Read & Edit state so EVERY blog/community approval can be read & edited inline.
+  const [panelMode, setPanelMode] = useState<Record<string, "closed" | "read" | "edit">>({});
+  const [blogDrafts, setBlogDrafts] = useState<Record<string, BlogEditState>>({});
+  const [loadingDraftKey, setLoadingDraftKey] = useState("");
+  const [dirtyBlogKeys, setDirtyBlogKeys] = useState<Record<string, boolean>>({});
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -156,6 +223,132 @@ export default function AdminAntigravityWindow() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, sending]);
 
+  const ensureBlogLoaded = async (key: string, art: ArtifactCard): Promise<BlogEditState | null> => {
+    if (blogDrafts[key]) return blogDrafts[key];
+    if (art.contentMd && art.contentMd.length > 0) {
+      const initial: BlogEditState = {
+        title: art.title,
+        slug: art.slug || "",
+        authorName: art.authorName || "Lado Organics Farm",
+        excerpt: art.preview || "",
+        seoTitle: art.seoTitle || art.title,
+        seoDescription: art.seoDescription || art.preview || "",
+        contentMd: art.contentMd,
+        faqs: Array.isArray(art.faqs) ? art.faqs : [],
+      };
+      setBlogDrafts((prev) => ({ ...prev, [key]: initial }));
+      return initial;
+    }
+    if (!art.blogId) return null;
+    setLoadingDraftKey(key);
+    try {
+      const res = await fetch(`/api/admin/blogs?id=${encodeURIComponent(art.blogId)}`, {
+        headers: { "x-admin-token": token },
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.post) throw new Error(json.error || "Could not load full blog draft.");
+      const p = json.post;
+      const loaded: BlogEditState = {
+        title: String(p.title || art.title),
+        slug: String(p.slug || ""),
+        authorName: String(p.author_name || "Lado Organics Farm"),
+        excerpt: String(p.excerpt || ""),
+        seoTitle: String(p.seo_title || p.title || ""),
+        seoDescription: String(p.seo_description || p.excerpt || ""),
+        contentMd: String(p.content_md || ""),
+        faqs: Array.isArray(p.faq_json) ? (p.faq_json as FaqItem[]) : [],
+      };
+      setBlogDrafts((prev) => ({ ...prev, [key]: loaded }));
+      return loaded;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load full blog draft.");
+      return null;
+    } finally {
+      setLoadingDraftKey("");
+    }
+  };
+
+  const togglePanel = async (key: string, art: ArtifactCard, target: "read" | "edit") => {
+    setError("");
+    const current = panelMode[key] || "closed";
+    if (current === target) {
+      setPanelMode((prev) => ({ ...prev, [key]: "closed" }));
+      return;
+    }
+    if (art.kind === "blog") {
+      await ensureBlogLoaded(key, art);
+    }
+    setPanelMode((prev) => ({ ...prev, [key]: target }));
+  };
+
+  const updateBlogDraft = (key: string, patch: Partial<BlogEditState>) => {
+    setBlogDrafts((prev) => {
+      const base = prev[key];
+      if (!base) return prev;
+      return { ...prev, [key]: { ...base, ...patch } };
+    });
+    setDirtyBlogKeys((prev) => ({ ...prev, [key]: true }));
+  };
+
+  const saveBlogDraft = async (
+    key: string,
+    blogId: string,
+    publishDirectly = false,
+    draftOverride?: BlogEditState
+  ): Promise<string | null> => {
+    const draft = draftOverride || blogDrafts[key];
+    if (!draft) return null;
+    setActingKey(key);
+    setError("");
+    setNotice("");
+    try {
+      const cleanBody = sanitizeKeepLadoLinks(draft.contentMd);
+      const res = await fetch("/api/admin/blogs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify({
+          id: blogId,
+          title: draft.title,
+          slug: draft.slug,
+          author_name: draft.authorName,
+          excerpt: draft.excerpt,
+          seo_title: draft.seoTitle,
+          seo_description: draft.seoDescription,
+          content_md: cleanBody,
+          faq_json: draft.faqs.filter((f) => f.q.trim() && f.a.trim()),
+          ...(publishDirectly ? { status: "published" } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not save blog changes.");
+      const saved = json.post;
+      setBlogDrafts((prev) => ({
+        ...prev,
+        [key]: {
+          ...draft,
+          slug: String(saved.slug || draft.slug),
+          contentMd: String(saved.content_md || cleanBody),
+        },
+      }));
+      setDirtyBlogKeys((prev) => ({ ...prev, [key]: false }));
+      if (publishDirectly) {
+        const liveUrl = json.url || `/blog/${saved.slug}`;
+        setPublishedMap((prev) => ({ ...prev, [key]: liveUrl }));
+        setPanelMode((prev) => ({ ...prev, [key]: "closed" }));
+        setNotice(`Blog saved & published live at ${liveUrl}.`);
+        return liveUrl;
+      }
+      setNotice("Blog changes saved (only ladoorganics.in links kept clickable).");
+      return json.url || `/blog/${saved.slug}`;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Save failed.");
+      return null;
+    } finally {
+      setActingKey("");
+    }
+  };
+
   const sendMessage = async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text || sending || !token) return;
@@ -196,18 +389,32 @@ export default function AdminAntigravityWindow() {
     }
   };
 
-  const publishBlog = async (key: string, runId: string, blogId: string) => {
+  const publishBlog = async (key: string, art: ArtifactCard) => {
+    if (!art.blogId) return;
+    // Save any unsaved inline edits BEFORE publishing live!
+    if (dirtyBlogKeys[key] && blogDrafts[key]) {
+      const savedUrl = await saveBlogDraft(key, art.blogId, !art.runId);
+      if (!savedUrl) return;
+      if (!art.runId) return;
+    }
+    if (!art.runId) {
+      const loaded = await ensureBlogLoaded(key, art);
+      if (!loaded) return;
+      await saveBlogDraft(key, art.blogId, true, loaded);
+      return;
+    }
     setActingKey(key);
     setError("");
     try {
       const res = await fetch("/api/admin/ai/execute", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-admin-token": token },
-        body: JSON.stringify({ action: "publish_blog", runId, blogId }),
+        body: JSON.stringify({ action: "publish_blog", runId: art.runId, blogId: art.blogId }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to publish blog.");
       setPublishedMap((prev) => ({ ...prev, [key]: json.url || "/blog" }));
+      setPanelMode((prev) => ({ ...prev, [key]: "closed" }));
       setNotice("Blog published live.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Publish failed.");
@@ -216,18 +423,65 @@ export default function AdminAntigravityWindow() {
     }
   };
 
-  const publishCommunity = async (key: string, runId: string, content: string) => {
+  const saveMemberCommunityEdit = async (key: string, communityPostId: string, content: string, authorName?: string) => {
     setActingKey(key);
     setError("");
     try {
+      const cleanContent = sanitizeKeepLadoLinks(content);
+      const res = await fetch("/api/admin/community", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify({ action: "edit_post", id: communityPostId, content: cleanContent, authorName }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to save community post.");
+      setEditedText((prev) => ({ ...prev, [key]: cleanContent }));
+      setNotice("Community post saved (only ladoorganics.in links kept clickable).");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Save failed.");
+    } finally {
+      setActingKey("");
+    }
+  };
+
+  const publishCommunity = async (key: string, art: ArtifactCard, content: string) => {
+    const safeContent = sanitizeKeepLadoLinks(content);
+    setActingKey(key);
+    setError("");
+    try {
+      if (art.communityPostId && !art.runId) {
+        // Pending member community post: save edits first, then approve.
+        const editRes = await fetch("/api/admin/community", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-token": token },
+          body: JSON.stringify({ action: "edit_post", id: art.communityPostId, content: safeContent }),
+        });
+        if (!editRes.ok) {
+          const ej = await editRes.json().catch(() => ({}));
+          throw new Error(ej.error || "Failed to save edited post.");
+        }
+        const appRes = await fetch("/api/admin/community", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-token": token },
+          body: JSON.stringify({ action: "approve_post", id: art.communityPostId }),
+        });
+        const aj = await appRes.json();
+        if (!appRes.ok) throw new Error(aj.error || "Failed to approve post.");
+        setPublishedMap((prev) => ({ ...prev, [key]: "/community" }));
+        setPanelMode((prev) => ({ ...prev, [key]: "closed" }));
+        setNotice("Community post approved & published live.");
+        return;
+      }
+      if (!art.runId) return;
       const res = await fetch("/api/admin/ai/execute", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-admin-token": token },
-        body: JSON.stringify({ action: "publish_community", runId, content }),
+        body: JSON.stringify({ action: "publish_community", runId: art.runId, content: safeContent }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to publish community post.");
       setPublishedMap((prev) => ({ ...prev, [key]: json.url || "/community" }));
+      setPanelMode((prev) => ({ ...prev, [key]: "closed" }));
       setNotice("Community post published live as Admin Post.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Publish failed.");
@@ -256,18 +510,31 @@ export default function AdminAntigravityWindow() {
     }
   };
 
-  const humanize = async (key: string, rawText: string, kind: "blog" | "community") => {
+  const humanize = async (key: string, art: ArtifactCard, rawText: string) => {
     setActingKey(key);
     setError("");
     try {
+      const kind = art.kind === "blog" ? "blog" : "community";
+      let sourceText = rawText;
+      if (kind === "blog") {
+        const loaded = await ensureBlogLoaded(key, art);
+        if (loaded?.contentMd) sourceText = loaded.contentMd;
+      }
       const res = await fetch("/api/admin/ai/execute", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-admin-token": token },
-        body: JSON.stringify({ action: "humanize_draft", text: rawText, kind }),
+        body: JSON.stringify({ action: "humanize_draft", text: sourceText, kind }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Rewrite failed.");
-      setEditedText((prev) => ({ ...prev, [key]: String(json.text || rawText) }));
+      const nextText = sanitizeKeepLadoLinks(String(json.text || sourceText));
+      if (kind === "blog") {
+        updateBlogDraft(key, { contentMd: nextText });
+        setPanelMode((prev) => ({ ...prev, [key]: "edit" }));
+      } else {
+        setEditedText((prev) => ({ ...prev, [key]: nextText }));
+        setPanelMode((prev) => ({ ...prev, [key]: "edit" }));
+      }
       setNotice(`Rewritten — human voice score ${json.voiceAudit?.score ?? 0}/100.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Rewrite failed.");
@@ -368,7 +635,7 @@ export default function AdminAntigravityWindow() {
         </div>
       )}
 
-      {/* On-demand Learning & Upgrades drawer (0 extra SQL queries until clicked!) */}
+      {/* On-demand Learning & Upgrades drawer */}
       {showLearning && (
         <div className="mt-3 max-h-[60vh] overflow-y-auto rounded-xl">
           <AdminAILearningPanel defaultTab="upgrades" isOwner={isOwner} />
@@ -384,7 +651,7 @@ export default function AdminAntigravityWindow() {
             <div>
               <h2 className="text-xl font-semibold tracking-tight">What should we get done today?</h2>
               <p className="mt-1.5 text-xs opacity-60 max-w-md">
-                Ask anything about your farm, orders, or stock — or tell me to research and draft blogs, social captions, or community posts. I decide the tools and engine automatically.
+                Ask anything about your farm, orders, or stock — or tell me to research and draft blogs, social captions, or community posts. You can read and edit every approval before publishing.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2 max-w-2xl">
@@ -458,16 +725,42 @@ export default function AdminAntigravityWindow() {
                       const liveUrl = publishedMap[key];
                       const isDismissed = Boolean(dismissedMap[key]);
                       const currentPreview = editedText[key] ?? art.preview;
+                      const currentPanel = panelMode[key] || "closed";
+                      const blogDraft = blogDrafts[key];
+                      const isBlogDirty = Boolean(dirtyBlogKeys[key]);
+
                       if (isDismissed) return null;
+
+                      const commAudit =
+                        art.kind === "community" && currentPanel === "edit"
+                          ? auditSeoAndLinks({ content: currentPreview, kind: "community" })
+                          : null;
+                      const blogAudit =
+                        art.kind === "blog" && blogDraft && currentPanel === "edit"
+                          ? auditSeoAndLinks({
+                              title: blogDraft.title,
+                              excerpt: blogDraft.excerpt,
+                              seoTitle: blogDraft.seoTitle,
+                              seoDescription: blogDraft.seoDescription,
+                              content: blogDraft.contentMd,
+                              kind: "blog",
+                            })
+                          : null;
+
                       return (
                         <article
                           key={key}
-                          className="rounded-xl border border-[var(--ide-line)] bg-black/20 p-3.5 text-xs space-y-2"
+                          className="rounded-xl border border-[var(--ide-line)] bg-black/20 p-3.5 text-xs space-y-2.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <strong className="text-sm">{art.title}</strong>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <strong className="text-sm">{blogDraft?.title || art.title}</strong>
                               {art.meta && <span className="opacity-55">· {art.meta}</span>}
+                              {isBlogDirty && (
+                                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                                  Unsaved edits
+                                </span>
+                              )}
                             </div>
                             {art.voiceScore !== undefined && (
                               <span
@@ -481,9 +774,310 @@ export default function AdminAntigravityWindow() {
                               </span>
                             )}
                           </div>
-                          <p className="whitespace-pre-line opacity-80 leading-relaxed line-clamp-5">
-                            {currentPreview}
-                          </p>
+
+                          {/* Compact summary when panel closed */}
+                          {currentPanel === "closed" && (
+                            <p className="whitespace-pre-line opacity-80 leading-relaxed line-clamp-4">
+                              {art.kind === "blog" ? (blogDraft?.excerpt || currentPreview) : (
+                                <LadoLinkedText
+                                  text={currentPreview}
+                                  linkClassName="font-semibold text-emerald-300 underline decoration-amber-300/60 underline-offset-2"
+                                />
+                              )}
+                            </p>
+                          )}
+
+                          {/* Full Read View */}
+                          {currentPanel === "read" && (
+                            <div className="max-h-[55vh] overflow-y-auto rounded-lg border border-[var(--ide-line)] bg-black/30 p-4 space-y-2">
+                              {loadingDraftKey === key ? (
+                                <p className="opacity-65">Loading full draft…</p>
+                              ) : art.kind === "blog" && blogDraft ? (
+                                <>
+                                  <p className="text-[10px] uppercase tracking-wider text-amber-200/80">
+                                    SEO Title: {blogDraft.seoTitle || blogDraft.title} · /blog/{blogDraft.slug}
+                                  </p>
+                                  {blogDraft.seoDescription && (
+                                    <p className="text-[11px] opacity-70 italic">{blogDraft.seoDescription}</p>
+                                  )}
+                                  <div className="border-t border-[var(--ide-line)] pt-2">
+                                    {renderMarkdownPreview(blogDraft.contentMd)}
+                                  </div>
+                                  {blogDraft.faqs.length > 0 && (
+                                    <div className="border-t border-[var(--ide-line)] pt-3 space-y-1.5">
+                                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">FAQs</p>
+                                      {blogDraft.faqs.map((f, fi) => (
+                                        <div key={fi} className="rounded-lg bg-white/5 p-2">
+                                          <p className="font-semibold">{f.q}</p>
+                                          <p className="mt-0.5 opacity-80">{f.a}</p>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <p className="whitespace-pre-line text-xs leading-6">
+                                  <LadoLinkedText
+                                    text={currentPreview}
+                                    linkClassName="font-semibold text-emerald-300 underline decoration-amber-300/60 underline-offset-2"
+                                  />
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Inline Blog Editor with SEO + Lado-Only Links */}
+                          {currentPanel === "edit" && art.kind === "blog" && (
+                            <div className="rounded-lg border border-amber-400/30 bg-black/30 p-3.5 space-y-3">
+                              {loadingDraftKey === key || !blogDraft ? (
+                                <p className="opacity-65">Loading blog editor…</p>
+                              ) : (
+                                <>
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                                      Edit Blog Draft Before Publishing
+                                    </span>
+                                    {blogAudit && (
+                                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                                        SEO {blogAudit.score}/100 · {blogAudit.internalLinks.length} Lado link(s)
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <label className="block text-[11px] opacity-85">
+                                    Title
+                                    <input
+                                      value={blogDraft.title}
+                                      onChange={(e) => updateBlogDraft(key, { title: e.target.value })}
+                                      className="mt-1 w-full rounded-lg border border-[var(--ide-line)] bg-black/40 px-2.5 py-1.5 text-xs"
+                                    />
+                                  </label>
+
+                                  <div className="grid gap-2 sm:grid-cols-2">
+                                    <label className="block text-[11px] opacity-85">
+                                      SEO Title ({blogDraft.seoTitle.length}/65)
+                                      <input
+                                        value={blogDraft.seoTitle}
+                                        onChange={(e) => updateBlogDraft(key, { seoTitle: e.target.value })}
+                                        className="mt-1 w-full rounded-lg border border-[var(--ide-line)] bg-black/40 px-2.5 py-1.5 text-xs"
+                                      />
+                                    </label>
+                                    <label className="block text-[11px] opacity-85">
+                                      SEO Description ({blogDraft.seoDescription.length}/160)
+                                      <input
+                                        value={blogDraft.seoDescription}
+                                        onChange={(e) => updateBlogDraft(key, { seoDescription: e.target.value })}
+                                        className="mt-1 w-full rounded-lg border border-[var(--ide-line)] bg-black/40 px-2.5 py-1.5 text-xs"
+                                      />
+                                    </label>
+                                  </div>
+
+                                  <label className="block text-[11px] opacity-85">
+                                    Excerpt
+                                    <textarea
+                                      rows={2}
+                                      value={blogDraft.excerpt}
+                                      onChange={(e) => updateBlogDraft(key, { excerpt: e.target.value })}
+                                      className="mt-1 w-full rounded-lg border border-[var(--ide-line)] bg-black/40 px-2.5 py-1.5 text-xs"
+                                    />
+                                  </label>
+
+                                  {/* Lado-Only Internal Links */}
+                                  <div className="space-y-1.5 rounded-lg border border-[var(--ide-line)] bg-white/5 p-2.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                                        Insert Lado Links Only (external links stripped)
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateBlogDraft(key, {
+                                            contentMd: sanitizeKeepLadoLinks(autoInsertLadoLinks(blogDraft.contentMd, 5)),
+                                          })
+                                        }
+                                        className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                                      >
+                                        Auto-Link Lado Pages
+                                      </button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-1">
+                                      {LADO_INTERNAL_DESTINATIONS.slice(0, 10).map((d) => (
+                                        <button
+                                          key={d.href}
+                                          type="button"
+                                          onClick={() =>
+                                            updateBlogDraft(key, {
+                                              contentMd: `${blogDraft.contentMd.trimEnd()} [${d.label}](${d.href})`,
+                                            })
+                                          }
+                                          className="rounded-full border border-[var(--ide-line)] px-2 py-0.5 text-[10px] hover:border-amber-300/60"
+                                        >
+                                          + {d.shortLabel}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  <label className="block text-[11px] opacity-85">
+                                    Full Article Content (Markdown)
+                                    <textarea
+                                      rows={12}
+                                      value={blogDraft.contentMd}
+                                      onChange={(e) => updateBlogDraft(key, { contentMd: e.target.value })}
+                                      className="mt-1 w-full rounded-lg border border-[var(--ide-line)] bg-black/40 p-2.5 font-mono text-[11px] leading-5"
+                                    />
+                                  </label>
+
+                                  {blogAudit && blogAudit.suggestedKeywords.length > 0 && (
+                                    <div className="space-y-1">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider opacity-65">
+                                        Click to add SEO words:
+                                      </span>
+                                      <div className="flex flex-wrap gap-1">
+                                        {blogAudit.suggestedKeywords.map((kw) => (
+                                          <button
+                                            key={kw}
+                                            type="button"
+                                            onClick={() =>
+                                              updateBlogDraft(key, {
+                                                contentMd: `${blogDraft.contentMd.trimEnd()} ${kw}`,
+                                              })
+                                            }
+                                            className="rounded-full border border-[var(--ide-line)] px-2 py-0.5 text-[10px] hover:border-emerald-300/60"
+                                          >
+                                            + {kw}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                                    {art.blogId && (
+                                      <button
+                                        type="button"
+                                        disabled={actingKey === key}
+                                        onClick={() => void saveBlogDraft(key, art.blogId!)}
+                                        className="admin-btn-secondary"
+                                      >
+                                        {actingKey === key ? "Saving…" : "Save Draft"}
+                                      </button>
+                                    )}
+                                    {art.blogId && (
+                                      <Link
+                                        href={`/admin/blogs?edit=${encodeURIComponent(art.blogId)}`}
+                                        className="text-[11px] underline opacity-80 hover:opacity-100"
+                                      >
+                                        Open Full SEO Studio ↗
+                                      </Link>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Inline Community Post Editor with SEO + Lado-Only Links */}
+                          {currentPanel === "edit" && art.kind === "community" && (
+                            <div className="rounded-lg border border-amber-400/30 bg-black/30 p-3.5 space-y-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                                  Edit Community Post ({currentPreview.length}/1500)
+                                </span>
+                                {commAudit && (
+                                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                                    SEO {commAudit.score}/100 · {commAudit.internalLinks.length} Lado link(s)
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="space-y-1.5 rounded-lg border border-[var(--ide-line)] bg-white/5 p-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                                    Insert Lado Links Only
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditedText((prev) => ({
+                                        ...prev,
+                                        [key]: sanitizeKeepLadoLinks(autoInsertLadoLinks(currentPreview, 3)),
+                                      }))
+                                    }
+                                    className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200"
+                                  >
+                                    Auto-Link Lado Pages
+                                  </button>
+                                </div>
+                                <div className="flex flex-wrap gap-1">
+                                  {LADO_INTERNAL_DESTINATIONS.slice(0, 10).map((d) => (
+                                    <button
+                                      key={d.href}
+                                      type="button"
+                                      onClick={() =>
+                                        setEditedText((prev) => ({
+                                          ...prev,
+                                          [key]: `${currentPreview.trimEnd()} [${d.label}](${d.href})`,
+                                        }))
+                                      }
+                                      className="rounded-full border border-[var(--ide-line)] px-2 py-0.5 text-[10px] hover:border-amber-300/60"
+                                    >
+                                      + {d.shortLabel}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <textarea
+                                rows={6}
+                                maxLength={1500}
+                                value={currentPreview}
+                                onChange={(e) => setEditedText((prev) => ({ ...prev, [key]: e.target.value }))}
+                                className="w-full rounded-lg border border-[var(--ide-line)] bg-black/40 p-2.5 text-xs leading-5"
+                              />
+
+                              {commAudit && commAudit.suggestedKeywords.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {commAudit.suggestedKeywords.map((kw) => (
+                                    <button
+                                      key={kw}
+                                      type="button"
+                                      onClick={() =>
+                                        setEditedText((prev) => ({
+                                          ...prev,
+                                          [key]: `${currentPreview.trimEnd()} ${kw}`,
+                                        }))
+                                      }
+                                      className="rounded-full border border-[var(--ide-line)] px-2 py-0.5 text-[10px] hover:border-emerald-300/60"
+                                    >
+                                      + {kw}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+
+                              <div className="rounded-lg bg-white/5 p-2 text-[11px]">
+                                <span className="opacity-55 block mb-1">Live preview:</span>
+                                <LadoLinkedText
+                                  text={currentPreview}
+                                  linkClassName="font-semibold text-emerald-300 underline decoration-amber-300/60 underline-offset-2"
+                                />
+                              </div>
+
+                              {art.communityPostId && !art.runId && (
+                                <button
+                                  type="button"
+                                  disabled={actingKey === key}
+                                  onClick={() => void saveMemberCommunityEdit(key, art.communityPostId!, currentPreview, art.authorName)}
+                                  className="admin-btn-secondary"
+                                >
+                                  Save Changes
+                                </button>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Action Buttons */}
                           <div className="flex flex-wrap items-center gap-2 pt-1">
                             {liveUrl ? (
                               <Link href={liveUrl} target="_blank" className="admin-btn-primary">
@@ -495,31 +1089,49 @@ export default function AdminAntigravityWindow() {
                               </Link>
                             ) : (
                               <>
-                                {isOwner && art.kind === "blog" && art.runId && art.blogId && (
+                                {(art.kind === "blog" || art.kind === "community") && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => void togglePanel(key, art, "read")}
+                                      className={currentPanel === "read" ? "admin-btn-primary" : "admin-btn-secondary"}
+                                    >
+                                      {currentPanel === "read" ? "Hide Reader" : "Read Full"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void togglePanel(key, art, "edit")}
+                                      className={currentPanel === "edit" ? "admin-btn-primary" : "admin-btn-secondary"}
+                                    >
+                                      {currentPanel === "edit" ? "Close Editor" : "Edit & SEO"}
+                                    </button>
+                                  </>
+                                )}
+                                {isOwner && art.kind === "blog" && art.blogId && (
                                   <button
                                     type="button"
                                     disabled={actingKey === key}
-                                    onClick={() => void publishBlog(key, art.runId!, art.blogId!)}
+                                    onClick={() => void publishBlog(key, art)}
                                     className="admin-btn-primary"
                                   >
-                                    {actingKey === key ? "Publishing…" : "Publish to /blog"}
+                                    {actingKey === key ? "Publishing…" : isBlogDirty ? "Save & Publish to /blog" : "Publish to /blog"}
                                   </button>
                                 )}
-                                {isOwner && art.kind === "community" && art.runId && (
+                                {isOwner && art.kind === "community" && (art.runId || art.communityPostId) && (
                                   <button
                                     type="button"
                                     disabled={actingKey === key}
-                                    onClick={() => void publishCommunity(key, art.runId!, currentPreview)}
+                                    onClick={() => void publishCommunity(key, art, currentPreview)}
                                     className="admin-btn-primary"
                                   >
-                                    {actingKey === key ? "Publishing…" : "Publish to /community"}
+                                    {actingKey === key ? "Publishing…" : art.communityPostId && !art.runId ? "Approve & Publish" : "Publish to /community"}
                                   </button>
                                 )}
                                 {isOwner && (art.kind === "community" || art.kind === "blog") && (
                                   <button
                                     type="button"
                                     disabled={actingKey === key}
-                                    onClick={() => void humanize(key, currentPreview, art.kind === "blog" ? "blog" : "community")}
+                                    onClick={() => void humanize(key, art, currentPreview)}
                                     className="admin-btn-secondary"
                                   >
                                     Make more human
@@ -538,7 +1150,7 @@ export default function AdminAntigravityWindow() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    void navigator.clipboard?.writeText(currentPreview);
+                                    void navigator.clipboard?.writeText(art.kind === "blog" && blogDraft ? blogDraft.contentMd : currentPreview);
                                     setNotice("Copied to clipboard.");
                                   }}
                                   className="admin-btn-secondary"
@@ -600,16 +1212,15 @@ export default function AdminAntigravityWindow() {
               void sendMessage();
             }
           }}
-          placeholder="Ask anything or assign any task… (Enter to send, Shift+Enter for new line)"
-          className="min-h-[38px] max-h-36 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:opacity-45"
+          placeholder="Ask anything or give a task (Enter to send)…"
+          className="max-h-36 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:opacity-45"
         />
         <button
           type="submit"
-          disabled={sending || input.trim().length < 2}
-          aria-label="Send message"
-          className="admin-btn-primary h-9 shrink-0 rounded-xl px-4 disabled:opacity-35"
+          disabled={sending || input.trim().length < 2 || !token}
+          className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-emerald-950 transition hover:bg-emerald-400 disabled:opacity-40"
         >
-          {sending ? "…" : "Send ↑"}
+          {sending ? "…" : "Send"}
         </button>
       </form>
     </div>
