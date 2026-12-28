@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const workerSrc = readFileSync("src/app/api/internal/agents/process/route.ts", "utf8");
 const monitorSrc = readFileSync("src/app/api/internal/central-ai/monitor/route.ts", "utf8");
 const consoleSrc = readFileSync("src/components/AdminAgentConsole.tsx", "utf8");
+const routeSrc = readFileSync("src/app/api/admin/agents/route.ts", "utf8");
 const wfSql = readFileSync("db/migrations/051_default_automation_workflows.sql", "utf8");
 
 assert.doesNotMatch(workerSrc, /product_variant_id/, "inventory-manager must not reference nonexistent oi.product_variant_id");
