@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
     const [agents, tasks, approvals, activity] = await Promise.all([
       db.query("SELECT agent_key,name,description,agent_type,domain,risk_level,enabled,runtime_ready,last_heartbeat_at,updated_at FROM lado_agents ORDER BY CASE WHEN agent_type='central' THEN 0 ELSE 1 END,name"),
       db.query("SELECT id::text,assigned_agent_key,title,instruction,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 30"),
-      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action='execute_task' ORDER BY a.created_at ASC LIMIT 30"),
+      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action IN ('execute_task','use_ai_tokens') ORDER BY a.created_at ASC LIMIT 30"),
       db.query("SELECT id,agent_key,event_type,summary,actor,created_at FROM lado_agent_activity ORDER BY created_at DESC LIMIT 30"),
     ]);
     const rows = agents.rows as Array<{ enabled: boolean; runtime_ready: boolean }>;
@@ -168,9 +168,12 @@ export async function POST(req: NextRequest) {
         }
         if (useLocalGemma && actor.role === "owner") {
           await client.query(
-            `INSERT INTO public.local_ai_jobs(job_kind, agent_task_id, mode, provider_used, prompt, status, created_by)
-             VALUES('agent_task', $1::uuid, 'agent_draft', 'local_gemma', $2, 'queued', $3)`,
-            [task.id, `${title}\n\n${instruction}`, actor.email],
+            "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'use_ai_tokens','low',$2)",
+            [task.id, actor.email],
+          );
+          await client.query(
+            "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested','Owner approval requested before Local Gemma model use. No model job has been queued.',$3::jsonb,$4)",
+            [agentKey, task.id, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: false }), actor.email],
           );
         }
         await client.query(
@@ -223,10 +226,26 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "This approval is no longer pending." }, { status: 409, headers });
         }
         const taskId = approval.rows[0].task_id as string;
+        const requestedAction = String(approval.rows[0].requested_action || "");
         await client.query(
           "UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note=$4,reviewed_at=NOW() WHERE id=$1::uuid",
           [approvalId, decision, actor.email, note || null],
         );
+        if (decision === "approved" && requestedAction === "use_ai_tokens") {
+          const task = await client.query(
+            "SELECT title,instruction FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE",
+            [taskId],
+          );
+          if (!task.rows[0]) throw new Error("The task for this AI permission no longer exists.");
+          await client.query(
+            "INSERT INTO public.local_ai_jobs(job_kind,agent_task_id,mode,provider_used,prompt,status,created_by) SELECT 'agent_task',$1::uuid,'agent_draft','local_gemma',$2,'queued',$3 WHERE NOT EXISTS (SELECT 1 FROM public.local_ai_jobs WHERE agent_task_id=$1::uuid AND provider_used='local_gemma' AND status IN ('queued','running','completed'))",
+            [taskId, String(task.rows[0].title) + "\n\n" + String(task.rows[0].instruction), actor.email],
+          );
+          await client.query(
+            "INSERT INTO lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'ai.permission_approved','Owner approved Local Gemma use; the local model job is now queued. No cloud AI provider is called.',$2::jsonb,$3)",
+            [taskId, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: true }), actor.email],
+          );
+        }
         await client.query(
           // Stopping to ask for AI permission used up an attempt without calling the provider.
           "UPDATE lado_agent_tasks SET status=$2,attempts=CASE WHEN $3::boolean THEN 0 ELSE attempts END,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
@@ -234,7 +253,7 @@ export async function POST(req: NextRequest) {
         );
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
-          [taskId, "approval." + decision, "Task " + decision + " by the owner in Agent Control. No external AI provider is called.", actor.email],
+          [taskId, "approval." + decision, "(requestedAction === \"use_ai_tokens\" ? \"Local AI model permission \" : \"Task execution \") + decision + \" by the owner in Agent Control. No cloud AI provider is called.", actor.email],
         );
         await client.query("COMMIT");
         const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
