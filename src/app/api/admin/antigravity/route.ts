@@ -462,6 +462,7 @@ export async function POST(req: NextRequest) {
       for (const b of live.slice(0, 3)) {
         artifacts.push({ kind: "link", title: b.title, preview: b.excerpt || "Published live on ladoorganics.in", href: `/blog/${b.slug}`, meta: "Live Blog" });
       }
+      artifacts.push({ kind: "link", title: "Open Blogs & SEO Studio", preview: "Read, edit, optimize Google SEO words, and insert ladoorganics.in links.", href: "/admin/blogs", meta: "Editor" });
       artifacts.push(...buildPendingArtifactCards(ctx).filter((c) => c.kind === "blog"));
     } else if (asksApprovalsOrBrief) {
       steps.push({ label: "Checked all approval & work queues", detail: `${pending.awaitingApprovals} approval(s), ${pending.queuedRuns} stale run(s)`, status: "done" });

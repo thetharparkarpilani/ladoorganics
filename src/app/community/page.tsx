@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isExternalAnchor, stripExternalUrls } from "@/lib/community-sanitize";
+import LadoLinkedText from "@/components/LadoLinkedText";
 import {
   COMMUNITY_IMAGE_MAX_BYTES,
   COMMUNITY_IMAGE_MAX_WIDTH,
@@ -437,7 +438,7 @@ export default function CommunityPage() {
                     Share with the Community
                   </h2>
                   <span className="rounded-full bg-[#edf5ef] px-3 py-1 text-[11px] font-bold text-[#163a24]">
-                    1 compressed WebP photo (&lt;200KB) · No external URLs
+                    1 compressed WebP photo (&lt;200KB) · ladoorganics.in links only
                   </span>
                 </div>
 
@@ -597,7 +598,7 @@ export default function CommunityPage() {
                       )}
 
                       <p className="whitespace-pre-line text-sm leading-relaxed text-[#26382b]">
-                        {stripExternalUrls(post.content)}
+                        <LadoLinkedText text={post.content} />
                       </p>
 
                       {post.imageUrl && (
@@ -663,7 +664,7 @@ export default function CommunityPage() {
                               </span>
                             </div>
                             <p className="whitespace-pre-line leading-relaxed">
-                              {stripExternalUrls(comment.content)}
+                              <LadoLinkedText text={comment.content} />
                             </p>
                           </div>
                         ))}

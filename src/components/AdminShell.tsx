@@ -29,6 +29,7 @@ const navigation: NavItem[] = [
   { href: "/admin/orders", label: "Orders", icon: AdminIcon.orders, badgeKey: "openOrders", group: "Workspace" },
   { href: "/admin/inventory", label: "Products", icon: AdminIcon.inventory, badgeKey: "", group: "Workspace" },
   { href: "/admin/customers", label: "Customers", icon: AdminIcon.users, badgeKey: "", group: "Workspace" },
+  { href: "/admin/blogs", label: "Blogs & SEO", icon: AdminIcon.book, badgeKey: "", group: "Workspace" },
   { href: "/admin/community", label: "Community", icon: AdminIcon.message, badgeKey: "pendingCommunity", group: "Workspace" },
   { href: "/admin/support", label: "Support", icon: AdminIcon.support, badgeKey: "openTickets", group: "Workspace" },
   { href: "/admin/erp", label: "Farm ERP & Ledger", icon: AdminIcon.erp, badgeKey: "", group: "More tools", secondary: true },

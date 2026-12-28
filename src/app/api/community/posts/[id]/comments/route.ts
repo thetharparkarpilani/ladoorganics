@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { countExternalUrls, stripExternalUrls } from "@/lib/community-sanitize";
+import { countNonLadoExternalUrls, sanitizeKeepLadoLinks } from "@/lib/lado-internal-links";
 import { moderateCommunitySubmission } from "@/lib/community-moderation";
 import { isMissingCommunitySchemaError, isValidUuid, requireCommunityMember } from "@/lib/community-server";
 
@@ -30,8 +30,8 @@ export async function POST(
   }
 
   const rawContent = typeof body.content === "string" ? body.content.trim() : "";
-  const linksStrippedCount = countExternalUrls(rawContent);
-  const sanitizedContent = stripExternalUrls(rawContent);
+  const linksStrippedCount = countNonLadoExternalUrls(rawContent);
+  const sanitizedContent = sanitizeKeepLadoLinks(rawContent);
 
   if (!sanitizedContent || sanitizedContent.length > 600) {
     return NextResponse.json(
@@ -94,7 +94,7 @@ export async function POST(
         autoPublished: decision.status === "approved",
         heldForReview: decision.status === "pending",
         moderationNote: decision.moderationNote,
-        linksStripped: sanitizedContent !== rawContent,
+        linksStripped: linksStrippedCount > 0,
         commentsCount: Number(updated.rows[0]?.comments_count || 0),
         comment: {
           id: row.id,

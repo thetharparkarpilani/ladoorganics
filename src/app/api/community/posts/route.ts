@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { countExternalUrls, ownCommunityStoragePath, sanitizeCommunityImageUrl, stripExternalUrls } from "@/lib/community-sanitize";
+import { ownCommunityStoragePath, sanitizeCommunityImageUrl } from "@/lib/community-sanitize";
+import { countNonLadoExternalUrls, sanitizeKeepLadoLinks } from "@/lib/lado-internal-links";
 import { moderateCommunitySubmission } from "@/lib/community-moderation";
 import { isConfiguredOwnerEmail } from "@/lib/admin-auth";
 import { isMissingCommunitySchemaError, requireCommunityMember } from "@/lib/community-server";
@@ -131,7 +132,7 @@ export async function GET(req: NextRequest) {
             authorName: post.author_name,
             isAdminPost,
             isOfficialBrand,
-            content: stripExternalUrls(String(post.content || "")),
+            content: sanitizeKeepLadoLinks(String(post.content || "")),
             imageUrl: post.image_url,
             status: post.status || "approved",
             moderationNote: post.moderation_note,
@@ -142,7 +143,7 @@ export async function GET(req: NextRequest) {
             comments: (commentsByPost.get(post.id) || []).map((c) => ({
               id: c.id,
               authorName: c.author_name,
-              content: stripExternalUrls(String(c.content || "")),
+              content: sanitizeKeepLadoLinks(String(c.content || "")),
               status: c.status || "approved",
               createdAt: c.created_at,
             })),
@@ -189,8 +190,8 @@ export async function POST(req: NextRequest) {
   }
 
   const rawContent = typeof body.content === "string" ? body.content.trim() : "";
-  const linksStrippedCount = countExternalUrls(rawContent);
-  const sanitizedContent = stripExternalUrls(rawContent);
+  const linksStrippedCount = countNonLadoExternalUrls(rawContent);
+  const sanitizedContent = sanitizeKeepLadoLinks(rawContent);
 
   if (!sanitizedContent || sanitizedContent.length > 1500) {
     return NextResponse.json(
@@ -270,7 +271,7 @@ export async function POST(req: NextRequest) {
         autoPublished: decision.status === "approved",
         heldForReview: decision.status === "pending",
         moderationSource: decision.source,
-        linksStripped: sanitizedContent !== rawContent,
+        linksStripped: linksStrippedCount > 0,
         post: {
           id: row.id,
           authorName: row.author_name,

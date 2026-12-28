@@ -22,10 +22,10 @@ export default function AdminCommunityPage() {
         <p className="text-xs uppercase tracking-[.2em] text-[var(--terracotta)]">
           Lado Command · Walled Garden Steward
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-bold">Community Moderation</h1>
+        <h1 className="mt-2 font-serif text-3xl font-bold">Community Posts &amp; Moderation</h1>
         <p className="mt-2 text-sm opacity-70">
-          Review pending member posts, photos, and comments before they appear publicly, and purge
-          rejected uploads from Supabase Storage.
+          Open, read, edit, add SEO words and internal ladoorganics.in links, and moderate member
+          posts and replies. All external links are removed automatically.
         </p>
       </header>
       {token ? (

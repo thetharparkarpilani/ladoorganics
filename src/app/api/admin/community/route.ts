@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { stripExternalUrls } from "@/lib/community-sanitize";
+import { sanitizeKeepLadoLinks } from "@/lib/lado-internal-links";
 import {
   deleteCommunityStorageObject,
   isMissingCommunitySchemaError,
@@ -47,11 +48,11 @@ export async function GET(req: NextRequest) {
       {
         posts: postsResult.rows.map((row) => ({
           ...row,
-          content: stripExternalUrls(String(row.content || "")),
+          content: sanitizeKeepLadoLinks(String(row.content || "")),
         })),
         comments: commentsResult.rows.map((row) => ({
           ...row,
-          content: stripExternalUrls(String(row.content || "")),
+          content: sanitizeKeepLadoLinks(String(row.content || "")),
         })),
       },
       { headers: { "Cache-Control": "no-store" } }
@@ -98,6 +99,73 @@ export async function POST(req: NextRequest) {
   try {
     client = await db.getClient();
     await client.query("BEGIN");
+
+    if (action === "edit_post") {
+      const rawContent = typeof body.content === "string" ? body.content.trim() : "";
+      const sanitizedContent = sanitizeKeepLadoLinks(rawContent);
+      if (!sanitizedContent || sanitizedContent.length > 1500) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Post text must be between 1 and 1500 characters (external links are removed automatically)." },
+          { status: 400 }
+        );
+      }
+      const nextAuthor =
+        typeof body.authorName === "string" && body.authorName.trim()
+          ? stripExternalUrls(body.authorName.trim().slice(0, 80))
+          : null;
+      const updated = await client.query(
+        `UPDATE community_posts
+            SET content = $2,
+                author_name = COALESCE($3, author_name),
+                moderated_by = $4,
+                moderated_at = NOW()
+          WHERE id = $1::uuid
+        RETURNING id, author_name, content, status, moderation_note, likes_count, comments_count, created_at`,
+        [id, sanitizedContent, nextAuthor, actor.email]
+      );
+      if (!updated.rows[0]) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Post not found." }, { status: 404 });
+      }
+      await client.query(
+        "INSERT INTO audit_logs(action, entity_type, entity_id, metadata) VALUES('COMMUNITY_POST_EDITED','community_post',$1,$2::jsonb)",
+        [id, JSON.stringify({ editedBy: actor.email, length: sanitizedContent.length })]
+      );
+      await client.query("COMMIT");
+      return NextResponse.json({ ok: true, post: updated.rows[0] });
+    }
+
+    if (action === "edit_comment") {
+      const rawContent = typeof body.content === "string" ? body.content.trim() : "";
+      const sanitizedContent = sanitizeKeepLadoLinks(rawContent);
+      if (!sanitizedContent || sanitizedContent.length > 600) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Comment must be between 1 and 600 characters (external links are removed automatically)." },
+          { status: 400 }
+        );
+      }
+      const updated = await client.query(
+        `UPDATE community_post_comments
+            SET content = $2,
+                moderated_by = $3,
+                moderated_at = NOW()
+          WHERE id = $1::uuid
+        RETURNING id, post_id, author_name, content, status, created_at`,
+        [id, sanitizedContent, actor.email]
+      );
+      if (!updated.rows[0]) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Comment not found." }, { status: 404 });
+      }
+      await client.query(
+        "INSERT INTO audit_logs(action, entity_type, entity_id, metadata) VALUES('COMMUNITY_COMMENT_EDITED','community_comment',$1,$2::jsonb)",
+        [id, JSON.stringify({ editedBy: actor.email, length: sanitizedContent.length })]
+      );
+      await client.query("COMMIT");
+      return NextResponse.json({ ok: true, comment: updated.rows[0] });
+    }
 
     if (action === "approve_post") {
       const updated = await client.query(

@@ -26,6 +26,7 @@ const commands = [
   { href: "/admin/system", title: "System health and integrations", group: "System", keywords: "health infrastructure diagnostics integrations" },
   { href: "/admin/staff", title: "Staff access control", group: "System", keywords: "staff roles permissions" },
   { href: "/admin/content", title: "Website content studio", group: "System", keywords: "website pages content" },
+  { href: "/admin/blogs", title: "Blogs and SEO studio", group: "System", keywords: "blog article edit seo links publish" },
   { href: "/admin/community", title: "Community moderation", group: "System", keywords: "community posts moderation" },
 ];
 

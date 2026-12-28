@@ -5,6 +5,7 @@ import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getGeminiProviderStatus, isGeminiConfigured } from "@/lib/gemini";
 import { stripExternalUrls } from "@/lib/community-sanitize";
+import { sanitizeKeepLadoLinks } from "@/lib/lado-internal-links";
 import {
   checkBrandSafety,
   classifyExecutorIntent,
@@ -549,7 +550,7 @@ export async function POST(req: NextRequest) {
       const runId = clean(body?.runId, 40);
       if (!UUID_RE.test(runId)) return NextResponse.json({ error: "Valid run ID is required." }, { status: 400, headers });
       const rawContent = clean(body?.content, 1800);
-      const content = stripExternalUrls(rawContent);
+      const content = sanitizeKeepLadoLinks(rawContent);
       if (content.length < 10 || content.length > 1500) {
         return NextResponse.json({ error: "Community post content must be between 10 and 1,500 characters after removing external links." }, { status: 400, headers });
       }

@@ -3,6 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import {
+  LADO_INTERNAL_DESTINATIONS,
+  LADO_SEO_KEYWORDS,
+  normalizeToLadoRelativePath,
+  sanitizeKeepLadoLinks,
+} from "@/lib/lado-internal-links";
 
 export const dynamic = "force-dynamic";
 
@@ -50,9 +56,13 @@ export async function generateMetadata({
   const title = post.seo_title || post.title;
   const description = post.seo_description || post.excerpt;
   const url = `https://ladoorganics.in/blog/${post.slug}`;
+  const combined = `${title} ${description} ${post.content_md}`.toLowerCase();
+  const matchedKeywords = LADO_SEO_KEYWORDS.filter((kw) => combined.includes(kw.toLowerCase()));
+  const keywords = [...new Set(["Lado Organics", "Pilani", ...matchedKeywords])].slice(0, 14);
   return {
     title,
     description,
+    keywords,
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" } },
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
@@ -75,38 +85,49 @@ export async function generateMetadata({
 }
 
 function renderInlineSafe(text: string): ReactNode[] {
+  const safeText = sanitizeKeepLadoLinks(text);
   const nodes: ReactNode[] = [];
-  const tokenRe = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
+  const tokenRe = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/(?:www\.)?ladoorganics\.in(?:\/[^\s<>"'`)\]]*)?|(?:www\.)?ladoorganics\.in\/[^\s<>"'`)\]]*)/gi;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let key = 0;
-  while ((match = tokenRe.exec(text)) !== null) {
+  while ((match = tokenRe.exec(safeText)) !== null) {
     if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index));
+      nodes.push(safeText.slice(lastIndex, match.index));
     }
     if (match[1] && match[2]) {
-      const href = match[2].trim();
-      if (href.startsWith("/")) {
+      const safePath = normalizeToLadoRelativePath(match[2].trim());
+      if (safePath) {
         nodes.push(
-          <Link key={key++} href={href} className="font-medium text-[#14532d] underline underline-offset-2 hover:text-[#8a5e19]">
+          <Link key={key++} href={safePath} className="font-medium text-[#14532d] underline decoration-[#c9a66b] underline-offset-2 hover:text-[#8a5e19]">
             {match[1]}
           </Link>
         );
-      } else if (/^https?:\/\//i.test(href)) {
-        nodes.push(
-          <a key={key++} href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#14532d] underline underline-offset-2 hover:text-[#8a5e19]">
-            {match[1]}
-          </a>
-        );
       } else {
+        // External links are strictly non-clickable so readers remain on ladoorganics.in.
         nodes.push(match[1]);
       }
     } else if (match[3]) {
       nodes.push(<strong key={key++}>{match[3]}</strong>);
+    } else if (match[4]) {
+      const rawUrl = match[4].replace(/[.,!?;:]+$/, "");
+      const trailing = match[4].slice(rawUrl.length);
+      const safePath = normalizeToLadoRelativePath(rawUrl);
+      if (safePath) {
+        const dest = LADO_INTERNAL_DESTINATIONS.find((d) => d.href === safePath);
+        nodes.push(
+          <Link key={key++} href={safePath} className="font-medium text-[#14532d] underline decoration-[#c9a66b] underline-offset-2 hover:text-[#8a5e19]">
+            {dest ? dest.label : rawUrl.replace(/^https?:\/\//i, "")}
+          </Link>
+        );
+        if (trailing) nodes.push(trailing);
+      } else {
+        nodes.push(match[4]);
+      }
     }
     lastIndex = match.index + match[0].length;
   }
-  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+  if (lastIndex < safeText.length) nodes.push(safeText.slice(lastIndex));
   return nodes;
 }
 
@@ -180,6 +201,8 @@ export default async function BlogArticlePage({
   const articleUrl = `https://ladoorganics.in/blog/${post.slug}`;
   const wordCount = post.content_md.trim().split(/\s+/).filter(Boolean).length;
   const readMins = Math.max(1, Math.round(wordCount / 200));
+  const combinedLower = `${post.title} ${post.excerpt} ${post.content_md}`.toLowerCase();
+  const matchedKeywords = LADO_SEO_KEYWORDS.filter((kw) => combinedLower.includes(kw.toLowerCase()));
   const jsonLd: Array<Record<string, unknown>> = [
     {
       "@context": "https://schema.org",
@@ -189,6 +212,7 @@ export default async function BlogArticlePage({
       url: articleUrl,
       inLanguage: "en-IN",
       wordCount,
+      ...(matchedKeywords.length ? { keywords: matchedKeywords.join(", ") } : {}),
       image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
       mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
       author: { "@type": "Organization", name: post.author_name || "Lado Organics Farm" },
@@ -268,24 +292,39 @@ export default async function BlogArticlePage({
         {sources.length > 0 && (
           <section className="mt-10 border-t border-[#d8b45c]/30 pt-6">
             <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8a5e19]">
-              Research Sources
+              Research Notes
             </h2>
-            <ul className="mt-3 space-y-1.5 text-sm">
-              {sources.map((src, idx) => (
-                <li key={idx}>
-                  <a
-                    href={src.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#14532d] underline underline-offset-2 hover:text-[#8a5e19]"
-                  >
-                    {src.title || src.url} ↗
-                  </a>
-                </li>
-              ))}
+            <ul className="mt-3 space-y-1.5 text-sm text-[#3a4a3e]">
+              {sources.map((src, idx) => {
+                let host = "";
+                try { host = new URL(src.url).hostname.replace(/^www\./, ""); } catch { host = ""; }
+                return (
+                  <li key={idx}>
+                    {src.title || host || "Reference"}
+                    {host ? <span className="ml-1.5 text-xs text-[#6a776b]">({host})</span> : null}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
+
+        <section className="mt-10 border-t border-[#d8b45c]/30 pt-7">
+          <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8a5e19]">
+            Explore Lado Organics
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {LADO_INTERNAL_DESTINATIONS.slice(0, 10).map((dest) => (
+              <Link
+                key={dest.href}
+                href={dest.href}
+                className="rounded-full border border-[#d8b45c]/50 bg-[#fbf5e6] px-3.5 py-1.5 text-xs font-semibold text-[#123320] transition hover:border-[#14532d] hover:bg-[#edf5ef]"
+              >
+                {dest.label} →
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <section className="mt-12 rounded-3xl border border-[#d8b45c]/40 bg-[#0f2d1b] p-7 text-[#faf4e6] sm:p-8">
           <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#f4d47c]">
