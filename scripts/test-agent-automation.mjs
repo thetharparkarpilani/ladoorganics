@@ -16,4 +16,4 @@ assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat
 assert.match(consoleSrc, /View original instruction/, "agent console must expose the exact task instruction for review");
 assert.match(wfSql, /WHERE NOT EXISTS/, "default automation workflows migration must be idempotent");
 
-console.log("Agent automation contract checks passed (7/7).");
+console.log("Agent automation contract checks passed (9/9).");
