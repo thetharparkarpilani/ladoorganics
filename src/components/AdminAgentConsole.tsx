@@ -107,7 +107,7 @@ export default function AdminAgentConsole() {
   const [title, setTitle] = useState("");
   const [instruction, setInstruction] = useState("");
   const [agentKey, setAgentKey] = useState("central-manager");
-  const [useLocalGemma, setUseLocalGemma] = useState(true);
+  const [useLocalGemma, setUseLocalGemma] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [tab, setTab] = useState<"roster" | "tasks" | "activity">("roster");
 
@@ -265,7 +265,7 @@ export default function AdminAgentConsole() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 id="agent-approval-inbox" className="text-base font-semibold">Approval inbox · High-risk approvals ({data.approvals.length})</h2>
-                <p className="text-xs opacity-65">Safe read/draft tasks run automatically. Only money, pricing, live publishing, outreach, or code changes wait here.</p>
+                <p className="text-xs opacity-65">Review task execution and AI-model permissions separately. High-risk actions remain blocked until approved.</p>
               </div>
             </div>
             {data.approvals.length > 0 ? (
@@ -274,12 +274,12 @@ export default function AdminAgentConsole() {
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 py-3.5">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold">{item.title}</p>
-                      <p className="mt-0.5 text-xs opacity-60">{item.assigned_agent_key} · {item.risk_level} risk · {dateLabel(item.created_at)}</p>
+                      <p className="mt-0.5 text-xs opacity-60">{item.assigned_agent_key} · {item.requested_action === "use_ai_tokens" ? "AI model permission" : "Task execution"} · {item.risk_level} risk · {dateLabel(item.created_at)}</p>
                       <p className="mt-1.5 line-clamp-2 text-xs opacity-75">{item.instruction}</p>
                     </div>
                     {data.permissions.isOwner && (
                       <div className="flex shrink-0 gap-2">
-                        <button disabled={Boolean(busy)} onClick={() => void review(item.id, "approve")} className="admin-btn-primary">Approve &amp; Run</button>
+                        <button disabled={Boolean(busy)} onClick={() => void review(item.id, "approve")} className="admin-btn-primary">{item.requested_action === "use_ai_tokens" ? "Approve AI use" : "Approve &amp; Run"}</button>
                         <button disabled={Boolean(busy)} onClick={() => void review(item.id, "reject")} className="admin-btn-secondary">Reject</button>
                       </div>
                     )}
@@ -295,12 +295,12 @@ export default function AdminAgentConsole() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Assign a task</h2>
-                <p className="text-xs opacity-60">Read, audit, ERP recap, and deterministic draft tasks use zero AI tokens. High-risk work is queued for owner review.</p>
+                <p className="text-xs opacity-60">Read, audit, ERP recap, and deterministic draft tasks use zero AI tokens. Local Gemma is off by default and requires separate owner approval.</p>
               </div>
               {data.permissions.isOwner && (
                 <label className="flex items-center gap-2 text-xs opacity-85">
                   <input type="checkbox" checked={useLocalGemma} onChange={(e) => setUseLocalGemma(e.target.checked)} />
-                  <span>Optional Local Gemma enrichment (0 cloud tokens; local worker required)</span>
+                  <span>Request Local Gemma enrichment (approval required; local worker required)</span>
                 </label>
               )}
             </div>
