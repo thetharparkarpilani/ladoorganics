@@ -13,7 +13,7 @@ const starters = ["How many orders and how much revenue have we collected?", "Sh
 
 export default function AdminAIWorkspace() {
   const [workspaceTab, setWorkspaceTab] = useState<"executor" | "rules">("executor");
-  const [chatAiMode, setChatAiMode] = useState<"self_mind" | "local_gemma" | "gemini">("local_gemma");
+  const [chatAiMode, setChatAiMode] = useState<"self_mind" | "local_gemma" | "gemini">("self_mind");
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
