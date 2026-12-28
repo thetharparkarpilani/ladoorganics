@@ -429,9 +429,12 @@ export default function AdminAgentConsole() {
                         </details>
                       )}
                       {Boolean(task.result.recommendations?.length) && (
-                        <ul className="list-disc space-y-1 pl-4 opacity-80">
-                          {task.result.recommendations?.map((r) => <li key={r}>{r}</li>)}
-                        </ul>
+                        <div>
+                          <p className="mb-1 font-semibold">Recommendations</p>
+                          <ul className="list-disc space-y-1 pl-4 opacity-80">
+                            {task.result.recommendations?.map((r) => <li key={r}>{r}</li>)}
+                          </ul>
+                        </div>
                       )}
                       {task.result.draft && <p className="whitespace-pre-wrap opacity-85">{task.result.draft}</p>}
                       <p className="pt-1 text-[11px] opacity-50">
