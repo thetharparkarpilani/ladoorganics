@@ -255,14 +255,14 @@ export default function AdminAgentConsole() {
             ))}
           </section>
 
-          {data.approvals.length > 0 && (
-            <section className="admin-card border-amber-400/35 p-5">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-semibold">High-risk approvals ({data.approvals.length})</h2>
-                  <p className="text-xs opacity-65">Safe read/draft tasks run automatically. Only money, pricing, live publishing, outreach, or code changes wait here.</p>
-                </div>
+          <section aria-labelledby="agent-approval-inbox" className="admin-card border-amber-400/35 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 id="agent-approval-inbox" className="text-base font-semibold">Approval inbox · High-risk approvals ({data.approvals.length})</h2>
+                <p className="text-xs opacity-65">Safe read/draft tasks run automatically. Only money, pricing, live publishing, outreach, or code changes wait here.</p>
               </div>
+            </div>
+            {data.approvals.length > 0 ? (
               <div className="mt-4 divide-y divide-[var(--ide-line)]">
                 {data.approvals.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 py-3.5">
@@ -280,8 +280,10 @@ export default function AdminAgentConsole() {
                   </div>
                 ))}
               </div>
-            </section>
-          )}
+            ) : (
+              <p className="mt-4 rounded-lg border border-[var(--ide-line)] p-4 text-sm opacity-65">No tasks are waiting for owner approval.</p>
+            )}
+          </section>
 
           <form onSubmit={createTask} className="admin-card space-y-3 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
