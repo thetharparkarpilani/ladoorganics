@@ -257,7 +257,7 @@ export async function POST(req: NextRequest) {
       }
       responseText = autoExecute
         ? wantsLocalGemma
-          ? `Running now via **${definition.name}** (safe read/draft task — no approval needed). **Local Gemma** will also enrich the draft when your laptop worker is online.`
+          ? `Running now via **${definition.name}** (safe read/draft task — no approval needed). Local Gemma enrichment is waiting for a separate owner AI-permission approval.`
           : `Running now via **${definition.name}** (safe read/draft task — instant result will appear in the task queue).`
         : `Held for 1-click owner approval (${risk} risk) via **${definition.name}**. Review and approve below to run.`;
       metadata = { ...metadata, intent: "delegate_task", ai_mode: aiMode, agent_key: agentKey, task_id: taskId, task_title: title, approval_id: approvalId || undefined, risk_level: risk, approval_required: !autoExecute, auto_executed: autoExecute };
