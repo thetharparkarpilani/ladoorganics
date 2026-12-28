@@ -79,11 +79,15 @@ test("worker only bypasses per-task approval for explicit read-only allowlisted 
   assert.match(worker, /t\.assigned_agent_key=\$2 AND t\.title=\$3 AND t\.instruction=\$4 AND t\.input=\$5::jsonb/);
 });
 
-test("daily scheduler does not manufacture a synthetic owner approval", async () => {
+test("daily scheduler requests model permission without manufacturing task-execution approval", async () => {
   const scheduler = await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(scheduler, /INSERT INTO public\.lado_agent_approvals/);
-  assert.match(scheduler, /requires_approval,requested_by,input/);
+  assert.match(scheduler, /INSERT INTO public\.lado_agent_approvals\(task_id,requested_action,risk_level,requested_by\) VALUES\(\$1::uuid,'use_ai_tokens','low','system:daily-content-draft-schedule'\)/);
+  assert.doesNotMatch(scheduler, /VALUES\(\$1::uuid,'execute_task'/);
+  assert.match(scheduler, /model_permission_required:true/);
+  assert.match(scheduler, /ai_provider_called:false/);
   assert.match(scheduler, /external_actions_enabled:false/);
+  assert.match(scheduler, /Do not create or publish a blog record/);
+  assert.match(scheduler, /Do not publish to the Community page or any social platform/);
 });
 
 test("mission queue derives approval from the persisted owner-approval flag", async () => {
