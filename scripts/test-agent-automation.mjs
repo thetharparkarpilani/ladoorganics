@@ -15,5 +15,11 @@ assert.match(monitorSrc, /recoveryDispatchScheduled/, "monitor must self-heal st
 assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat_at");
 assert.match(consoleSrc, /View original instruction/, "agent console must expose the exact task instruction for review");
 assert.match(wfSql, /WHERE NOT EXISTS/, "default automation workflows migration must be idempotent");
+assert.match(routeSrc, /body\.useLocalGemma === true/, "Local Gemma must require an explicit owner opt-in");
+assert.match(routeSrc, /requested_action.*use_ai_tokens/, "AI model permission must be recorded as a separate approval");
+assert.match(routeSrc, /requestedAction === "use_ai_tokens"/, "Local AI job creation must wait for AI permission approval");
+assert.match(routeSrc, /requested_action IN \('execute_task','use_ai_tokens'\)/, "approval inbox must include task and AI permission approvals");
+assert.match(consoleSrc, /useState\(false\)/, "Local Gemma must be off by default");
+assert.match(consoleSrc, /Approve AI use/, "AI permission approvals must be distinct from task execution approvals");
 
-console.log("Agent automation contract checks passed (9/9).");
+console.log("Agent automation contract checks passed (15/15).");
