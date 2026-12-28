@@ -220,7 +220,6 @@ const pool = USE_DIRECT_PG
 
 let shuttingDown = false;
 let activeJobId = null;
-let workerLeaseClient = null;
 
 function slugifyTitle(title) {
   const clean = String(title || "")
@@ -816,11 +815,6 @@ async function shutdown(signal) {
     }
   }
   await updateHeartbeat("offline", null);
-  if (workerLeaseClient) {
-    await workerLeaseClient.query("SELECT pg_advisory_unlock(hashtext($1)::bigint)", [WORKER_ID]).catch(() => undefined);
-    workerLeaseClient.release();
-    workerLeaseClient = null;
-  }
   await pool.end().catch(() => undefined);
   process.exit(0);
 }
@@ -830,18 +824,15 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 async function main() {
   if (process.argv.includes("--offline")) {
-    const offlineLease = await pool.connect();
-    const lease = await offlineLease.query("SELECT pg_try_advisory_lock(hashtext($1)::bigint) AS acquired", [WORKER_ID]);
-    if (lease.rows[0]?.acquired !== true) {
-      offlineLease.release();
-      console.error("[gemma-worker] Cannot mark worker offline while its active process still holds the worker lease.");
+    const released = await pool.query(
+      "INSERT INTO public.local_ai_workers(worker_id,label,model_name,status,active_job_id,last_heartbeat_at,metadata_json,updated_at) VALUES($1,'Laptop Gemma',$2,'offline',NULL,NOW(),$3::jsonb,NOW()) ON CONFLICT(worker_id) DO UPDATE SET status='offline',active_job_id=NULL,last_heartbeat_at=NOW(),metadata_json=EXCLUDED.metadata_json,updated_at=NOW() WHERE public.local_ai_workers.status='offline' OR public.local_ai_workers.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING worker_id",
+      [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, manual_offline: true, pid: process.pid })],
+    );
+    if (!released.rows[0]) {
+      console.error("[gemma-worker] Cannot mark worker offline while its heartbeat is still fresh. Stop the active worker first.");
       await pool.end().catch(() => undefined);
       process.exit(1);
     }
-    await pool.query(
-      "UPDATE public.local_ai_workers SET status = 'offline', active_job_id = NULL, updated_at = NOW() WHERE worker_id = $1",
-      [WORKER_ID]
-    ).catch(() => undefined);
     await pool.query(
       "WITH reset AS (UPDATE public.local_ai_jobs SET status='queued',updated_at=NOW() WHERE status='running' AND worker_id=$1 AND job_kind='executor' RETURNING run_id) UPDATE public.ai_tool_runs r SET status='queued',error_message=NULL FROM reset WHERE r.id=reset.run_id AND r.status='running'",
       [WORKER_ID],
@@ -866,11 +857,11 @@ async function main() {
     process.exit(1);
   }
 
-  workerLeaseClient = await pool.connect();
-  const lease = await workerLeaseClient.query("SELECT pg_try_advisory_lock(hashtext($1)::bigint) AS acquired", [WORKER_ID]);
-  if (lease.rows[0]?.acquired !== true) {
-    workerLeaseClient.release();
-    workerLeaseClient = null;
+  const claimed = await pool.query(
+    "INSERT INTO public.local_ai_workers(worker_id,label,model_name,status,active_job_id,last_heartbeat_at,metadata_json,updated_at) VALUES($1,'Laptop Gemma',$2,'online',NULL,NOW(),$3::jsonb,NOW()) ON CONFLICT(worker_id) DO UPDATE SET model_name=EXCLUDED.model_name,status='online',active_job_id=NULL,last_heartbeat_at=NOW(),metadata_json=EXCLUDED.metadata_json,updated_at=NOW() WHERE public.local_ai_workers.status='offline' OR public.local_ai_workers.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING worker_id",
+    [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid })],
+  );
+  if (!claimed.rows[0]) {
     console.error("[gemma-worker] Another process already owns worker ID:", WORKER_ID);
     await pool.end().catch(() => undefined);
     process.exit(1);
