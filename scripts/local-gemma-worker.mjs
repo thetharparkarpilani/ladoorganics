@@ -376,6 +376,11 @@ async function checkAgentTaskGate(client, taskId) {
                  AND ai.requested_action='use_ai_tokens'
                  AND ai.status='approved'
                  AND ai.expires_at>NOW()
+                 AND ai.action_fingerprint=ai.approved_fingerprint
+                 AND ai.action_fingerprint=public.lado_agent_approval_fingerprint(
+                   ai.requested_action,ai.risk_level,ai.requested_by,t.requested_by,
+                   t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval
+                 )
             ) AS ai_permission_open
        FROM public.lado_agent_tasks t
       WHERE t.id = $1::uuid`,
@@ -412,6 +417,11 @@ async function claimNextJob() {
                    SELECT 1 FROM public.lado_agent_approvals ai
                     WHERE ai.task_id=t.id AND ai.requested_action='use_ai_tokens'
                       AND ai.status='approved' AND ai.expires_at>NOW()
+                      AND ai.action_fingerprint=ai.approved_fingerprint
+                      AND ai.action_fingerprint=public.lado_agent_approval_fingerprint(
+                        ai.requested_action,ai.risk_level,ai.requested_by,t.requested_by,
+                        t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval
+                      )
                  )
                  AND (
                    t.requires_approval=FALSE
