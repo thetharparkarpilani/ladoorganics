@@ -69,6 +69,7 @@ type Dashboard = {
   activity: Activity[];
   summary: { total: number; enabled: number; runtimeReady: number; pendingApprovals: number; queuedTasks: number };
   runtime: { schedulerConfigured: boolean; executionEnabled: boolean; note: string };
+  localAiWorker: { worker_id: string; model_name: string; status: string; last_heartbeat_at: string; online: boolean; queued_jobs: number } | null;
   permissions: { isOwner: boolean };
 };
 
@@ -246,6 +247,18 @@ export default function AdminAgentConsole() {
 
       {data && (
         <>
+          <section className="admin-card flex flex-wrap items-center justify-between gap-3 p-4" aria-live="polite">
+            <div>
+              <p className="text-xs font-semibold">Local AI worker</p>
+              <p className="mt-1 text-sm">{data.localAiWorker ? data.localAiWorker.model_name + " · " + data.localAiWorker.status : "Not registered"}</p>
+              <p className="mt-1 text-[11px] opacity-55">{data.localAiWorker?.last_heartbeat_at ? "Last heartbeat " + dateLabel(data.localAiWorker.last_heartbeat_at) : "No worker heartbeat available"}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-semibold">{data.localAiWorker?.online ? "Online" : "Offline"}</p>
+              <p className="text-xs opacity-60">{data.localAiWorker?.queued_jobs ?? 0} model jobs waiting</p>
+            </div>
+          </section>
+
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
               ["Total agents", data.summary.total],
