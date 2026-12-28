@@ -667,7 +667,10 @@ async function processAgentTaskJob(job) {
     clientCheck.release();
   }
   if (!task || task.status === "cancelled" || task.status === "failed" || !task.gate_open || !task.ai_permission_open) {
-    await pool.query("UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid", [job.id]);
+    await pool.query(
+      "UPDATE public.local_ai_jobs SET status='cancelled',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
+      [job.id, "Approval or task validity changed before Local Gemma execution. Create a fresh job after the required approval is current."],
+    );
     return;
   }
 
