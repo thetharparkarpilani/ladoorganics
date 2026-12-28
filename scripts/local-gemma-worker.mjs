@@ -747,10 +747,10 @@ async function markJobFailed(job, err) {
     "UPDATE public.local_ai_jobs SET status = $2, last_error = $3, updated_at = NOW() WHERE id = $1::uuid",
     [job.id, terminal ? "failed" : "queued", message]
   ).catch(() => undefined);
-  if (terminal && job.job_kind === "executor" && job.run_id) {
+  if (job.job_kind === "executor" && job.run_id) {
     await pool.query(
-      "UPDATE public.ai_tool_runs SET status = 'failed', error_message = $2 WHERE id = $1::uuid",
-      [job.run_id, message]
+      "UPDATE public.ai_tool_runs SET status = $2, error_message = $3 WHERE id = $1::uuid",
+      [job.run_id, terminal ? "failed" : "queued", terminal ? message : null]
     ).catch(() => undefined);
   }
   if (terminal && job.job_kind === "agent_task" && job.agent_task_id) {
@@ -770,10 +770,16 @@ async function shutdown(signal) {
   shuttingDown = true;
   console.log(`[gemma-worker] ${signal} received — shutting down cleanly...`);
   if (activeJobId) {
-    await pool.query(
-      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid AND status = 'running'",
-      [activeJobId]
-    ).catch(() => undefined);
+    const reset = await pool.query(
+      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid AND status = 'running' RETURNING job_kind,run_id::text",
+      [activeJobId],
+    ).catch(() => ({ rows: [] }));
+    if (reset.rows[0]?.job_kind === "executor" && reset.rows[0]?.run_id) {
+      await pool.query(
+        "UPDATE public.ai_tool_runs SET status='queued',error_message=NULL WHERE id=$1::uuid AND status='running'",
+        [reset.rows[0].run_id],
+      ).catch(() => undefined);
+    }
   }
   await updateHeartbeat("offline", null);
   await pool.end().catch(() => undefined);
@@ -790,8 +796,12 @@ async function main() {
       [WORKER_ID]
     ).catch(() => undefined);
     await pool.query(
-      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE status = 'running' AND worker_id = $1",
-      [WORKER_ID]
+      "WITH reset AS (UPDATE public.local_ai_jobs SET status='queued',updated_at=NOW() WHERE status='running' AND worker_id=$1 AND job_kind='executor' RETURNING run_id) UPDATE public.ai_tool_runs r SET status='queued',error_message=NULL FROM reset WHERE r.id=reset.run_id AND r.status='running'",
+      [WORKER_ID],
+    ).catch(() => undefined);
+    await pool.query(
+      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE status = 'running' AND worker_id = $1 AND job_kind <> 'executor'",
+      [WORKER_ID],
     ).catch(() => undefined);
     await pool.end().catch(() => undefined);
     return;
