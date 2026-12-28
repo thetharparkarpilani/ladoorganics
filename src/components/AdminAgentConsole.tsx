@@ -333,6 +333,7 @@ export default function AdminAgentConsole() {
               <button type="submit" aria-label="Run task or queue task for review" disabled={busy === "task"} className="admin-btn-primary shrink-0 px-5">
                 {AdminIcon.play({ className: "h-3.5 w-3.5" })}
                 <span>{busy === "task" ? "Running…" : "Run Task"}</span>
+                <span className="sr-only">Queue task for review when approval is required</span>
               </button>
             </div>
           </form>
