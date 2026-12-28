@@ -18,7 +18,6 @@ import ReferralTracker from "@/components/ReferralTracker";
 import LadoMotionProvider from "@/components/LadoMotionProvider";
 import CommandPalette from "@/components/CommandPalette";
 import { LocaleProvider } from "@/context/LocaleContext";
-import { getServerLocale } from "@/lib/server-locale";
 import { GoogleCustomerReviewsBadge } from "@/components/GoogleCustomerReviews";
 import EnquiryTracker from "@/components/EnquiryTracker";
 import SitewideFarmAtmosphere from "@/components/SitewideFarmAtmosphere";
@@ -89,14 +88,13 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#244b35", width: "device-width", initialScale: 1 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getServerLocale();
-  const documentLanguage = locale === "ma" ? "mwr" : locale;
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
   const gtmContainerId = process.env.NEXT_PUBLIC_GTM_ID || process.env.GTM_CONTAINER_ID || process.env.GA_MEASUREMENT_ID || "";
   return (
     <html
-      lang={documentLanguage}
+      lang="en"
+      suppressHydrationWarning
       className={`scroll-smooth ${dmSans.variable} ${playfairDisplay.variable} ${notoSerifDevanagari.variable}`}
     >
       <body className="antialiased min-h-screen font-sans">

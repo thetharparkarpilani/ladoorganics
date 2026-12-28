@@ -464,10 +464,13 @@ export default function HomePage() {
   const [slideIndex, setSlideIndex] = useState(0);
 
   const heroRef = useRef<HTMLElement | null>(null);
+  const heroBackdropRef = useRef<HTMLDivElement | null>(null);
+  const parallaxRafRef = useRef<number>(0);
+  const parallaxTargetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/catalog", { cache: "no-store", signal: controller.signal })
+    fetch("/api/catalog", { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Catalogue unavailable"))))
       .then((data) => {
         if (!Array.isArray(data?.catalog)) throw new Error("Invalid catalogue response");
@@ -478,7 +481,10 @@ export default function HomePage() {
         if (error instanceof Error && error.name === "AbortError") return;
         setCatalogState("error");
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (parallaxRafRef.current) window.cancelAnimationFrame(parallaxRafRef.current);
+    };
   }, []);
 
   const activeSlide = HERO_SLIDES[slideIndex] || HERO_SLIDES[0];
@@ -527,14 +533,21 @@ export default function HomePage() {
   };
 
   const handleHeroPointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "touch") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = heroRef.current;
-    if (!el) return;
+    if (!el || !heroBackdropRef.current) return;
     const rect = el.getBoundingClientRect();
-    const px = ((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-    const py = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-    el.style.setProperty("--px", px.toFixed(3));
-    el.style.setProperty("--py", py.toFixed(3));
+    parallaxTargetRef.current.x = ((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * -28;
+    parallaxTargetRef.current.y = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * -20;
+    if (parallaxRafRef.current) return;
+    parallaxRafRef.current = window.requestAnimationFrame(() => {
+      parallaxRafRef.current = 0;
+      const backdrop = heroBackdropRef.current;
+      if (!backdrop) return;
+      const { x, y } = parallaxTargetRef.current;
+      backdrop.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1.05)`;
+    });
   };
 
   return (
@@ -711,7 +724,7 @@ export default function HomePage() {
           aria-labelledby="lado-cine-hero-title"
           onPointerMove={handleHeroPointerMove}
         >
-          <div className="lado-cine-hero-backdrop" aria-hidden="true">
+          <div ref={heroBackdropRef} className="lado-cine-hero-backdrop" aria-hidden="true">
             <Image
               src={activeSlide.backdropImage}
               alt=""

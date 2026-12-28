@@ -45,6 +45,8 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
     const offsets = FLYER_SEEDS.map(() => ({ rx: 0, ry: 0, prevX: 0, prevY: 0 }));
     let rafId = 0;
     let visible = document.visibilityState !== "hidden";
+    let lastFrameAt = 0;
+    const frameInterval = 1000 / 30;
     const startAt = performance.now();
 
     const onPointerMove = (e: PointerEvent) => {
@@ -58,6 +60,11 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
         rafId = 0;
         return;
       }
+      if (lastFrameAt > 0 && now - lastFrameAt < frameInterval) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      lastFrameAt = now;
       const t = (now - startAt) / 1000;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
