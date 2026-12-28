@@ -196,7 +196,7 @@ export async function POST(req: NextRequest) {
         });
       }
       responseText = decision === "approved"
-        ? String(pending.rows[0].requested_action) === "use_ai_tokens"
+        ? approvalRequestedAction === "use_ai_tokens"
           ? "Local Gemma permission approved. The local model job is queued; task execution approval remains separate."
           : (dispatchScheduled ? "Approved. The task is now queued and the deterministic worker has been dispatched. I will show its result in the task queue when it completes." : "Approved. The task is queued, but automatic dispatch is unavailable because the worker secret is not configured.")
         : String(pending.rows[0].requested_action) === "use_ai_tokens"
