@@ -394,6 +394,15 @@ async function claimNextJob() {
          FROM public.local_ai_jobs j
         WHERE j.status = 'queued' AND j.attempts < $1
           AND (
+            j.job_kind <> 'executor'
+            OR EXISTS (
+              SELECT 1 FROM public.ai_tool_runs r
+               WHERE r.id=j.run_id
+                 AND r.status='queued'
+                 AND r.input_json->>'allow_model_use'='true'
+            )
+          )
+          AND (
             j.job_kind <> 'agent_task'
             OR EXISTS (
               SELECT 1
