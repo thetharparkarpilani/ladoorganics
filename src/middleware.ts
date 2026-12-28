@@ -121,6 +121,14 @@ export async function middleware(req: NextRequest) {
       clearSession(restricted);
       return restricted;
     }
+    if (isAdminPage) {
+      const loginUrl = new URL("/login", req.url);
+      loginUrl.searchParams.set("next", path);
+      loginUrl.searchParams.set("auth", "required");
+      const login = NextResponse.redirect(loginUrl);
+      clearSession(login);
+      return login;
+    }
     if (isDashboardPage && !isRestrictedDashboardNotice) {
       const login = NextResponse.redirect(new URL("/login?auth=required", req.url));
       clearSession(login);
@@ -147,8 +155,18 @@ export async function middleware(req: NextRequest) {
     return login;
   }
 
-  // Admin pages render the sign-in experience. Every admin data API performs
-  // its own server-side role/capability check before returning protected data.
+  if (isAdminPage && (!accessToken || !expiry || expiry <= Math.floor(Date.now() / 1000))) {
+    const loginUrl = new URL("/login", req.url);
+    loginUrl.searchParams.set("next", path);
+    loginUrl.searchParams.set("auth", "required");
+    const login = NextResponse.redirect(loginUrl);
+    clearSession(login);
+    return login;
+  }
+
+  // Every /admin/* page requires a verified unexpired session cookie at the edge
+  // AND a verified active staff/owner role in src/app/admin/layout.tsx (Node).
+  // Every /api/admin/* endpoint also performs its own capability check.
   const nonceBytes = new Uint8Array(16);
   crypto.getRandomValues(nonceBytes);
   const nonce = btoa(String.fromCharCode(...nonceBytes));
@@ -162,5 +180,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/community", "/community/:path*", "/dashboard/:path*", "/admin/:path*", "/api/:path*"],
+  matcher: ["/community", "/community/:path*", "/dashboard/:path*", "/admin", "/admin/:path*", "/api/:path*"],
 };

@@ -39,15 +39,22 @@ async function resolveAdminIdentity(req: NextRequest): Promise<{ actor: AdminAct
   }
 
   const accessToken = req.cookies.get("lado_sb_access")?.value;
+  return verifyAdminAccessToken(accessToken);
+}
+
+export async function verifyAdminAccessToken(
+  accessToken: string | undefined | null
+): Promise<{ actor: AdminActor | null; signedInEmail: string | null }> {
+  const token = (accessToken || "").trim();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!accessToken || !supabaseUrl || !supabaseKey) {
+  if (!token || !supabaseUrl || !supabaseKey) {
     return { actor: null, signedInEmail: null };
   }
 
   try {
     const identity = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${accessToken}` },
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
