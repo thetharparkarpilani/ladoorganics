@@ -83,7 +83,7 @@ test("daily scheduler requests model permission without manufacturing task-execu
   const scheduler = await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts", import.meta.url), "utf8");
   assert.match(scheduler, /INSERT INTO public\.lado_agent_approvals\(task_id,requested_action,risk_level,requested_by\) VALUES\(\$1::uuid,'use_ai_tokens','low','system:daily-content-draft-schedule'\)/);
   assert.doesNotMatch(scheduler, /VALUES\(\$1::uuid,'execute_task'/);
-  assert.match(scheduler, /model_permission_required:true/);
+  assert.match(scheduler, /model_permission_required:\s*true/);
   assert.match(scheduler, /ai_provider_called:false/);
   assert.match(scheduler, /external_actions_enabled:false/);
   assert.match(scheduler, /Do not create or publish a blog record/);
