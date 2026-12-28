@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import {
   buildLocalGemmaOptions,
   buildLocalGemmaSchema,
@@ -11,6 +12,10 @@ import {
 } from "../src/lib/local-gemma.ts";
 
 let passed = 0;
+test("Local Gemma worker script passes the Node syntax check", () => {
+  execFileSync(process.execPath, ["--check", "scripts/local-gemma-worker.mjs"], { stdio: "pipe" });
+});
+
 function test(name, fn) {
   fn();
   passed++;
