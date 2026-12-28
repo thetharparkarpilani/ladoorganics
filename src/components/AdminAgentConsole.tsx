@@ -222,6 +222,12 @@ export default function AdminAgentConsole() {
             <span>Refresh</span>
           </button>
           {data?.permissions.isOwner && (
+            <>
+              <button type="button" disabled={Boolean(busy) || !data.runtime.executionEnabled} onClick={() => void act("verify_draft_runtime")} className="admin-btn-secondary disabled:opacity-45">Verify code-first runtime</button>
+              <button type="button" disabled={Boolean(busy) || !data.runtime.schedulerConfigured} onClick={() => void act("run_daily_checks")} className="admin-btn-secondary disabled:opacity-45">Schedule daily checks now</button>
+            </>
+          )}
+          {data?.permissions.isOwner && (
             <button
               type="button"
               disabled={Boolean(busy) || !data.runtime.executionEnabled}
@@ -289,12 +295,12 @@ export default function AdminAgentConsole() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Assign a task</h2>
-                <p className="text-xs opacity-60">Read, audit, ERP recap, and draft tasks run immediately with zero approval clicks.</p>
+                <p className="text-xs opacity-60">Read, audit, ERP recap, and deterministic draft tasks use zero AI tokens. High-risk work is queued for owner review.</p>
               </div>
               {data.permissions.isOwner && (
                 <label className="flex items-center gap-2 text-xs opacity-85">
                   <input type="checkbox" checked={useLocalGemma} onChange={(e) => setUseLocalGemma(e.target.checked)} />
-                  <span>Enrich with Local Gemma (0 cloud tokens)</span>
+                  <span>Optional Local Gemma enrichment (0 cloud tokens; local worker required)</span>
                 </label>
               )}
             </div>
@@ -324,7 +330,7 @@ export default function AdminAgentConsole() {
                 placeholder="Describe what you want checked, summarized, or drafted…"
                 className="admin-input flex-1"
               />
-              <button type="submit" disabled={busy === "task"} className="admin-btn-primary shrink-0 px-5">
+              <button type="submit" aria-label="Run task or queue task for review" disabled={busy === "task"} className="admin-btn-primary shrink-0 px-5">
                 {AdminIcon.play({ className: "h-3.5 w-3.5" })}
                 <span>{busy === "task" ? "Running…" : "Run Task"}</span>
               </button>
@@ -380,6 +386,7 @@ export default function AdminAgentConsole() {
                               type="button"
                               disabled={Boolean(busy)}
                               onClick={() => void act(ag.enabled ? "pause_agent" : "enable_agent", ag.agent_key)}
+                              aria-label={ag.enabled ? "Pause agent" : "Enable agent"}
                               className="font-semibold opacity-75 transition hover:opacity-100"
                             >
                               {ag.enabled ? "Pause" : "Enable"}
@@ -416,7 +423,7 @@ export default function AdminAgentConsole() {
                       {task.result.summary && <p className="font-medium">{task.result.summary}</p>}
                       {task.result.analysis && (
                         <details>
-                          <summary className="cursor-pointer opacity-70 hover:opacity-100">View evidence &amp; analysis</summary>
+                          <summary className="cursor-pointer opacity-70 hover:opacity-100">View Evidence &amp; analysis</summary>
                           <p className="mt-2 whitespace-pre-wrap leading-relaxed opacity-80">{task.result.analysis}</p>
                         </details>
                       )}
