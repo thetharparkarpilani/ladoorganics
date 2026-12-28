@@ -254,7 +254,8 @@ async function updateHeartbeat(status, jobId = null) {
              active_job_id = EXCLUDED.active_job_id,
              last_heartbeat_at = NOW(),
              metadata_json = EXCLUDED.metadata_json,
-             updated_at = NOW()`,
+             updated_at = NOW()
+       WHERE public.local_ai_workers.metadata_json->>'pid' = EXCLUDED.metadata_json->>'pid'`,
       [
         WORKER_ID,
         MODEL_NAME,
