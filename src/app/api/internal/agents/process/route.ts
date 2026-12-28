@@ -535,7 +535,7 @@ async function executeDraft(task: ClaimedTask) {
     const missionStepId = typeof task.input?.mission_step_id === "string" ? task.input.mission_step_id : "";
     if (/^[0-9a-f-]{36}$/i.test(missionId) && /^[0-9a-f-]{36}$/i.test(missionStepId)) {
       await client.query(
-        "UPDATE public.central_ai_mission_steps SET status='completed',evidence=evidence || jsonb_build_array(jsonb_build_object('task_id',$2,'summary',$3,'completed_at',NOW())),updated_at=NOW() WHERE id=$1::uuid AND mission_id=$4::uuid",
+        "UPDATE public.central_ai_mission_steps SET status='completed',evidence=evidence || jsonb_build_array(jsonb_build_object('task_id',$2::text,'summary',$3::text,'completed_at',NOW())),updated_at=NOW() WHERE id=$1::uuid AND mission_id=$4::uuid",
         [missionStepId, task.id, result.summary.slice(0,1000), missionId],
       );
       await client.query(
