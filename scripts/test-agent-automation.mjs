@@ -9,6 +9,7 @@ const centralAiRouteSrc = readFileSync("src/app/api/admin/ai/route.ts", "utf8");
 const centralAiUiSrc = readFileSync("src/components/AdminAIWorkspace.tsx", "utf8");
 const ultimateAiRouteSrc = readFileSync("src/app/api/admin/ultimate-ai/route.ts", "utf8");
 const ultimateAiUiSrc = readFileSync("src/components/AdminUltimateAI.tsx", "utf8");
+const schedulerSrc = readFileSync("src/app/api/internal/agents/schedule/route.ts", "utf8");
 const wfSql = readFileSync("db/migrations/051_default_automation_workflows.sql", "utf8");
 
 assert.doesNotMatch(workerSrc, /product_variant_id/, "inventory-manager must not reference nonexistent oi.product_variant_id");
@@ -39,5 +40,10 @@ assert.match(ultimateAiUiSrc, /useState\(false\)/, "Ultimate AI model permission
 assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate AI must clearly explain per-goal model consent");
 assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("local_gemma"\)/, "Ultimate AI must default to local rather than cloud routing");
 assert.ok(workerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
+assert.match(schedulerSrc, /DAILY_CONTENT_REQUESTS/, "Daily scheduler must queue blog and community content requests");
+assert.match(schedulerSrc, /requested_action,'use_ai_tokens'/, "Daily content requests must require separate owner AI permission");
+assert.doesNotMatch(schedulerSrc, /INSERT INTO public\.local_ai_jobs/, "Daily scheduler must not enqueue a model job before approval");
+assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
+assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
 
-console.log("Agent automation contract checks passed (29/29).");
+console.log("Agent automation contract checks passed (34/34).");
