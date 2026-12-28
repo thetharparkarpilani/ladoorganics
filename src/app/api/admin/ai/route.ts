@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
   try {
     const conversations = await db.query("SELECT id::text,title,created_at,updated_at FROM ai_conversations WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]);
     const recent = await db.query("SELECT id::text,title,status,assigned_agent_key,created_at,completed_at,last_error,result FROM lado_agent_tasks WHERE requested_by=$1 ORDER BY created_at DESC LIMIT 20", [actor.email]);
-    const pendingApprovals = actor.role === "owner" ? await db.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action,a.risk_level,a.expires_at,t.title,t.instruction,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action='execute_task' ORDER BY a.created_at ASC LIMIT 20") : { rows: [] };
+    const pendingApprovals = actor.role === "owner" ? await db.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action,a.risk_level,a.expires_at,t.title,t.instruction,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action IN ('execute_task','use_ai_tokens') ORDER BY a.created_at ASC LIMIT 20") : { rows: [] };
     const selectedId = clean(req.nextUrl.searchParams.get("conversationId"), 40);
     let messages: Array<Record<string, unknown>> = [];
     if (selectedId) {
@@ -185,9 +185,9 @@ export async function POST(req: NextRequest) {
     } else if (isWorkRequest(message)) {
       const requestedAiMode = clean(body?.aiMode, 24);
       const aiMode: "self_mind" | "local_gemma" | "gemini" =
-        requestedAiMode === "self_mind" || requestedAiMode === "gemini"
+        requestedAiMode === "local_gemma" || requestedAiMode === "gemini"
           ? requestedAiMode
-          : "local_gemma";
+          : "self_mind";
       const wantsLocalGemma = aiMode === "local_gemma" && actor.role === "owner";
       const agentKey = routeAgent(message);
       const definition = LADO_AGENT_DEFINITIONS.find((agent) => agent.key === agentKey) || LADO_AGENT_DEFINITIONS[0];
@@ -228,9 +228,12 @@ export async function POST(req: NextRequest) {
         }
         if (wantsLocalGemma) {
           await taskClient.query(
-            `INSERT INTO public.local_ai_jobs(job_kind, agent_task_id, mode, provider_used, prompt, status, created_by)
-             VALUES('agent_task', $1::uuid, 'agent_draft', 'local_gemma', $2, 'queued', $3)`,
-            [taskId, `${title}\n\n${message}`, actor.email],
+            "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'use_ai_tokens','low',$2)",
+            [taskId, actor.email],
+          );
+          await taskClient.query(
+            "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested','Owner approval requested before Local Gemma model use. No model job has been queued.',$3::jsonb,$4)",
+            [agentKey, taskId, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: false }), actor.email],
           );
         }
         await taskClient.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,$3,$4,$5,$6::jsonb)", [agentKey, taskId, autoExecute ? "task.auto_dispatched" : "task.queued", (autoExecute ? "Central AI auto-executed safe task: " : "Central AI held high-risk task for owner approval: ") + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true, ai_mode: aiMode, local_gemma: wantsLocalGemma, auto_executed: autoExecute })]);
