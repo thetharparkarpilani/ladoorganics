@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const workerSrc = readFileSync("src/app/api/internal/agents/process/route.ts", "utf8");
+const localGemmaWorkerSrc = readFileSync("scripts/local-gemma-worker.mjs", "utf8");
 const monitorSrc = readFileSync("src/app/api/internal/central-ai/monitor/route.ts", "utf8");
 const consoleSrc = readFileSync("src/components/AdminAgentConsole.tsx", "utf8");
 const routeSrc = readFileSync("src/app/api/admin/agents/route.ts", "utf8");
@@ -17,7 +18,7 @@ assert.match(workerSrc, /sales\.variant_sku=v\.sku/, "inventory-manager must joi
 assert.match(workerSrc, /UPDATE public\.lado_agents SET last_heartbeat_at=NOW\(\)/, "agent worker must record last_heartbeat_at");
 assert.match(workerSrc, /agent\.exception\./, "agent worker must emit deduplicated exception alerts to central_ai_events");
 assert.match(workerSrc, /jsonb_build_object\(\x27task_id\x27,\$2::text,\x27summary\x27,\$3::text/, "mission evidence JSON parameters must have explicit text types");
-assert.match(workerSrc, /ai_permission_open/, "agent worker must require a separately approved AI permission before Local Gemma use");
+assert.match(localGemmaWorkerSrc, /ai_permission_open/, "agent worker must require a separately approved AI permission before Local Gemma use");
 assert.match(monitorSrc, /recoveryDispatchScheduled/, "monitor must self-heal stuck/queued agent tasks");
 assert.match(consoleSrc, /Last run /, "agent console must display last_heartbeat_at");
 assert.match(consoleSrc, /View original instruction/, "agent console must expose the exact task instruction for review");
@@ -39,7 +40,7 @@ assert.match(ultimateAiRouteSrc, /allow_model_use: allowModelUse/, "Ultimate AI 
 assert.match(ultimateAiUiSrc, /useState\(false\)/, "Ultimate AI model permission must be unchecked by default");
 assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate AI must clearly explain per-goal model consent");
 assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("local_gemma"\)/, "Ultimate AI must default to local rather than cloud routing");
-assert.ok(workerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
+assert.ok(localGemmaWorkerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
 assert.match(schedulerSrc, /DAILY_CONTENT_REQUESTS/, "Daily scheduler must queue blog and community content requests");
 assert.match(schedulerSrc, /use_ai_tokens/, "Daily content requests must require separate owner AI permission");
 assert.doesNotMatch(schedulerSrc, /INSERT INTO public\.local_ai_jobs/, "Daily scheduler must not enqueue a model job before approval");
