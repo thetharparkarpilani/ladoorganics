@@ -7,6 +7,8 @@ const consoleSrc = readFileSync("src/components/AdminAgentConsole.tsx", "utf8");
 const routeSrc = readFileSync("src/app/api/admin/agents/route.ts", "utf8");
 const centralAiRouteSrc = readFileSync("src/app/api/admin/ai/route.ts", "utf8");
 const centralAiUiSrc = readFileSync("src/components/AdminAIWorkspace.tsx", "utf8");
+const ultimateAiRouteSrc = readFileSync("src/app/api/admin/ultimate-ai/route.ts", "utf8");
+const ultimateAiUiSrc = readFileSync("src/components/AdminUltimateAI.tsx", "utf8");
 const wfSql = readFileSync("db/migrations/051_default_automation_workflows.sql", "utf8");
 
 assert.doesNotMatch(workerSrc, /product_variant_id/, "inventory-manager must not reference nonexistent oi.product_variant_id");
@@ -30,5 +32,12 @@ assert.match(centralAiRouteSrc, /requested_action IN \('execute_task','use_ai_to
 assert.match(centralAiRouteSrc, /Owner approval requested before Local Gemma model use/, "Central AI must queue no model job before owner approval");
 assert.match(centralAiUiSrc, /useState<"self_mind" \| "local_gemma" \| "gemini">\("self_mind"\)/, "Central AI chat must default to zero-token Self-Mind");
 assert.match(centralAiUiSrc, /Approve AI use/, "Central AI UI must label model permission approval separately");
+assert.match(ultimateAiRouteSrc, /allowModelUse = body\?\.allowModelUse === true/, "Ultimate AI must require explicit per-goal model permission");
+assert.match(ultimateAiRouteSrc, /if \(needsContent && allowModelUse\)/, "Ultimate AI content generation must be gated by explicit permission");
+assert.match(ultimateAiRouteSrc, /allow_model_use: allowModelUse/, "Ultimate AI must persist model permission for queued work");
+assert.match(ultimateAiUiSrc, /useState\(false\)/, "Ultimate AI model permission must be unchecked by default");
+assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate AI must clearly explain per-goal model consent");
+assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("local_gemma"\)/, "Ultimate AI must default to local rather than cloud routing");
+assert.ok(workerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
 
-console.log("Agent automation contract checks passed (21/21).");
+console.log("Agent automation contract checks passed (29/29).");
