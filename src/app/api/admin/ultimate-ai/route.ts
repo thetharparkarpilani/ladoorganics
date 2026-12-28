@@ -313,7 +313,7 @@ export async function POST(req: NextRequest) {
             contentIntent,
             providerUsed,
             goal,
-            JSON.stringify({ source: "ultimate-ai", engine }),
+            JSON.stringify({ source: "ultimate-ai", engine, allow_model_use: allowModelUse }),
             JSON.stringify({ intent: contentIntent, researchSummary, blogDraft: null, socialDrafts: [], communityDraft: null, communityPostId: null }),
             JSON.stringify(researchCitations),
             JSON.stringify([...new Set(executorWarnings)]),
