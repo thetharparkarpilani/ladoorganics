@@ -253,7 +253,7 @@ export async function POST(req: NextRequest) {
         );
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
-          [taskId, "approval." + decision, "(requestedAction === \"use_ai_tokens\" ? \"Local AI model permission \" : \"Task execution \") + decision + \" by the owner in Agent Control. No cloud AI provider is called.", actor.email],
+          [taskId, "approval." + decision, (requestedAction === "use_ai_tokens" ? "Local AI model permission " : "Task execution ") + decision + " by the owner in Agent Control. No cloud AI provider is called.", actor.email],
         );
         await client.query("COMMIT");
         const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
