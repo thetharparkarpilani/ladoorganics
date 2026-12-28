@@ -8,7 +8,7 @@ import AdminAILearningPanel from "@/components/AdminAILearningPanel";
 
 type StepLog = { label: string; detail: string; status: "done" | "note" | "warn" };
 type ArtifactCard = {
-  kind: "blog" | "community" | "social" | "link";
+  kind: "blog" | "community" | "social" | "link" | "approval";
   title: string;
   preview: string;
   runId?: string;
@@ -17,6 +17,15 @@ type ArtifactCard = {
   voiceScore?: number;
   status?: "draft" | "published";
   meta?: string;
+};
+
+type PendingStrip = {
+  pendingOrders: number;
+  awaitingApprovals: number;
+  draftSocial: number;
+  queuedTasks: number;
+  failedTasks: number;
+  openProposals: number;
 };
 
 type MessageMetadata = {
@@ -98,10 +107,13 @@ export default function AdminAntigravityWindow() {
   const [showLearning, setShowLearning] = useState(false);
   const [openSteps, setOpenSteps] = useState<Record<string, boolean>>({});
   const [publishedMap, setPublishedMap] = useState<Record<string, string>>({});
+  const [dismissedMap, setDismissedMap] = useState<Record<string, boolean>>({});
   const [editedText, setEditedText] = useState<Record<string, string>>({});
+  const [pendingStrip, setPendingStrip] = useState<PendingStrip | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const msgSeqRef = useRef(0);
 
   const loadThread = useCallback(async (t: string, conversationId?: string | null) => {
     const qs = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
@@ -115,6 +127,7 @@ export default function AdminAntigravityWindow() {
     setConversations(json.conversations || []);
     setActiveId(json.activeConversationId || null);
     setMessages(json.messages || []);
+    if (json.pendingStrip) setPendingStrip(json.pendingStrip as PendingStrip);
   }, []);
 
   useEffect(() => {
@@ -150,7 +163,8 @@ export default function AdminAntigravityWindow() {
     setNotice("");
     setInput("");
     setSending(true);
-    const tempId = `tmp-${Date.now()}`;
+    msgSeqRef.current += 1;
+    const tempId = `tmp-${msgSeqRef.current}`;
     setMessages((prev) => [
       ...prev,
       { id: tempId, role: "user", content: text, created_at: new Date().toISOString() },
@@ -173,6 +187,7 @@ export default function AdminAntigravityWindow() {
       if (json.message) {
         setMessages((prev) => [...prev, json.message as ChatMsg]);
       }
+      if (json.pendingStrip) setPendingStrip(json.pendingStrip as PendingStrip);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Request failed.");
     } finally {
@@ -216,6 +231,26 @@ export default function AdminAntigravityWindow() {
       setNotice("Community post published live as Admin Post.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Publish failed.");
+    } finally {
+      setActingKey("");
+    }
+  };
+
+  const rejectRun = async (key: string, runId: string) => {
+    setActingKey(key);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/ai/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-token": token },
+        body: JSON.stringify({ action: "reject_run", runId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not dismiss run.");
+      setDismissedMap((prev) => ({ ...prev, [key]: true }));
+      setNotice("Draft/run dismissed.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Dismiss failed.");
     } finally {
       setActingKey("");
     }
@@ -284,6 +319,26 @@ export default function AdminAntigravityWindow() {
           </button>
         </div>
       </header>
+
+      {/* Live Pending Approvals & Attention Bar */}
+      {pendingStrip && (pendingStrip.awaitingApprovals > 0 || pendingStrip.pendingOrders > 0 || pendingStrip.failedTasks > 0 || pendingStrip.queuedTasks > 0) && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-100">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {pendingStrip.awaitingApprovals > 0 && <strong>{pendingStrip.awaitingApprovals} approval(s) waiting</strong>}
+            {pendingStrip.pendingOrders > 0 && <span>{pendingStrip.pendingOrders} pending order(s)</span>}
+            {pendingStrip.queuedTasks > 0 && <span>{pendingStrip.queuedTasks} queued task(s)</span>}
+            {pendingStrip.failedTasks > 0 && <span className="text-red-200">{pendingStrip.failedTasks} failed task(s)</span>}
+          </div>
+          <button
+            type="button"
+            disabled={sending}
+            onClick={() => void sendMessage("Show all pending approvals and what needs my attention")}
+            className="rounded-lg border border-amber-300/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-amber-400/25"
+          >
+            Review now
+          </button>
+        </div>
+      )}
 
       {/* Collapsible History Drawer */}
       {showHistory && (
@@ -401,7 +456,9 @@ export default function AdminAntigravityWindow() {
                     {artifacts.map((art, idx) => {
                       const key = `${msg.id}-${idx}`;
                       const liveUrl = publishedMap[key];
+                      const isDismissed = Boolean(dismissedMap[key]);
                       const currentPreview = editedText[key] ?? art.preview;
+                      if (isDismissed) return null;
                       return (
                         <article
                           key={key}
@@ -466,6 +523,16 @@ export default function AdminAntigravityWindow() {
                                     className="admin-btn-secondary"
                                   >
                                     Make more human
+                                  </button>
+                                )}
+                                {isOwner && art.runId && (art.kind === "blog" || art.kind === "community" || art.kind === "approval") && (
+                                  <button
+                                    type="button"
+                                    disabled={actingKey === key}
+                                    onClick={() => void rejectRun(key, art.runId!)}
+                                    className="admin-btn-secondary"
+                                  >
+                                    Dismiss
                                   </button>
                                 )}
                                 <button

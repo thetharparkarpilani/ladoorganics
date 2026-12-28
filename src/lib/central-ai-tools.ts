@@ -28,6 +28,7 @@ import {
 export const DEFAULT_DAILY_TOKEN_CAP = Number(process.env.CENTRAL_AI_DAILY_TOKEN_CAP || 100_000);
 const GEMINI_TIMEOUT_MS = 28_000;
 const GEMINI_RESEARCH_TIMEOUT_MS = 18_000;
+const GEMINI_FALLBACK_CHAIN_EXTRA = ["gemini-2.5-flash"];
 
 export type Citation = { title: string; url: string };
 
@@ -251,36 +252,94 @@ async function generateWithFallback(
   }
 ): Promise<{ response: Awaited<ReturnType<GoogleGenAI["models"]["generateContent"]>>; grounded: boolean; usedFallback: boolean }> {
   const primaryModel = getGeminiModel();
-  try {
-    const response = await client.models.generateContent({
-      model: primaryModel,
-      contents: params.contents,
-      config: params.config,
-    });
-    return { response, grounded: Boolean(params.config?.tools?.length), usedFallback: false };
-  } catch (primaryError) {
-    if (!isRetryableGeminiError(primaryError)) throw primaryError;
-
-    // Try lighter fallback model (without Google Search grounding if enabled,
-    // since Search Grounding often has a separate/zero free-tier quota).
-    const fallbackConfig = params.allowUngroundedFallback
-      ? { ...params.config, tools: undefined }
-      : params.config;
-    const fallbackModel =
-      primaryModel === FAST_GEMINI_FALLBACK_MODEL ? primaryModel : FAST_GEMINI_FALLBACK_MODEL;
-    if (fallbackModel === primaryModel && !params.allowUngroundedFallback) {
-      throw primaryError;
+  const candidates: Array<{ model: string; grounded: boolean; timeoutMs: number }> = [
+    { model: primaryModel, grounded: Boolean(params.config?.tools?.length), timeoutMs: Number(params.config?.httpOptions?.timeout || GEMINI_TIMEOUT_MS) },
+  ];
+  for (const fb of [FAST_GEMINI_FALLBACK_MODEL, ...GEMINI_FALLBACK_CHAIN_EXTRA]) {
+    if (!candidates.some((c) => c.model === fb)) {
+      candidates.push({
+        model: fb,
+        grounded: params.allowUngroundedFallback ? false : Boolean(params.config?.tools?.length),
+        timeoutMs: 20_000,
+      });
     }
-    const response = await client.models.generateContent({
-      model: fallbackModel,
-      contents: params.contents,
-      config: {
-        ...fallbackConfig,
-        httpOptions: { timeout: GEMINI_TIMEOUT_MS },
-      },
-    });
-    return { response, grounded: Boolean(fallbackConfig?.tools?.length), usedFallback: true };
   }
+
+  let lastError: unknown;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    try {
+      const response = await client.models.generateContent({
+        model: candidate.model,
+        contents: params.contents,
+        config: {
+          ...params.config,
+          tools: candidate.grounded ? params.config?.tools : undefined,
+          httpOptions: { timeout: candidate.timeoutMs },
+        },
+      });
+      return { response, grounded: candidate.grounded, usedFallback: i > 0 };
+    } catch (err) {
+      lastError = err;
+      if (!isRetryableGeminiError(err) || i === candidates.length - 1) {
+        throw err;
+      }
+    }
+  }
+  throw lastError || new Error("All Gemini models failed.");
+}
+
+/**
+ * Direct grounded executive reasoning (NO slow Google Search tool).
+ * Used by the Antigravity Admin window for Q&A strictly grounded in live DB rows.
+ */
+export async function generateExecutiveReply(params: {
+  prompt: string;
+  history?: Array<{ role: string; content: string }>;
+  liveContextJson: string;
+  memoryContext?: string;
+}): Promise<{ text: string; tokensUsed: number; usedFallback: boolean }> {
+  const client = getGenAIClient();
+  if (!client) throw new Error("GEMINI_API_KEY is not configured on the server.");
+  const historyBlock = (params.history || [])
+    .slice(-8)
+    .map((h) => `${h.role === "user" ? "OWNER" : "LADO AI"}: ${String(h.content || "").slice(0, 800)}`)
+    .join("\n");
+
+  const contents = [
+    "<live_database_truth>",
+    params.liveContextJson,
+    "</live_database_truth>",
+    params.memoryContext || "",
+    historyBlock ? `RECENT CONVERSATION:\n${historyBlock}` : "",
+    `OWNER QUESTION: ${params.prompt}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const systemInstruction = [
+    "You are Lado AI, the owner's direct executive assistant inside Lado Admin (Pilani, Rajasthan).",
+    "ZERO HALLUCINATION RULE: Answer ONLY using exact titles, slugs, URLs (/blog/<slug>), order numbers, rupee amounts, counts, and statuses inside <live_database_truth>. NEVER invent a title, URL, count, order, or claim that is not explicitly inside <live_database_truth>.",
+    "Always distinguish live/published items from draft/awaiting_approval items.",
+    "Keep answers crisp, structured, practical, and human-written (no AI buzzwords, no em dashes, no filler).",
+    "Note: Never publish posts, send emails, refund money, or change prices yourself — tell the owner to use the inline approval button or admin link.",
+  ].join("\n");
+
+  const { response, usedFallback } = await generateWithFallback(client, {
+    contents,
+    config: {
+      systemInstruction,
+      maxOutputTokens: 1200,
+      httpOptions: { timeout: 18_000 },
+    },
+    allowUngroundedFallback: true,
+  });
+  const text = (response.text || "").trim();
+  return {
+    text: text || "I couldn't prepare a reply right now. Please try again.",
+    tokensUsed: extractTotalTokens(response, contents + text),
+    usedFallback,
+  };
 }
 
 export async function runGroundedWebResearch(query: string): Promise<{

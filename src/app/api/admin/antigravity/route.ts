@@ -10,6 +10,7 @@ import {
   classifyExecutorIntent,
   generateBlogDraft,
   generateCommunityPostDraft,
+  generateExecutiveReply,
   generateSocialPack,
   getDailyTokenUsage,
   runGroundedWebResearch,
@@ -37,7 +38,7 @@ const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().sli
 
 type StepLog = { label: string; detail: string; status: "done" | "note" | "warn" };
 type ArtifactCard = {
-  kind: "blog" | "community" | "social" | "link";
+  kind: "blog" | "community" | "social" | "link" | "approval";
   title: string;
   preview: string;
   runId?: string;
@@ -48,8 +49,244 @@ type ArtifactCard = {
   meta?: string;
 };
 
+type LiveContext = {
+  blogs: Array<{ id: string; slug: string; title: string; status: string; excerpt: string; published_at: string | null }>;
+  pendingExecutorRuns: Array<{ id: string; tool_name: string; provider: string; status: string; prompt: string; output_json: Record<string, unknown> | null }>;
+  agentApprovals: Array<{ approval_id: string; task_id: string; assigned_agent_key: string; title: string; risk_level: string }>;
+  agentTasksAttention: Array<{ id: string; assigned_agent_key: string; title: string; status: string; requires_approval: boolean; last_error: string | null }>;
+  pendingOrders: Array<{ order_number: string; total_inr: number; payment_method: string; payment_status: string; created_at: string }>;
+  revenueInr: number;
+  ordersTotal: number;
+  variants: Array<{ name_en: string; label: string; sku: string; price_inr: number; stock_qty: number }>;
+  socialDrafts: Array<{ id: string; platform: string; format: string; title: string; caption: string }>;
+  counts: {
+    customers: number;
+    openTickets: number;
+    pendingBookings: number;
+    pendingSponsorships: number;
+    pendingCommunity: number;
+    cacheHits: number;
+    openProposals: number;
+    cattle: number;
+    milk7dLitres: number;
+    bilonaBatches: number;
+  };
+};
+
+async function loadFullLiveContext(): Promise<LiveContext> {
+  const [
+    blogsRes,
+    runsRes,
+    agentApprovalsRes,
+    agentTasksRes,
+    ordersRes,
+    orderTotalsRes,
+    variantsRes,
+    socialRes,
+    countsRes,
+  ] = await Promise.all([
+    db.query(
+      `SELECT id::text, slug, title, status, COALESCE(left(excerpt, 220), '') AS excerpt, published_at
+         FROM public.blog_posts
+        ORDER BY created_at DESC
+        LIMIT 20`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT id::text, tool_name, provider, status, left(prompt, 140) AS prompt, output_json
+         FROM public.ai_tool_runs
+        WHERE status IN ('awaiting_approval', 'queued')
+        ORDER BY created_at DESC
+        LIMIT 10`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT a.id::text AS approval_id, a.task_id::text, t.assigned_agent_key, t.title, a.risk_level
+         FROM public.lado_agent_approvals a
+         JOIN public.lado_agent_tasks t ON t.id = a.task_id
+        WHERE a.status = 'pending' AND a.expires_at > NOW() AND a.requested_action = 'execute_task'
+        ORDER BY a.created_at ASC
+        LIMIT 15`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT id::text, assigned_agent_key, title, status, requires_approval, left(COALESCE(last_error, ''), 120) AS last_error
+         FROM public.lado_agent_tasks
+        WHERE status IN ('needs_approval', 'queued', 'failed')
+        ORDER BY created_at DESC
+        LIMIT 15`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT order_number, total_inr, payment_method, payment_status, created_at
+         FROM public.orders
+        WHERE status = 'pending_confirmation'
+        ORDER BY created_at DESC
+        LIMIT 15`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT COUNT(*)::int AS orders_total,
+              COALESCE(SUM(total_inr) FILTER (WHERE payment_status = 'paid'), 0)::bigint AS revenue_inr
+         FROM public.orders
+        WHERE status <> 'cancelled'`
+    ).catch(() => ({ rows: [{ orders_total: 0, revenue_inr: 0 }] })),
+    db.query(
+      `SELECT p.name_en, v.label, v.sku, v.price_inr, v.stock_qty
+         FROM public.product_variants v
+         JOIN public.products p ON p.id = v.product_id
+        WHERE p.is_active = TRUE
+        ORDER BY v.stock_qty ASC, p.created_at ASC
+        LIMIT 25`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT id::text, platform, format, title, left(caption, 220) AS caption
+         FROM public.social_drafts
+        WHERE status = 'draft'
+        ORDER BY created_at DESC
+        LIMIT 10`
+    ).catch(() => ({ rows: [] })),
+    db.query(
+      `SELECT
+         (SELECT COUNT(*)::int FROM public.users WHERE role = 'customer') AS customers,
+         (SELECT COUNT(*)::int FROM public.support_tickets WHERE status IN ('open','in_progress','waiting_customer')) AS open_tickets,
+         (SELECT COUNT(*)::int FROM public.bhunga_bookings WHERE status = 'pending') AS pending_bookings,
+         (SELECT COUNT(*)::int FROM public.sponsorships WHERE status = 'pending') AS pending_sponsorships,
+         (SELECT COUNT(*)::int FROM public.community_posts WHERE status = 'pending') AS pending_community,
+         (SELECT COALESCE(SUM(hit_count), 0)::int FROM public.ai_qa_cache) AS cache_hits,
+         (SELECT COUNT(*)::int FROM public.ai_upgrade_proposals WHERE status = 'proposed') AS open_proposals,
+         (SELECT COUNT(*)::int FROM public.farm_cattle) AS cattle,
+         (SELECT COALESCE(SUM(yield_litres), 0)::numeric FROM public.farm_milk_logs WHERE log_date >= CURRENT_DATE - INTERVAL '7 days') AS milk_7d,
+         (SELECT COUNT(*)::int FROM public.bilona_batches) AS bilona_batches`
+    ).catch(() => ({ rows: [{}] })),
+  ]);
+
+  const c = countsRes.rows[0] || {};
+  const t = orderTotalsRes.rows[0] || {};
+
+  return {
+    blogs: blogsRes.rows.map((r) => ({
+      id: String(r.id),
+      slug: String(r.slug),
+      title: String(r.title),
+      status: String(r.status),
+      excerpt: String(r.excerpt || ""),
+      published_at: r.published_at ? String(r.published_at) : null,
+    })),
+    pendingExecutorRuns: runsRes.rows.map((r) => ({
+      id: String(r.id),
+      tool_name: String(r.tool_name),
+      provider: String(r.provider),
+      status: String(r.status),
+      prompt: String(r.prompt || ""),
+      output_json: (r.output_json || null) as Record<string, unknown> | null,
+    })),
+    agentApprovals: agentApprovalsRes.rows.map((r) => ({
+      approval_id: String(r.approval_id),
+      task_id: String(r.task_id),
+      assigned_agent_key: String(r.assigned_agent_key),
+      title: String(r.title),
+      risk_level: String(r.risk_level),
+    })),
+    agentTasksAttention: agentTasksRes.rows.map((r) => ({
+      id: String(r.id),
+      assigned_agent_key: String(r.assigned_agent_key),
+      title: String(r.title),
+      status: String(r.status),
+      requires_approval: Boolean(r.requires_approval),
+      last_error: r.last_error ? String(r.last_error) : null,
+    })),
+    pendingOrders: ordersRes.rows.map((r) => ({
+      order_number: String(r.order_number),
+      total_inr: Number(r.total_inr || 0),
+      payment_method: String(r.payment_method || ""),
+      payment_status: String(r.payment_status || ""),
+      created_at: String(r.created_at || ""),
+    })),
+    revenueInr: Number(t.revenue_inr || 0),
+    ordersTotal: Number(t.orders_total || 0),
+    variants: variantsRes.rows.map((r) => ({
+      name_en: String(r.name_en),
+      label: String(r.label),
+      sku: String(r.sku),
+      price_inr: Number(r.price_inr || 0),
+      stock_qty: Number(r.stock_qty || 0),
+    })),
+    socialDrafts: socialRes.rows.map((r) => ({
+      id: String(r.id),
+      platform: String(r.platform),
+      format: String(r.format),
+      title: String(r.title),
+      caption: String(r.caption || ""),
+    })),
+    counts: {
+      customers: Number(c.customers || 0),
+      openTickets: Number(c.open_tickets || 0),
+      pendingBookings: Number(c.pending_bookings || 0),
+      pendingSponsorships: Number(c.pending_sponsorships || 0),
+      pendingCommunity: Number(c.pending_community || 0),
+      cacheHits: Number(c.cache_hits || 0),
+      openProposals: Number(c.open_proposals || 0),
+      cattle: Number(c.cattle || 0),
+      milk7dLitres: Number(c.milk_7d || 0),
+      bilonaBatches: Number(c.bilona_batches || 0),
+    },
+  };
+}
+
+function buildPendingArtifactCards(ctx: LiveContext): ArtifactCard[] {
+  const cards: ArtifactCard[] = [];
+  for (const run of ctx.pendingExecutorRuns) {
+    const out = run.output_json || {};
+    const blogRef = (out.blogDraft || null) as Record<string, unknown> | null;
+    const commRef = (out.communityDraft || null) as Record<string, unknown> | null;
+    if (run.status === "awaiting_approval" && blogRef && blogRef.status !== "published" && blogRef.id) {
+      const fullBlog = ctx.blogs.find((b) => b.id === String(blogRef.id));
+      cards.push({
+        kind: "blog",
+        title: String(fullBlog?.title || blogRef.title || "Draft Blog"),
+        preview: String(fullBlog?.excerpt || blogRef.excerpt || "Draft blog ready to review and publish."),
+        runId: run.id,
+        blogId: String(blogRef.id),
+        status: "draft",
+        meta: "Awaiting your approval",
+      });
+    }
+    if (run.status === "awaiting_approval" && commRef && !out.communityPostId) {
+      cards.push({
+        kind: "community",
+        title: "Pending Community Post",
+        preview: String(commRef.content || ""),
+        runId: run.id,
+        status: "draft",
+        meta: "Awaiting your approval",
+      });
+    }
+    if (run.status === "queued") {
+      cards.push({
+        kind: "approval",
+        title: `Stale queued run (${run.tool_name})`,
+        preview: run.prompt,
+        runId: run.id,
+        meta: `${run.provider} · queued`,
+      });
+    }
+  }
+  return cards;
+}
+
+function summarizePendingStrip(ctx: LiveContext) {
+  return {
+    pendingOrders: ctx.pendingOrders.length,
+    awaitingApprovals:
+      ctx.pendingExecutorRuns.filter((r) => r.status === "awaiting_approval").length +
+      ctx.agentApprovals.length,
+    queuedRuns: ctx.pendingExecutorRuns.filter((r) => r.status === "queued").length,
+    draftBlogs: ctx.blogs.filter((b) => b.status === "draft").length,
+    draftSocial: ctx.socialDrafts.length,
+    queuedTasks: ctx.agentTasksAttention.filter((t) => t.status === "queued").length,
+    failedTasks: ctx.agentTasksAttention.filter((t) => t.status === "failed").length,
+    openProposals: ctx.counts.openProposals,
+  };
+}
+
 /**
- * Ultra-fast GET: only 2 tiny indexed queries for instant Antigravity window load.
+ * Fast GET: loads active thread + REAL live pending-approval counts (no stale lies).
  */
 export async function GET(req: NextRequest) {
   const limited = await enforceRateLimit(req, "admin_antigravity_read", 60, 300);
@@ -59,14 +296,26 @@ export async function GET(req: NextRequest) {
 
   try {
     const requestedId = clean(req.nextUrl.searchParams.get("conversationId"), 40);
-    const convRes = await db.query(
-      `SELECT id::text, title, updated_at
-         FROM public.ai_conversations
-        WHERE owner_email = $1
-        ORDER BY updated_at DESC
-        LIMIT 20`,
-      [actor.email]
-    );
+    const [convRes, pendingRes] = await Promise.all([
+      db.query(
+        `SELECT id::text, title, updated_at
+           FROM public.ai_conversations
+          WHERE owner_email = $1
+          ORDER BY updated_at DESC
+          LIMIT 20`,
+        [actor.email]
+      ),
+      db.query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM public.orders WHERE status = 'pending_confirmation') AS pending_orders,
+           (SELECT COUNT(*)::int FROM public.ai_tool_runs WHERE status = 'awaiting_approval') AS awaiting_runs,
+           (SELECT COUNT(*)::int FROM public.lado_agent_approvals WHERE status = 'pending' AND expires_at > NOW()) AS agent_approvals,
+           (SELECT COUNT(*)::int FROM public.social_drafts WHERE status = 'draft') AS draft_social,
+           (SELECT COUNT(*)::int FROM public.lado_agent_tasks WHERE status = 'queued') AS queued_tasks,
+           (SELECT COUNT(*)::int FROM public.lado_agent_tasks WHERE status = 'failed') AS failed_tasks,
+           (SELECT COUNT(*)::int FROM public.ai_upgrade_proposals WHERE status = 'proposed') AS open_proposals`
+      ),
+    ]);
     const conversations = convRes.rows;
     const activeId =
       requestedId && UUID_RE.test(requestedId) && conversations.some((c) => c.id === requestedId)
@@ -88,34 +337,28 @@ export async function GET(req: NextRequest) {
       messages = msgRes.rows;
     }
 
+    const p = pendingRes.rows[0] || {};
     return NextResponse.json(
-      { isOwner: actor.role === "owner", activeConversationId: activeId, conversations, messages },
+      {
+        isOwner: actor.role === "owner",
+        activeConversationId: activeId,
+        conversations,
+        messages,
+        pendingStrip: {
+          pendingOrders: Number(p.pending_orders || 0),
+          awaitingApprovals: Number(p.awaiting_runs || 0) + Number(p.agent_approvals || 0),
+          draftSocial: Number(p.draft_social || 0),
+          queuedTasks: Number(p.queued_tasks || 0),
+          failedTasks: Number(p.failed_tasks || 0),
+          openProposals: Number(p.open_proposals || 0),
+        },
+      },
       { headers }
     );
   } catch (error) {
     console.error("Antigravity window load failed:", error);
     return NextResponse.json({ error: "Unable to load AI window." }, { status: 503, headers });
   }
-}
-
-async function fetchCompactSnapshot() {
-  const res = await db.query(
-    `SELECT
-       (SELECT COUNT(*)::int FROM public.orders WHERE status <> 'cancelled') AS orders_total,
-       (SELECT COUNT(*)::int FROM public.orders WHERE status = 'pending_confirmation') AS orders_pending,
-       (SELECT COALESCE(SUM(total_inr), 0)::bigint FROM public.orders WHERE payment_status = 'paid' AND status <> 'cancelled') AS revenue_inr,
-       (SELECT COUNT(*)::int FROM public.product_variants v JOIN public.products p ON p.id = v.product_id WHERE p.is_active = TRUE AND v.stock_qty <= 0) AS out_of_stock,
-       (SELECT COUNT(*)::int FROM public.product_variants v JOIN public.products p ON p.id = v.product_id WHERE p.is_active = TRUE AND v.stock_qty BETWEEN 1 AND 5) AS low_stock,
-       (SELECT COUNT(*)::int FROM public.users WHERE role = 'customer') AS customers,
-       (SELECT COUNT(*)::int FROM public.support_tickets WHERE status IN ('open','in_progress','waiting_customer')) AS open_tickets,
-       (SELECT COUNT(*)::int FROM public.bhunga_bookings WHERE status = 'pending') AS pending_bookings,
-       (SELECT COUNT(*)::int FROM public.community_posts WHERE status = 'pending') AS pending_community,
-       (SELECT COUNT(*)::int FROM public.blog_posts WHERE status = 'published') AS blogs_live,
-       (SELECT COUNT(*)::int FROM public.blog_posts WHERE status = 'draft') AS blogs_draft,
-       (SELECT COALESCE(SUM(hit_count), 0)::int FROM public.ai_qa_cache) AS cache_hits,
-       (SELECT COUNT(*)::int FROM public.ai_upgrade_proposals WHERE status = 'proposed') AS open_proposals`
-  );
-  return res.rows[0] || {};
 }
 
 export async function POST(req: NextRequest) {
@@ -139,7 +382,6 @@ export async function POST(req: NextRequest) {
   let tokensUsed = 0;
 
   try {
-    // 1. Ensure conversation exists.
     if (!conversationId || !UUID_RE.test(conversationId)) {
       const created = await db.query(
         "INSERT INTO public.ai_conversations(owner_email, title) VALUES($1, $2) RETURNING id::text",
@@ -147,108 +389,173 @@ export async function POST(req: NextRequest) {
       );
       conversationId = String(created.rows[0].id);
     }
+
+    // Load prior history BEFORE inserting current message so Gemini gets true multi-turn context.
+    const [historyRes, ctx, localHealth, usage, memories] = await Promise.all([
+      db.query(
+        `SELECT role, content
+           FROM public.ai_messages
+          WHERE conversation_id = $1::uuid AND owner_email = $2
+          ORDER BY created_at DESC
+          LIMIT 8`,
+        [conversationId, actor.email]
+      ),
+      loadFullLiveContext(),
+      checkLocalWorkerHealth((sql, params) => db.query(sql, params)),
+      getDailyTokenUsage().catch(() => ({ used: 0, cap: 100_000, remaining: 100_000 })),
+      recallRelevantMemories((sql, params) => db.query(sql, params), { limit: 5 }),
+    ]);
+    const recentHistory = historyRes.rows.reverse().map((r) => ({ role: String(r.role), content: String(r.content) }));
+
     await db.query(
       "INSERT INTO public.ai_messages(conversation_id, owner_email, role, content) VALUES($1::uuid, $2, 'user', $3)",
       [conversationId, actor.email, message]
     );
 
-    // 2. Single-query live business snapshot + router health + recalled memory in parallel.
-    const [snap, localHealth, usage, memories] = await Promise.all([
-      fetchCompactSnapshot(),
-      checkLocalWorkerHealth((sql, params) => db.query(sql, params)),
-      getDailyTokenUsage().catch(() => ({ used: 0, cap: 100_000, remaining: 100_000 })),
-      recallRelevantMemories((sql, params) => db.query(sql, params), { limit: 4 }),
-    ]);
+    const pending = summarizePendingStrip(ctx);
     steps.push({
-      label: "Read live store & farm state",
-      detail: `${snap.orders_pending} pending orders · ${snap.low_stock} low stock · ${snap.open_tickets} tickets · ${snap.cache_hits} cache hits`,
-      status: "done",
+      label: "Loaded full live database truth",
+      detail: `${pending.awaitingApprovals} approval(s) · ${pending.pendingOrders} pending orders · ${ctx.blogs.length} blog(s) · ${pending.queuedTasks} queued / ${pending.failedTasks} failed tasks`,
+      status: pending.awaitingApprovals > 0 || pending.failedTasks > 0 ? "warn" : "done",
     });
 
     const lower = message.toLowerCase();
-    const isContentRequest =
-      /\b(write|draft|create|post|make|generate)\b/.test(lower) &&
-      /\b(blog|article|seo|guide|community|instagram|facebook|reel|social|whatsapp|caption)\b/.test(lower);
-    const isMorningBrief =
-      /\b(brief|today|status|summary|what needs attention|overview|attention|morning|update me|check everything)\b/.test(lower) &&
-      !isContentRequest;
-    const isStockAudit =
-      /\b(stock|inventory|low stock|out of stock|restock)\b/.test(lower) && !isContentRequest;
-    const isAiStatus =
-      /\b(cache|token|savings|upgrade|learning|gemma|gemini|model|memory)\b/.test(lower) && !isContentRequest;
+
+    // Careful intent detection: never mistake "approval pending for blog post" for "create a new blog"!
+    const mentionsExistingOrApproval =
+      /\b(approval|approve|pending|intervention|waiting|already|which|show me|list|see|status|where|check|queued|failed|need me|needs my|missing|why)\b/.test(lower);
+    const asksCreateNewContent =
+      /^(?:please\s+|can you\s+|could you\s+)?(?:write|draft|create|generate|compose|prepare|make)\b/.test(lower) &&
+      /\b(blog|article|seo|guide|community|instagram|facebook|reel|social|whatsapp|caption)\b/.test(lower) &&
+      !/\b(approval|approve|already written|which blog|pending)\b/.test(lower);
+
+    const asksApprovalsOrBrief =
+      /\b(approval|approve|pending|intervention|attention|brief|today|status|summary|queued|failed|needs my|need my|what'?s left|agents? required)\b/.test(lower) &&
+      !asksCreateNewContent;
+    const asksBlogs =
+      /\b(blog|blogs|article|articles)\b/.test(lower) && !asksCreateNewContent;
+    const asksOrders =
+      /\b(order|orders|payment|revenue|cod|upi)\b/.test(lower) && !asksCreateNewContent;
+    const asksStock =
+      /\b(stock|inventory|product|products|variant|sku|price|prices|low stock|out of stock|restock)\b/.test(lower) && !asksCreateNewContent;
+    const asksSocial =
+      /\b(social|instagram|facebook|whatsapp|reel|caption)\b/.test(lower) && !asksCreateNewContent;
+    const asksAiStatus =
+      /\b(cache|token|savings|gemma|gemini|memory|self.?upgrade|proposal)\b/.test(lower) && !asksCreateNewContent;
 
     let reply = "";
 
-    // 3a. Instant zero-token live business briefs.
-    if (isMorningBrief || isStockAudit || isAiStatus) {
-      if (isStockAudit) {
-        const lowRes = await db.query(
-          `SELECT p.name_en, v.label, v.sku, v.stock_qty, v.price_inr
-             FROM public.product_variants v
-             JOIN public.products p ON p.id = v.product_id
-            WHERE p.is_active = TRUE AND v.stock_qty <= 5
-            ORDER BY v.stock_qty ASC
-            LIMIT 10`
-        );
-        steps.push({ label: "Audited active low/out-of-stock SKUs", detail: `${lowRes.rows.length} item(s) need attention`, status: lowRes.rows.length ? "warn" : "done" });
-        if (lowRes.rows.length === 0) {
-          reply = "All active product variants currently have healthy stock (> 5 units). No restock alerts right now.";
-        } else {
-          reply =
-            `### Low & Out-of-Stock Alert (${lowRes.rows.length} variant${lowRes.rows.length === 1 ? "" : "s"})\n\n` +
-            lowRes.rows
-              .map(
-                (r) =>
-                  `- **${r.name_en}** (${r.label}, \`${r.sku}\`): **${r.stock_qty} left** · ₹${Number(r.price_inr).toLocaleString("en-IN")}`
-              )
-              .join("\n") +
-            "\n\nAsk me to draft an honest small-batch update for `/community` or open Products & Stock to update quantities.";
-        }
-        artifacts.push({ kind: "link", title: "Open Products & Stock", preview: "Review inventory and update batch quantities.", href: "/admin/inventory" });
-      } else if (isAiStatus) {
-        steps.push({
-          label: "Checked AI engine & cache status",
-          detail: localHealth.online ? "Local Gemma online" : "Local Gemma offline → Gemini auto-failover active",
-          status: "done",
-        });
-        reply =
-          `### AI Engine & Self-Learning Status\n\n` +
-          `- **Local Gemma:** ${localHealth.online ? `Online (${localHealth.status})` : "Offline (auto-fails over to Gemini)"}\n` +
-          `- **Gemini API:** ${isGeminiConfigured() ? `Configured (\`${getGeminiModel()}\`)` : "Not configured"}\n` +
-          `- **Daily token budget:** ${usage.used.toLocaleString("en-IN")} / ${usage.cap.toLocaleString("en-IN")} used today\n` +
-          `- **Web Lado AI cache hits:** ${snap.cache_hits} answers served at **0 Gemini tokens**\n` +
-          `- **Active memory instincts:** ${memories.length} loaded\n` +
-          `- **Pending self-upgrade proposals:** ${snap.open_proposals}\n\n` +
-          `Open **Learning & Upgrades** at top-right to promote learned answers, edit voice rules, or approve upgrades.`;
-      } else {
-        steps.push({ label: "Compiled live owner brief (0 cloud tokens)", detail: "Instant PostgreSQL summary", status: "done" });
-        const urgent: string[] = [];
-        if (Number(snap.orders_pending) > 0) urgent.push(`**${snap.orders_pending}** order(s) awaiting confirmation`);
-        if (Number(snap.out_of_stock) > 0 || Number(snap.low_stock) > 0) {
-          urgent.push(`**${snap.out_of_stock}** out-of-stock / **${snap.low_stock}** low-stock variant(s)`);
-        }
-        if (Number(snap.open_tickets) > 0) urgent.push(`**${snap.open_tickets}** open support ticket(s)`);
-        if (Number(snap.pending_bookings) > 0) urgent.push(`**${snap.pending_bookings}** pending Bhunga stay request(s)`);
-        if (Number(snap.pending_community) > 0) urgent.push(`**${snap.pending_community}** community post(s) awaiting review`);
-        if (Number(snap.open_proposals) > 0) urgent.push(`**${snap.open_proposals}** AI self-upgrade proposal(s)`);
+    // 1. ZERO-HALLUCINATION live deterministic handlers (exact real DB rows, 0 Gemini tokens!)
+    if (asksBlogs && !asksApprovalsOrBrief) {
+      steps.push({ label: "Read real blog_posts rows", detail: `${ctx.blogs.length} total blog(s)`, status: "done" });
+      const live = ctx.blogs.filter((b) => b.status === "published");
+      const drafts = ctx.blogs.filter((b) => b.status === "draft");
+      const lines: string[] = ["### Real Blogs in Your Database\n"];
+      lines.push(`**Published live (${live.length}):**`);
+      if (live.length === 0) lines.push("- None published yet.");
+      for (const b of live) lines.push(`- **${b.title}** — \`/blog/${b.slug}\``);
+      lines.push(`\n**Drafts awaiting approval (${drafts.length}):**`);
+      if (drafts.length === 0) lines.push("- No drafts waiting.");
+      for (const b of drafts) lines.push(`- **${b.title}** — status: \`draft\``);
+      reply = lines.join("\n");
 
-        reply =
-          `### Today's Brief\n\n` +
-          `- **Revenue collected:** ₹${Number(snap.revenue_inr || 0).toLocaleString("en-IN")} across **${snap.orders_total}** orders\n` +
-          `- **Customers:** ${snap.customers} · **Blogs:** ${snap.blogs_live} live, ${snap.blogs_draft} draft\n` +
-          `- **AI engine:** ${localHealth.online ? "Local Gemma Online" : "Gemini auto-failover ready"} (${snap.cache_hits} cache hits)\n\n` +
-          (urgent.length
-            ? `**Needs attention:**\n${urgent.map((u) => `- ${u}`).join("\n")}`
-            : "**All clear:** No urgent queues need attention right now.");
-        if (Number(snap.orders_pending) > 0) {
-          artifacts.push({ kind: "link", title: "Review Pending Orders", preview: `${snap.orders_pending} order(s) waiting confirmation.`, href: "/admin/orders" });
-        }
-        if (Number(snap.low_stock) > 0 || Number(snap.out_of_stock) > 0) {
-          artifacts.push({ kind: "link", title: "Check Stock", preview: `${snap.out_of_stock} out · ${snap.low_stock} low.`, href: "/admin/inventory" });
+      for (const b of live.slice(0, 3)) {
+        artifacts.push({ kind: "link", title: b.title, preview: b.excerpt || "Published live on ladoorganics.in", href: `/blog/${b.slug}`, meta: "Live Blog" });
+      }
+      artifacts.push(...buildPendingArtifactCards(ctx).filter((c) => c.kind === "blog"));
+    } else if (asksApprovalsOrBrief) {
+      steps.push({ label: "Checked all approval & work queues", detail: `${pending.awaitingApprovals} approval(s), ${pending.queuedRuns} stale run(s)`, status: "done" });
+      const sections: string[] = ["### What Needs Your Attention Right Now\n"];
+
+      // Approvals
+      const execCards = buildPendingArtifactCards(ctx);
+      sections.push(`**1. Pending AI & Content Approvals (${pending.awaitingApprovals}):**`);
+      const awaitingOnly = execCards.filter((c) => c.kind === "blog" || c.kind === "community");
+      if (awaitingOnly.length === 0 && ctx.agentApprovals.length === 0) {
+        sections.push("- None awaiting approval.");
+      } else {
+        for (const c of awaitingOnly) sections.push(`- **${c.kind.toUpperCase()} DRAFT:** ${c.title} *(use the Publish card below)*`);
+        for (const a of ctx.agentApprovals) sections.push(`- **Agent Approval (${a.assigned_agent_key}):** ${a.title} [risk: ${a.risk_level}]`);
+      }
+
+      // Stale queued Local Gemma runs
+      const staleRuns = ctx.pendingExecutorRuns.filter((r) => r.status === "queued");
+      if (staleRuns.length > 0) {
+        sections.push(`\n**2. Stale Queued Offline Runs (${staleRuns.length}):**`);
+        for (const r of staleRuns) sections.push(`- \`${r.tool_name}\` (${r.provider}): "${r.prompt}"`);
+      }
+
+      // Agent tasks queued / failed
+      if (ctx.agentTasksAttention.length > 0) {
+        sections.push(`\n**3. Agent Queue (${pending.queuedTasks} queued · ${pending.failedTasks} failed):**`);
+        for (const t of ctx.agentTasksAttention.slice(0, 6)) {
+          sections.push(`- [${t.status}] **${t.assigned_agent_key}** — ${t.title}${t.last_error ? ` (${t.last_error})` : ""}`);
         }
       }
-    } else if (isContentRequest && actor.role === "owner") {
-      // 3b. Autonomous content creation (research → unslop-seo voice gate → inline publish cards).
+
+      // Orders
+      sections.push(`\n**4. Pending Orders (${ctx.pendingOrders.length}):**`);
+      if (ctx.pendingOrders.length === 0) {
+        sections.push("- No pending orders.");
+      } else {
+        for (const o of ctx.pendingOrders.slice(0, 8)) {
+          sections.push(`- \`${o.order_number}\` — **₹${o.total_inr.toLocaleString("en-IN")}** (${o.payment_method}, ${o.payment_status})`);
+        }
+      }
+
+      // Social, stays, tickets, proposals
+      sections.push(`\n**5. Other Queues:**`);
+      sections.push(`- **Social drafts:** ${ctx.socialDrafts.length} · **Community pending:** ${ctx.counts.pendingCommunity} · **Support tickets:** ${ctx.counts.openTickets}`);
+      sections.push(`- **Bhunga stay requests:** ${ctx.counts.pendingBookings} · **Gau Seva pending:** ${ctx.counts.pendingSponsorships} · **AI Upgrade proposals:** ${ctx.counts.openProposals}`);
+      sections.push(`- **Collected revenue:** ₹${ctx.revenueInr.toLocaleString("en-IN")} (${ctx.ordersTotal} non-cancelled orders)`);
+
+      reply = sections.join("\n");
+      artifacts.push(...execCards);
+      if (ctx.pendingOrders.length > 0) {
+        artifacts.push({ kind: "link", title: "Open Pending Orders", preview: `${ctx.pendingOrders.length} order(s) waiting confirmation.`, href: "/admin/orders", meta: "Orders" });
+      }
+      if (ctx.agentTasksAttention.length > 0) {
+        artifacts.push({ kind: "link", title: "Open Agents (16)", preview: `${pending.queuedTasks} queued · ${pending.failedTasks} failed tasks.`, href: "/admin/agents", meta: "Agents" });
+      }
+    } else if (asksOrders) {
+      steps.push({ label: "Read real orders rows", detail: `${ctx.ordersTotal} total · ${ctx.pendingOrders.length} pending`, status: "done" });
+      reply =
+        `### Orders & Payments (Live)\n\n` +
+        `- **Non-cancelled orders:** ${ctx.ordersTotal} · **Collected revenue:** ₹${ctx.revenueInr.toLocaleString("en-IN")}\n` +
+        `- **Pending confirmation (${ctx.pendingOrders.length}):**\n` +
+        (ctx.pendingOrders.length
+          ? ctx.pendingOrders.map((o) => `  - \`${o.order_number}\` — **₹${o.total_inr.toLocaleString("en-IN")}** (${o.payment_method})`).join("\n")
+          : "  - None.");
+      artifacts.push({ kind: "link", title: "Manage Orders", preview: "Confirm, pack, and update payment status.", href: "/admin/orders" });
+    } else if (asksStock) {
+      steps.push({ label: "Read real product_variants rows", detail: `${ctx.variants.length} active variant(s)`, status: "done" });
+      reply =
+        `### Live Products & Stock\n\n` +
+        ctx.variants
+          .map((v) => `- **${v.name_en}** (${v.label}, \`${v.sku}\`): **${v.stock_qty} in stock** · ₹${v.price_inr.toLocaleString("en-IN")}`)
+          .join("\n");
+      artifacts.push({ kind: "link", title: "Open Products & Stock", preview: "Update variant prices and stock levels.", href: "/admin/inventory" });
+    } else if (asksSocial) {
+      steps.push({ label: "Read real social_drafts rows", detail: `${ctx.socialDrafts.length} draft(s)`, status: "done" });
+      reply = ctx.socialDrafts.length
+        ? `### Social Media Drafts (${ctx.socialDrafts.length})\n\n` +
+          ctx.socialDrafts.map((s) => `- **${s.platform} · ${s.format}:** ${s.title}`).join("\n")
+        : "No social drafts are saved right now. Ask me to write a social pack whenever you're ready.";
+      for (const s of ctx.socialDrafts.slice(0, 3)) {
+        artifacts.push({ kind: "social", title: s.title, preview: s.caption, meta: `${s.platform} · ${s.format}`, status: "draft" });
+      }
+    } else if (asksAiStatus) {
+      steps.push({ label: "Checked AI engine & cache metrics", detail: localHealth.online ? "Local Gemma online" : "Local Gemma offline → Gemini ready", status: "done" });
+      reply =
+        `### AI & Learning Status\n\n` +
+        `- **Local Gemma:** ${localHealth.online ? `Online (${localHealth.status})` : "Offline (auto-failover to Gemini)"}\n` +
+        `- **Gemini API:** ${isGeminiConfigured() ? `Ready (\`${getGeminiModel()}\` → fallback chain)` : "Missing `GEMINI_API_KEY`"}\n` +
+        `- **Daily budget:** ${usage.used.toLocaleString("en-IN")} / ${usage.cap.toLocaleString("en-IN")} tokens used\n` +
+        `- **Web Lado AI cache hits:** ${ctx.counts.cacheHits} answers served at **0 Gemini tokens**\n` +
+        `- **Active memories:** ${memories.length} · **Upgrade proposals:** ${ctx.counts.openProposals}\n` +
+        `- **Pending executor approvals:** ${pending.awaitingApprovals} · **Stale queued runs:** ${pending.queuedRuns}`;
+    } else if (asksCreateNewContent && actor.role === "owner") {
+      // 2. Content drafting with multi-model fallback & non-fatal research
       const intent = classifyExecutorIntent(message);
       const decision = selectSmartProvider({
         mode: "auto",
@@ -261,13 +568,13 @@ export async function POST(req: NextRequest) {
       });
       failoverReason = decision.fallbackReason;
       if (!isGeminiConfigured()) {
-        reply = "I can't generate live researched content right now because `GEMINI_API_KEY` is not set and Local Gemma is offline. Start Local Gemma on your laptop or add `GEMINI_API_KEY` in Vercel.";
-        steps.push({ label: "Provider check", detail: "No live LLM available", status: "warn" });
+        reply = "I can't generate new drafts because `GEMINI_API_KEY` is not set and Local Gemma is offline.";
+        steps.push({ label: "Provider check", detail: "No live model available", status: "warn" });
       } else {
         engineUsed = "gemini";
         steps.push({
           label: "Routed automatically",
-          detail: decision.fallbackReason === "local_worker_offline" ? "Local Gemma offline → Gemini API" : "Gemini API (web research + drafting)",
+          detail: decision.fallbackReason === "local_worker_offline" ? "Local Gemma offline → Gemini fallback chain" : "Gemini fallback chain",
           status: "done",
         });
         try {
@@ -283,16 +590,12 @@ export async function POST(req: NextRequest) {
             tokensUsed += research.tokensUsed;
             steps.push({
               label: "Researched topic",
-              detail: research.grounded ? `${research.citations.length} grounded web source(s)` : "Used verified baseline knowledge",
+              detail: research.grounded ? `${research.citations.length} web source(s)` : "Verified baseline facts",
               status: "done",
             });
           } catch {
-            research.warnings.push("Live web search timed out — drafted using verified Pilani farm facts & memory.");
-            steps.push({
-              label: "Web search timed out",
-              detail: "Continued directly with verified Lado facts",
-              status: "note",
-            });
+            research.warnings.push("Web search unavailable — drafted directly from verified Pilani farm facts.");
+            steps.push({ label: "Web search unavailable", detail: "Continued with verified Pilani facts", status: "note" });
           }
 
           const warnings = [...research.warnings, ...checkBrandSafety(research.summary)];
@@ -319,7 +622,6 @@ export async function POST(req: NextRequest) {
               status: blogOut.voiceAudit.passed ? "done" : "note",
             });
           }
-
           if (intent === "social_pack" || intent === "mixed_campaign") {
             const socialOut = await generateSocialPack(message, research.summary);
             tokensUsed += socialOut.tokensUsed;
@@ -334,7 +636,6 @@ export async function POST(req: NextRequest) {
             }
             steps.push({ label: "Drafted social pack", detail: `${socialRecords.length} caption(s) saved`, status: "done" });
           }
-
           if (intent === "community_post" || intent === "mixed_campaign") {
             const commOut = await generateCommunityPostDraft(message, research.summary);
             tokensUsed += commOut.tokensUsed;
@@ -343,7 +644,7 @@ export async function POST(req: NextRequest) {
             communityDraft = { content: safeContent };
             steps.push({
               label: "Drafted community post",
-              detail: `Voice score ${commOut.voiceAudit.score}/100 · ${commOut.voiceAudit.slopHitsCount} AI cliché(s)`,
+              detail: `Voice score ${commOut.voiceAudit.score}/100`,
               status: commOut.voiceAudit.passed ? "done" : "note",
             });
           }
@@ -369,83 +670,79 @@ export async function POST(req: NextRequest) {
           const runId = String(runIns.rows[0].id);
 
           if (blogRecord) {
-            artifacts.push({
-              kind: "blog",
-              title: String(blogRecord.title),
-              preview: String(blogRecord.excerpt || ""),
-              runId,
-              blogId: String(blogRecord.id),
-              voiceScore: topVoiceScore,
-              status: "draft",
-              meta: "SEO Blog Draft",
-            });
+            artifacts.push({ kind: "blog", title: String(blogRecord.title), preview: String(blogRecord.excerpt || ""), runId, blogId: String(blogRecord.id), voiceScore: topVoiceScore, status: "draft", meta: "Awaiting your approval" });
           }
           if (communityDraft) {
-            artifacts.push({
-              kind: "community",
-              title: "Community Post Draft",
-              preview: communityDraft.content,
-              runId,
-              voiceScore: topVoiceScore,
-              status: "draft",
-              meta: "Lado Organics Farm",
-            });
+            artifacts.push({ kind: "community", title: "Community Post Draft", preview: communityDraft.content, runId, voiceScore: topVoiceScore, status: "draft", meta: "Awaiting your approval" });
           }
           for (const s of socialRecords) {
-            artifacts.push({
-              kind: "social",
-              title: String(s.title),
-              preview: String(s.caption),
-              meta: `${String(s.platform)} · ${String(s.format)}`,
-              status: "draft",
-            });
+            artifacts.push({ kind: "social", title: String(s.title), preview: String(s.caption), meta: `${String(s.platform)} · ${String(s.format)}`, status: "draft" });
           }
 
-          reply = `Done! I drafted **${[
+          reply = `Draft ready (${[
             blogRecord ? "1 SEO blog" : "",
             communityDraft ? "1 community post" : "",
             socialRecords.length ? `${socialRecords.length} social captions` : "",
-          ].filter(Boolean).join(", ")}** using grounded Pilani facts and our anti-AI-slop voice gate.\n\nReview the draft card${artifacts.length > 1 ? "s" : ""} below — nothing publishes live until you click **Publish**.`;
+          ].filter(Boolean).join(", ")}). Review below and click **Publish** when you approve.`;
           recordProviderSuccess("gemini");
         } catch (err) {
           recordProviderFailure("gemini");
-          const msg = err instanceof Error ? err.message : "AI call failed.";
-          reply = `I couldn't finish generating that draft right now (${msg.slice(0, 160)}). Nothing was published.`;
-          steps.push({ label: "Generation error", detail: msg.slice(0, 120), status: "warn" });
+          const msg = err instanceof Error ? err.message : "AI service busy.";
+          reply = `Gemini models are temporarily busy right now. Nothing was published or lost — try again in a minute.\n\n*(Error: ${msg.slice(0, 140)})*`;
+          steps.push({ label: "All fallback models busy", detail: msg.slice(0, 120), status: "warn" });
         }
       }
     } else if (isGeminiConfigured()) {
-      // 3c. Smart conversational executive reasoning grounded in live snapshot + recalled memories.
+      // 3. Zero-hallucination conversational reasoning grounded strictly in full real DB rows + chat history!
       engineUsed = "gemini";
       const memBlock = formatRecalledMemoriesForPrompt(memories);
+      const compactTruth = JSON.stringify({
+        blogs: ctx.blogs.map((b) => ({ title: b.title, url: `/blog/${b.slug}`, status: b.status })),
+        pendingExecutorApprovals: buildPendingArtifactCards(ctx).map((c) => ({ kind: c.kind, title: c.title, meta: c.meta })),
+        agentApprovals: ctx.agentApprovals,
+        agentTasksAttention: ctx.agentTasksAttention,
+        pendingOrders: ctx.pendingOrders,
+        revenueInr: ctx.revenueInr,
+        ordersTotal: ctx.ordersTotal,
+        products: ctx.variants,
+        socialDrafts: ctx.socialDrafts.map((s) => ({ platform: s.platform, format: s.format, title: s.title })),
+        counts: ctx.counts,
+      });
       steps.push({
-        label: "Routed automatically",
-        detail: localHealth.online ? "Gemini API (live context)" : "Local Gemma offline → Gemini API",
+        label: "Reasoned on full live DB truth",
+        detail: `${recentHistory.length} prior turns · ${ctx.blogs.length} blogs · ${pending.awaitingApprovals} approvals`,
         status: "done",
       });
       try {
-        const answer = await runGroundedWebResearch(
-          [
-            "You are Lado AI, the owner's crisp Antigravity-style business assistant for Lado Organics (Pilani, Rajasthan).",
-            "Answer directly and practically in clean Markdown (short bullets, concrete next steps, zero fluff, zero AI clichés).",
-            `LIVE BUSINESS SNAPSHOT: Orders=${snap.orders_total} (${snap.orders_pending} pending, ₹${snap.revenue_inr} collected), OutOfStock=${snap.out_of_stock}, LowStock=${snap.low_stock}, Customers=${snap.customers}, OpenTickets=${snap.open_tickets}, PendingBookings=${snap.pending_bookings}, BlogsLive=${snap.blogs_live}, CacheHits=${snap.cache_hits}.`,
-            memBlock,
-            `OWNER QUESTION: ${message}`,
-          ].filter(Boolean).join("\n\n")
-        );
-        reply = answer.summary;
-        tokensUsed = answer.tokensUsed;
+        const res = await generateExecutiveReply({
+          prompt: message,
+          history: recentHistory,
+          liveContextJson: compactTruth,
+          memoryContext: memBlock,
+        });
+        reply = res.text;
+        tokensUsed = res.tokensUsed;
         failoverReason = localHealth.online ? null : "local_worker_offline";
         recordProviderSuccess("gemini");
-      } catch {
+        if (mentionsExistingOrApproval) {
+          artifacts.push(...buildPendingArtifactCards(ctx));
+        }
+      } catch (err) {
         recordProviderFailure("gemini");
-        reply = `I hit a temporary Gemini limit, so here's the live snapshot: **${snap.orders_pending}** pending orders, **${snap.low_stock}** low-stock variants, **${snap.open_tickets}** open tickets, **₹${Number(snap.revenue_inr || 0).toLocaleString("en-IN")}** collected revenue. Try asking again in a moment.`;
+        const msg = err instanceof Error ? err.message : "temporary error";
+        reply =
+          `Gemini is temporarily busy (${msg.slice(0, 90)}), so here are your exact live pending counts:\n\n` +
+          `- **Pending approvals:** ${pending.awaitingApprovals} (${pending.draftBlogs} draft blog)\n` +
+          `- **Pending orders:** ${pending.pendingOrders} · **Social drafts:** ${pending.draftSocial}\n` +
+          `- **Agent queue:** ${pending.queuedTasks} queued · ${pending.failedTasks} failed`;
         engineUsed = "self_mind";
         failoverReason = "gemini_error";
+        artifacts.push(...buildPendingArtifactCards(ctx));
       }
     } else {
-      steps.push({ label: "Deterministic fallback", detail: "No live LLM configured", status: "note" });
-      reply = `Right now: **${snap.orders_pending}** pending orders, **${snap.low_stock}** low-stock variants, **${snap.open_tickets}** open tickets, and **₹${Number(snap.revenue_inr || 0).toLocaleString("en-IN")}** collected revenue. Connect \`GEMINI_API_KEY\` or start Local Gemma for full reasoning & writing.`;
+      reply =
+        `Live status:\n- **Pending approvals:** ${pending.awaitingApprovals}\n- **Pending orders:** ${pending.pendingOrders}\n- **Blogs:** ${ctx.blogs.filter((b) => b.status === "published").length} live, ${pending.draftBlogs} draft\n- **Social drafts:** ${pending.draftSocial}`;
+      artifacts.push(...buildPendingArtifactCards(ctx));
     }
 
     const durationMs = Date.now() - startedAt;
@@ -469,7 +766,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { ok: true, conversationId, message: savedMsg.rows[0] },
+      { ok: true, conversationId, message: savedMsg.rows[0], pendingStrip: pending },
       { headers }
     );
   } catch (error) {
