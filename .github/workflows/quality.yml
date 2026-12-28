@@ -66,6 +66,10 @@ jobs:
         run: npm run test:lado-agent-skills
       - name: Test safe read-only and exact-approval execution policy
         run: npm run test:lado-agent-execution-policy
+      - name: Test agent automation contracts and mission evidence
+        run: npm run test:agent-automation
+      - name: Test Local Gemma worker reliability, permissions and recovery
+        run: npm run test:local-gemma-worker
       - name: Test privacy-safe AI usage telemetry
         run: npm run test:lado-ai-usage
       - name: Validate domain monitor syntax
