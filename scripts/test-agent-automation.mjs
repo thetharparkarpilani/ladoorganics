@@ -41,6 +41,7 @@ assert.match(ultimateAiRouteSrc, /if \(needsContent && allowModelUse\)/, "Ultima
 assert.match(ultimateAiRouteSrc, /allow_model_use: allowModelUse/, "Ultimate AI must persist model permission for queued work");
 assert.match(ultimateAiUiSrc, /useState\(false\)/, "Ultimate AI model permission must be unchecked by default");
 assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate AI must clearly explain per-goal model consent");
+assert.match(ultimateAiUiSrc, /setAllowModelUse\(false\)/, "Ultimate AI consent must reset after each submitted goal");
 assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("local_gemma"\)/, "Ultimate AI must default to local rather than cloud routing");
 assert.ok(localGemmaWorkerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
 assert.match(schedulerSrc, /DAILY_CONTENT_REQUESTS/, "Daily scheduler must queue blog and community content requests");
@@ -50,4 +51,4 @@ assert.match(schedulerSrc, /Held: no current owner AI permission/, "Daily schedu
 assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
 assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
 
-console.log("Agent automation contract checks passed (36/36).");
+console.log("Agent automation contract checks passed (37/37).");
