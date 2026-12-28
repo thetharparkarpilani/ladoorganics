@@ -22,9 +22,9 @@ const geminiHelper = read("src/lib/gemini.ts");
 const geminiCompanion = read("src/app/api/gemini/companion/route.ts");
 
 assert.match(layout, /metadataBase:\s*new URL\(siteUrl\)/, "metadata must use the configured canonical site origin");
-assert.match(layout, /getServerLocale\(\)/, "root layout must read the locale cookie on the server");
-assert.match(layout, /locale === "ma" \? "mwr" : locale/, "server-rendered Marwari pages must use the Marwari language tag");
-assert.match(locale, /locale === "ma" \? "mwr" : locale/, "client locale changes must preserve the Marwari language tag");
+assert.match(layout, /<LocaleProvider>/, "root layout must mount the locale provider");
+assert.match(locale, /document\.documentElement\.lang = locale === "ma" \? "mwr" : locale/, "client locale changes must preserve the Marwari language tag");
+assert.match(locale, /document\.documentElement\.dataset\.locale = locale/, "the active locale must be reflected on the document root");
 assert.match(locale, /window\.location\.protocol === "https:"/, "locale preference cookies must use Secure on HTTPS");
 assert.match(robots, /"\/store"/, "robots must allow the live store route");
 assert.doesNotMatch(robots, /"\/products\//, "robots must not advertise a non-existent product route");
