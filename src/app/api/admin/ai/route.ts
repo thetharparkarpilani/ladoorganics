@@ -147,8 +147,8 @@ export async function POST(req: NextRequest) {
       try {
         await reviewClient.query("BEGIN");
         const pending = requestedTaskId
-          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action IN ('execute_task','use_ai_tokens') AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId])
-          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [conversationId]);
+          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId])
+          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [conversationId]);
         if (pending.rows.length !== 1) {
           await reviewClient.query("ROLLBACK");
           const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Say approve task followed by the full task ID." : "I could not find one unexpired pending task for this conversation. Open the pending approval card or provide its full task ID.";
