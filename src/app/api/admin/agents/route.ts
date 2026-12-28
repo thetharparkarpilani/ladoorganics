@@ -219,12 +219,16 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN");
         const approval = await client.query(
-          "SELECT id::text,task_id::text,status,requested_action,(expires_at>NOW()) AS active FROM lado_agent_approvals WHERE id=$1::uuid FOR UPDATE",
+          "SELECT a.id::text,a.task_id::text,a.status,a.requested_action,(a.expires_at>NOW()) AS active,(a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) AS fingerprint_valid FROM public.lado_agent_approvals a JOIN public.lado_agent_tasks t ON t.id=a.task_id WHERE a.id=$1::uuid FOR UPDATE OF a,t",
           [approvalId],
         );
         if (!approval.rows[0] || approval.rows[0].status !== "pending" || approval.rows[0].active !== true) {
           await client.query("ROLLBACK");
           return NextResponse.json({ error: "This approval is no longer pending." }, { status: 409, headers });
+        }
+        if (approval.rows[0].fingerprint_valid !== true) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "The task changed after this approval was requested. Create a new task and request fresh approval." }, { status: 409, headers });
         }
         const taskId = approval.rows[0].task_id as string;
         const requestedAction = String(approval.rows[0].requested_action || "");
