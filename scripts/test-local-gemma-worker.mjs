@@ -80,6 +80,8 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   const worker = readFileSync("scripts/local-gemma-worker.mjs", "utf8");
   assert.match(worker, /think:\s*false/);
   assert.match(worker, /lado_agent_approval_fingerprint/);
+  assert.match(worker, /requested_action = 'use_ai_tokens'/, "Local model jobs require a separate approved AI permission");
+  assert.match(worker, /ai_permission_open/, "Local worker must enforce AI permission independently of task execution approval");
   assert.match(worker, /FOR UPDATE SKIP LOCKED/);
 
   const localRoute = readFileSync("src/app/api/admin/ai/local/route.ts", "utf8");
