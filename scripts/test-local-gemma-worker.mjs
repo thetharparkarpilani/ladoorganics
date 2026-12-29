@@ -101,6 +101,8 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /async function assertWorkerLease/, "Every claim and result write must validate the current worker lease");
   assert.match(worker, /await assertWorkerLease\(client\);/, "Workers must validate ownership before claiming a job");
   assert.match(worker, /await assertWorkerLease\(client, job\.id\);/, "Workers must validate ownership before persisting generated drafts");
+  assert.match(worker, /await assertWorkerLease\(ownershipClient, job\.id\)/, "Executor jobs must verify ownership before model generation");
+  assert.match(worker, /await assertWorkerLease\(clientCheck, job\.id\)/, "Agent tasks must verify ownership before model generation");
   assert.match(worker, /worker lease lost; stopping this process/, "A process whose heartbeat is rejected must stop claiming work");
   assert.match(worker, /w\.metadata_json->>'pid' = \$5/, "A stale worker must not mark a replacement worker's job failed");
   assert.match(worker, /if \(!updated\.rows\[0\]\) \{[\s\S]*?ROLLBACK[\s\S]*?return;/, "A stale worker must not update task or run state after losing its job lease");
