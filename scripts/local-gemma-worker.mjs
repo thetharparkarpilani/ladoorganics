@@ -699,8 +699,11 @@ async function processAgentTaskJob(job) {
   }
   if (!task || task.status === "cancelled" || task.status === "failed" || !task.gate_open || !task.ai_permission_open) {
     await pool.query(
-      "UPDATE public.local_ai_jobs SET status='cancelled',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status='running'",
-      [job.id, "Approval or task validity changed before Local Gemma execution. Create a fresh job after the required approval is current."],
+      `UPDATE public.local_ai_jobs j SET status='cancelled',last_error=$2,updated_at=NOW()
+        WHERE j.id=$1::uuid AND j.status='running' AND j.worker_id=$3
+          AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                       WHERE w.worker_id=j.worker_id AND w.metadata_json->>'pid'=$4)`,
+      [job.id, "Approval or task validity changed before Local Gemma execution. Create a fresh job after the required approval is current.", WORKER_ID, String(process.pid)],
     );
     return;
   }
@@ -779,10 +782,18 @@ async function processAgentTaskJob(job) {
 async function markJobFailed(job, err) {
   const message = err instanceof Error ? err.message.slice(0, 400) : "Local Gemma job failed.";
   const terminal = Number(job.attempts || 0) + 1 >= MAX_ATTEMPTS;
-  await pool.query(
-    "UPDATE public.local_ai_jobs SET status = $2, last_error = $3, updated_at = NOW() WHERE id = $1::uuid",
-    [job.id, terminal ? "failed" : "queued", message]
-  ).catch(() => undefined);
+  const updated = await pool.query(
+    `UPDATE public.local_ai_jobs j
+        SET status = $2, last_error = $3, updated_at = NOW()
+      WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $4
+        AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                     WHERE w.worker_id = j.worker_id AND w.metadata_json->>'pid' = $5)
+      RETURNING j.id`,
+    [job.id, terminal ? "failed" : "queued", message, WORKER_ID, String(process.pid)],
+  ).catch(() => ({ rows: [] }));
+  // A worker that lost its lease must not change the replacement worker's job or task state.
+  if (!updated.rows[0]) return;
+
   if (job.job_kind === "executor" && job.run_id) {
     await pool.query(
       "UPDATE public.ai_tool_runs SET status = $2, error_message = $3 WHERE id = $1::uuid",
@@ -965,6 +976,7 @@ async function main() {
   } finally {
     clearInterval(heartbeatTimer);
   }
+  if (shuttingDown) await pool.end().catch(() => undefined);
 }
 
 void main();
