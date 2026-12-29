@@ -148,7 +148,7 @@ export default function AdminUltimateAI() {
     const text = (preset ?? goal).trim();
     if (text.length < 6 || busy) return;
     if (preset && !allowModelUse) {
-      setGoal(text);
+      if (!goal.trim()) setGoal(text);
       setError("");
       setNotice("Starter loaded. No AI model/API call was made. Enable explicit AI permission above before launching content-generation work, or press Execute Goal for deterministic-only tasks.");
       return;
