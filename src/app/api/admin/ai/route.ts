@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
   try {
     const conversations = await db.query("SELECT id::text,title,created_at,updated_at FROM ai_conversations WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]);
     const recent = await db.query("SELECT id::text,title,status,assigned_agent_key,created_at,completed_at,last_error,result FROM lado_agent_tasks WHERE requested_by=$1 ORDER BY created_at DESC LIMIT 20", [actor.email]);
-    const pendingApprovals = actor.role === "owner" ? await db.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action,a.risk_level,a.expires_at,t.title,t.instruction,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action IN ('execute_task','use_ai_tokens') ORDER BY a.created_at ASC LIMIT 20") : { rows: [] };
+    const pendingApprovals = actor.role === "owner" ? await db.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action,a.risk_level,a.expires_at,t.title,t.instruction,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>clock_timestamp() AND a.requested_action IN ('execute_task','use_ai_tokens') ORDER BY a.created_at ASC LIMIT 20") : { rows: [] };
     const selectedId = clean(req.nextUrl.searchParams.get("conversationId"), 40);
     let messages: Array<Record<string, unknown>> = [];
     if (selectedId) {
@@ -141,6 +141,7 @@ export async function POST(req: NextRequest) {
       }
       const decision = approvalCommand[1].toLowerCase() === "approve" ? "approved" : "rejected";
       const requestedTaskId = approvalCommand[3] || "";
+      if (requestedTaskId && !uuid(requestedTaskId)) return NextResponse.json({ error: "Invalid task ID." }, { status: 400, headers });
       let approvalId = "";
       let taskId = "";
       const approvalRequestedAction = approvalCommand[2] ? "use_ai_tokens" : "execute_task";
@@ -148,8 +149,8 @@ export async function POST(req: NextRequest) {
       try {
         await reviewClient.query("BEGIN");
         const pending = requestedTaskId
-          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action=$2 AND a.status='pending' AND a.expires_at>NOW() AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId, approvalRequestedAction, decision])
-          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action=$2 AND a.status='pending' AND a.expires_at>NOW() AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [conversationId, approvalRequestedAction, decision]);
+          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action=$2 AND a.status='pending' AND a.expires_at>clock_timestamp() AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId, approvalRequestedAction, decision])
+          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action=$2 AND a.status='pending' AND a.expires_at>clock_timestamp() AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [conversationId, approvalRequestedAction, decision]);
         if (pending.rows.length !== 1) {
           await reviewClient.query("ROLLBACK");
           const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Specify the approval type and full task ID." : "I could not find one matching unexpired pending approval for this conversation. Open the approval card or provide its full task ID.";
