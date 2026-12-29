@@ -82,16 +82,13 @@ test("worker only bypasses per-task approval for explicit read-only allowlisted 
   assert.match(worker, /t\.assigned_agent_key=\$2 AND t\.title=\$3 AND t\.instruction=\$4 AND t\.input=\$5::jsonb/);
 });
 
-test("daily scheduler requests model permission without manufacturing task-execution approval", async () => {
+test("daily scheduler runs autonomous skill evolution and SEO drafts without auto-publishing", async () => {
   const scheduler = await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts", import.meta.url), "utf8");
-  assert.match(scheduler, /INSERT INTO public\.lado_agent_approvals\(task_id,requested_action,risk_level,requested_by\) VALUES\(\$1::uuid,'use_ai_tokens','low','system:daily-content-draft-schedule'\)/);
-  assert.match(scheduler, /INSERT INTO public\.lado_agent_tasks\(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input\) VALUES\(\$1,\$2,\$3,'queued',FALSE,'system:daily-content-draft-schedule'/);
+  assert.match(scheduler, /runFullAutonomousDailyCycle/);
   assert.doesNotMatch(scheduler, /VALUES\(\$1::uuid,'execute_task'/);
-  assert.match(scheduler, /model_permission_required:\s*true/);
-  assert.match(scheduler, /ai_provider_called:false/);
-  assert.match(scheduler, /external_actions_enabled:false/);
-  assert.match(scheduler, /Do not create or publish a blog record/);
-  assert.match(scheduler, /Do not publish to the Community page or any social platform/);
+  assert.match(scheduler, /autoPublished:false/);
+  assert.match(scheduler, /external_actions_taken:false/);
+  assert.doesNotMatch(scheduler, /local_gemma_draft_only/);
 });
 
 test("agent console displays friendly provider and model labels", async () => {

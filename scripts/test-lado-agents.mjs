@@ -106,7 +106,7 @@ assert.ok(route.includes("created: scheduled.created"));
 assert.ok(route.includes("maxDuration = 120"));
 assert.ok(route.includes("permissions: { isOwner: actor.role === \"owner\" }"));
 assert.ok(scheduler.includes("input->>'source'='daily-enabled-agent-schedule'"));
-assert.ok(ui.includes("Queue daily checks &amp; draft approvals"));
+assert.ok(ui.includes("Run daily skills &amp; SEO drafts"));
 assert.ok(doc.includes("Preview can be tested"));
 assert.ok(ui.includes("data.permissions.isOwner"));
 assert.ok(route.includes("Deterministic self-check"));

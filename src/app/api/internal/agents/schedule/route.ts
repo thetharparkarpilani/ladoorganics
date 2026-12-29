@@ -4,24 +4,12 @@ import { getTrustedInternalOrigin, isAuthorizedCronRequest } from "@/lib/interna
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { taskRequiresAi } from "@/lib/lado-agent-rules";
 import { executeAutomationWorkflow } from "@/lib/admin-automation";
+import { runFullAutonomousDailyCycle } from "@/lib/autonomous-daily-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const headers = { "Cache-Control": "no-store" };
-
-const DAILY_CONTENT_REQUESTS: Array<{ agentKey: string; title: string; instruction: string }> = [
-  {
-    agentKey: "marketing-manager",
-    title: "Daily SEO blog draft request",
-    instruction: "Prepare one original SEO-focused 600–800 word blog draft for Lado Organics. Use only verified business and product facts in the approved context. Include an SEO title, meta description, one focus keyword, secondary keyword suggestions, clear H2 headings, two FAQs, and internal-link suggestions for relevant site pages. Never invent certifications, medical benefits, lab results, prices, statistics, testimonials, or customer stories. Clearly mark missing facts. Save the complete draft only in this agent task result. Do not create or publish a blog record.",
-  },
-  {
-    agentKey: "social-media-manager",
-    title: "Daily Lado community post draft request",
-    instruction: "Prepare one original 2–4 paragraph community post for Lado Organics. Use only verified facts in the approved context. Keep the voice warm, authentic, and grounded in Pilani and the Tharparkar farm story. Add a thoughtful closing question and relevant hashtags. Do not invent certifications, medical benefits, lab results, prices, statistics, testimonials, or customer stories. Save the complete draft only in this agent task result. Do not publish to the Community page or any social platform.",
-  },
-];
 
 const DAILY_CHECKS:Record<string,{title:string;instruction:string}> = {
  "central-manager":{title:"Daily central operations health check",instruction:"Review agent readiness, task queue, order status, inventory exceptions, returns and unapproved batch counts. Report measurable exceptions and propose only read-only specialist follow-up tasks. Do not change settings or business records."},
@@ -95,48 +83,28 @@ export async function GET(req:NextRequest){
    created++;
   }
 
-  // Content tasks are requests only: each needs a separate owner approval for Local Gemma.
-  // The local worker will not call a model until the use_ai_tokens approval is granted.
-  const enabledContentAgents = await client.query(
-    "SELECT agent_key FROM public.lado_agents WHERE enabled=TRUE AND runtime_ready=TRUE AND agent_key IN ('marketing-manager','social-media-manager') ORDER BY agent_key",
-  );
-  const enabledContentKeys = new Set((enabledContentAgents.rows as Array<{ agent_key: string }>).map((row) => row.agent_key));
-  for (const request of DAILY_CONTENT_REQUESTS) {
-    if (!enabledContentKeys.has(request.agentKey)) {
-      contentRequestsSkipped++;
-      continue;
-    }
-    const existing = await client.query(
-      "SELECT id FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND title=$2 AND (status IN ('queued','needs_approval','running') OR (created_at>=date_trunc('day',NOW()) AND input->>'source'='daily-content-draft-schedule')) LIMIT 1",
-      [request.agentKey, request.title],
-    );
-    if (existing.rows[0]) {
-      contentRequestsSkipped++;
-      continue;
-    }
-    const inserted = await client.query(
-      "INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input) VALUES($1,$2,$3,'queued',FALSE,'system:daily-content-draft-schedule',$4::jsonb) RETURNING id::text",
-      [request.agentKey, request.title, request.instruction, JSON.stringify({ source: "daily-content-draft-schedule", execution_mode: "local_gemma_draft_only", external_actions_enabled: false, model_permission_required: true })],
-    );
-    const taskId = String(inserted.rows[0]?.id || "");
-    if (!taskId) continue;
-    await client.query(
-      "INSERT INTO public.lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'use_ai_tokens','low','system:daily-content-draft-schedule')",
-      [taskId],
-    );
-    await client.query(
-      "INSERT INTO public.lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested',$3,$4::jsonb,'system:daily-content-draft-schedule')",
-      [request.agentKey, taskId, "Daily content draft request queued for owner AI-permission review. No model job was queued or executed.", JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: false, external_actions_enabled: false })],
-    );
-    contentRequestsCreated++;
-  }
-
   await client.query("COMMIT");
  }catch(error){
   await client.query("ROLLBACK").catch(()=>undefined);
   console.error("Lado daily agent scheduler failed:",error);
   return NextResponse.json({error:"Unable to schedule daily agent checks. No external action was performed."},{status:503,headers});
  }finally{client.release();}
+
+ // Autonomous daily evolution + High-SEO draft pack (zero waiting on offline Local Gemma).
+ // Owner approval is required ONLY for live publishing (blogs stay draft, community awaits approval).
+ let dailyAutonomy: Awaited<ReturnType<typeof runFullAutonomousDailyCycle>> | null = null;
+ try {
+   dailyAutonomy = await runFullAutonomousDailyCycle({ actorEmail: "system:daily-autonomous-cycle" });
+   if (dailyAutonomy.content && !dailyAutonomy.content.skipped) {
+     contentRequestsCreated = 1;
+   } else {
+     contentRequestsSkipped = 1;
+   }
+ } catch (error) {
+   console.error("Daily autonomous skill/content cycle failed:", error);
+   contentRequestsSkipped = 1;
+ }
+
  try {
   const daily=await db.query("SELECT id::text FROM public.automation_workflows WHERE enabled=TRUE AND trigger_type='daily' ORDER BY created_at");
   for(const row of daily.rows as Array<{id:string}>){
@@ -147,7 +115,20 @@ export async function GET(req:NextRequest){
   }
  } catch(error) { console.error("Daily workflow scheduler unavailable:",error); }
  const dispatchScheduled=dispatchWorker(req);
- return NextResponse.json({ok:true,created,skipped,contentRequestsCreated,contentRequestsSkipped,workflowRuns,workflowSkipped,dispatchScheduled,mode:"daily_deterministic_checks_and_approval_gated_content_requests",ai_provider_called:false,external_actions_taken:false},{headers});
+ return NextResponse.json({
+   ok:true,
+   created,
+   skipped,
+   contentRequestsCreated,
+   contentRequestsSkipped,
+   workflowRuns,
+   workflowSkipped,
+   dispatchScheduled,
+   dailyAutonomy,
+   mode:"autonomous_draft_only_publish_approval_only",
+   autoPublished:false,
+   external_actions_taken:false,
+ },{headers});
 }
 
 export async function POST(req:NextRequest){return GET(req);}

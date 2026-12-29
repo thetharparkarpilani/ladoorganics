@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isAuthorizedCronRequest } from "@/lib/internal-auth";
+import { evolveDailyAgentSkills } from "@/lib/autonomous-daily-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
- * Weekly autonomous learning, memory hygiene & self-upgrade proposal job.
- * Never mutates prices, live posts, or production code — only archives stale
- * unverified instincts and creates evidence-backed upgrade cards for owner review.
+ * Daily autonomous learning, skill evolution, memory hygiene & upgrade proposal job.
+ * Never mutates prices, live posts, or production code — only evolves agent skills,
+ * archives stale unverified instincts, and creates evidence-backed upgrade cards.
  */
-async function runWeeklyLearning(req: NextRequest) {
+async function runDailyLearning(req: NextRequest) {
   if (!isAuthorizedCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
@@ -100,17 +102,25 @@ async function runWeeklyLearning(req: NextRequest) {
       if (ins.rows.length) proposalsCreated += 1;
     }
 
+    const skillEvolution = await evolveDailyAgentSkills({
+      actorEmail: "system:daily-ai-learning",
+    }).catch((err) => {
+      console.error("Daily skill evolution failed:", err);
+      return { ok: false, skipped: false, createdOrUpdated: 0, error: String(err) };
+    });
+
     return NextResponse.json({
       ok: true,
       archivedMemories,
       expiredCacheCleared,
       proposalsCreated,
+      skillEvolution,
     });
   } catch (error) {
-    console.error("Weekly AI learning cron failed:", error);
-    return NextResponse.json({ error: "Weekly AI learning job failed." }, { status: 500 });
+    console.error("Daily AI learning cron failed:", error);
+    return NextResponse.json({ error: "Daily AI learning job failed." }, { status: 500 });
   }
 }
 
-export async function GET(req: NextRequest) { return runWeeklyLearning(req); }
-export async function POST(req: NextRequest) { return runWeeklyLearning(req); }
+export async function GET(req: NextRequest) { return runDailyLearning(req); }
+export async function POST(req: NextRequest) { return runDailyLearning(req); }

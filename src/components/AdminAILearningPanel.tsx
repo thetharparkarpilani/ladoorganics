@@ -39,6 +39,20 @@ type UpgradeProposal = {
   status: string;
 };
 
+type AgentSkill = {
+  id: string;
+  agent_key: string;
+  skill_key: string;
+  title: string;
+  content_md: string;
+  checklist_json: string[];
+  seo_keywords_json: string[];
+  version: number;
+  source_provider: string;
+  usage_count: number;
+  last_evolved_at: string;
+};
+
 type LearningPayload = {
   localWorker?: { online: boolean; status: string; queueDepth: number };
   metrics30d?: {
@@ -52,6 +66,7 @@ type LearningPayload = {
   };
   learnedAnswers?: LearnedAnswer[];
   memories?: MemoryItem[];
+  skills?: AgentSkill[];
   upgradeProposals?: UpgradeProposal[];
 };
 
@@ -65,14 +80,14 @@ const DOMAINS = [
 ] as const;
 
 export default function AdminAILearningPanel({
-  defaultTab = "answers",
+  defaultTab = "skills",
   isOwner = true,
 }: {
-  defaultTab?: "answers" | "memory" | "upgrades";
+  defaultTab?: "answers" | "memory" | "skills" | "upgrades";
   isOwner?: boolean;
 }) {
   const [token, setToken] = useState("");
-  const [tab, setTab] = useState<"answers" | "memory" | "upgrades">(defaultTab);
+  const [tab, setTab] = useState<"answers" | "memory" | "skills" | "upgrades">(defaultTab);
   const [data, setData] = useState<LearningPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -140,6 +155,7 @@ export default function AdminAILearningPanel({
   const worker = data?.localWorker;
   const answers = data?.learnedAnswers || [];
   const memories = data?.memories || [];
+  const skills = data?.skills || [];
   const proposals = data?.upgradeProposals || [];
   const pendingProposals = proposals.filter((p) => p.status === "proposed").length;
 
@@ -147,16 +163,17 @@ export default function AdminAILearningPanel({
     <section className="admin-card p-5 sm:p-6 space-y-5" aria-label="Self-Learning AI Intelligence">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold">Self-Learning AI &amp; Token Savings</h2>
+          <h2 className="text-base font-semibold">Self-Learning AI, Skills &amp; Token Savings</h2>
           <p className="mt-0.5 text-xs opacity-65">
             {worker?.online
-              ? `Local Gemma online (queue: ${worker.queueDepth}) · Gemini failover ready.`
-              : "Local Gemma offline · Auto-failover to Gemini API is active."}
+              ? `Local Gemma online (queue: ${worker.queueDepth}) · Gemini + built-in fallback ready.`
+              : "Local Gemma offline · Instant Gemini + built-in intelligence fallback active (never waits)."}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Learning sections">
           {(
             [
+              ["skills", `Skills (${skills.length})`],
               ["answers", `Learned Answers (${answers.length})`],
               ["memory", `Memory (${memories.length})`],
               ["upgrades", `Self-Upgrades (${pendingProposals})`],
@@ -173,6 +190,22 @@ export default function AdminAILearningPanel({
               {label}
             </button>
           ))}
+          {isOwner && (
+            <button
+              type="button"
+              disabled={busyId === "run_daily_cycle"}
+              onClick={() =>
+                void postAction(
+                  "run_daily_cycle",
+                  { action: "run_daily_cycle" },
+                  "Daily skill evolution + High-SEO blog/community drafts prepared for your publish approval."
+                )
+              }
+              className="admin-btn-primary disabled:opacity-50"
+            >
+              {busyId === "run_daily_cycle" ? "Running…" : "Run Daily Cycle"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -358,11 +391,56 @@ export default function AdminAILearningPanel({
         </div>
       )}
 
+      {!loading && tab === "skills" && (
+        <div className="space-y-2.5">
+          {skills.length === 0 ? (
+            <p className="text-xs opacity-60">
+              No evolved skills saved yet. Click &ldquo;Run Daily Cycle&rdquo; (or wait for the daily cron) so Central AI builds reusable specialist skills automatically.
+            </p>
+          ) : (
+            skills.map((s) => (
+              <div key={s.id} className="rounded-xl border border-[var(--ide-line)] bg-black/15 p-3.5 text-xs space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-sm">
+                    {s.title} <span className="font-normal opacity-65">v{s.version}</span>
+                  </strong>
+                  <span className="opacity-65 uppercase tracking-wider text-[10px]">
+                    {s.agent_key} · {s.source_provider} · used {s.usage_count}x
+                  </span>
+                </div>
+                <p className="whitespace-pre-line opacity-85">{s.content_md}</p>
+                {Array.isArray(s.seo_keywords_json) && s.seo_keywords_json.length > 0 && (
+                  <p className="text-emerald-200/80">SEO: {s.seo_keywords_json.slice(0, 6).join(" · ")}</p>
+                )}
+                {isOwner && (
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={busyId === s.id}
+                      onClick={() =>
+                        void postAction(
+                          s.id,
+                          { action: "archive_skill", skillId: s.id },
+                          "Skill archived."
+                        )
+                      }
+                      className="admin-btn-secondary"
+                    >
+                      Archive
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
       {!loading && tab === "upgrades" && (
         <div className="space-y-2.5">
           {proposals.length === 0 ? (
             <p className="text-xs opacity-60">
-              No self-upgrade proposals yet. The weekly learning job checks cache hits, weak voice scores, and agent exceptions every Sunday.
+              No self-upgrade proposals yet. The daily learning job checks cache hits, SEO gaps, voice scores, and agent exceptions every day.
             </p>
           ) : (
             proposals.map((p) => (

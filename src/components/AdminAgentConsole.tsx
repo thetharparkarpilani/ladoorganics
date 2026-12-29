@@ -232,7 +232,7 @@ export default function AdminAgentConsole() {
           {data?.permissions.isOwner && (
             <>
               <button type="button" disabled={Boolean(busy) || !data.runtime.executionEnabled} onClick={() => void act("verify_draft_runtime")} className="admin-btn-secondary disabled:opacity-45">Verify code-first runtime</button>
-              <button type="button" disabled={Boolean(busy) || !data.runtime.schedulerConfigured} onClick={() => void act("run_daily_checks")} className="admin-btn-secondary disabled:opacity-45">Queue daily checks &amp; draft approvals</button>
+              <button type="button" disabled={Boolean(busy) || !data.runtime.schedulerConfigured} onClick={() => void act("run_daily_checks")} className="admin-btn-secondary disabled:opacity-45">Run daily skills &amp; SEO drafts</button>
             </>
           )}
           {data?.permissions.isOwner && (

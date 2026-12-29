@@ -52,11 +52,14 @@ assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate 
 assert.match(ultimateAiUiSrc, /setAllowModelUse\(false\)/, "Ultimate AI consent must reset after each submitted goal");
 assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("local_gemma"\)/, "Ultimate AI must default to local rather than cloud routing");
 assert.ok(localGemmaWorkerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
-assert.match(schedulerSrc, /DAILY_CONTENT_REQUESTS/, "Daily scheduler must queue blog and community content requests");
-assert.match(schedulerSrc, /use_ai_tokens/, "Daily content requests must require separate owner AI permission");
-assert.doesNotMatch(schedulerSrc, /INSERT INTO public\.local_ai_jobs/, "Daily scheduler must not enqueue a model job before approval");
+assert.match(schedulerSrc, /runFullAutonomousDailyCycle/, "Daily scheduler must run autonomous skill evolution and SEO draft pipeline");
+assert.match(schedulerSrc, /autoPublished:false/, "Daily scheduler must never auto-publish live posts");
+assert.doesNotMatch(schedulerSrc, /local_gemma_draft_only/, "Daily scheduler must not stall waiting on offline Local Gemma");
 assert.match(schedulerSrc, /Held: no current owner AI permission/, "Daily scheduler must close legacy queued jobs without valid AI permission");
-assert.match(schedulerSrc, /Do not create or publish a blog record/, "Daily blog requests must remain draft-only");
-assert.match(consoleSrc, /Queue daily checks &amp; draft approvals/, "Agent console must expose daily content approval scheduling");
+assert.match(consoleSrc, /Run daily skills &amp; SEO drafts/, "Agent console must expose autonomous daily skill + SEO draft runner");
+assert.match(workerSrc, /loadActiveSkillsForAgent/, "Agent worker must inject evolved Central AI skills into specialist runs");
+assert.match(workerSrc, /SELECT \$1::text,'warning','agent-worker',\$2::text,\$3::jsonb/, "agent exception event query must cast $1 and $2 explicitly");
+assert.doesNotMatch(workerSrc, /automatic_read_only_authorized,\s*requested_by/, "cross-agent handoff must not insert nonexistent automatic_read_only_authorized column");
+assert.match(monitorSrc, /SELECT \$1::text,\$2::text,'central-ai-monitor',\$3::text,\$4::jsonb/, "monitor event query must cast parameters explicitly");
 
-console.log("Agent automation contract checks passed (40/40).");
+console.log("Agent automation contract checks passed (43/43).");

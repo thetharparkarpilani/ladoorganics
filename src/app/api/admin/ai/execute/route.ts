@@ -31,6 +31,12 @@ import {
   recordAiQualityTelemetry,
   saveMemoryInstinct,
 } from "@/lib/ai-learning-loop";
+import {
+  buildPersonalIntelligenceBlogDraft,
+  buildPersonalIntelligenceCommunityDraft,
+  buildPersonalIntelligenceSocialPack,
+  pickDailyContentTopic,
+} from "@/lib/autonomous-daily-helpers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -264,10 +270,72 @@ export async function POST(req: NextRequest) {
       }
 
       if (!isGeminiConfigured()) {
-        return NextResponse.json(
-          { error: "GEMINI_API_KEY is not configured yet and Local Gemma is offline. Start Local Gemma or add GEMINI_API_KEY in Vercel Environment Variables." },
-          { status: 503, headers }
-        );
+        // Zero-wait Tier 3 Personal Intelligence fallback when both Local Gemma & Gemini are unavailable.
+        const topic = pickDailyContentTopic([prompt]);
+        const pBlog = intent === "blog_post" || intent === "mixed_campaign" ? buildPersonalIntelligenceBlogDraft(topic, []) : null;
+        const pComm = intent === "community_post" || intent === "mixed_campaign" ? buildPersonalIntelligenceCommunityDraft(topic) : null;
+        const pSocial = intent === "social_pack" || intent === "mixed_campaign" ? buildPersonalIntelligenceSocialPack(topic) : [];
+        const fallbackClient = await db.getClient();
+        try {
+          await fallbackClient.query("BEGIN");
+          let blogRecord: Record<string, unknown> | null = null;
+          if (pBlog) {
+            const uniqueSlug = `${slugifyTitle(pBlog.slug)}-${randomBytes(3).toString("hex")}`;
+            const ins = await fallbackClient.query(
+              `INSERT INTO public.blog_posts(slug, title, excerpt, content_md, seo_title, seo_description, faq_json, sources_json, status, created_by)
+               VALUES($1, $2, $3, $4, $5, $6, $7::jsonb, '[]'::jsonb, 'draft', $8)
+               RETURNING id::text, slug, title, excerpt, seo_title, seo_description, status`,
+              [uniqueSlug, pBlog.title, pBlog.excerpt, pBlog.content_md, pBlog.seo_title, pBlog.seo_description, JSON.stringify(pBlog.faq), actor.email]
+            );
+            blogRecord = ins.rows[0] as Record<string, unknown>;
+          }
+          const socialRecords: Array<Record<string, unknown>> = [];
+          for (const item of pSocial) {
+            const ins = await fallbackClient.query(
+              `INSERT INTO public.social_drafts(platform, format, title, caption, hashtags, media_brief, status, created_by)
+               VALUES($1, $2, $3, $4, $5, $6, 'draft', $7)
+               RETURNING id::text, platform, format, title, caption, hashtags, media_brief, status`,
+              [item.platform, item.format, item.title, item.caption, item.hashtags, item.media_brief, actor.email]
+            );
+            socialRecords.push(ins.rows[0] as Record<string, unknown>);
+          }
+          const needsApproval = Boolean(blogRecord || pComm);
+          const researchSummary =
+            intent === "web_research"
+              ? `Live Google Search is unavailable (Local Gemma offline & GEMINI_API_KEY not set). Topic brief for "${topic.title}": ${topic.angle} Focus keyword: ${topic.focusKeyword}.`
+              : `Local Gemma offline & GEMINI_API_KEY not set — drafted instantly from verified Pilani farm intelligence for "${topic.title}".`;
+          const outJson = {
+            intent,
+            researchSummary,
+            blogDraft: blogRecord,
+            socialDrafts: socialRecords,
+            communityDraft: pComm ? { content: pComm.content } : null,
+            communityPostId: null,
+            routing: { requested: routerMode, used: "self_mind", fallbackReason: "local_gemma_offline+gemini_not_configured" },
+          };
+          const insRun = await fallbackClient.query(
+            `INSERT INTO public.ai_tool_runs(tool_name, provider, tier, status, prompt, input_json, output_json, citations_json, warnings_json, tokens_used, actor_email)
+             VALUES($1, 'self_mind', $2, $3, $4, $5::jsonb, $6::jsonb, '[]'::jsonb, $7::jsonb, 0, $8)
+             RETURNING id::text, tool_name, provider, tier, status, prompt, output_json, citations_json, warnings_json, tokens_used, created_at`,
+            [
+              intent,
+              needsApproval ? "approval" : "auto",
+              needsApproval ? "awaiting_approval" : "completed",
+              prompt,
+              JSON.stringify({ mode: intent, engine: "self_mind" }),
+              JSON.stringify(outJson),
+              JSON.stringify(["Drafted via built-in Pilani farm intelligence (Local Gemma offline & Gemini unconfigured). Review facts before publishing."]),
+              actor.email,
+            ]
+          );
+          await fallbackClient.query("COMMIT");
+          return NextResponse.json({ ok: true, run: insRun.rows[0], failover: true }, { headers });
+        } catch (err) {
+          await fallbackClient.query("ROLLBACK").catch(() => undefined);
+          throw err;
+        } finally {
+          fallbackClient.release();
+        }
       }
       const failoverNotice = routeDecision.fallbackReason
         ? `Local Gemma was unavailable (${routeDecision.fallbackReason.replaceAll("_", " ")}) — auto-routed to Gemini.`

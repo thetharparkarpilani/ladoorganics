@@ -4,9 +4,11 @@ import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { checkLocalWorkerHealth, getRouterMetricsSnapshot } from "@/lib/ai-router";
 import { saveMemoryInstinct, type MemoryDomain } from "@/lib/ai-learning-loop";
+import { runFullAutonomousDailyCycle } from "@/lib/autonomous-daily-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest) {
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
 
   try {
-    const [worker, cacheStats, topCached, memories, editFeedback, proposals, qualitySummary] = await Promise.all([
+    const [worker, cacheStats, topCached, memories, editFeedback, proposals, qualitySummary, skillsRes] = await Promise.all([
       checkLocalWorkerHealth((sql, params) => db.query(sql, params)),
       db.query(
         `SELECT COUNT(*)::int AS total_entries,
@@ -74,6 +76,14 @@ export async function GET(req: NextRequest) {
            FROM public.ai_quality_scores
           WHERE created_at >= NOW() - INTERVAL '30 days'`
       ),
+      db.query(
+        `SELECT id::text, agent_key, skill_key, title, content_md, checklist_json,
+                seo_keywords_json, version, source_provider, confidence, usage_count, last_evolved_at
+           FROM public.lado_agent_skills
+          WHERE status = 'active'
+          ORDER BY last_evolved_at DESC, agent_key ASC
+          LIMIT 60`
+      ).catch(() => ({ rows: [] })),
     ]);
 
     const qs = qualitySummary.rows[0] || {};
@@ -96,6 +106,7 @@ export async function GET(req: NextRequest) {
         cacheStats: cacheStats.rows[0] || {},
         learnedAnswers: topCached.rows,
         memories: memories.rows,
+        skills: skillsRes.rows,
         editFeedback: editFeedback.rows,
         upgradeProposals: proposals.rows,
       },
@@ -209,6 +220,21 @@ export async function POST(req: NextRequest) {
             SET status = $2, reviewed_by = $3, reviewed_at = NOW(), updated_at = NOW()
           WHERE id = $1::uuid`,
         [proposalId, decision, actor.email]
+      );
+      return NextResponse.json({ ok: true }, { headers });
+    }
+
+    if (action === "run_daily_cycle") {
+      const cycle = await runFullAutonomousDailyCycle({ force: true, actorEmail: actor.email });
+      return NextResponse.json({ ok: true, cycle }, { headers });
+    }
+
+    if (action === "archive_skill") {
+      const skillId = clean(body?.skillId, 40);
+      if (!UUID_RE.test(skillId)) return NextResponse.json({ error: "Valid skillId required." }, { status: 400, headers });
+      await db.query(
+        "UPDATE public.lado_agent_skills SET status = 'archived', updated_at = NOW() WHERE id = $1::uuid",
+        [skillId]
       );
       return NextResponse.json({ ok: true }, { headers });
     }

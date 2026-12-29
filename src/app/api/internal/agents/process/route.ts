@@ -6,6 +6,7 @@ import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { createLadoAgentSkillRegistry } from "@/lib/lado-agent-skill-registry";
 import { evaluateAgentExecutionGate } from "@/lib/lado-agent-execution-policy";
 import { recallRelevantMemories, saveMemoryInstinct } from "@/lib/ai-learning-loop";
+import { incrementSkillUsage, loadActiveSkillsForAgent } from "@/lib/autonomous-daily-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -500,6 +501,20 @@ async function executeDraft(task: ClaimedTask) {
     result.recommendations.push("Use the verified knowledge matches as source material; do not extend beyond their stated facts.");
   }
 
+  // Recall active evolved skills authored by Central AI for this specialist.
+  const activeSkills = await loadActiveSkillsForAgent(agent.key, 4);
+  if (activeSkills.length) {
+    result.analysis += "\n\nActive evolved agent skills:\n" + activeSkills
+      .map((s) => `- [v${s.version} | ${s.source_provider}] ${s.title}: ${s.content_md.slice(0, 260).replace(/\s+/g, " ")}`)
+      .join("\n");
+    for (const skill of activeSkills.slice(0, 2)) {
+      if (skill.checklist_json[0]) {
+        result.recommendations.push(`[Skill v${skill.version}] ${skill.checklist_json[0]}`);
+      }
+    }
+    void incrementSkillUsage(activeSkills.map((s) => s.id));
+  }
+
   // Recall active institutional instincts scoped to this agent (untrusted context only).
   const recalledInstincts = await recallRelevantMemories(
     (sql, params) => db.query(sql, params),
@@ -524,6 +539,7 @@ async function executeDraft(task: ClaimedTask) {
         skill_id: skillExecution.skillId,
         skill_version: skillExecution.skillVersion,
         approval_gate: skillExecution.approvalGate,
+        skills_applied: activeSkills.map((s) => ({ skill_key: s.skill_key, title: s.title, version: s.version, source_provider: s.source_provider })),
         policy_evaluation: policyEvaluation,
         delegated_tasks: delegatedTasks,
         execution_mode: skillExecution.executionMode,
@@ -561,10 +577,10 @@ async function executeDraft(task: ClaimedTask) {
     if (hasActionableException) {
       await client.query(
         `INSERT INTO public.central_ai_events(event_type,severity,source,summary,details)
-         SELECT $1,'warning','agent-worker',$2,$3::jsonb
+         SELECT $1::text,'warning','agent-worker',$2::text,$3::jsonb
          WHERE NOT EXISTS (
            SELECT 1 FROM public.central_ai_events
-           WHERE event_type=$1 AND created_at>NOW()-INTERVAL '18 hours'
+           WHERE event_type=$1::text AND created_at>NOW()-INTERVAL '18 hours'
          )`,
         [
           alertEventType,
@@ -594,8 +610,8 @@ async function executeDraft(task: ClaimedTask) {
       // Safe cross-agent handoff: low stock triggers an internal community/social draft task.
       if (task.assigned_agent_key === "inventory-manager") {
         void db.query(
-          `INSERT INTO public.lado_agent_tasks(assigned_agent_key, title, instruction, input, requires_approval, automatic_read_only_authorized, requested_by, status)
-           SELECT 'social-media-manager', 'Draft honest small-batch stock update', $1, $2::jsonb, FALSE, TRUE, 'system:cross-agent-handoff', 'queued'
+          `INSERT INTO public.lado_agent_tasks(assigned_agent_key, title, instruction, input, requires_approval, requested_by, status)
+           SELECT 'social-media-manager', 'Draft honest small-batch stock update', $1::text, $2::jsonb, FALSE, 'system:cross-agent-handoff', 'queued'
            WHERE NOT EXISTS (
              SELECT 1 FROM public.lado_agent_tasks
               WHERE requested_by = 'system:cross-agent-handoff'
@@ -604,7 +620,7 @@ async function executeDraft(task: ClaimedTask) {
            )`,
           [
             `Inventory manager flagged low/out-of-stock SKUs: ${result.summary.slice(0, 300)}. Prepare one honest, human-voiced draft update mentioning small-batch churning (do NOT publish automatically or invent restock dates).`,
-            JSON.stringify({ source: "admin-auto-run", execution_mode: "deterministic_no_ai", external_actions_enabled: "false", parent_task_id: task.id }),
+            JSON.stringify({ source: "admin-auto-run", execution_mode: "deterministic_no_ai", external_actions_enabled: false, parent_task_id: task.id }),
           ]
         ).catch(() => undefined);
       }

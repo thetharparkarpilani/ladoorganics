@@ -5,6 +5,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { getTrustedInternalOrigin } from "@/lib/internal-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { classifyCentralRisk } from "@/lib/central-ai-platform";
+import { runFullAutonomousDailyCycle } from "@/lib/autonomous-daily-engine";
 
 
 export const runtime = "nodejs";
@@ -48,7 +49,7 @@ async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean
     const response = await fetch(schedulerUrl, {
       method: "POST",
       headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(110_000),
       cache: "no-store",
     });
     const payload = await response.json().catch(() => ({})) as { created?: number; skipped?: number; contentRequestsCreated?: number; contentRequestsSkipped?: number; dispatchScheduled?: boolean; error?: string };
@@ -292,9 +293,21 @@ export async function POST(req: NextRequest) {
       if (!scheduled.ok) return NextResponse.json({ error: scheduled.error || "Daily scheduler request failed; no tasks were dispatched." }, { status: 503, headers });
       await db.query(
         "INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','daily.schedule_requested',$1,$2::jsonb,$3)",
-        ["Owner scheduled " + scheduled.created + " deterministic checks and " + scheduled.contentRequestsCreated + " daily content approval requests.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, content_requests_created: scheduled.contentRequestsCreated, content_requests_skipped: scheduled.contentRequestsSkipped, dispatch_scheduled: scheduled.dispatchScheduled, ai_provider_called: false }), actor.email],
+        ["Owner ran daily autonomous cycle: " + scheduled.created + " deterministic checks and " + scheduled.contentRequestsCreated + " daily High-SEO draft packs prepared.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, content_requests_created: scheduled.contentRequestsCreated, content_requests_skipped: scheduled.contentRequestsSkipped, dispatch_scheduled: scheduled.dispatchScheduled }), actor.email],
       );
-      return NextResponse.json({ ...scheduled, message: "Scheduled " + scheduled.created + " deterministic daily checks and " + scheduled.contentRequestsCreated + " daily blog/community draft approval requests. Model generation waits for owner AI permission; no model or cloud API was called." }, { headers });
+      return NextResponse.json({ ...scheduled, message: "Scheduled " + scheduled.created + " daily checks and evolved agent skills + High-SEO blog/community drafts for your publish approval." }, { headers });
+    }
+
+    if (action === "run_full_autonomous_cycle") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can run the autonomous cycle." }, { status: 403, headers });
+      const cycle = await runFullAutonomousDailyCycle({ force: true, actorEmail: actor.email });
+      const dispatchScheduled = scheduleApprovedAgentWork(req);
+      return NextResponse.json({
+        ok: true,
+        cycle,
+        dispatchScheduled,
+        message: `Evolved ${cycle.skills.createdOrUpdated} skills and prepared "${cycle.content.title || "Daily SEO pack"}" (${cycle.content.providerUsed}) for publish approval only.`,
+      }, { headers });
     }
 
     if (action === "run_all_now") {

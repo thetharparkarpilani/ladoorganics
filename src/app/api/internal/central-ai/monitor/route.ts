@@ -51,7 +51,7 @@ async function monitor(req: NextRequest) {
         ? "Agent queue contains stale running tasks requiring recovery review."
         : "Agent queue contains failed tasks requiring review.";
       await db.query(
-        "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) SELECT $1,$2,'central-ai-monitor',$3,$4::jsonb WHERE NOT EXISTS (SELECT 1 FROM public.central_ai_events WHERE event_type=$1 AND created_at>NOW()-INTERVAL '30 minutes')",
+        "INSERT INTO public.central_ai_events(event_type,severity,source,summary,details) SELECT $1::text,$2::text,'central-ai-monitor',$3::text,$4::jsonb WHERE NOT EXISTS (SELECT 1 FROM public.central_ai_events WHERE event_type=$1::text AND created_at>NOW()-INTERVAL '30 minutes')",
         [eventType, severity, summary, JSON.stringify({ queue: q, checkedAt })],
       );
     }
