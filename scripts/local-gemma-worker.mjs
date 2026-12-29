@@ -1030,6 +1030,12 @@ async function main() {
     return;
   }
 
+  if (!USE_DIRECT_PG) {
+    console.error("[gemma-worker] Refusing to start: direct DATABASE_URL is required for atomic worker leases and approval transactions. Configure it in .env.local-worker; the Supabase CLI fallback cannot safely hold PostgreSQL row locks across statements.");
+    await pool.end().catch(() => undefined);
+    process.exit(1);
+  }
+
   const health = await pingLocalOllama(OLLAMA_ORIGIN, 5_000);
   if (!health.reachable) {
     console.error(`[gemma-worker] Ollama is not reachable at ${OLLAMA_ORIGIN}: ${health.error || "offline"}`);
