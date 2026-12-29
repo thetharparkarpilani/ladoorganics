@@ -392,7 +392,7 @@ async function checkAgentTaskGate(client, taskId) {
                  WHERE a.task_id = t.id
                    AND a.requested_action = 'execute_task'
                    AND a.status = 'approved'
-                   AND a.expires_at > NOW()
+                   AND a.expires_at > clock_timestamp()
                    AND a.action_fingerprint = a.approved_fingerprint
                    AND a.action_fingerprint = public.lado_agent_approval_fingerprint(
                      a.requested_action, a.risk_level, a.requested_by, t.requested_by,
@@ -405,7 +405,7 @@ async function checkAgentTaskGate(client, taskId) {
                WHERE ai.task_id=t.id
                  AND ai.requested_action='use_ai_tokens'
                  AND ai.status='approved'
-                 AND ai.expires_at>NOW()
+                 AND ai.expires_at>clock_timestamp()
                  AND ai.action_fingerprint=ai.approved_fingerprint
                  AND ai.action_fingerprint=public.lado_agent_approval_fingerprint(
                    ai.requested_action,ai.risk_level,ai.requested_by,t.requested_by,
@@ -447,7 +447,7 @@ async function claimNextJob() {
                  AND EXISTS (
                    SELECT 1 FROM public.lado_agent_approvals ai
                     WHERE ai.task_id=t.id AND ai.requested_action='use_ai_tokens'
-                      AND ai.status='approved' AND ai.expires_at>NOW()
+                      AND ai.status='approved' AND ai.expires_at>clock_timestamp()
                       AND ai.action_fingerprint=ai.approved_fingerprint
                       AND ai.action_fingerprint=public.lado_agent_approval_fingerprint(
                         ai.requested_action,ai.risk_level,ai.requested_by,t.requested_by,
@@ -459,7 +459,7 @@ async function claimNextJob() {
                    OR EXISTS (
                      SELECT 1 FROM public.lado_agent_approvals approval
                       WHERE approval.task_id=t.id AND approval.requested_action='execute_task'
-                        AND approval.status='approved' AND approval.expires_at>NOW()
+                        AND approval.status='approved' AND approval.expires_at>clock_timestamp()
                         AND approval.action_fingerprint=approval.approved_fingerprint
                         AND approval.action_fingerprint=public.lado_agent_approval_fingerprint(
                           approval.requested_action,approval.risk_level,approval.requested_by,t.requested_by,
@@ -762,6 +762,28 @@ async function processAgentTaskJob(job) {
   try {
     await client.query("BEGIN");
     await assertWorkerLease(client, job.id);
+    // Lock the task and its approval rows, then revalidate immediately before saving any model output.
+    await client.query("SELECT id FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [job.agent_task_id]);
+    await client.query(
+      "SELECT id FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action IN ('execute_task','use_ai_tokens') FOR UPDATE",
+      [job.agent_task_id],
+    );
+    const finalGate = await checkAgentTaskGate(client, job.agent_task_id);
+    if (!finalGate || finalGate.status === "cancelled" || finalGate.status === "failed" || !finalGate.gate_open || !finalGate.ai_permission_open) {
+      await client.query(
+        "UPDATE public.local_ai_jobs SET status='cancelled',last_error='Approval or task validity changed before draft persistence.',updated_at=NOW() WHERE id=$1::uuid AND worker_id=$2 AND status='running'",
+        [job.id, WORKER_ID],
+      );
+      if (finalGate && finalGate.status !== "cancelled" && finalGate.status !== "failed") {
+        if (!finalGate.gate_open && finalGate.requires_approval) {
+          await client.query("UPDATE public.lado_agent_tasks SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')", [job.agent_task_id]);
+        } else if (!finalGate.ai_permission_open) {
+          await client.query("UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running' AND requires_approval=FALSE", [job.agent_task_id]);
+        }
+      }
+      await client.query("COMMIT");
+      return;
+    }
     await client.query(
       `UPDATE public.lado_agent_tasks
           SET status = CASE WHEN status IN ('queued','running') THEN 'completed' ELSE status END,
