@@ -103,6 +103,7 @@ test("Central AI chat distinguishes Local Gemma permission from task execution a
   assert.match(route, /\(AI\|model\|Local Gemma\)/);
   assert.match(route, /approvalCommand\[2\] \? "use_ai_tokens" : "execute_task"/);
   assert.match(route, /a\.requested_action=\$2/);
+  assert.match(route, /FOR UPDATE OF a,t/, "Approval review must lock both approval and task payload rows");
   assert.match(route, /\$3='rejected' OR a\.action_fingerprint=/);
 });
 
