@@ -159,7 +159,7 @@ async function claimTasks(): Promise<ClaimedTask[]> {
   try {
     await client.query("BEGIN");
     const expired = await client.query(
-      "UPDATE public.lado_agent_approvals a SET status='expired' WHERE a.status IN ('pending','approved') AND a.expires_at<=NOW() AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals current_ai WHERE current_ai.task_id=a.task_id AND current_ai.requested_action=a.requested_action AND current_ai.created_at>a.created_at AND current_ai.status IN ('pending','approved') AND current_ai.expires_at>NOW()) AND EXISTS (SELECT 1 FROM public.lado_agent_tasks t WHERE t.id=a.task_id AND t.status IN ('queued','needs_approval','running')) RETURNING a.task_id::text,a.requested_action",
+      "UPDATE public.lado_agent_approvals a SET status='expired' WHERE a.status IN ('pending','approved') AND a.expires_at<=NOW() AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals current_ai WHERE current_ai.task_id=a.task_id AND current_ai.requested_action=a.requested_action AND current_ai.status IN ('pending','approved') AND current_ai.expires_at>NOW()) AND EXISTS (SELECT 1 FROM public.lado_agent_tasks t WHERE t.id=a.task_id AND t.status IN ('queued','needs_approval','running')) RETURNING a.task_id::text,a.requested_action",
     );
     if (expired.rows.length) {
       await client.query(
