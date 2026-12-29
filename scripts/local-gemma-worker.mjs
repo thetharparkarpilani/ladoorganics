@@ -868,6 +868,7 @@ async function markJobFailed(job, err) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await assertWorkerLease(client, job.id);
     const updated = await client.query(
       `UPDATE public.local_ai_jobs j
           SET status = $2, last_error = $3, updated_at = NOW()
