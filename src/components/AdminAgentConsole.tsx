@@ -254,18 +254,6 @@ export default function AdminAgentConsole() {
 
       {data && (
         <>
-          <section className="admin-card flex flex-wrap items-center justify-between gap-3 p-4" aria-live="polite">
-            <div>
-              <p className="text-xs font-semibold">Local AI worker</p>
-              <p className="mt-1 text-sm">{data.localAiWorker ? data.localAiWorker.model_name + " · " + data.localAiWorker.status : "Not registered"}</p>
-              <p className="mt-1 text-[11px] opacity-55">{data.localAiWorker?.last_heartbeat_at ? "Last heartbeat " + dateLabel(data.localAiWorker.last_heartbeat_at) : "No worker heartbeat available"}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-sm font-semibold">{data.localAiWorker?.online ? "Online" : "Offline"}</p>
-              <p className="text-xs opacity-60">{data.localAiWorker?.queued_jobs ?? 0} model jobs waiting</p>
-            </div>
-          </section>
-
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
               ["Total agents", data.summary.total],
@@ -312,18 +300,12 @@ export default function AdminAgentConsole() {
           </section>
 
           <form onSubmit={createTask} className="admin-card space-y-3 p-5">
-            <p className="sr-only">Scheduled read-only checks use zero AI tokens. Blog and community drafts require separate owner approval before Local Gemma runs.</p>
+            <p className="sr-only">Scheduled read-only checks run automatically with zero AI tokens; publishing always requires owner approval.</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Assign a task</h2>
-                <p className="text-xs opacity-60">Read, audit, ERP recap, and deterministic draft tasks use zero AI tokens. Local Gemma is off by default and requires separate owner approval.</p>
+                <p className="text-xs opacity-60">Read, audit, ERP recap, and deterministic draft tasks run automatically with zero AI tokens.</p>
               </div>
-              {data.permissions.isOwner && (
-                <label className="flex items-center gap-2 text-xs opacity-85">
-                  <input type="checkbox" checked={useLocalGemma} onChange={(e) => setUseLocalGemma(e.target.checked)} />
-                  <span>Request Local Gemma enrichment (approval required; local worker required)</span>
-                </label>
-              )}
             </div>
             <div className="grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
               <select aria-label="Select agent" value={agentKey} onChange={(e) => setAgentKey(e.target.value)} className="admin-input">

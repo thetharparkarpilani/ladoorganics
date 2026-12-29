@@ -40,7 +40,7 @@ assert.match(centralAiRouteSrc, /Owner rejected Local Gemma model permission\./,
 assert.match(centralAiRouteSrc, /FOR UPDATE OF a,t/, "Approval review must lock both the approval and its task payload");
 assert.doesNotMatch(centralAiRouteSrc, /String\(pending\.rows\[0\]\.requested_action\)/, "Central AI response must not reference a transaction-scoped pending variable");
 assert.match(centralAiRouteSrc, /Owner approval requested before Local Gemma model use/, "Central AI must queue no model job before owner approval");
-assert.match(centralAiUiSrc, /useState<"self_mind" \| "local_gemma" \| "gemini">\("self_mind"\)/, "Central AI chat must default to zero-token Self-Mind");
+assert.match(centralAiUiSrc, /useState<"self_mind" \| "gemini">\("self_mind"\)/, "Central AI chat must default to zero-token Self-Mind");
 assert.match(centralAiUiSrc, /Approve AI use/, "Central AI UI must label model permission approval separately");
 assert.match(ultimateAiRouteSrc, /allowModelUse = body\?\.allowModelUse === true/, "Ultimate AI must require explicit per-goal model permission");
 assert.match(ultimateAiRouteSrc, /if \(needsContent && allowModelUse\)/, "Ultimate AI content generation must be gated by explicit permission");
@@ -50,7 +50,7 @@ assert.match(ultimateAiUiSrc, /Starter loaded\. No AI model\/API call was made\.
 assert.match(ultimateAiUiSrc, /useState\(false\)/, "Ultimate AI model permission must be unchecked by default");
 assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate AI must clearly explain per-goal model consent");
 assert.match(ultimateAiUiSrc, /setAllowModelUse\(false\)/, "Ultimate AI consent must reset after each submitted goal");
-assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("local_gemma"\)/, "Ultimate AI must default to local rather than cloud routing");
+assert.match(ultimateAiUiSrc, /useState<\(typeof ENGINES\)\[number\]\["id"\]>\("auto"\)/, "Ultimate AI must default to auto cloud + self-mind routing");
 assert.ok(localGemmaWorkerSrc.includes("input_json->>'allow_model_use'='true'"), "Local Gemma executor worker must enforce per-goal AI permission");
 assert.match(schedulerSrc, /runFullAutonomousDailyCycle/, "Daily scheduler must run autonomous skill evolution and SEO draft pipeline");
 assert.match(schedulerSrc, /autoPublished:false/, "Daily scheduler must never auto-publish live posts");

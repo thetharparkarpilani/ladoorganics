@@ -490,7 +490,7 @@ export default function AdminAntigravityWindow() {
           </span>
           <div>
             <h1 className="text-sm font-semibold leading-tight">Lado AI</h1>
-            <p className="text-[11px] opacity-60">Autonomous workspace · auto-routes Local Gemma → Gemini</p>
+            <p className="text-[11px] opacity-60">Autonomous workspace · Gemini API + Live DB</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">

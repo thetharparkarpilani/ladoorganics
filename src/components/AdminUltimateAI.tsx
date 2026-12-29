@@ -63,10 +63,8 @@ type Snapshot = {
 };
 
 const ENGINES = [
-  { id: "auto", label: "Auto (Smart 3-Tier)", desc: "Gemini → Local Gemma fallback" },
-  { id: "local_gemma", label: "Local Gemma", desc: "Private · 0 cloud tokens" },
-  { id: "hybrid", label: "Hybrid", desc: "Web search + Gemma draft" },
-  { id: "cloud_gemini", label: "Gemini API", desc: "Fast cloud + search" },
+  { id: "auto", label: "Auto (Smart)", desc: "Gemini API → Self-Mind fallback" },
+  { id: "cloud_gemini", label: "Gemini API", desc: "Fast cloud + web search" },
 ] as const;
 
 const STARTERS = [
@@ -88,12 +86,11 @@ const statusStyle = (status: string) => {
 
 export default function AdminUltimateAI() {
   const [goal, setGoal] = useState("");
-  const [engine, setEngine] = useState<(typeof ENGINES)[number]["id"]>("local_gemma");
+  const [engine, setEngine] = useState<(typeof ENGINES)[number]["id"]>("auto");
   const [allowModelUse, setAllowModelUse] = useState(false);
   const [missions, setMissions] = useState<Mission[]>([]);
   const [runs, setRuns] = useState<ExecutorRun[]>([]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [gemmaStatus, setGemmaStatus] = useState<"online" | "busy" | "offline">("offline");
   const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -115,7 +112,6 @@ export default function AdminUltimateAI() {
       if (!res.ok) throw new Error(data?.error || "Unable to load Ultimate AI.");
       setIsOwner(Boolean(data?.isOwner));
       setGeminiConfigured(Boolean(data?.geminiConfigured));
-      if (data?.localGemma?.status) setGemmaStatus(data.localGemma.status);
       if (data?.snapshot) setSnapshot(data.snapshot as Snapshot);
       setMissions(Array.isArray(data?.missions) ? data.missions : []);
       setRuns(Array.isArray(data?.runs) ? data.runs : []);
@@ -263,14 +259,10 @@ export default function AdminUltimateAI() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium opacity-60">Autonomous Goal Engine · 3-Tier Brain</p>
+          <p className="text-xs font-medium opacity-60">Autonomous Goal Engine · Cloud + Self-Mind</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Ultimate AI</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--ide-line)] px-3 py-1.5 text-xs font-medium">
-            <span className={`h-2 w-2 rounded-full ${gemmaStatus === "online" ? "bg-emerald-400" : gemmaStatus === "busy" ? "animate-pulse bg-amber-400" : "bg-slate-400"}`} />
-            Gemma {gemmaStatus}
-          </span>
           <span className="inline-flex items-center gap-2 rounded-full border border-[var(--ide-line)] px-3 py-1.5 text-xs font-medium">
             <span className={`h-2 w-2 rounded-full ${geminiConfigured ? "bg-emerald-400" : "bg-slate-400"}`} />
             Gemini {geminiConfigured ? "ready" : "off"}

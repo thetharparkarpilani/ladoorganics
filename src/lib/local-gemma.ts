@@ -9,6 +9,14 @@ export const LOCAL_GEMMA_DEFAULT_MODEL = "gemma4:e4b";
 export const LOCAL_GEMMA_WORKER_ID = "laptop-gemma-primary";
 export const LOCAL_GEMMA_HEARTBEAT_STALE_MS = 35_000;
 
+/**
+ * Local Gemma is disabled by default until re-enabled on newer hardware via
+ * ENABLE_LOCAL_GEMMA=true. Dormant backend/worker code stays intact for easy reactivation.
+ */
+export function isLocalGemmaEnabled(): boolean {
+  return process.env.ENABLE_LOCAL_GEMMA === "true";
+}
+
 export type LocalGemmaMode =
   | "web_research"
   | "blog_post"

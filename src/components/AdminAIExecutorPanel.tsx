@@ -41,9 +41,7 @@ type LocalWorkerStatus = {
 type UsageInfo = { used: number; cap: number; remaining: number };
 
 const ENGINES = [
-  { id: "cloud_gemini", label: "Cloud Gemini" },
-  { id: "local_gemma", label: "Local Gemma (Offline)" },
-  { id: "hybrid", label: "Hybrid (Search + Gemma)" },
+  { id: "cloud_gemini", label: "Gemini API (+ Auto Fallback)" },
 ] as const;
 
 const MODES = [
@@ -74,13 +72,7 @@ const isSafeUrl = (raw: string) => {
 export default function AdminAIExecutorPanel() {
   const [prompt, setPrompt] = useState("");
   const [mode, setMode] = useState<string>("auto");
-  const [engine, setEngine] = useState<(typeof ENGINES)[number]["id"]>("local_gemma");
-  const [localWorker, setLocalWorker] = useState<LocalWorkerStatus>({
-    status: "offline",
-    modelName: "gemma4:e4b",
-    lastHeartbeatAt: null,
-  });
-  const [localQueuedCount, setLocalQueuedCount] = useState(0);
+  const [engine, setEngine] = useState<(typeof ENGINES)[number]["id"]>("cloud_gemini");
   const [runs, setRuns] = useState<ToolRun[]>([]);
   const [usage, setUsage] = useState<UsageInfo>({ used: 0, cap: 100000, remaining: 100000 });
   const [geminiConfigured, setGeminiConfigured] = useState(true);
@@ -96,16 +88,10 @@ export default function AdminAIExecutorPanel() {
     try {
       const token = await getAdminClientToken();
       if (!token) throw new Error("Your admin session has expired. Sign in again.");
-      const [res, localRes] = await Promise.all([
-        fetch("/api/admin/ai/execute", {
-          headers: { "x-admin-token": token },
-          cache: "no-store",
-        }),
-        fetch("/api/admin/ai/local", {
-          headers: { "x-admin-token": token },
-          cache: "no-store",
-        }).catch(() => null),
-      ]);
+      const res = await fetch("/api/admin/ai/execute", {
+        headers: { "x-admin-token": token },
+        cache: "no-store",
+      });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "Unable to load executor.");
       setGeminiConfigured(Boolean(data?.geminiConfigured));
@@ -113,18 +99,6 @@ export default function AdminAIExecutorPanel() {
       setIsOwner(Boolean(data?.isOwner));
       if (data?.usage) setUsage(data.usage);
       setRuns(Array.isArray(data?.runs) ? data.runs : []);
-      if (localRes && localRes.ok) {
-        const localData = await localRes.json().catch(() => null);
-        if (localData?.worker) {
-          setLocalWorker({
-            status: localData.worker.status || "offline",
-            modelName: localData.worker.modelName || "gemma4:e4b",
-            lastHeartbeatAt: localData.worker.lastHeartbeatAt || null,
-            activeJobMode: localData.worker.activeJobMode || null,
-          });
-        }
-        setLocalQueuedCount(Number(localData?.counts?.queued || 0));
-      }
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load executor.");
@@ -168,13 +142,7 @@ export default function AdminAIExecutorPanel() {
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "Executor request failed.");
       setPrompt("");
-      setNotice(
-        data?.queued
-          ? localWorker.status === "offline"
-            ? "Queued for Local Gemma! Ask your assistant to start Gemma whenever you're ready."
-            : "Queued for Local Gemma! Your laptop worker is processing it now (auto-refreshing every 5s)."
-          : "Task completed! Review the generated research & drafts below before publishing live."
-      );
+      setNotice("Task completed! Review the generated research & drafts below before publishing live.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Executor failed.");
@@ -197,7 +165,7 @@ export default function AdminAIExecutorPanel() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "Could not cancel queued job.");
-      setNotice("Queued Local Gemma job cancelled.");
+      setNotice("Queued legacy job cancelled.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Cancel failed.");
@@ -292,19 +260,7 @@ export default function AdminAIExecutorPanel() {
 
   const usagePct = usage.cap > 0 ? Math.min(100, Math.round((usage.used / usage.cap) * 100)) : 0;
   const needsGeminiKey = engine === "cloud_gemini" && !geminiConfigured;
-  const runDisabled = busy || !isOwner || needsGeminiKey || migrationPending;
-  const workerTone =
-    localWorker.status === "online"
-      ? "border-emerald-300/40 bg-emerald-500/15 text-emerald-200"
-      : localWorker.status === "busy"
-        ? "border-amber-300/40 bg-amber-500/15 text-amber-100"
-        : "border-white/15 bg-white/5 text-white/65";
-  const workerLabel =
-    localWorker.status === "online"
-      ? `Laptop Gemma: Online (${localWorker.modelName})`
-      : localWorker.status === "busy"
-        ? `Laptop Gemma: Busy${localWorker.activeJobMode ? ` (${localWorker.activeJobMode.replaceAll("_", " ")})` : ""}`
-        : `Laptop Gemma: Offline${localQueuedCount ? ` · ${localQueuedCount} queued` : ""}`;
+  const runDisabled = busy || !isOwner || migrationPending;
 
   return (
     <div className="space-y-5">
@@ -312,25 +268,13 @@ export default function AdminAIExecutorPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#e9c76b]">
-              3-TIER AI · SELF-MIND · LOCAL GEMMA · GEMINI API
+              2-TIER AI · SELF-MIND · GEMINI API
             </p>
             <h2 className="mt-1 text-xl font-semibold text-white">
               Autonomous Research, Blog, Social &amp; Community Executor
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-bold ${workerTone}`}>
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  localWorker.status === "online"
-                    ? "bg-emerald-300"
-                    : localWorker.status === "busy"
-                      ? "animate-pulse bg-amber-300"
-                      : "bg-white/40"
-                }`}
-              />
-              {workerLabel}
-            </span>
             <div className="min-w-[200px] rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[11px]">
               <div className="flex justify-between gap-3 text-white/70">
                 <span>Daily Cloud Tokens</span>
@@ -371,15 +315,9 @@ export default function AdminAIExecutorPanel() {
           ))}
         </div>
 
-        {engine !== "cloud_gemini" && localWorker.status === "offline" && (
-          <p className="mt-3 rounded-xl border border-white/15 bg-white/[0.04] p-3 text-xs text-white/80">
-            Your laptop Gemma worker is currently <strong>offline</strong>. Tasks will stay safely queued until you start Gemma (or switch engine to <strong>Cloud Gemini</strong>).
-          </p>
-        )}
-
         {needsGeminiKey && (
           <p className="mt-4 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-xs text-amber-100">
-            <code>GEMINI_API_KEY</code> is not configured yet on this environment. Switch engine to <strong>Local Gemma (Offline)</strong> or add the key in Vercel.
+            <code>GEMINI_API_KEY</code> is not set — runs will still complete using built-in Pilani farm intelligence (add the key in Vercel for web search).
           </p>
         )}
         {migrationPending && (
@@ -436,15 +374,7 @@ export default function AdminAIExecutorPanel() {
               disabled={runDisabled || prompt.trim().length < 6}
               className="rounded-xl bg-[#e9c76b] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#0f2e1c] disabled:opacity-40"
             >
-              {busy
-                ? engine === "cloud_gemini"
-                  ? "Researching & Drafting…"
-                  : "Queueing…"
-                : engine === "local_gemma"
-                  ? "Queue for Local Gemma ↗"
-                  : engine === "hybrid"
-                    ? "Search + Queue Gemma ↗"
-                    : "Run Executor ↗"}
+              {busy ? "Researching & Drafting…" : "Run Executor ↗"}
             </button>
           </div>
           {!isOwner && <p className="text-[11px] text-white/50">Only the account owner can execute API tasks and publish live.</p>}
@@ -515,11 +445,7 @@ export default function AdminAIExecutorPanel() {
 
               {isLocalQueuedOrRunning && (
                 <p className="mt-3 rounded-xl border border-emerald-300/25 bg-emerald-500/10 p-3 text-xs text-emerald-100">
-                  {run.status === "running"
-                    ? "Laptop Gemma is drafting this now (usually 1–7 min on CPU depending on task length)…"
-                    : localWorker.status === "offline"
-                      ? "Waiting in queue — start your laptop Gemma worker to process this draft, or click “Run with Gemini”."
-                      : "Waiting in queue — your laptop Gemma worker will pick this up next."}
+                  Legacy queued task — click &ldquo;Run with Gemini&rdquo; or Cancel.
                 </p>
               )}
 

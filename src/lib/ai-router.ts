@@ -9,7 +9,7 @@
  * - Pure helpers are importable by Node unit tests without DB/env side effects.
  */
 
-import { deriveWorkerDisplayStatus, LOCAL_GEMMA_WORKER_ID } from "./local-gemma.ts";
+import { deriveWorkerDisplayStatus, isLocalGemmaEnabled, LOCAL_GEMMA_WORKER_ID } from "./local-gemma.ts";
 
 export type SmartRouterMode = "auto" | "local_preferred" | "local_only" | "cloud_only";
 export type SmartProvider = "local_gemma" | "gemini" | "self_mind";
@@ -231,6 +231,9 @@ export type DbQueryParamList = Array<DbQueryParam | string[]>;
 export async function checkLocalWorkerHealth(
   queryFn: (sql: string, params?: Array<string | number | boolean | Date | null>) => Promise<{ rows: Array<Record<string, unknown>> }>
 ): Promise<LiveWorkerHealth> {
+  if (!isLocalGemmaEnabled()) {
+    return { online: false, status: "offline", queueDepth: 0, lastHeartbeatAt: null };
+  }
   try {
     const [workerRes, queueRes] = await Promise.all([
       queryFn(

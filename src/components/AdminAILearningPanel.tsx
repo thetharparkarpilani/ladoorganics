@@ -152,7 +152,6 @@ export default function AdminAILearningPanel({
   };
 
   const metrics = data?.metrics30d;
-  const worker = data?.localWorker;
   const answers = data?.learnedAnswers || [];
   const memories = data?.memories || [];
   const skills = data?.skills || [];
@@ -165,9 +164,7 @@ export default function AdminAILearningPanel({
         <div>
           <h2 className="text-base font-semibold">Self-Learning AI, Skills &amp; Token Savings</h2>
           <p className="mt-0.5 text-xs opacity-65">
-            {worker?.online
-              ? `Local Gemma online (queue: ${worker.queueDepth}) · Gemini + built-in fallback ready.`
-              : "Local Gemma offline · Instant Gemini + built-in intelligence fallback active (never waits)."}
+            Gemini API active · Built-in intelligence fallback ready (no local model required).
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Learning sections">

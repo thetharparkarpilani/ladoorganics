@@ -563,7 +563,7 @@ export async function runDailySeoContentPipeline(options?: { force?: boolean; ac
         ? "Daily Gemini token cap reached — drafted immediately using verified live database intelligence."
         : geminiCircuitOpen
           ? "Gemini circuit temporarily open — drafted immediately using verified live database intelligence."
-          : "Local Gemma offline & Gemini unavailable — drafted immediately using verified live database intelligence."
+          : "Gemini API unavailable — drafted immediately using verified live database intelligence."
     );
     const pBlog = buildPersonalIntelligenceBlogDraft(topic, snap.products);
     const pComm = buildPersonalIntelligenceCommunityDraft(topic);

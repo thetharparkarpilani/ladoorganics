@@ -12,7 +12,7 @@ import { AdminIcon } from "@/components/AdminIcons";
 type QueueCounts = Record<string, number>;
 const THEME_KEY = "lado_admin_theme";
 const SIDEBAR_CACHE_TTL_MS = 60_000;
-let sidebarCache: { at: number; queues: QueueCounts; gemma: "online" | "busy" | "offline" } | null = null;
+let sidebarCache: { at: number; queues: QueueCounts } | null = null;
 
 type NavItem = {
   href: string;
@@ -62,7 +62,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [queues, setQueues] = useState<QueueCounts>(() => sidebarCache?.queues || {});
-  const [gemmaStatus, setGemmaStatus] = useState<"online" | "busy" | "offline">(() => sidebarCache?.gemma || "offline");
   const [search, setSearch] = useState("");
   const [showMore, setShowMore] = useState(false);
   const pathname = usePathname();
@@ -121,12 +120,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     void getAdminClientToken().then(async (token) => {
       if (!active || !token) return;
       try {
-        const [res, localRes] = await Promise.all([
-          fetch("/api/admin/stats", { headers: { "x-admin-token": token } }),
-          fetch("/api/admin/ai/local", { headers: { "x-admin-token": token } }).catch(() => null),
-        ]);
+        const res = await fetch("/api/admin/stats", { headers: { "x-admin-token": token } });
         let nextQueues: QueueCounts = sidebarCache?.queues || {};
-        let nextGemma: "online" | "busy" | "offline" = sidebarCache?.gemma || "offline";
         if (res.ok) {
           const data = (await res.json()) as Record<string, unknown>;
           nextQueues = {
@@ -138,15 +133,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           };
           if (active) setQueues(nextQueues);
         }
-        if (localRes && localRes.ok) {
-          const localData = (await localRes.json()) as { worker?: { status?: string } };
-          const s = localData?.worker?.status;
-          if (s === "online" || s === "busy" || s === "offline") {
-            nextGemma = s;
-            if (active) setGemmaStatus(s);
-          }
-        }
-        sidebarCache = { at: Date.now(), queues: nextQueues, gemma: nextGemma };
+        sidebarCache = { at: Date.now(), queues: nextQueues };
       } catch {
         // Keep neutral indicators if offline.
       }
@@ -208,11 +195,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       </>
     );
   };
-
-  const gemmaDotColor =
-    gemmaStatus === "online" ? "#34d399" : gemmaStatus === "busy" ? "#f59e0b" : "#64748b";
-  const gemmaLabel =
-    gemmaStatus === "online" ? "Gemma Online" : gemmaStatus === "busy" ? "Gemma Busy" : "Gemma Offline";
 
   return (
     <div className={`lado-coder-admin min-h-screen ${theme === "light" ? "is-light" : ""}`}>
@@ -333,12 +315,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               <kbd>Ctrl K</kbd>
             </button>
             <Link
-              href="/admin/ai"
+              href="/admin/ultimate-ai"
               className="lado-ide-runtime"
-              title="3-Tier AI status: Self-Mind, Local Gemma, Gemini API"
+              title="AI Brain: Gemini API + Built-in Self-Mind"
             >
-              <i style={{ background: gemmaDotColor }} />
-              <span>{gemmaLabel}</span>
+              <i style={{ background: "#34d399" }} />
+              <span>AI Ready</span>
             </Link>
             <button
               type="button"
@@ -356,7 +338,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </main>
         <footer className="lado-ide-statusbar">
           <span>Lado Organics Business OS</span>
-          <span>3-Tier AI: Self-Mind · Local Gemma ({gemmaStatus}) · Gemini API</span>
+          <span>2-Tier AI: Self-Mind · Gemini API</span>
           <span>IST</span>
         </footer>
       </div>

@@ -12,7 +12,7 @@ import {
 } from "../src/lib/autonomous-daily-helpers.ts";
 import { auditSeoAndLinks, countNonLadoExternalUrls } from "../src/lib/lado-internal-links.ts";
 
-// 1. Zero-wait 3-tier fallback order
+// 1. Zero-wait fallback order (Local Gemma stays dormant when offline; Gemini -> Self-Mind)
 assert.equal(resolveAutonomousProvider({ localWorkerOnline: true, localQueueDepth: 0, geminiConfigured: true }).selected, "local_gemma");
 assert.equal(resolveAutonomousProvider({ localWorkerOnline: false, localQueueDepth: 0, geminiConfigured: true }).selected, "gemini");
 assert.equal(resolveAutonomousProvider({ localWorkerOnline: true, localQueueDepth: 4, geminiConfigured: true }).selected, "gemini");
