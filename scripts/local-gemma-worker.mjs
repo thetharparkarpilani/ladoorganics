@@ -716,7 +716,7 @@ async function processAgentTaskJob(job) {
       } else if (!task.ai_permission_open) {
         // Model permission is separate: return an interrupted task to the deterministic queue.
         await pool.query(
-          "UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running' AND requires_approval=FALSE",
+          "UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'",
           [job.agent_task_id],
         );
       }
@@ -779,7 +779,7 @@ async function processAgentTaskJob(job) {
         if (!finalGate.gate_open && finalGate.requires_approval) {
           await client.query("UPDATE public.lado_agent_tasks SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')", [job.agent_task_id]);
         } else if (!finalGate.ai_permission_open) {
-          await client.query("UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running' AND requires_approval=FALSE", [job.agent_task_id]);
+          await client.query("UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'", [job.agent_task_id]);
         }
       }
       await client.query("COMMIT");
