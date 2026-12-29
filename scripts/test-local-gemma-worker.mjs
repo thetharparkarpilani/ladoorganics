@@ -111,6 +111,8 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /clock_timestamp\(\)/, "Approval expiry must be checked against wall-clock time during a transaction");
   assert.match(worker, /SELECT id FROM public\.lado_agent_approvals WHERE task_id=\$1::uuid AND requested_action IN \('execute_task','use_ai_tokens'\) FOR UPDATE/, "Approvals must be locked while the final gate is revalidated");
   assert.match(worker, /const finalGate = await checkAgentTaskGate\(client, job\.agent_task_id\)/, "The task and AI permission must be revalidated before draft persistence");
+  assert.match(worker, /const currentGate = await checkAgentTaskGate\(gateClient, job\.agent_task_id\)/, "Preflight approval changes must be revalidated inside a transaction");
+  assert.match(worker, /const cancelled = await gateClient\.query\([\s\S]*?gateClient\.query\("COMMIT"\)/, "Preflight job cancellation and task-state reconciliation must be atomic");
   assert.match(worker, /j\.worker_id = \$2[\s\S]*metadata_json->>'pid' = \$3/, "Graceful shutdown must not reset another process's claimed job");
   assert.match(worker, /status='needs_approval'/, "A task whose required execution approval expires must leave the queued/running state");
   assert.match(worker, /deterministic queue/, "Loss of AI permission alone must preserve the deterministic task path");
