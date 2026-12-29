@@ -708,29 +708,47 @@ async function processAgentTaskJob(job) {
     clientCheck.release();
   }
   if (!task || task.status === "cancelled" || task.status === "failed" || !task.gate_open || !task.ai_permission_open) {
-    const cancelled = await pool.query(
-      `UPDATE public.local_ai_jobs j SET status='cancelled',last_error=$2,updated_at=NOW()
-        WHERE j.id=$1::uuid AND j.status='running' AND j.worker_id=$3
-          AND EXISTS (SELECT 1 FROM public.local_ai_workers w
-                       WHERE w.worker_id=j.worker_id AND w.metadata_json->>'lease_token'=$4)
-        RETURNING j.id`,
-      [job.id, "Approval or task validity changed before Local Gemma execution. No Local Gemma output was saved.", WORKER_ID, PROCESS_LEASE_TOKEN],
-    );
-    if (cancelled.rows[0] && task && task.status !== "cancelled" && task.status !== "failed") {
-      if (!task.gate_open && task.requires_approval) {
-        await pool.query(
-          "UPDATE public.lado_agent_tasks SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
-          [job.agent_task_id],
+    // Recheck and reconcile the task/job in one transaction: approvals may change after the first read.
+    const gateClient = await pool.connect();
+    let canProceed = false;
+    try {
+      await gateClient.query("BEGIN");
+      await assertWorkerLease(gateClient, job.id);
+      await gateClient.query("SELECT id FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [job.agent_task_id]);
+      await gateClient.query(
+        "SELECT id FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action IN ('execute_task','use_ai_tokens') FOR UPDATE",
+        [job.agent_task_id],
+      );
+      const currentGate = await checkAgentTaskGate(gateClient, job.agent_task_id);
+      canProceed = Boolean(currentGate && currentGate.status !== "cancelled" && currentGate.status !== "failed" && currentGate.gate_open && currentGate.ai_permission_open);
+      if (canProceed) {
+        task = currentGate;
+      } else {
+        const cancelled = await gateClient.query(
+          `UPDATE public.local_ai_jobs j SET status='cancelled',last_error=$2,updated_at=NOW()
+            WHERE j.id=$1::uuid AND j.status='running' AND j.worker_id=$3
+              AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                           WHERE w.worker_id=j.worker_id AND w.metadata_json->>'lease_token'=$4)
+            RETURNING j.id`,
+          [job.id, "Approval or task validity changed before Local Gemma execution. No Local Gemma output was saved.", WORKER_ID, PROCESS_LEASE_TOKEN],
         );
-      } else if (!task.ai_permission_open) {
-        // Model permission is separate: return an interrupted task to the deterministic queue.
-        await pool.query(
-          "UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'",
-          [job.agent_task_id],
-        );
+        if (cancelled.rows[0] && currentGate && currentGate.status !== "cancelled" && currentGate.status !== "failed") {
+          if (!currentGate.gate_open && currentGate.requires_approval) {
+            await gateClient.query("UPDATE public.lado_agent_tasks SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')", [job.agent_task_id]);
+          } else if (!currentGate.ai_permission_open) {
+            // Model permission is separate: return an interrupted task to the deterministic queue.
+            await gateClient.query("UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'", [job.agent_task_id]);
+          }
+        }
       }
+      await gateClient.query("COMMIT");
+    } catch (error) {
+      await gateClient.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      gateClient.release();
     }
-    return;
+    if (!canProceed) return;
   }
 
   const prompt = [
