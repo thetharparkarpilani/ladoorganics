@@ -76,6 +76,9 @@ test("worker only bypasses per-task approval for explicit read-only allowlisted 
   assert.match(worker, /external_actions_enabled'='false/);
   assert.match(worker, /automatic_read_only_authorized/);
   assert.match(worker, /t\.status='running' AND t\.requires_approval=FALSE/);
+  assert.match(worker, /Expired AI permission stops only the model job; it must not cancel the deterministic task/);
+  assert.match(worker, /UPDATE public\.local_ai_jobs j SET status=\x27cancelled\x27[\s\S]*requested_action=\x27use_ai_tokens\x27 AND a\.status=\x27expired\x27/);
+  assert.doesNotMatch(worker, /AI permission expired before use\. Create a new task and request fresh owner permission/);
   assert.match(worker, /t\.assigned_agent_key=\$2 AND t\.title=\$3 AND t\.instruction=\$4 AND t\.input=\$5::jsonb/);
 });
 
