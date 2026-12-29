@@ -473,7 +473,8 @@ async function claimNextJob() {
             )
           )
         ORDER BY j.created_at ASC
-        LIMIT 10
+        LIMIT 1
+       FOR SHARE OF w0
         FOR UPDATE OF j SKIP LOCKED`,
       [MAX_ATTEMPTS]
     );
@@ -618,6 +619,23 @@ async function processExecutorJob(job) {
   try {
     await client.query("BEGIN");
     await assertWorkerLease(client, job.id);
+    await client.query(
+      "SELECT id FROM public.local_ai_jobs WHERE id=$1::uuid AND status='running' AND worker_id=$2 FOR UPDATE",
+      [job.id, WORKER_ID],
+    );
+    const runGate = await client.query(
+      "SELECT id,status,input_json->>'allow_model_use' AS allow_model_use FROM public.ai_tool_runs WHERE id=$1::uuid FOR UPDATE",
+      [job.run_id],
+    );
+    const authorizedRun = runGate.rows[0];
+    if (!authorizedRun || authorizedRun.status !== "running" || authorizedRun.allow_model_use !== "true") {
+      await client.query(
+        "UPDATE public.local_ai_jobs SET status='cancelled',last_error='AI permission or run status changed before draft persistence.',updated_at=NOW() WHERE id=$1::uuid AND status='running' AND worker_id=$2",
+        [job.id, WORKER_ID],
+      );
+      await client.query("COMMIT");
+      return;
+    }
     let blogRecord = null;
     if (blogDraftPayload) {
       const uniqueSlug = `${slugifyTitle(blogDraftPayload.slug)}-${randomBytes(3).toString("hex")}`;
@@ -682,8 +700,8 @@ async function processExecutorJob(job) {
       ]
     );
     await client.query(
-      "UPDATE public.local_ai_jobs SET status = 'completed', completed_at = NOW(), last_error = NULL, updated_at = NOW() WHERE id = $1::uuid",
-      [job.id]
+      "UPDATE public.local_ai_jobs SET status = 'completed', completed_at = NOW(), last_error = NULL, updated_at = NOW() WHERE id = $1::uuid AND status='running' AND worker_id=$2",
+      [job.id, WORKER_ID]
     );
     await client.query(
       "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('LOCAL_GEMMA_EXECUTOR_COMPLETED', 'ai_tool_run', $1, $2::jsonb)",
