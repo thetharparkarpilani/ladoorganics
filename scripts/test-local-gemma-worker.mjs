@@ -103,7 +103,8 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /await assertWorkerLease\(client, job\.id\);/, "Workers must validate ownership before persisting generated drafts");
   assert.match(worker, /worker lease lost; stopping this process/, "A process whose heartbeat is rejected must stop claiming work");
   assert.match(worker, /w\.metadata_json->>'pid' = \$5/, "A stale worker must not mark a replacement worker's job failed");
-  assert.match(worker, /if \(!updated\.rows\[0\]\) return;/, "A stale worker must not update task or run state after losing its job lease");
+  assert.match(worker, /if \(!updated\.rows\[0\]\) \{[\s\S]*?ROLLBACK[\s\S]*?return;/, "A stale worker must not update task or run state after losing its job lease");
+  assert.match(worker, /async function markJobFailed[\s\S]*?await client\.query\("BEGIN"\)[\s\S]*?await client\.query\("COMMIT"\)/, "Job and linked run/task failure state must update atomically");
   assert.match(worker, /clock_timestamp\(\)/, "Approval expiry must be checked against wall-clock time during a transaction");
   assert.match(worker, /SELECT id FROM public\.lado_agent_approvals WHERE task_id=\$1::uuid AND requested_action IN \('execute_task','use_ai_tokens'\) FOR UPDATE/, "Approvals must be locked while the final gate is revalidated");
   assert.match(worker, /const finalGate = await checkAgentTaskGate\(client, job\.agent_task_id\)/, "The task and AI permission must be revalidated before draft persistence");
