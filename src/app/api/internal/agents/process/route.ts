@@ -179,8 +179,9 @@ async function claimTasks(): Promise<ClaimedTask[]> {
     await client.query(
       "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='Required execution approval expired. Create a new task and request owner approval.',updated_at=NOW() WHERE t.requires_approval=TRUE AND (t.status IN ('queued','needs_approval') OR (t.status='running' AND t.started_at<NOW()-INTERVAL '10 minutes')) AND NOT EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='execute_task' AND a.status IN ('pending','approved') AND a.expires_at>NOW())",
     );
+    // Expired AI permission stops only the model job; it must not cancel the deterministic task.
     await client.query(
-      "UPDATE public.lado_agent_tasks t SET status='cancelled',last_error='AI permission expired before use. Create a new task and request fresh owner permission.',updated_at=NOW() WHERE t.status='needs_approval' AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=t.id AND a.requested_action='use_ai_tokens' AND a.status='expired')",
+      "UPDATE public.local_ai_jobs j SET status='cancelled',last_error='Owner AI permission expired before model use.',updated_at=NOW() WHERE j.status='queued' AND j.job_kind='agent_task' AND EXISTS (SELECT 1 FROM public.lado_agent_approvals a WHERE a.task_id=j.agent_task_id AND a.requested_action='use_ai_tokens' AND a.status='expired')",
     );
     const result = await client.query(
       `WITH due AS (
