@@ -15,7 +15,7 @@ interface ProductCardProps {
   slug: string;
 }
 
-export function ProductCard({ id, name, price, description, image, slug }: ProductCardProps) {
+export function ProductCard({ name, price, description, image, slug }: ProductCardProps) {
   const shouldAnimate = motionConfig.shouldAnimate();
 
   return (

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useLocale } from "@/context/LocaleContext";
 import ResilientProductImage from "@/components/ResilientProductImage";
 import { productImageFallback } from "@/lib/product-images";
 import ShareButton from "@/components/ShareButton";
@@ -10,7 +11,11 @@ import ShareButton from "@/components/ShareButton";
 export interface StoreCatalogItem {
   slug: string;
   name: string;
+  nameHi?: string | null;
+  nameMa?: string | null;
   description: string;
+  descriptionHi?: string | null;
+  descriptionMa?: string | null;
   sku: string;
   priceInr: number;
   packLabel: string;
@@ -39,10 +44,22 @@ function artworkFor(slug: string) {
   return { symbol: "✳", label: "LADO ORGANICS", kind: "earth" };
 }
 
-export default function StoreCatalogExperience({ products, locale, catalogError = false }: { products: StoreCatalogItem[]; locale: Locale; catalogError?: boolean }) {
+export default function StoreCatalogExperience({ products, locale: propLocale, catalogError = false }: { products: StoreCatalogItem[]; locale?: Locale; catalogError?: boolean }) {
+  const { locale: ctxLocale } = useLocale();
+  const locale: Locale = propLocale ?? (ctxLocale as Locale) ?? "en";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("all");
   const [sort, setSort] = useState("featured");
+
+  const localizedProducts = useMemo(
+    () =>
+      products.map((product) => ({
+        ...product,
+        name: locale === "hi" ? product.nameHi || product.name : locale === "ma" ? product.nameMa || product.name : product.name,
+        description: locale === "hi" ? product.descriptionHi || product.description : locale === "ma" ? product.descriptionMa || product.description : product.description,
+      })),
+    [products, locale]
+  );
 
   const copy = locale === "hi" ? {
     kicker: "पिलानी फ़ार्म संग्रह · शुद्ध देसी उत्पाद", title: "खेत से सीधे, सोच-समझकर चुने उत्पाद", subtitle: "पिलानी से उपलब्ध मौजूदा उत्पाद और दर्ज पैक कीमतें।",
@@ -82,7 +99,7 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
-    const result = products.filter((product) => {
+    const result = localizedProducts.filter((product) => {
       const matchesCategory = category === "all" || categoryFor(product.slug) === category;
       const matchesQuery = !q || [product.name, product.description, product.slug, product.packLabel].some((value) => value.toLocaleLowerCase().includes(q));
       return matchesCategory && matchesQuery;
@@ -91,7 +108,7 @@ export default function StoreCatalogExperience({ products, locale, catalogError 
     if (sort === "high") result.sort((a, b) => b.priceInr - a.priceInr);
     if (sort === "az") result.sort((a, b) => a.name.localeCompare(b.name));
     return result;
-  }, [products, query, category, sort]);
+  }, [localizedProducts, query, category, sort]);
 
   return (
     <main className="store-page min-h-screen px-4 py-10 sm:px-6 sm:py-14 lg:px-8">

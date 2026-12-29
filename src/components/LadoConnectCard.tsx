@@ -96,7 +96,6 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
   const shareTitle = LADO_CONNECT_SHARE_TITLE;
   const shareText = getLadoConnectShareMessage(shareLocale);
   const shareOrigin = typeof window !== "undefined" ? window.location.origin : "https://ladoorganics.in";
-  const connectShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode });
   const instagramShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "instagram" });
   const copiedShareUrl = buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "copy_link" });
   const whatsappShareUrl = buildLadoShareIntentUrl("whatsapp", buildLadoConnectShareUrl({ origin: shareOrigin, referralCode, source: "whatsapp" }), shareText);

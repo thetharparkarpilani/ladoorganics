@@ -4,7 +4,7 @@ import type { ProductDTO, ProductVariantDTO } from "@/types/domain";
 import { productImageFallback } from "@/lib/product-images";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type CatalogRow = {
   id: string;
@@ -89,7 +89,7 @@ export async function GET() {
       { catalog },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
         },
       }
     );

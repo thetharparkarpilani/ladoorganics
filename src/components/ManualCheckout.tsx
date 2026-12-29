@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
 import { getSavedReferralCode, saveReferralCode } from "@/components/ReferralTracker";
 import { trackPurchaseConfirmed } from "@/lib/analytics";
@@ -353,13 +354,12 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
             variant="light"
             compact
           />
-          <button
-            type="button"
-            onClick={() => (window.location.href = "/dashboard/orders")}
+          <Link
+            href="/dashboard/orders"
             className="text-xs font-semibold underline"
           >
             View Order History (sign in required)
-          </button>
+          </Link>
         </div>
       </div>
     );

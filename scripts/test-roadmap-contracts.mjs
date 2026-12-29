@@ -67,7 +67,7 @@ assert.match(checkout, /onSuccess\(result\.orderNumber, confirmedMethod, confirm
 
 // Catalogue response is a single aggregated query with bounded public cache lifetime.
 assert.match(catalog, /jsonb_agg\(/);
-assert.match(catalog, /s-maxage=30, stale-while-revalidate=60/);
+assert.match(catalog, /s-maxage=60, stale-while-revalidate=300/);
 assert.doesNotMatch(catalog, /variantsRes/);
 
 // Critical checkout, coupon, booking, corporate, PDP and policy contracts.

@@ -1,11 +1,9 @@
 import { db } from "@/lib/db";
-import { getServerLocale } from "@/lib/server-locale";
 import StoreCatalogExperience, { type StoreCatalogItem } from "@/components/StoreCatalogExperience";
 import { productImageFallback } from "@/lib/product-images";
 import { createPageMetadata } from "@/lib/seo-metadata";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 export const metadata = createPageMetadata({
   title: "Shop A2 Bilona Ghee & Farm Products | Lado Organics",
@@ -108,16 +106,65 @@ const DESCRIPTION: Record<"hi" | "ma", Record<string, string>> = {
 };
 
 export default async function StoreCatalogPage() {
-  const [{ products, catalogError }, locale] = await Promise.all([getProducts(), getServerLocale()]);
+  const { products, catalogError } = await getProducts();
   const catalogItems: StoreCatalogItem[] = products.map((product) => ({
     slug: product.slug,
-    name: locale === "hi" ? product.name_hi || product.name_en : locale === "ma" ? product.name_ma || product.name_en : product.name_en,
-    description: locale === "en" ? product.description_en : DESCRIPTION[locale][product.slug] || product.description_en,
+    name: product.name_en,
+    nameHi: product.name_hi || product.name_en,
+    nameMa: product.name_ma || product.name_en,
+    description: product.description_en,
+    descriptionHi: DESCRIPTION.hi[product.slug] || product.description_en,
+    descriptionMa: DESCRIPTION.ma[product.slug] || product.description_en,
     sku: product.sku,
     priceInr: Number(product.price_inr),
     packLabel: product.label,
     imageUrl: product.image_url || productImageFallback(product.slug),
   }));
 
-  return <StoreCatalogExperience products={catalogItems} locale={locale} catalogError={catalogError} />;
+  const storeJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Lado Organics Store — Pilani, Rajasthan",
+    url: "https://ladoorganics.in/store",
+    description:
+      "Traditional Tharparkar A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad, and Deep Work Bhunga Stays direct from Pilani, Rajasthan.",
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: catalogItems.map((item, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        item: {
+          "@type": "Product",
+          name: item.name,
+          url: `https://ladoorganics.in/store/${item.slug}`,
+          sku: item.sku,
+          description: item.description,
+          brand: { "@type": "Brand", name: "Lado Organics" },
+          ...(item.priceInr > 0
+            ? {
+                offers: {
+                  "@type": "Offer",
+                  priceCurrency: "INR",
+                  price: item.priceInr,
+                  availability: "https://schema.org/InStock",
+                  url: `https://ladoorganics.in/store/${item.slug}`,
+                },
+              }
+            : {}),
+        },
+      })),
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(storeJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <StoreCatalogExperience products={catalogItems} catalogError={catalogError} />
+    </>
+  );
 }

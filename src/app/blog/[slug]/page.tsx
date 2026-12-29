@@ -10,7 +10,7 @@ import {
   sanitizeKeepLadoLinks,
 } from "@/lib/lado-internal-links";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type FaqItem = { q: string; a: string };
 type SourceItem = { title: string; url: string };
