@@ -897,15 +897,22 @@ async function markJobFailed(job, err) {
         [job.run_id, terminal ? "failed" : "queued", terminal ? message : null]
       );
     }
-    if (terminal && job.job_kind === "agent_task" && job.agent_task_id) {
-      await client.query(
-        "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
-        [job.agent_task_id, message],
-      );
-      await client.query(
-        "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma draft failed after the retry limit.',$2::jsonb,'local:gemma4:e4b')",
-        [job.agent_task_id, JSON.stringify({ job_id: job.id, error: message, attempts: job.attempts })],
-      );
+    if (job.job_kind === "agent_task" && job.agent_task_id) {
+      if (terminal) {
+        await client.query(
+          "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
+          [job.agent_task_id, message],
+        );
+        await client.query(
+          "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma draft failed after the retry limit.',$2::jsonb,'local:gemma4:e4b')",
+          [job.agent_task_id, JSON.stringify({ job_id: job.id, error: message, attempts: job.attempts })],
+        );
+      } else {
+        await client.query(
+          "UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'",
+          [job.agent_task_id],
+        );
+      }
     }
     await client.query("COMMIT");
   } catch (error) {
@@ -950,6 +957,10 @@ async function recoverStaleLocalJobs() {
             [job.agent_task_id, JSON.stringify({ job_id: job.id, attempts: job.attempts, recovery: "stale_worker_heartbeat" })],
           );
         } else {
+          await client.query(
+            "UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'",
+            [job.agent_task_id],
+          );
           await client.query(
             "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_recovered','Local Gemma job requeued after the previous worker heartbeat expired.',$2::jsonb,'local:gemma4:e4b')",
             [job.agent_task_id, JSON.stringify({ job_id: job.id, attempts: job.attempts, recovery: "stale_worker_heartbeat" })],
