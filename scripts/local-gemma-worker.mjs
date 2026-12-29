@@ -518,6 +518,12 @@ async function claimNextJob() {
 }
 
 async function processExecutorJob(job) {
+  const ownershipClient = await pool.connect();
+  try {
+    await assertWorkerLease(ownershipClient, job.id);
+  } finally {
+    ownershipClient.release();
+  }
   const mode = job.mode;
   const topic = job.prompt;
   const contextText = job.context_text || "";
@@ -694,6 +700,7 @@ async function processAgentTaskJob(job) {
   const clientCheck = await pool.connect();
   let task;
   try {
+    await assertWorkerLease(clientCheck, job.id);
     task = await checkAgentTaskGate(clientCheck, job.agent_task_id);
   } finally {
     clientCheck.release();
