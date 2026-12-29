@@ -115,7 +115,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /await assertWorkerLease\(clientCheck, job\.id\)/, "Agent tasks must verify ownership before model generation");
   assert.match(worker, /worker lease lost; stopping this process/, "A process whose heartbeat is rejected must stop claiming work");
   assert.match(worker, /w\.metadata_json->>'lease_token' = \$5/, "A stale worker must not mark a replacement worker's job failed");
-  assert.match(worker, /if \\(!updated\\.rows\\[0\\]\\) \\{[^}]*?ROLLBACK[^}]*?return;/, "A stale worker must not update task or run state after losing its job lease");
+  assert.match(worker, /if \(!updated\.rows\[0\]\) \{[^}]*?ROLLBACK[^}]*?return;/, "A stale worker must not update task or run state after losing its job lease");
   assert.match(worker, /async function markJobFailed[\s\S]*?await client\.query\("BEGIN"\)[\s\S]*?await assertWorkerLease\(client, job\.id\)/, "Failure recovery must hold the current process lease before changing linked state");
   assert.match(worker, /SET status=\x27queued\x27,updated_at=NOW\(\) WHERE id=\$1::uuid AND status=\x27running\x27/, "Retryable failures and stale recovery must return linked agent tasks to queued state");
   assert.match(worker, /async function markJobFailed[\s\S]*?await client\.query\("BEGIN"\)[\s\S]*?await client\.query\("COMMIT"\)/, "Job and linked run/task failure state must update atomically");
