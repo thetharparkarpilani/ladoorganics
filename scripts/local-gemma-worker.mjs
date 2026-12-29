@@ -285,7 +285,7 @@ async function assertWorkerLease(client, jobId = null) {
        FROM public.local_ai_workers w
       WHERE w.worker_id = $1
         AND w.metadata_json->>'pid' = $2
-        AND w.last_heartbeat_at > NOW() - INTERVAL '90 seconds'
+        AND w.last_heartbeat_at > clock_timestamp() - INTERVAL '90 seconds'
         AND ($3::uuid IS NULL OR EXISTS (
           SELECT 1 FROM public.local_ai_jobs j
            WHERE j.id = $3::uuid AND j.worker_id = $1 AND j.status = 'running'
