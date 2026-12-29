@@ -279,6 +279,7 @@ async function updateHeartbeat(status, jobId = null) {
 }
 
 async function assertWorkerLease(client, jobId = null) {
+  if (shuttingDown) throw new Error("Local Gemma worker is shutting down; refusing further writes.");
   const lease = await client.query(
     `SELECT 1
        FROM public.local_ai_workers w
@@ -819,33 +820,45 @@ async function processAgentTaskJob(job) {
 async function markJobFailed(job, err) {
   const message = err instanceof Error ? err.message.slice(0, 400) : "Local Gemma job failed.";
   const terminal = Number(job.attempts || 0) + 1 >= MAX_ATTEMPTS;
-  const updated = await pool.query(
-    `UPDATE public.local_ai_jobs j
-        SET status = $2, last_error = $3, updated_at = NOW()
-      WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $4
-        AND EXISTS (SELECT 1 FROM public.local_ai_workers w
-                     WHERE w.worker_id = j.worker_id AND w.metadata_json->>'pid' = $5)
-      RETURNING j.id`,
-    [job.id, terminal ? "failed" : "queued", message, WORKER_ID, String(process.pid)],
-  ).catch(() => ({ rows: [] }));
-  // A worker that lost its lease must not change the replacement worker's job or task state.
-  if (!updated.rows[0]) return;
-
-  if (job.job_kind === "executor" && job.run_id) {
-    await pool.query(
-      "UPDATE public.ai_tool_runs SET status = $2, error_message = $3 WHERE id = $1::uuid",
-      [job.run_id, terminal ? "failed" : "queued", terminal ? message : null]
-    ).catch(() => undefined);
-  }
-  if (terminal && job.job_kind === "agent_task" && job.agent_task_id) {
-    await pool.query(
-      "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
-      [job.agent_task_id, message],
-    ).catch(() => undefined);
-    await pool.query(
-      "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma draft failed after the retry limit.',$2::jsonb,'local:gemma4:e4b')",
-      [job.agent_task_id, JSON.stringify({ job_id: job.id, error: message, attempts: job.attempts })],
-    ).catch(() => undefined);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(
+      `UPDATE public.local_ai_jobs j
+          SET status = $2, last_error = $3, updated_at = NOW()
+        WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $4
+          AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'pid' = $5)
+        RETURNING j.id`,
+      [job.id, terminal ? "failed" : "queued", message, WORKER_ID, String(process.pid)],
+    );
+    // A worker that lost its lease must not change the replacement worker's job or task state.
+    if (!updated.rows[0]) {
+      await client.query("ROLLBACK");
+      return;
+    }
+    if (job.job_kind === "executor" && job.run_id) {
+      await client.query(
+        "UPDATE public.ai_tool_runs SET status = $2, error_message = $3 WHERE id = $1::uuid",
+        [job.run_id, terminal ? "failed" : "queued", terminal ? message : null]
+      );
+    }
+    if (terminal && job.job_kind === "agent_task" && job.agent_task_id) {
+      await client.query(
+        "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
+        [job.agent_task_id, message],
+      );
+      await client.query(
+        "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma draft failed after the retry limit.',$2::jsonb,'local:gemma4:e4b')",
+        [job.agent_task_id, JSON.stringify({ job_id: job.id, error: message, attempts: job.attempts })],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
   }
 }
 
