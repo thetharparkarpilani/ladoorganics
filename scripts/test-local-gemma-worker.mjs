@@ -99,6 +99,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /Another process already owns worker ID/, "Local Gemma worker must prevent duplicate processes for the same worker ID");
   assert.match(worker, /metadata_json->>\x27lease_token\x27 = EXCLUDED\.metadata_json->>\x27lease_token\x27/, "A stale process must not overwrite a newer worker lease heartbeat");
   assert.match(worker, /const PROCESS_LEASE_TOKEN = randomBytes\(24\)\.toString\("hex"\)/, "Each process must own a unique lease token even when operating-system PIDs collide");
+  assert.match(worker, /if \(!USE_DIRECT_PG\)[\s\S]*direct DATABASE_URL is required for atomic worker leases and approval transactions/, "Worker must refuse the non-transactional Supabase CLI fallback for model execution");
   assert.match(worker, /async function assertWorkerLease/, "Every claim and result write must validate the current worker lease");
   assert.match(worker, /await assertWorkerLease\(client\);/, "Workers must validate ownership before claiming a job");
   assert.match(worker, /await assertWorkerLease\(client, job\.id\);/, "Workers must validate ownership before persisting generated drafts");
