@@ -91,6 +91,13 @@ const DOMAIN_ORDER: Record<string, string> = {
   engineering: "Finance & Compliance",
 };
 
+const providerLabel = (provider?: string, model?: string) => {
+  if (!provider || provider === "none" || provider === "self_mind") return "Self-Mind (deterministic)";
+  if (provider === "local_gemma") return `Local Gemma (${model || "gemma4:e4b"})`;
+  if (provider === "gemini") return `Google Gemini (${model || "model not recorded"})`;
+  return `${provider} (${model || "model not recorded"})`;
+};
+
 const statusBadge = (status: string) => {
   if (status === "completed") return "bg-emerald-400/15 text-emerald-300 border-emerald-400/30";
   if (status === "running") return "bg-sky-400/15 text-sky-300 border-sky-400/30";
@@ -452,7 +459,7 @@ export default function AdminAgentConsole() {
                       )}
                       {task.result.draft && <p className="whitespace-pre-wrap opacity-85">{task.result.draft}</p>}
                       <p className="pt-1 text-[11px] opacity-50">
-                        AI provider: {task.result.ai_provider || "none (deterministic)"} · {task.result.ai_model || "no model"} · External actions: {task.result.external_actions_taken ? "yes" : "none"}
+                        AI provider: {providerLabel(task.result.ai_provider, task.result.ai_model)} · External actions: {task.result.external_actions_taken ? "yes" : "none"}
                       </p>
                     </div>
                   )}
