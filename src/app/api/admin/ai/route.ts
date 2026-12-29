@@ -158,7 +158,6 @@ export async function POST(req: NextRequest) {
         approvalId = String(pending.rows[0].approval_id);
         taskId = String(pending.rows[0].task_id);
         const requestedAction = String(pending.rows[0].requested_action || "execute_task");
-        approvalRequestedAction = requestedAction;
         await reviewClient.query("UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note='Owner decision submitted in Central AI chat.',reviewed_at=NOW() WHERE id=$1::uuid", [approvalId, decision, actor.email]);
         if (requestedAction === "execute_task") {
           await reviewClient.query("UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')", [taskId, decision === "approved" ? "queued" : "cancelled"]);
