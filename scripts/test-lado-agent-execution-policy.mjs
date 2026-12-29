@@ -91,6 +91,13 @@ test("daily scheduler requests model permission without manufacturing task-execu
   assert.match(scheduler, /Do not publish to the Community page or any social platform/);
 });
 
+test("agent console displays friendly provider and model labels", async () => {
+  const consoleSource = await readFile(new URL("../src/components/AdminAgentConsole.tsx", import.meta.url), "utf8");
+  assert.match(consoleSource, /Local Gemma \(\$\{model \|\| "gemma4:e4b"\}\)/);
+  assert.match(consoleSource, /Self-Mind \(deterministic\)/);
+  assert.match(consoleSource, /providerLabel\(task\.result\.ai_provider, task\.result\.ai_model\)/);
+});
+
 test("Central AI chat distinguishes Local Gemma permission from task execution approvals", async () => {
   const route = await readFile(new URL("../src/app/api/admin/ai/route.ts", import.meta.url), "utf8");
   assert.match(route, /\(AI\|model\|Local Gemma\)/);
