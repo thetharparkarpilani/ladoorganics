@@ -907,8 +907,12 @@ async function shutdown(signal) {
   console.log(`[gemma-worker] ${signal} received — shutting down cleanly...`);
   if (activeJobId) {
     const reset = await pool.query(
-      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid AND status = 'running' RETURNING job_kind,run_id::text",
-      [activeJobId],
+      `UPDATE public.local_ai_jobs j SET status = 'queued', updated_at = NOW()
+        WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $2
+          AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'pid' = $3)
+        RETURNING j.job_kind,j.run_id::text`,
+      [activeJobId, WORKER_ID, String(process.pid)],
     ).catch(() => ({ rows: [] }));
     if (reset.rows[0]?.job_kind === "executor" && reset.rows[0]?.run_id) {
       await pool.query(
