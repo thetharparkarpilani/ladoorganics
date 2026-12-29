@@ -149,8 +149,8 @@ export async function POST(req: NextRequest) {
       try {
         await reviewClient.query("BEGIN");
         const pending = requestedTaskId
-          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action=$2 AND a.status='pending' AND a.expires_at>clock_timestamp() AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a,t", [requestedTaskId, approvalRequestedAction, decision])
-          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action=$2 AND a.status='pending' AND a.expires_at>clock_timestamp() AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a,t", [conversationId, approvalRequestedAction, decision]);
+          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action=$2 AND a.status='pending' AND ($3='rejected' OR a.expires_at>clock_timestamp()) AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a,t", [requestedTaskId, approvalRequestedAction, decision])
+          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action=$2 AND a.status='pending' AND ($3='rejected' OR a.expires_at>clock_timestamp()) AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a,t", [conversationId, approvalRequestedAction, decision]);
         if (pending.rows.length !== 1) {
           await reviewClient.query("ROLLBACK");
           const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Specify the approval type and full task ID." : "I could not find one matching unexpired pending approval for this conversation. Open the approval card or provide its full task ID.";
@@ -162,6 +162,11 @@ export async function POST(req: NextRequest) {
         await reviewClient.query("UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note='Owner decision submitted in Central AI chat.',reviewed_at=NOW() WHERE id=$1::uuid", [approvalId, decision, actor.email]);
         if (requestedAction === "execute_task") {
           await reviewClient.query("UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')", [taskId, decision === "approved" ? "queued" : "cancelled"]);
+        } else if (requestedAction === "use_ai_tokens" && decision === "rejected") {
+          await reviewClient.query(
+            "UPDATE public.local_ai_jobs SET status='cancelled',last_error='Owner rejected Local Gemma model permission.',updated_at=NOW() WHERE agent_task_id=$1::uuid AND provider_used='local_gemma' AND status='queued'",
+            [taskId],
+          );
         } else if (decision === "approved" && requestedAction === "use_ai_tokens") {
           const taskRow = await reviewClient.query("SELECT title,instruction FROM lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [taskId]);
           if (!taskRow.rows[0]) throw new Error("The task for this AI permission no longer exists.");
