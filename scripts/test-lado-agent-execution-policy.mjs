@@ -82,12 +82,21 @@ test("worker only bypasses per-task approval for explicit read-only allowlisted 
 test("daily scheduler requests model permission without manufacturing task-execution approval", async () => {
   const scheduler = await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts", import.meta.url), "utf8");
   assert.match(scheduler, /INSERT INTO public\.lado_agent_approvals\(task_id,requested_action,risk_level,requested_by\) VALUES\(\$1::uuid,'use_ai_tokens','low','system:daily-content-draft-schedule'\)/);
+  assert.match(scheduler, /INSERT INTO public\\.lado_agent_tasks\\(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input\\) VALUES\\(\\$1,\\$2,\\$3,'queued',FALSE,'system:daily-content-draft-schedule'/);
   assert.doesNotMatch(scheduler, /VALUES\(\$1::uuid,'execute_task'/);
   assert.match(scheduler, /model_permission_required:\s*true/);
   assert.match(scheduler, /ai_provider_called:false/);
   assert.match(scheduler, /external_actions_enabled:false/);
   assert.match(scheduler, /Do not create or publish a blog record/);
   assert.match(scheduler, /Do not publish to the Community page or any social platform/);
+});
+
+test("Central AI chat distinguishes Local Gemma permission from task execution approvals", async () => {
+  const route = await readFile(new URL("../src/app/api/admin/ai/route.ts", import.meta.url), "utf8");
+  assert.match(route, /\(AI\|model\|Local Gemma\)/);
+  assert.match(route, /approvalCommand\[2\] \? "use_ai_tokens" : "execute_task"/);
+  assert.match(route, /a\.requested_action=\$2/);
+  assert.match(route, /\$3='rejected' OR a\.action_fingerprint=/);
 });
 
 test("mission queue derives approval from the persisted owner-approval flag", async () => {
