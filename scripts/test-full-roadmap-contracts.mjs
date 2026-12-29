@@ -130,7 +130,10 @@ assert.match(productDetailClient, /className="object-contain"/, "Product detail 
 const agentWorker = await read("src/app/api/internal/agents/process/route.ts");
 assert.ok(agentWorker.includes("a.status IN ('pending','approved') AND a.expires_at>NOW())"), "Tasks awaiting owner approval must not be cancelled by the worker");
 assert.ok(agentWorker.includes("assigned_agent_key=$1 AND title=$2"), "Subtask duplicate check must bind the title");
-assert.match(await read("src/app/api/admin/agents/route.ts"), /attempts=CASE WHEN \$3::boolean THEN 0/, "AI approval must not count the permission request as an attempt");
+const agentApprovalRoute = await read("src/app/api/admin/agents/route.ts");
+const aiPermissionApproval = agentApprovalRoute.match(/if \(decision === "approved" && requestedAction === "use_ai_tokens"\) \{([\s\S]*?)\n        \}/)?.[1] || "";
+assert.ok(aiPermissionApproval.includes("INSERT INTO public.local_ai_jobs"), "AI permission approval must queue a separate Local Gemma job");
+assert.doesNotMatch(aiPermissionApproval, /attempts\s*=/, "AI permission approval must not count as a model execution attempt");
 assert.match(await read("src/app/api/dashboard/profile/route.ts"), /resolution=ignore-duplicates/, "Loading a profile must not overwrite saved details");
 assert.doesNotMatch(await read("src/app/api/community/posts/route.ts"), /body\.storagePath/, "Storage paths must not be taken from the client");
 

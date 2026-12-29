@@ -19,6 +19,7 @@ type Agent = {
 type Task = {
   id: string;
   title: string;
+  instruction: string;
   status: string;
   assigned_agent_key: string;
   created_at: string;
@@ -68,6 +69,7 @@ type Dashboard = {
   activity: Activity[];
   summary: { total: number; enabled: number; runtimeReady: number; pendingApprovals: number; queuedTasks: number };
   runtime: { schedulerConfigured: boolean; executionEnabled: boolean; note: string };
+  localAiWorker: { worker_id: string; model_name: string; status: string; last_heartbeat_at: string | null; online: boolean; queued_jobs: number } | null;
   permissions: { isOwner: boolean };
 };
 
@@ -89,6 +91,13 @@ const DOMAIN_ORDER: Record<string, string> = {
   engineering: "Finance & Compliance",
 };
 
+const providerLabel = (provider?: string, model?: string) => {
+  if (!provider || provider === "none" || provider === "self_mind") return "Self-Mind (deterministic)";
+  if (provider === "local_gemma") return `Local Gemma (${model || "gemma4:e4b"})`;
+  if (provider === "gemini") return `Google Gemini (${model || "model not recorded"})`;
+  return `${provider} (${model || "model not recorded"})`;
+};
+
 const statusBadge = (status: string) => {
   if (status === "completed") return "bg-emerald-400/15 text-emerald-300 border-emerald-400/30";
   if (status === "running") return "bg-sky-400/15 text-sky-300 border-sky-400/30";
@@ -106,7 +115,7 @@ export default function AdminAgentConsole() {
   const [title, setTitle] = useState("");
   const [instruction, setInstruction] = useState("");
   const [agentKey, setAgentKey] = useState("central-manager");
-  const [useLocalGemma, setUseLocalGemma] = useState(true);
+  const [useLocalGemma, setUseLocalGemma] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [tab, setTab] = useState<"roster" | "tasks" | "activity">("roster");
 
@@ -221,6 +230,12 @@ export default function AdminAgentConsole() {
             <span>Refresh</span>
           </button>
           {data?.permissions.isOwner && (
+            <>
+              <button type="button" disabled={Boolean(busy) || !data.runtime.executionEnabled} onClick={() => void act("verify_draft_runtime")} className="admin-btn-secondary disabled:opacity-45">Verify code-first runtime</button>
+              <button type="button" disabled={Boolean(busy) || !data.runtime.schedulerConfigured} onClick={() => void act("run_daily_checks")} className="admin-btn-secondary disabled:opacity-45">Queue daily checks &amp; draft approvals</button>
+            </>
+          )}
+          {data?.permissions.isOwner && (
             <button
               type="button"
               disabled={Boolean(busy) || !data.runtime.executionEnabled}
@@ -239,6 +254,18 @@ export default function AdminAgentConsole() {
 
       {data && (
         <>
+          <section className="admin-card flex flex-wrap items-center justify-between gap-3 p-4" aria-live="polite">
+            <div>
+              <p className="text-xs font-semibold">Local AI worker</p>
+              <p className="mt-1 text-sm">{data.localAiWorker ? data.localAiWorker.model_name + " · " + data.localAiWorker.status : "Not registered"}</p>
+              <p className="mt-1 text-[11px] opacity-55">{data.localAiWorker?.last_heartbeat_at ? "Last heartbeat " + dateLabel(data.localAiWorker.last_heartbeat_at) : "No worker heartbeat available"}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-semibold">{data.localAiWorker?.online ? "Online" : "Offline"}</p>
+              <p className="text-xs opacity-60">{data.localAiWorker?.queued_jobs ?? 0} model jobs waiting</p>
+            </div>
+          </section>
+
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
               ["Total agents", data.summary.total],
@@ -254,44 +281,47 @@ export default function AdminAgentConsole() {
             ))}
           </section>
 
-          {data.approvals.length > 0 && (
-            <section className="admin-card border-amber-400/35 p-5">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-semibold">High-risk approvals ({data.approvals.length})</h2>
-                  <p className="text-xs opacity-65">Safe read/draft tasks run automatically. Only money, pricing, live publishing, outreach, or code changes wait here.</p>
-                </div>
+          <section aria-labelledby="agent-approval-inbox" className="admin-card border-amber-400/35 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 id="agent-approval-inbox" className="text-base font-semibold">Approval inbox ({data.approvals.length})</h2>
+                <p className="text-xs opacity-65">Review task execution and AI-model permissions separately. High-risk actions remain blocked until approved.</p>
               </div>
+            </div>
+            {data.approvals.length > 0 ? (
               <div className="mt-4 divide-y divide-[var(--ide-line)]">
                 {data.approvals.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 py-3.5">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold">{item.title}</p>
-                      <p className="mt-0.5 text-xs opacity-60">{item.assigned_agent_key} · {item.risk_level} risk · {dateLabel(item.created_at)}</p>
+                      <p className="mt-0.5 text-xs opacity-60">{item.assigned_agent_key} · {item.requested_action === "use_ai_tokens" ? "AI model permission" : "Task execution"} · {item.risk_level} risk · {dateLabel(item.created_at)}</p>
                       <p className="mt-1.5 line-clamp-2 text-xs opacity-75">{item.instruction}</p>
                     </div>
                     {data.permissions.isOwner && (
                       <div className="flex shrink-0 gap-2">
-                        <button disabled={Boolean(busy)} onClick={() => void review(item.id, "approve")} className="admin-btn-primary">Approve &amp; Run</button>
+                        <button disabled={Boolean(busy)} onClick={() => void review(item.id, "approve")} className="admin-btn-primary">{item.requested_action === "use_ai_tokens" ? "Approve AI use" : "Approve & Run"}</button>
                         <button disabled={Boolean(busy)} onClick={() => void review(item.id, "reject")} className="admin-btn-secondary">Reject</button>
                       </div>
                     )}
                   </div>
                 ))}
               </div>
-            </section>
-          )}
+            ) : (
+              <p className="mt-4 rounded-lg border border-[var(--ide-line)] p-4 text-sm opacity-65">No pending approvals.</p>
+            )}
+          </section>
 
           <form onSubmit={createTask} className="admin-card space-y-3 p-5">
+            <p className="sr-only">Scheduled read-only checks use zero AI tokens. Blog and community drafts require separate owner approval before Local Gemma runs.</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Assign a task</h2>
-                <p className="text-xs opacity-60">Read, audit, ERP recap, and draft tasks run immediately with zero approval clicks.</p>
+                <p className="text-xs opacity-60">Read, audit, ERP recap, and deterministic draft tasks use zero AI tokens. Local Gemma is off by default and requires separate owner approval.</p>
               </div>
               {data.permissions.isOwner && (
                 <label className="flex items-center gap-2 text-xs opacity-85">
                   <input type="checkbox" checked={useLocalGemma} onChange={(e) => setUseLocalGemma(e.target.checked)} />
-                  <span>Enrich with Local Gemma (0 cloud tokens)</span>
+                  <span>Request Local Gemma enrichment (approval required; local worker required)</span>
                 </label>
               )}
             </div>
@@ -321,9 +351,10 @@ export default function AdminAgentConsole() {
                 placeholder="Describe what you want checked, summarized, or drafted…"
                 className="admin-input flex-1"
               />
-              <button type="submit" disabled={busy === "task"} className="admin-btn-primary shrink-0 px-5">
+              <button type="submit" aria-label="Run task or queue task for review" disabled={busy === "task"} className="admin-btn-primary shrink-0 px-5">
                 {AdminIcon.play({ className: "h-3.5 w-3.5" })}
                 <span>{busy === "task" ? "Running…" : "Run Task"}</span>
+                <span className="sr-only">Queue task for review when approval is required</span>
               </button>
             </div>
           </form>
@@ -377,6 +408,7 @@ export default function AdminAgentConsole() {
                               type="button"
                               disabled={Boolean(busy)}
                               onClick={() => void act(ag.enabled ? "pause_agent" : "enable_agent", ag.agent_key)}
+                              aria-label={ag.enabled ? "Pause agent" : "Enable agent"}
                               className="font-semibold opacity-75 transition hover:opacity-100"
                             >
                               {ag.enabled ? "Pause" : "Enable"}
@@ -399,6 +431,10 @@ export default function AdminAgentConsole() {
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold">{task.title}</h3>
                       <p className="mt-0.5 text-xs opacity-55">{task.assigned_agent_key} · {dateLabel(task.created_at)}</p>
+                      <details className="mt-2 text-xs">
+                        <summary className="cursor-pointer font-medium opacity-65 hover:opacity-100">View original instruction</summary>
+                        <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed opacity-75">{task.instruction}</p>
+                      </details>
                     </div>
                     <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge(task.status)}`}>
                       {task.status.replaceAll("_", " ")}
@@ -409,18 +445,21 @@ export default function AdminAgentConsole() {
                       {task.result.summary && <p className="font-medium">{task.result.summary}</p>}
                       {task.result.analysis && (
                         <details>
-                          <summary className="cursor-pointer opacity-70 hover:opacity-100">View evidence &amp; analysis</summary>
+                          <summary className="cursor-pointer opacity-70 hover:opacity-100">View Evidence &amp; analysis</summary>
                           <p className="mt-2 whitespace-pre-wrap leading-relaxed opacity-80">{task.result.analysis}</p>
                         </details>
                       )}
                       {Boolean(task.result.recommendations?.length) && (
-                        <ul className="list-disc space-y-1 pl-4 opacity-80">
-                          {task.result.recommendations?.map((r) => <li key={r}>{r}</li>)}
-                        </ul>
+                        <div>
+                          <p className="mb-1 font-semibold">Recommendations</p>
+                          <ul className="list-disc space-y-1 pl-4 opacity-80">
+                            {task.result.recommendations?.map((r) => <li key={r}>{r}</li>)}
+                          </ul>
+                        </div>
                       )}
                       {task.result.draft && <p className="whitespace-pre-wrap opacity-85">{task.result.draft}</p>}
                       <p className="pt-1 text-[11px] opacity-50">
-                        {task.result.ai_provider === "local_gemma" ? `Local Gemma (${task.result.ai_model || "gemma4:e4b"})` : "Self-Mind (deterministic)"} · External actions: {task.result.external_actions_taken ? "yes" : "none"}
+                        AI provider: {providerLabel(task.result.ai_provider, task.result.ai_model)} · External actions: {task.result.external_actions_taken ? "yes" : "none"}
                       </p>
                     </div>
                   )}

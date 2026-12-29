@@ -88,7 +88,8 @@ const statusStyle = (status: string) => {
 
 export default function AdminUltimateAI() {
   const [goal, setGoal] = useState("");
-  const [engine, setEngine] = useState<(typeof ENGINES)[number]["id"]>("auto");
+  const [engine, setEngine] = useState<(typeof ENGINES)[number]["id"]>("local_gemma");
+  const [allowModelUse, setAllowModelUse] = useState(false);
   const [missions, setMissions] = useState<Mission[]>([]);
   const [runs, setRuns] = useState<ExecutorRun[]>([]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -146,6 +147,12 @@ export default function AdminUltimateAI() {
     event?.preventDefault();
     const text = (preset ?? goal).trim();
     if (text.length < 6 || busy) return;
+    if (preset && !allowModelUse) {
+      if (!goal.trim()) setGoal(text);
+      setError("");
+      setNotice("Starter loaded. No AI model/API call was made. Enable explicit AI permission above before launching content-generation work, or press Execute Goal for deterministic-only tasks.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -155,11 +162,12 @@ export default function AdminUltimateAI() {
       const res = await fetch("/api/admin/ultimate-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-admin-token": token },
-        body: JSON.stringify({ action: "execute_goal", goal: text, engine }),
+        body: JSON.stringify({ action: "execute_goal", goal: text, engine, allowModelUse }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "Could not launch goal.");
       setGoal("");
+      setAllowModelUse(false);
       setNotice(data?.message || "Goal launched!");
       await load(true);
     } catch (e) {
@@ -323,6 +331,10 @@ export default function AdminUltimateAI() {
         </div>
 
         <form onSubmit={(e) => void executeGoal(e)} className="mt-4 space-y-3">
+          <label className="flex items-start gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[.04] p-3 text-xs text-white/75">
+            <input type="checkbox" checked={allowModelUse} onChange={(e) => setAllowModelUse(e.target.checked)} className="mt-0.5" />
+            <span><strong className="text-amber-100">Explicit AI permission for this goal.</strong> Allow the selected engine to generate research, blog, social, or community drafts. If unchecked, only deterministic zero-token work runs; no model/API is called.</span>
+          </label>
           <label htmlFor="ultimate-goal-input" className="sr-only">Describe your goal</label>
           <textarea
             id="ultimate-goal-input"

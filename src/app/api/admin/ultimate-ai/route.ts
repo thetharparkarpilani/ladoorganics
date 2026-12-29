@@ -164,13 +164,14 @@ export async function POST(req: NextRequest) {
     }
     const rawEngine = clean(body?.engine, 24);
     const engine: EngineMode =
-      rawEngine === "local_gemma" || rawEngine === "hybrid" || rawEngine === "cloud_gemini"
+      rawEngine === "auto" || rawEngine === "local_gemma" || rawEngine === "hybrid" || rawEngine === "cloud_gemini"
         ? rawEngine
-        : "auto";
+        : "local_gemma";
 
     const risk = classifyCentralRisk(goal);
     const missionPlan = planCentralAIMission(goal);
     const needsContent = wantsContentWork(goal);
+    const allowModelUse = body?.allowModelUse === true;
     const contentIntent: ExecutorIntent = classifyExecutorIntent(goal);
     const title = goal.length > 96 ? `${goal.slice(0, 93)}...` : goal;
 
@@ -184,17 +185,20 @@ export async function POST(req: NextRequest) {
     let executorProvider = "self_mind";
     let executorSummary = "";
     let executorWarnings: string[] = [];
+    if (needsContent && !allowModelUse) {
+      executorSummary = "Content generation paused: explicit AI permission was not granted for this goal. No model or API call was made.";
+      executorWarnings.push("No AI provider or local model was called because the owner did not enable per-goal AI permission.");
+    }
 
-    if (needsContent) {
+    if (needsContent && allowModelUse) {
       const localHealth = await checkLocalWorkerHealth((sql, params) => db.query(sql, params));
       const tryCloud =
         isGeminiConfigured() &&
         (engine === "cloud_gemini" ||
-          (engine === "auto" && !localHealth.online) ||
-          (engine === "local_gemma" && !localHealth.online));
+          (engine === "auto" && !localHealth.online));
 
-      if (engine === "local_gemma" && !localHealth.online && isGeminiConfigured()) {
-        executorWarnings.push("Local Gemma is offline — auto-failed over to Gemini API.");
+      if (engine === "local_gemma" && !localHealth.online) {
+        executorWarnings.push("Local Gemma is offline — the draft is queued for the local worker; no cloud fallback is used.");
       }
 
       if (tryCloud) {
@@ -251,7 +255,7 @@ export async function POST(req: NextRequest) {
               needsReview ? "approval" : "auto",
               needsReview ? "awaiting_approval" : "completed",
               goal,
-              JSON.stringify({ source: "ultimate-ai", engine }),
+              JSON.stringify({ source: "ultimate-ai", engine, allow_model_use: allowModelUse }),
               JSON.stringify({ intent: contentIntent, researchSummary: research.summary, blogDraft: blogRecord, socialDrafts: socialRecords, communityDraft, communityPostId: null }),
               JSON.stringify(research.citations),
               JSON.stringify([...new Set(warnings)]),
@@ -268,7 +272,7 @@ export async function POST(req: NextRequest) {
             surface: "ultimate_ai",
             providerRequested: engine,
             providerUsed: "gemini",
-            fallbackReason: engine === "local_gemma" && !localHealth.online ? "local_worker_offline" : null,
+            fallbackReason: engine === "auto" && !localHealth.online ? "local_worker_offline" : null,
             cacheHit: false,
             tokensUsed: totalTokens,
           });
@@ -309,7 +313,7 @@ export async function POST(req: NextRequest) {
             contentIntent,
             providerUsed,
             goal,
-            JSON.stringify({ source: "ultimate-ai", engine }),
+            JSON.stringify({ source: "ultimate-ai", engine, allow_model_use: allowModelUse }),
             JSON.stringify({ intent: contentIntent, researchSummary, blogDraft: null, socialDrafts: [], communityDraft: null, communityPostId: null }),
             JSON.stringify(researchCitations),
             JSON.stringify([...new Set(executorWarnings)]),
@@ -426,9 +430,11 @@ export async function POST(req: NextRequest) {
           [
             missionId,
             order++,
-            `Generate ${contentIntent.replaceAll("_", " ")} (${executorProvider === "gemini" ? "Gemini API" : executorProvider === "hybrid_gemini_gemma" ? "Hybrid Search + Gemma" : "Local Gemma"})`,
-            "Prepares drafts inside Blog, Social Drafts, and Community Preview — ready for 1-click live publish.",
-            executorStatus === "completed" ? "completed" : "queued",
+            `Generate ${contentIntent.replaceAll("_", " ")} (${!allowModelUse ? "waiting for explicit AI permission" : executorProvider === "gemini" ? "Gemini API" : executorProvider === "hybrid_gemini_gemma" ? "Hybrid Search + Gemma" : "Local Gemma"})`,
+            allowModelUse
+              ? "Prepares drafts inside Blog, Social Drafts, and Community Preview — ready for owner review before any publishing."
+              : "Content generation is waiting for explicit per-goal AI permission. No model or API call was made.",
+            !allowModelUse ? "needs_approval" : executorStatus === "completed" ? "completed" : "queued",
             JSON.stringify([{ summary: executorSummary, run_id: executorRunId, at: new Date().toISOString() }]),
           ]
         );
@@ -470,9 +476,11 @@ export async function POST(req: NextRequest) {
         executorStatus,
         workerDispatched,
         message:
-          executorStatus === "queued"
-            ? "Goal launched! Live snapshot done, specialist agents dispatched, and content draft queued for Local Gemma."
-            : "Goal launched! Live snapshot done, drafts ready, and specialist agents are finishing now.",
+          needsContent && !allowModelUse
+            ? "Goal launched. Live snapshot and deterministic specialist tasks are running. Content generation is paused until you explicitly authorize the selected AI engine; no model or API was called."
+            : executorStatus === "queued"
+              ? "Goal launched! Live snapshot done, specialist agents dispatched, and content draft queued for the selected engine."
+              : "Goal launched! Live snapshot done, drafts ready, and specialist agents are finishing now.",
       },
       { status: 201, headers }
     );

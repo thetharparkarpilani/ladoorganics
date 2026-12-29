@@ -33,6 +33,8 @@ const ROOT = process.cwd();
 const DEFAULT_SUPABASE_PROJECT_REF = "aojsnhnlohakakvnnron";
 const OLLAMA_TIMEOUT_MS = 18 * 60 * 1_000; // generous for CPU-only ~1.9 tok/s blogs with JSON headroom
 const MAX_ATTEMPTS = 3;
+// A PID can be reused across machines; this random token uniquely fences this process lease.
+const PROCESS_LEASE_TOKEN = randomBytes(24).toString("hex");
 
 const BRAND_SYSTEM_PROMPT = [
   "You are the internal draft assistant for Lado Organics (ladoorganics.in), a traditional A2 Bilona Ghee & Tharparkar cow heritage farm in Pilani, Rajasthan, India.",
@@ -245,7 +247,7 @@ function wrapUntrusted(text, max = 3_500) {
 
 async function updateHeartbeat(status, jobId = null) {
   try {
-    await pool.query(
+    const heartbeat = await pool.query(
       `INSERT INTO public.local_ai_workers (worker_id, label, model_name, status, active_job_id, last_heartbeat_at, metadata_json, updated_at)
        VALUES ($1, 'Laptop Gemma', $2, $3, $4::uuid, NOW(), $5::jsonb, NOW())
        ON CONFLICT (worker_id) DO UPDATE
@@ -254,17 +256,48 @@ async function updateHeartbeat(status, jobId = null) {
              active_job_id = EXCLUDED.active_job_id,
              last_heartbeat_at = NOW(),
              metadata_json = EXCLUDED.metadata_json,
-             updated_at = NOW()`,
+             updated_at = NOW()
+       WHERE public.local_ai_workers.metadata_json->>'lease_token' = EXCLUDED.metadata_json->>'lease_token'
+       RETURNING worker_id`,
       [
         WORKER_ID,
         MODEL_NAME,
         status,
         jobId,
-        JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid }),
+        JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid, lease_token: PROCESS_LEASE_TOKEN }),
       ]
     );
+    if (!heartbeat.rows[0]) {
+      console.error("[gemma-worker] worker lease lost; stopping this process.");
+      shuttingDown = true;
+      return false;
+    }
+    return true;
   } catch (err) {
-    console.error("[gemma-worker] heartbeat failed:", err instanceof Error ? err.message : err);
+    console.error("[gemma-worker] heartbeat failed; stopping because ownership cannot be verified:", err instanceof Error ? err.message : err);
+    shuttingDown = true;
+    return false;
+  }
+}
+
+async function assertWorkerLease(client, jobId = null) {
+  if (shuttingDown) throw new Error("Local Gemma worker is shutting down; refusing further writes.");
+  const lease = await client.query(
+    `SELECT 1
+       FROM public.local_ai_workers w
+      WHERE w.worker_id = $1
+        AND w.metadata_json->>'lease_token' = $2
+        AND w.last_heartbeat_at > clock_timestamp() - INTERVAL '90 seconds'
+        AND ($3::uuid IS NULL OR EXISTS (
+          SELECT 1 FROM public.local_ai_jobs j
+           WHERE j.id = $3::uuid AND j.worker_id = $1 AND j.status = 'running'
+        ))
+      LIMIT 1`,
+    [WORKER_ID, PROCESS_LEASE_TOKEN, jobId],
+  );
+  if (!lease.rows[0]) {
+    shuttingDown = true;
+    throw new Error("Local Gemma worker lease was lost; refusing to claim or persist work.");
   }
 }
 
@@ -362,14 +395,26 @@ async function checkAgentTaskGate(client, taskId) {
                  WHERE a.task_id = t.id
                    AND a.requested_action = 'execute_task'
                    AND a.status = 'approved'
-                   AND a.expires_at > NOW()
+                   AND a.expires_at > clock_timestamp()
                    AND a.action_fingerprint = a.approved_fingerprint
                    AND a.action_fingerprint = public.lado_agent_approval_fingerprint(
                      a.requested_action, a.risk_level, a.requested_by, t.requested_by,
                      t.assigned_agent_key, t.title, t.instruction, t.input, t.requires_approval
                    )
               )
-            ) AS gate_open
+            ) AS gate_open,
+            EXISTS (
+              SELECT 1 FROM public.lado_agent_approvals ai
+               WHERE ai.task_id=t.id
+                 AND ai.requested_action='use_ai_tokens'
+                 AND ai.status='approved'
+                 AND ai.expires_at>clock_timestamp()
+                 AND ai.action_fingerprint=ai.approved_fingerprint
+                 AND ai.action_fingerprint=public.lado_agent_approval_fingerprint(
+                   ai.requested_action,ai.risk_level,ai.requested_by,t.requested_by,
+                   t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval
+                 )
+            ) AS ai_permission_open
        FROM public.lado_agent_tasks t
       WHERE t.id = $1::uuid`,
     [taskId]
@@ -381,15 +426,61 @@ async function claimNextJob() {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await assertWorkerLease(client);
     const candidates = await client.query(
       `SELECT id::text, job_kind, run_id::text, agent_task_id::text, mode, provider_used,
               prompt, context_text, citations_json, warnings_json, attempts, created_by
-         FROM public.local_ai_jobs
-        WHERE status = 'queued' AND attempts < $1
-        ORDER BY created_at ASC
-        LIMIT 10
-        FOR UPDATE SKIP LOCKED`,
-      [MAX_ATTEMPTS]
+         FROM public.local_ai_jobs j
+         CROSS JOIN public.local_ai_workers w0
+        WHERE w0.worker_id = $2
+          AND w0.metadata_json->>'lease_token' = $3
+          AND w0.last_heartbeat_at > clock_timestamp() - INTERVAL '90 seconds'
+          AND j.status = 'queued' AND j.attempts < $1
+          AND (
+            j.job_kind <> 'executor'
+            OR EXISTS (
+              SELECT 1 FROM public.ai_tool_runs r
+               WHERE r.id=j.run_id
+                 AND r.status='queued'
+                 AND r.input_json->>'allow_model_use'='true'
+            )
+          )
+          AND (
+            j.job_kind <> 'agent_task'
+            OR EXISTS (
+              SELECT 1
+                FROM public.lado_agent_tasks t
+               WHERE t.id=j.agent_task_id
+                 AND EXISTS (
+                   SELECT 1 FROM public.lado_agent_approvals ai
+                    WHERE ai.task_id=t.id AND ai.requested_action='use_ai_tokens'
+                      AND ai.status='approved' AND ai.expires_at>clock_timestamp()
+                      AND ai.action_fingerprint=ai.approved_fingerprint
+                      AND ai.action_fingerprint=public.lado_agent_approval_fingerprint(
+                        ai.requested_action,ai.risk_level,ai.requested_by,t.requested_by,
+                        t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval
+                      )
+                 )
+                 AND (
+                   t.requires_approval=FALSE
+                   OR EXISTS (
+                     SELECT 1 FROM public.lado_agent_approvals approval
+                      WHERE approval.task_id=t.id AND approval.requested_action='execute_task'
+                        AND approval.status='approved' AND approval.expires_at>clock_timestamp()
+                        AND approval.action_fingerprint=approval.approved_fingerprint
+                        AND approval.action_fingerprint=public.lado_agent_approval_fingerprint(
+                          approval.requested_action,approval.risk_level,approval.requested_by,t.requested_by,
+                          t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval
+                        )
+                   )
+                 )
+            )
+          )
+        ORDER BY j.created_at ASC
+        LIMIT 1
+       FOR SHARE OF w0
+        FOR UPDATE OF j SKIP LOCKED`,
+      [MAX_ATTEMPTS, WORKER_ID, PROCESS_LEASE_TOKEN]
     );
 
     for (const row of candidates.rows) {
@@ -403,7 +494,7 @@ async function claimNextJob() {
           continue;
         }
         // Hold unapproved agent tasks in queue until the owner approves in Admin.
-        if (!task.gate_open) continue;
+        if (!task.gate_open || !task.ai_permission_open) continue;
       }
 
       await client.query(
@@ -434,6 +525,12 @@ async function claimNextJob() {
 }
 
 async function processExecutorJob(job) {
+  const ownershipClient = await pool.connect();
+  try {
+    await assertWorkerLease(ownershipClient, job.id);
+  } finally {
+    ownershipClient.release();
+  }
   const mode = job.mode;
   const topic = job.prompt;
   const contextText = job.context_text || "";
@@ -525,6 +622,25 @@ async function processExecutorJob(job) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await assertWorkerLease(client, job.id);
+    const ownedJob = await client.query(
+      "SELECT id FROM public.local_ai_jobs WHERE id=$1::uuid AND status='running' AND worker_id=$2 FOR UPDATE",
+      [job.id, WORKER_ID],
+    );
+    if (!ownedJob.rows[0]) throw new Error("Local Gemma executor job ownership changed before draft persistence.");
+    const runGate = await client.query(
+      "SELECT id,status,input_json->>'allow_model_use' AS allow_model_use FROM public.ai_tool_runs WHERE id=$1::uuid FOR UPDATE",
+      [job.run_id],
+    );
+    const authorizedRun = runGate.rows[0];
+    if (!authorizedRun || authorizedRun.status !== "running" || authorizedRun.allow_model_use !== "true") {
+      await client.query(
+        "UPDATE public.local_ai_jobs SET status='cancelled',last_error='AI permission or run status changed before draft persistence.',updated_at=NOW() WHERE id=$1::uuid AND status='running' AND worker_id=$2",
+        [job.id, WORKER_ID],
+      );
+      await client.query("COMMIT");
+      return;
+    }
     let blogRecord = null;
     if (blogDraftPayload) {
       const uniqueSlug = `${slugifyTitle(blogDraftPayload.slug)}-${randomBytes(3).toString("hex")}`;
@@ -589,8 +705,8 @@ async function processExecutorJob(job) {
       ]
     );
     await client.query(
-      "UPDATE public.local_ai_jobs SET status = 'completed', completed_at = NOW(), last_error = NULL, updated_at = NOW() WHERE id = $1::uuid",
-      [job.id]
+      "UPDATE public.local_ai_jobs SET status = 'completed', completed_at = NOW(), last_error = NULL, updated_at = NOW() WHERE id = $1::uuid AND status='running' AND worker_id=$2",
+      [job.id, WORKER_ID]
     );
     await client.query(
       "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('LOCAL_GEMMA_EXECUTOR_COMPLETED', 'ai_tool_run', $1, $2::jsonb)",
@@ -609,13 +725,55 @@ async function processAgentTaskJob(job) {
   const clientCheck = await pool.connect();
   let task;
   try {
+    await assertWorkerLease(clientCheck, job.id);
     task = await checkAgentTaskGate(clientCheck, job.agent_task_id);
   } finally {
     clientCheck.release();
   }
-  if (!task || !task.gate_open) {
-    await pool.query("UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid", [job.id]);
-    return;
+  if (!task || task.status === "cancelled" || task.status === "failed" || !task.gate_open || !task.ai_permission_open) {
+    // Recheck and reconcile the task/job in one transaction: approvals may change after the first read.
+    const gateClient = await pool.connect();
+    let canProceed = false;
+    try {
+      await gateClient.query("BEGIN");
+      await assertWorkerLease(gateClient, job.id);
+      const ownedJob = await gateClient.query("SELECT id FROM public.local_ai_jobs WHERE id=$1::uuid AND status='running' AND worker_id=$2 FOR UPDATE", [job.id, WORKER_ID]);
+      if (!ownedJob.rows[0]) throw new Error("Local Gemma job ownership changed before preflight reconciliation.");
+      await gateClient.query("SELECT id FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [job.agent_task_id]);
+      await gateClient.query(
+        "SELECT id FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action IN ('execute_task','use_ai_tokens') FOR UPDATE",
+        [job.agent_task_id],
+      );
+      const currentGate = await checkAgentTaskGate(gateClient, job.agent_task_id);
+      canProceed = Boolean(currentGate && currentGate.status !== "cancelled" && currentGate.status !== "failed" && currentGate.gate_open && currentGate.ai_permission_open);
+      if (canProceed) {
+        task = currentGate;
+      } else {
+        const cancelled = await gateClient.query(
+          `UPDATE public.local_ai_jobs j SET status='cancelled',last_error=$2,updated_at=NOW()
+            WHERE j.id=$1::uuid AND j.status='running' AND j.worker_id=$3
+              AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                           WHERE w.worker_id=j.worker_id AND w.metadata_json->>'lease_token'=$4)
+            RETURNING j.id`,
+          [job.id, "Approval or task validity changed before Local Gemma execution. No Local Gemma output was saved.", WORKER_ID, PROCESS_LEASE_TOKEN],
+        );
+        if (cancelled.rows[0] && currentGate && currentGate.status !== "cancelled" && currentGate.status !== "failed") {
+          if (!currentGate.gate_open && currentGate.requires_approval) {
+            await gateClient.query("UPDATE public.lado_agent_tasks SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')", [job.agent_task_id]);
+          } else if (!currentGate.ai_permission_open) {
+            // Model permission is separate: return an interrupted task to the deterministic queue.
+            await gateClient.query("UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'", [job.agent_task_id]);
+          }
+        }
+      }
+      await gateClient.query("COMMIT");
+    } catch (error) {
+      await gateClient.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      gateClient.release();
+    }
+    if (!canProceed) return;
   }
 
   const prompt = [
@@ -656,6 +814,34 @@ async function processAgentTaskJob(job) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await assertWorkerLease(client, job.id);
+    const ownedJob = await client.query(
+      "SELECT id FROM public.local_ai_jobs WHERE id=$1::uuid AND status='running' AND worker_id=$2 FOR UPDATE",
+      [job.id, WORKER_ID],
+    );
+    if (!ownedJob.rows[0]) throw new Error("Local Gemma agent job ownership changed before draft persistence.");
+    // Lock the task and its approval rows, then revalidate immediately before saving any model output.
+    await client.query("SELECT id FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [job.agent_task_id]);
+    await client.query(
+      "SELECT id FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action IN ('execute_task','use_ai_tokens') FOR UPDATE",
+      [job.agent_task_id],
+    );
+    const finalGate = await checkAgentTaskGate(client, job.agent_task_id);
+    if (!finalGate || finalGate.status === "cancelled" || finalGate.status === "failed" || !finalGate.gate_open || !finalGate.ai_permission_open) {
+      await client.query(
+        "UPDATE public.local_ai_jobs SET status='cancelled',last_error='Approval or task validity changed before draft persistence.',updated_at=NOW() WHERE id=$1::uuid AND worker_id=$2 AND status='running'",
+        [job.id, WORKER_ID],
+      );
+      if (finalGate && finalGate.status !== "cancelled" && finalGate.status !== "failed") {
+        if (!finalGate.gate_open && finalGate.requires_approval) {
+          await client.query("UPDATE public.lado_agent_tasks SET status='needs_approval',updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')", [job.agent_task_id]);
+        } else if (!finalGate.ai_permission_open) {
+          await client.query("UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'", [job.agent_task_id]);
+        }
+      }
+      await client.query("COMMIT");
+      return;
+    }
     await client.query(
       `UPDATE public.lado_agent_tasks
           SET status = CASE WHEN status IN ('queued','running') THEN 'completed' ELSE status END,
@@ -690,16 +876,110 @@ async function processAgentTaskJob(job) {
 
 async function markJobFailed(job, err) {
   const message = err instanceof Error ? err.message.slice(0, 400) : "Local Gemma job failed.";
-  const terminal = Number(job.attempts || 0) >= MAX_ATTEMPTS;
-  await pool.query(
-    "UPDATE public.local_ai_jobs SET status = $2, last_error = $3, updated_at = NOW() WHERE id = $1::uuid",
-    [job.id, terminal ? "failed" : "queued", message]
-  ).catch(() => undefined);
-  if (terminal && job.job_kind === "executor" && job.run_id) {
-    await pool.query(
-      "UPDATE public.ai_tool_runs SET status = 'failed', error_message = $2 WHERE id = $1::uuid",
-      [job.run_id, message]
-    ).catch(() => undefined);
+  const terminal = Number(job.attempts || 0) + 1 >= MAX_ATTEMPTS;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await assertWorkerLease(client, job.id);
+    const updated = await client.query(
+      `UPDATE public.local_ai_jobs j
+          SET status = $2, last_error = $3, updated_at = NOW()
+        WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $4
+          AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'lease_token' = $5)
+        RETURNING j.id`,
+      [job.id, terminal ? "failed" : "queued", message, WORKER_ID, PROCESS_LEASE_TOKEN],
+    );
+    // A worker that lost its lease must not change the replacement worker's job or task state.
+    if (!updated.rows[0]) {
+      await client.query("ROLLBACK");
+      return;
+    }
+    if (job.job_kind === "executor" && job.run_id) {
+      await client.query(
+        "UPDATE public.ai_tool_runs SET status = $2, error_message = $3 WHERE id = $1::uuid",
+        [job.run_id, terminal ? "failed" : "queued", terminal ? message : null]
+      );
+    }
+    if (job.job_kind === "agent_task" && job.agent_task_id) {
+      if (terminal) {
+        await client.query(
+          "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
+          [job.agent_task_id, message],
+        );
+        await client.query(
+          "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma draft failed after the retry limit.',$2::jsonb,'local:gemma4:e4b')",
+          [job.agent_task_id, JSON.stringify({ job_id: job.id, error: message, attempts: job.attempts })],
+        );
+      } else {
+        await client.query(
+          "UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'",
+          [job.agent_task_id],
+        );
+      }
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function recoverStaleLocalJobs() {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const stale = await client.query(
+      "UPDATE public.local_ai_jobs j SET status='queued',worker_id=NULL,last_error='Recovered after the previous worker heartbeat expired.',updated_at=NOW() FROM public.local_ai_workers w WHERE j.status='running' AND j.worker_id=w.worker_id AND (j.worker_id=$1 OR w.last_heartbeat_at<NOW()-INTERVAL '90 seconds') RETURNING j.id::text,j.job_kind,j.run_id::text,j.agent_task_id::text,j.attempts",
+      [WORKER_ID],
+    );
+    for (const job of stale.rows) {
+      const terminal = Number(job.attempts || 0) >= MAX_ATTEMPTS;
+      const failure = "Local Gemma worker stopped after the final allowed attempt.";
+      if (terminal) {
+        await client.query(
+          "UPDATE public.local_ai_jobs SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid",
+          [job.id, failure],
+        );
+      }
+      if (job.job_kind === "executor" && job.run_id) {
+        await client.query(
+          "UPDATE public.ai_tool_runs SET status=$2,error_message=$3 WHERE id=$1::uuid AND status='running'",
+          [job.run_id, terminal ? "failed" : "queued", terminal ? failure : null],
+        );
+      }
+      if (job.job_kind === "agent_task" && job.agent_task_id) {
+        if (terminal) {
+          await client.query(
+            "UPDATE public.lado_agent_tasks SET status='failed',last_error=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','running')",
+            [job.agent_task_id, failure],
+          );
+          await client.query(
+            "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_failed','Local Gemma stopped after the final allowed attempt.',$2::jsonb,'local:gemma4:e4b')",
+            [job.agent_task_id, JSON.stringify({ job_id: job.id, attempts: job.attempts, recovery: "stale_worker_heartbeat" })],
+          );
+        } else {
+          await client.query(
+            "UPDATE public.lado_agent_tasks SET status='queued',updated_at=NOW() WHERE id=$1::uuid AND status='running'",
+            [job.agent_task_id],
+          );
+          await client.query(
+            "INSERT INTO public.lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'task.local_gemma_recovered','Local Gemma job requeued after the previous worker heartbeat expired.',$2::jsonb,'local:gemma4:e4b')",
+            [job.agent_task_id, JSON.stringify({ job_id: job.id, attempts: job.attempts, recovery: "stale_worker_heartbeat" })],
+          );
+        }
+      }
+    }
+    await client.query("COMMIT");
+    if (stale.rows.length) console.log("[gemma-worker] recovered stale jobs:", stale.rows.length);
+    return stale.rows.length;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
   }
 }
 
@@ -708,10 +988,20 @@ async function shutdown(signal) {
   shuttingDown = true;
   console.log(`[gemma-worker] ${signal} received — shutting down cleanly...`);
   if (activeJobId) {
-    await pool.query(
-      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE id = $1::uuid AND status = 'running'",
-      [activeJobId]
-    ).catch(() => undefined);
+    const reset = await pool.query(
+      `UPDATE public.local_ai_jobs j SET status = 'queued', updated_at = NOW()
+        WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $2
+          AND EXISTS (SELECT 1 FROM public.local_ai_workers w
+                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'lease_token' = $3)
+        RETURNING j.job_kind,j.run_id::text`,
+      [activeJobId, WORKER_ID, PROCESS_LEASE_TOKEN],
+    ).catch(() => ({ rows: [] }));
+    if (reset.rows[0]?.job_kind === "executor" && reset.rows[0]?.run_id) {
+      await pool.query(
+        "UPDATE public.ai_tool_runs SET status='queued',error_message=NULL WHERE id=$1::uuid AND status='running'",
+        [reset.rows[0].run_id],
+      ).catch(() => undefined);
+    }
   }
   await updateHeartbeat("offline", null);
   await pool.end().catch(() => undefined);
@@ -723,16 +1013,31 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 async function main() {
   if (process.argv.includes("--offline")) {
+    const released = await pool.query(
+      "INSERT INTO public.local_ai_workers(worker_id,label,model_name,status,active_job_id,last_heartbeat_at,metadata_json,updated_at) VALUES($1,'Laptop Gemma',$2,'offline',NULL,NOW(),$3::jsonb,NOW()) ON CONFLICT(worker_id) DO UPDATE SET status='offline',active_job_id=NULL,last_heartbeat_at=NOW(),metadata_json=EXCLUDED.metadata_json,updated_at=NOW() WHERE public.local_ai_workers.status='offline' OR public.local_ai_workers.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING worker_id",
+      [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, manual_offline: true, pid: process.pid, lease_token: PROCESS_LEASE_TOKEN })],
+    );
+    if (!released.rows[0]) {
+      console.error("[gemma-worker] Cannot mark worker offline while its heartbeat is still fresh. Stop the active worker first.");
+      await pool.end().catch(() => undefined);
+      process.exit(1);
+    }
     await pool.query(
-      "UPDATE public.local_ai_workers SET status = 'offline', active_job_id = NULL, updated_at = NOW() WHERE worker_id = $1",
-      [WORKER_ID]
+      "WITH reset AS (UPDATE public.local_ai_jobs SET status='queued',updated_at=NOW() WHERE status='running' AND worker_id=$1 AND job_kind='executor' RETURNING run_id) UPDATE public.ai_tool_runs r SET status='queued',error_message=NULL FROM reset WHERE r.id=reset.run_id AND r.status='running'",
+      [WORKER_ID],
     ).catch(() => undefined);
     await pool.query(
-      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE status = 'running' AND worker_id = $1",
-      [WORKER_ID]
+      "UPDATE public.local_ai_jobs SET status = 'queued', updated_at = NOW() WHERE status = 'running' AND worker_id = $1 AND job_kind <> 'executor'",
+      [WORKER_ID],
     ).catch(() => undefined);
     await pool.end().catch(() => undefined);
     return;
+  }
+
+  if (!USE_DIRECT_PG) {
+    console.error("[gemma-worker] Refusing to start: direct DATABASE_URL is required for atomic worker leases and approval transactions. Configure it in .env.local-worker; the Supabase CLI fallback cannot safely hold PostgreSQL row locks across statements.");
+    await pool.end().catch(() => undefined);
+    process.exit(1);
   }
 
   const health = await pingLocalOllama(OLLAMA_ORIGIN, 5_000);
@@ -745,6 +1050,16 @@ async function main() {
     process.exit(1);
   }
 
+  const claimed = await pool.query(
+    "INSERT INTO public.local_ai_workers(worker_id,label,model_name,status,active_job_id,last_heartbeat_at,metadata_json,updated_at) VALUES($1,'Laptop Gemma',$2,'online',NULL,NOW(),$3::jsonb,NOW()) ON CONFLICT(worker_id) DO UPDATE SET model_name=EXCLUDED.model_name,status='online',active_job_id=NULL,last_heartbeat_at=NOW(),metadata_json=EXCLUDED.metadata_json,updated_at=NOW() WHERE public.local_ai_workers.status='offline' OR public.local_ai_workers.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING worker_id",
+    [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid, lease_token: PROCESS_LEASE_TOKEN })],
+  );
+  if (!claimed.rows[0]) {
+    console.error("[gemma-worker] Another process already owns worker ID:", WORKER_ID);
+    await pool.end().catch(() => undefined);
+    process.exit(1);
+  }
+  await recoverStaleLocalJobs();
   console.log(`[gemma-worker] ONLINE worker=${WORKER_ID} model=${MODEL_NAME} ollama=${OLLAMA_ORIGIN} transport=${USE_DIRECT_PG ? "pg" : "supabase-cli"}`);
   await updateHeartbeat("online", null);
 
@@ -790,6 +1105,7 @@ async function main() {
   } finally {
     clearInterval(heartbeatTimer);
   }
+  if (shuttingDown) await pool.end().catch(() => undefined);
 }
 
 void main();

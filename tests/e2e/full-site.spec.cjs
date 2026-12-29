@@ -69,10 +69,12 @@ test.describe("public customer journeys", () => {
     await expect(page.getByRole("button", { name: /Continue with Google/i })).toBeVisible();
   });
 
-  test("admin workspace does not expose staff data to anonymous visitors", async ({ page }) => {
+  test("admin workspace redirects anonymous visitors to sign-in without rendering staff data", async ({ page }) => {
     await page.goto("/admin");
-    await expect(page.getByText(/approved staff Google account/i)).toBeVisible();
-    await expect(page.getByText(/Loading administration/i)).toHaveCount(0);
+    await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === "/admin" && url.searchParams.get("auth") === "required");
+    await expect(page.getByRole("button", { name: /Continue with Google/i })).toBeVisible();
+    await expect(page.getByText("Collected revenue", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Orders awaiting action", { exact: true })).toHaveCount(0);
   });
 
   test("mobile layouts do not introduce horizontal page overflow", async ({ page }) => {

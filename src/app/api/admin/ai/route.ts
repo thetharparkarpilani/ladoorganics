@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
   try {
     const conversations = await db.query("SELECT id::text,title,created_at,updated_at FROM ai_conversations WHERE owner_email=$1 ORDER BY updated_at DESC LIMIT 30", [actor.email]);
     const recent = await db.query("SELECT id::text,title,status,assigned_agent_key,created_at,completed_at,last_error,result FROM lado_agent_tasks WHERE requested_by=$1 ORDER BY created_at DESC LIMIT 20", [actor.email]);
-    const pendingApprovals = actor.role === "owner" ? await db.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action,a.risk_level,a.expires_at,t.title,t.instruction,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action='execute_task' ORDER BY a.created_at ASC LIMIT 20") : { rows: [] };
+    const pendingApprovals = actor.role === "owner" ? await db.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action,a.risk_level,a.expires_at,t.title,t.instruction,t.assigned_agent_key FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.status='pending' AND a.expires_at>clock_timestamp() AND a.requested_action IN ('execute_task','use_ai_tokens') ORDER BY a.created_at ASC LIMIT 20") : { rows: [] };
     const selectedId = clean(req.nextUrl.searchParams.get("conversationId"), 40);
     let messages: Array<Record<string, unknown>> = [];
     if (selectedId) {
@@ -134,31 +134,48 @@ export async function POST(req: NextRequest) {
     let responseText = "";
     let metadata: Record<string, unknown> = { mode: "deterministic_code_first", ai_provider_called: false };
     let task: Record<string, unknown> | null = null;
-    const approvalCommand = message.match(/^(?:please\s+)?(approve|reject)(?:\s+(?:that|this))?(?:\s+task)?(?:\s+([0-9a-f-]{36}))?\s*[.!]?$/i);
+    const approvalCommand = message.match(/^(?:please\s+)?(approve|reject)(?:\s+(?:that|this))?(?:\s+(AI|model|Local Gemma)\s+(?:use|permission))?(?:\s+task)?(?:\s+([0-9a-f-]{36}))?\s*[.!]?$/i);
     if (approvalCommand) {
       if (actor.role !== "owner") {
         return NextResponse.json({ error: "Only the account owner can approve or reject tasks." }, { status: 403, headers });
       }
       const decision = approvalCommand[1].toLowerCase() === "approve" ? "approved" : "rejected";
-      const requestedTaskId = approvalCommand[2] || "";
+      const requestedTaskId = approvalCommand[3] || "";
+      if (requestedTaskId && !uuid(requestedTaskId)) return NextResponse.json({ error: "Invalid task ID." }, { status: 400, headers });
       let approvalId = "";
       let taskId = "";
+      const approvalRequestedAction = approvalCommand[2] ? "use_ai_tokens" : "execute_task";
       const reviewClient = await db.getClient();
       try {
         await reviewClient.query("BEGIN");
         const pending = requestedTaskId
-          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [requestedTaskId])
-          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action='execute_task' AND a.status='pending' AND a.expires_at>NOW() ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a", [conversationId]);
+          ? await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE a.task_id=$1::uuid AND a.requested_action=$2 AND a.status='pending' AND ($3='rejected' OR a.expires_at>clock_timestamp()) AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a,t", [requestedTaskId, approvalRequestedAction, decision])
+          : await reviewClient.query("SELECT a.id::text AS approval_id,a.task_id::text,a.requested_action FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id WHERE t.input->>'conversation_id'=$1 AND a.requested_action=$2 AND a.status='pending' AND ($3='rejected' OR a.expires_at>clock_timestamp()) AND ($3='rejected' OR a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) ORDER BY a.created_at DESC LIMIT 2 FOR UPDATE OF a,t", [conversationId, approvalRequestedAction, decision]);
         if (pending.rows.length !== 1) {
           await reviewClient.query("ROLLBACK");
-          const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Say approve task followed by the full task ID." : "I could not find one unexpired pending task for this conversation. Open the pending approval card or provide its full task ID.";
+          const reason = pending.rows.length > 1 ? "There is more than one pending task in this conversation. Specify the approval type and full task ID." : "I could not find one matching unexpired pending approval for this conversation. Open the approval card or provide its full task ID.";
           return NextResponse.json({ error: reason }, { status: 409, headers });
         }
         approvalId = String(pending.rows[0].approval_id);
         taskId = String(pending.rows[0].task_id);
+        const requestedAction = String(pending.rows[0].requested_action || "execute_task");
         await reviewClient.query("UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note='Owner decision submitted in Central AI chat.',reviewed_at=NOW() WHERE id=$1::uuid", [approvalId, decision, actor.email]);
-        await reviewClient.query("UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')", [taskId, decision === "approved" ? "queued" : "cancelled"]);
-        await reviewClient.query("INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)", [taskId, "approval." + decision, "Task " + decision + " by owner directly in Central AI chat.", actor.email]);
+        if (requestedAction === "execute_task") {
+          await reviewClient.query("UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')", [taskId, decision === "approved" ? "queued" : "cancelled"]);
+        } else if (requestedAction === "use_ai_tokens" && decision === "rejected") {
+          await reviewClient.query(
+            "UPDATE public.local_ai_jobs SET status='cancelled',last_error='Owner rejected Local Gemma model permission.',updated_at=NOW() WHERE agent_task_id=$1::uuid AND provider_used='local_gemma' AND status='queued'",
+            [taskId],
+          );
+        } else if (decision === "approved" && requestedAction === "use_ai_tokens") {
+          const taskRow = await reviewClient.query("SELECT title,instruction FROM lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [taskId]);
+          if (!taskRow.rows[0]) throw new Error("The task for this AI permission no longer exists.");
+          await reviewClient.query(
+            "INSERT INTO public.local_ai_jobs(job_kind,agent_task_id,mode,provider_used,prompt,status,created_by) SELECT 'agent_task',$1::uuid,'agent_draft','local_gemma',$2,'queued',$3 WHERE NOT EXISTS (SELECT 1 FROM public.local_ai_jobs WHERE agent_task_id=$1::uuid AND provider_used='local_gemma' AND status IN ('queued','running','completed'))",
+            [taskId, String(taskRow.rows[0].title) + "\n\n" + String(taskRow.rows[0].instruction), actor.email],
+          );
+        }
+        await reviewClient.query("INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)", [taskId, "approval." + decision, (requestedAction === "use_ai_tokens" ? "Local AI model permission " : "Task execution ") + decision + " by owner directly in Central AI chat.", actor.email]);
         await reviewClient.query("COMMIT");
       } catch (error) {
         await reviewClient.query("ROLLBACK").catch(() => undefined);
@@ -168,7 +185,7 @@ export async function POST(req: NextRequest) {
       }
       let dispatchScheduled = false;
       const secret = process.env.CRON_SECRET || "";
-      if (decision === "approved" && secret.length >= 32) {
+      if (decision === "approved" && approvalRequestedAction === "execute_task" && secret.length >= 32) {
         dispatchScheduled = true;
         const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
         after(async () => {
@@ -179,15 +196,19 @@ export async function POST(req: NextRequest) {
         });
       }
       responseText = decision === "approved"
-        ? (dispatchScheduled ? "Approved. The task is now queued and the deterministic worker has been dispatched. I will show its result in the task queue when it completes." : "Approved. The task is queued, but automatic dispatch is unavailable because the worker secret is not configured.")
-        : "Rejected. The task has been cancelled and will not run.";
+        ? approvalRequestedAction === "use_ai_tokens"
+          ? "Local Gemma permission approved. The local model job is queued; task execution approval remains separate."
+          : (dispatchScheduled ? "Approved. The task is now queued and the deterministic worker has been dispatched. I will show its result in the task queue when it completes." : "Approved. The task is queued, but automatic dispatch is unavailable because the worker secret is not configured.")
+        : approvalRequestedAction === "use_ai_tokens"
+          ? "Local Gemma permission rejected. The deterministic task remains unaffected and no model job was queued."
+          : "Rejected. The task has been cancelled and will not run.";
       metadata = { ...metadata, intent: "review_approval", task_id: taskId, approval_id: approvalId, approval_status: decision, dispatch_scheduled: dispatchScheduled };
     } else if (isWorkRequest(message)) {
       const requestedAiMode = clean(body?.aiMode, 24);
       const aiMode: "self_mind" | "local_gemma" | "gemini" =
-        requestedAiMode === "self_mind" || requestedAiMode === "gemini"
+        requestedAiMode === "local_gemma" || requestedAiMode === "gemini"
           ? requestedAiMode
-          : "local_gemma";
+          : "self_mind";
       const wantsLocalGemma = aiMode === "local_gemma" && actor.role === "owner";
       const agentKey = routeAgent(message);
       const definition = LADO_AGENT_DEFINITIONS.find((agent) => agent.key === agentKey) || LADO_AGENT_DEFINITIONS[0];
@@ -228,9 +249,12 @@ export async function POST(req: NextRequest) {
         }
         if (wantsLocalGemma) {
           await taskClient.query(
-            `INSERT INTO public.local_ai_jobs(job_kind, agent_task_id, mode, provider_used, prompt, status, created_by)
-             VALUES('agent_task', $1::uuid, 'agent_draft', 'local_gemma', $2, 'queued', $3)`,
-            [taskId, `${title}\n\n${message}`, actor.email],
+            "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'use_ai_tokens','low',$2)",
+            [taskId, actor.email],
+          );
+          await taskClient.query(
+            "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested','Owner approval requested before Local Gemma model use. No model job has been queued.',$3::jsonb,$4)",
+            [agentKey, taskId, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: false }), actor.email],
           );
         }
         await taskClient.query("INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,actor,details) VALUES($1,$2::uuid,$3,$4,$5,$6::jsonb)", [agentKey, taskId, autoExecute ? "task.auto_dispatched" : "task.queued", (autoExecute ? "Central AI auto-executed safe task: " : "Central AI held high-risk task for owner approval: ") + title, actor.email, JSON.stringify({ conversation_id: conversationId, deterministic_routing: true, ai_mode: aiMode, local_gemma: wantsLocalGemma, auto_executed: autoExecute })]);
@@ -254,7 +278,7 @@ export async function POST(req: NextRequest) {
       }
       responseText = autoExecute
         ? wantsLocalGemma
-          ? `Running now via **${definition.name}** (safe read/draft task — no approval needed). **Local Gemma** will also enrich the draft when your laptop worker is online.`
+          ? `Running now via **${definition.name}** (safe read/draft task — no approval needed). Local Gemma enrichment is waiting for a separate owner AI-permission approval.`
           : `Running now via **${definition.name}** (safe read/draft task — instant result will appear in the task queue).`
         : `Held for 1-click owner approval (${risk} risk) via **${definition.name}**. Review and approve below to run.`;
       metadata = { ...metadata, intent: "delegate_task", ai_mode: aiMode, agent_key: agentKey, task_id: taskId, task_title: title, approval_id: approvalId || undefined, risk_level: risk, approval_required: !autoExecute, auto_executed: autoExecute };

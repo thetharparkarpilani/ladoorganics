@@ -40,9 +40,9 @@ function scheduleApprovedAgentWork(req: NextRequest) {
   return true;
 }
 
-async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean; created: number; skipped: number; dispatchScheduled: boolean; error?: string }> {
+async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean; created: number; skipped: number; contentRequestsCreated: number; contentRequestsSkipped: number; dispatchScheduled: boolean; error?: string }> {
   const secret = process.env.CRON_SECRET || "";
-  if (secret.length < 32) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: "CRON_SECRET is missing or invalid." };
+  if (secret.length < 32) return { ok: false, created: 0, skipped: 0, contentRequestsCreated: 0, contentRequestsSkipped: 0, dispatchScheduled: false, error: "CRON_SECRET is missing or invalid." };
   try {
     const schedulerUrl = new URL("/api/internal/agents/schedule", getTrustedInternalOrigin(req));
     const response = await fetch(schedulerUrl, {
@@ -51,12 +51,12 @@ async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean
       signal: AbortSignal.timeout(25_000),
       cache: "no-store",
     });
-    const payload = await response.json().catch(() => ({})) as { created?: number; skipped?: number; dispatchScheduled?: boolean; error?: string };
-    if (!response.ok) return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: payload.error || "Daily scheduler request failed." };
-    return { ok: true, created: Number(payload.created || 0), skipped: Number(payload.skipped || 0), dispatchScheduled: payload.dispatchScheduled === true };
+    const payload = await response.json().catch(() => ({})) as { created?: number; skipped?: number; contentRequestsCreated?: number; contentRequestsSkipped?: number; dispatchScheduled?: boolean; error?: string };
+    if (!response.ok) return { ok: false, created: 0, skipped: 0, contentRequestsCreated: 0, contentRequestsSkipped: 0, dispatchScheduled: false, error: payload.error || "Daily scheduler request failed." };
+    return { ok: true, created: Number(payload.created || 0), skipped: Number(payload.skipped || 0), contentRequestsCreated: Number(payload.contentRequestsCreated || 0), contentRequestsSkipped: Number(payload.contentRequestsSkipped || 0), dispatchScheduled: payload.dispatchScheduled === true };
   } catch (error) {
     console.error("Daily scheduler dispatch failed:", error);
-    return { ok: false, created: 0, skipped: 0, dispatchScheduled: false, error: "Daily scheduler request failed." };
+    return { ok: false, created: 0, skipped: 0, contentRequestsCreated: 0, contentRequestsSkipped: 0, dispatchScheduled: false, error: "Daily scheduler request failed." };
   }
 }
 
@@ -66,15 +66,16 @@ export async function GET(req: NextRequest) {
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
-    const [agents, tasks, approvals, activity] = await Promise.all([
+    const [agents, tasks, approvals, activity, localAi] = await Promise.all([
       db.query("SELECT agent_key,name,description,agent_type,domain,risk_level,enabled,runtime_ready,last_heartbeat_at,updated_at FROM lado_agents ORDER BY CASE WHEN agent_type='central' THEN 0 ELSE 1 END,name"),
-      db.query("SELECT id::text,assigned_agent_key,title,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 30"),
-      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action='execute_task' ORDER BY a.created_at ASC LIMIT 30"),
+      db.query("SELECT id::text,assigned_agent_key,title,instruction,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 30"),
+      db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action IN ('execute_task','use_ai_tokens') ORDER BY a.created_at ASC LIMIT 30"),
       db.query("SELECT id,agent_key,event_type,summary,actor,created_at FROM lado_agent_activity ORDER BY created_at DESC LIMIT 30"),
+      db.query("SELECT worker_id,model_name,status,last_heartbeat_at,COALESCE(status IN ('online','busy') AND last_heartbeat_at>NOW()-INTERVAL '35 seconds',FALSE) AS online,(SELECT COUNT(*)::int FROM public.local_ai_jobs WHERE status='queued') AS queued_jobs FROM public.local_ai_workers ORDER BY last_heartbeat_at DESC LIMIT 1"),
     ]);
     const rows = agents.rows as Array<{ enabled: boolean; runtime_ready: boolean }>;
     return NextResponse.json({
-      agents: agents.rows, tasks: tasks.rows, approvals: approvals.rows, activity: activity.rows,
+      agents: agents.rows, tasks: tasks.rows, approvals: approvals.rows, activity: activity.rows, localAiWorker: localAi.rows[0] || null,
       summary: {
         total: rows.length, enabled: rows.filter((x) => x.enabled).length,
         runtimeReady: rows.filter((x) => x.runtime_ready).length,
@@ -131,7 +132,7 @@ export async function POST(req: NextRequest) {
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 180) : "";
       const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 5000) : "";
       const agentKey = typeof body.agentKey === "string" ? body.agentKey : "central-manager";
-      const useLocalGemma = body.useLocalGemma !== false && body.useLocalGemma !== "false";
+      const useLocalGemma = actor.role === "owner" && (body.useLocalGemma === true || body.useLocalGemma === "true");
       const definition = LADO_AGENT_DEFINITIONS.find((item) => item.key === agentKey);
       if (title.length < 3 || instruction.length < 5 || !definition) {
         return NextResponse.json({ error: "Provide a valid agent, task title and instruction." }, { status: 400, headers });
@@ -168,9 +169,12 @@ export async function POST(req: NextRequest) {
         }
         if (useLocalGemma && actor.role === "owner") {
           await client.query(
-            `INSERT INTO public.local_ai_jobs(job_kind, agent_task_id, mode, provider_used, prompt, status, created_by)
-             VALUES('agent_task', $1::uuid, 'agent_draft', 'local_gemma', $2, 'queued', $3)`,
-            [task.id, `${title}\n\n${instruction}`, actor.email],
+            "INSERT INTO lado_agent_approvals(task_id,requested_action,risk_level,requested_by) VALUES($1::uuid,'use_ai_tokens','low',$2)",
+            [task.id, actor.email],
+          );
+          await client.query(
+            "INSERT INTO lado_agent_activity(agent_key,task_id,event_type,summary,details,actor) VALUES($1,$2::uuid,'ai.permission_requested','Owner approval requested before Local Gemma model use. No model job has been queued.',$3::jsonb,$4)",
+            [agentKey, task.id, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: false }), actor.email],
           );
         }
         await client.query(
@@ -215,39 +219,64 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN");
         const approval = await client.query(
-          "SELECT id::text,task_id::text,status,requested_action,(expires_at>NOW()) AS active FROM lado_agent_approvals WHERE id=$1::uuid FOR UPDATE",
+          "SELECT a.id::text,a.task_id::text,a.status,a.requested_action,(a.expires_at>NOW()) AS active,(a.action_fingerprint=public.lado_agent_approval_fingerprint(a.requested_action,a.risk_level,a.requested_by,t.requested_by,t.assigned_agent_key,t.title,t.instruction,t.input,t.requires_approval)) AS fingerprint_valid FROM public.lado_agent_approvals a JOIN public.lado_agent_tasks t ON t.id=a.task_id WHERE a.id=$1::uuid FOR UPDATE OF a,t",
           [approvalId],
         );
         if (!approval.rows[0] || approval.rows[0].status !== "pending" || approval.rows[0].active !== true) {
           await client.query("ROLLBACK");
           return NextResponse.json({ error: "This approval is no longer pending." }, { status: 409, headers });
         }
+        if (decision === "approved" && approval.rows[0].fingerprint_valid !== true) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "The task changed after this approval was requested. Create a new task and request fresh approval." }, { status: 409, headers });
+        }
         const taskId = approval.rows[0].task_id as string;
+        const requestedAction = String(approval.rows[0].requested_action || "");
         await client.query(
           "UPDATE lado_agent_approvals SET status=$2,reviewed_by=$3,review_note=$4,reviewed_at=NOW() WHERE id=$1::uuid",
           [approvalId, decision, actor.email, note || null],
         );
-        await client.query(
-          // Stopping to ask for AI permission used up an attempt without calling the provider.
-          "UPDATE lado_agent_tasks SET status=$2,attempts=CASE WHEN $3::boolean THEN 0 ELSE attempts END,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
-          [taskId, decision === "approved" ? "queued" : "cancelled", approval.rows[0].requested_action === "use_ai_tokens"],
-        );
+        if (decision === "approved" && requestedAction === "use_ai_tokens") {
+          const task = await client.query(
+            "SELECT title,instruction FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE",
+            [taskId],
+          );
+          if (!task.rows[0]) throw new Error("The task for this AI permission no longer exists.");
+          await client.query(
+            "INSERT INTO public.local_ai_jobs(job_kind,agent_task_id,mode,provider_used,prompt,status,created_by) SELECT 'agent_task',$1::uuid,'agent_draft','local_gemma',$2,'queued',$3 WHERE NOT EXISTS (SELECT 1 FROM public.local_ai_jobs WHERE agent_task_id=$1::uuid AND provider_used='local_gemma' AND status IN ('queued','running','completed'))",
+            [taskId, String(task.rows[0].title) + "\n\n" + String(task.rows[0].instruction), actor.email],
+          );
+          await client.query(
+            "INSERT INTO lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'ai.permission_approved','Owner approved Local Gemma use; the local model job is now queued. No cloud AI provider is called.',$2::jsonb,$3)",
+            [taskId, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: true }), actor.email],
+          );
+        }
+        if (requestedAction === "execute_task") {
+          await client.query(
+            "UPDATE lado_agent_tasks SET status=$2,updated_at=NOW() WHERE id=$1::uuid AND status IN ('queued','needs_approval')",
+            [taskId, decision === "approved" ? "queued" : "cancelled"],
+          );
+        }
         await client.query(
           "INSERT INTO lado_agent_activity(task_id,event_type,summary,actor) VALUES($1::uuid,$2,$3,$4)",
-          [taskId, "approval." + decision, "Task " + decision + " by the owner in Agent Control. No external AI provider is called.", actor.email],
+          [taskId, "approval." + decision, (requestedAction === "use_ai_tokens" ? "Local AI model permission " : "Task execution ") + decision + " by the owner in Agent Control. No cloud AI provider is called.", actor.email],
         );
         await client.query("COMMIT");
-        const dispatchScheduled = decision === "approved" ? scheduleApprovedAgentWork(req) : false;
+        const dispatchScheduled = decision === "approved" && requestedAction === "execute_task" ? scheduleApprovedAgentWork(req) : false;
         return NextResponse.json({
           ok: true,
           status: decision,
           executionStarted: false,
           dispatchScheduled,
-          message: decision === "approved"
-            ? dispatchScheduled
-              ? "Task approved. The draft worker has been dispatched in the background."
-              : "Task approved, but automatic dispatch is unavailable; it remains queued."
-            : "Task rejected and cancelled.",
+          message: decision !== "approved"
+            ? requestedAction === "use_ai_tokens"
+              ? "Local Gemma permission rejected. The deterministic task remains unaffected; no model job was queued."
+              : "Task rejected and cancelled."
+            : requestedAction === "use_ai_tokens"
+              ? "Local Gemma permission approved. The local model job is queued; task execution approval remains separate."
+              : dispatchScheduled
+                ? "Task approved. The draft worker has been dispatched in the background."
+                : "Task approved, but automatic dispatch is unavailable; it remains queued."
         }, { headers });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
@@ -263,13 +292,9 @@ export async function POST(req: NextRequest) {
       if (!scheduled.ok) return NextResponse.json({ error: scheduled.error || "Daily scheduler request failed; no tasks were dispatched." }, { status: 503, headers });
       await db.query(
         "INSERT INTO lado_agent_activity(agent_key,event_type,summary,details,actor) VALUES('central-manager','daily.schedule_requested',$1,$2::jsonb,$3)",
-        [scheduled.created ? "Owner scheduled " + scheduled.created + " daily deterministic checks." : "Owner requested daily checks; no new work was needed.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, dispatch_scheduled: scheduled.dispatchScheduled, ai_provider_called: false }), actor.email],
+        ["Owner scheduled " + scheduled.created + " deterministic checks and " + scheduled.contentRequestsCreated + " daily content approval requests.", JSON.stringify({ created: scheduled.created, skipped: scheduled.skipped, content_requests_created: scheduled.contentRequestsCreated, content_requests_skipped: scheduled.contentRequestsSkipped, dispatch_scheduled: scheduled.dispatchScheduled, ai_provider_called: false }), actor.email],
       );
-      return NextResponse.json({ ok: true, created: scheduled.created, skipped: scheduled.skipped, dispatchScheduled: scheduled.dispatchScheduled, message: scheduled.created
-        ? "Scheduled " + scheduled.created + " daily read-only checks; the approved queue is being dispatched. Routine checks use zero AI tokens."
-        : scheduled.dispatchScheduled
-          ? "No new checks were needed; the approved queue was checked and any eligible work was dispatched."
-          : "No new checks created; " + scheduled.skipped + " agents already have active work or completed today's check." }, { headers });
+      return NextResponse.json({ ...scheduled, message: "Scheduled " + scheduled.created + " deterministic daily checks and " + scheduled.contentRequestsCreated + " daily blog/community draft approval requests. Model generation waits for owner AI permission; no model or cloud API was called." }, { headers });
     }
 
     if (action === "run_all_now") {
