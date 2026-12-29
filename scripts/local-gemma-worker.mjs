@@ -33,6 +33,8 @@ const ROOT = process.cwd();
 const DEFAULT_SUPABASE_PROJECT_REF = "aojsnhnlohakakvnnron";
 const OLLAMA_TIMEOUT_MS = 18 * 60 * 1_000; // generous for CPU-only ~1.9 tok/s blogs with JSON headroom
 const MAX_ATTEMPTS = 3;
+// A PID can be reused across machines; this random token uniquely fences this process lease.
+const PROCESS_LEASE_TOKEN = randomBytes(24).toString("hex");
 
 const BRAND_SYSTEM_PROMPT = [
   "You are the internal draft assistant for Lado Organics (ladoorganics.in), a traditional A2 Bilona Ghee & Tharparkar cow heritage farm in Pilani, Rajasthan, India.",
@@ -255,14 +257,14 @@ async function updateHeartbeat(status, jobId = null) {
              last_heartbeat_at = NOW(),
              metadata_json = EXCLUDED.metadata_json,
              updated_at = NOW()
-       WHERE public.local_ai_workers.metadata_json->>'pid' = EXCLUDED.metadata_json->>'pid'
+       WHERE public.local_ai_workers.metadata_json->>'lease_token' = EXCLUDED.metadata_json->>'lease_token'
        RETURNING worker_id`,
       [
         WORKER_ID,
         MODEL_NAME,
         status,
         jobId,
-        JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid }),
+        JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid, lease_token: PROCESS_LEASE_TOKEN }),
       ]
     );
     if (!heartbeat.rows[0]) {
@@ -284,14 +286,14 @@ async function assertWorkerLease(client, jobId = null) {
     `SELECT 1
        FROM public.local_ai_workers w
       WHERE w.worker_id = $1
-        AND w.metadata_json->>'pid' = $2
+        AND w.metadata_json->>'lease_token' = $2
         AND w.last_heartbeat_at > clock_timestamp() - INTERVAL '90 seconds'
         AND ($3::uuid IS NULL OR EXISTS (
           SELECT 1 FROM public.local_ai_jobs j
            WHERE j.id = $3::uuid AND j.worker_id = $1 AND j.status = 'running'
         ))
       LIMIT 1`,
-    [WORKER_ID, String(process.pid), jobId],
+    [WORKER_ID, PROCESS_LEASE_TOKEN, jobId],
   );
   if (!lease.rows[0]) {
     shuttingDown = true;
@@ -710,9 +712,9 @@ async function processAgentTaskJob(job) {
       `UPDATE public.local_ai_jobs j SET status='cancelled',last_error=$2,updated_at=NOW()
         WHERE j.id=$1::uuid AND j.status='running' AND j.worker_id=$3
           AND EXISTS (SELECT 1 FROM public.local_ai_workers w
-                       WHERE w.worker_id=j.worker_id AND w.metadata_json->>'pid'=$4)
+                       WHERE w.worker_id=j.worker_id AND w.metadata_json->>'lease_token'=$4)
         RETURNING j.id`,
-      [job.id, "Approval or task validity changed before Local Gemma execution. No Local Gemma output was saved.", WORKER_ID, String(process.pid)],
+      [job.id, "Approval or task validity changed before Local Gemma execution. No Local Gemma output was saved.", WORKER_ID, PROCESS_LEASE_TOKEN],
     );
     if (cancelled.rows[0] && task && task.status !== "cancelled" && task.status !== "failed") {
       if (!task.gate_open && task.requires_approval) {
@@ -835,9 +837,9 @@ async function markJobFailed(job, err) {
           SET status = $2, last_error = $3, updated_at = NOW()
         WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $4
           AND EXISTS (SELECT 1 FROM public.local_ai_workers w
-                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'pid' = $5)
+                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'lease_token' = $5)
         RETURNING j.id`,
-      [job.id, terminal ? "failed" : "queued", message, WORKER_ID, String(process.pid)],
+      [job.id, terminal ? "failed" : "queued", message, WORKER_ID, PROCESS_LEASE_TOKEN],
     );
     // A worker that lost its lease must not change the replacement worker's job or task state.
     if (!updated.rows[0]) {
@@ -930,9 +932,9 @@ async function shutdown(signal) {
       `UPDATE public.local_ai_jobs j SET status = 'queued', updated_at = NOW()
         WHERE j.id = $1::uuid AND j.status = 'running' AND j.worker_id = $2
           AND EXISTS (SELECT 1 FROM public.local_ai_workers w
-                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'pid' = $3)
+                       WHERE w.worker_id = j.worker_id AND w.metadata_json->>'lease_token' = $3)
         RETURNING j.job_kind,j.run_id::text`,
-      [activeJobId, WORKER_ID, String(process.pid)],
+      [activeJobId, WORKER_ID, PROCESS_LEASE_TOKEN],
     ).catch(() => ({ rows: [] }));
     if (reset.rows[0]?.job_kind === "executor" && reset.rows[0]?.run_id) {
       await pool.query(
@@ -953,7 +955,7 @@ async function main() {
   if (process.argv.includes("--offline")) {
     const released = await pool.query(
       "INSERT INTO public.local_ai_workers(worker_id,label,model_name,status,active_job_id,last_heartbeat_at,metadata_json,updated_at) VALUES($1,'Laptop Gemma',$2,'offline',NULL,NOW(),$3::jsonb,NOW()) ON CONFLICT(worker_id) DO UPDATE SET status='offline',active_job_id=NULL,last_heartbeat_at=NOW(),metadata_json=EXCLUDED.metadata_json,updated_at=NOW() WHERE public.local_ai_workers.status='offline' OR public.local_ai_workers.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING worker_id",
-      [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, manual_offline: true, pid: process.pid })],
+      [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, manual_offline: true, pid: process.pid, lease_token: PROCESS_LEASE_TOKEN })],
     );
     if (!released.rows[0]) {
       console.error("[gemma-worker] Cannot mark worker offline while its heartbeat is still fresh. Stop the active worker first.");
@@ -984,7 +986,7 @@ async function main() {
 
   const claimed = await pool.query(
     "INSERT INTO public.local_ai_workers(worker_id,label,model_name,status,active_job_id,last_heartbeat_at,metadata_json,updated_at) VALUES($1,'Laptop Gemma',$2,'online',NULL,NOW(),$3::jsonb,NOW()) ON CONFLICT(worker_id) DO UPDATE SET model_name=EXCLUDED.model_name,status='online',active_job_id=NULL,last_heartbeat_at=NOW(),metadata_json=EXCLUDED.metadata_json,updated_at=NOW() WHERE public.local_ai_workers.status='offline' OR public.local_ai_workers.last_heartbeat_at<NOW()-INTERVAL '90 seconds' RETURNING worker_id",
-    [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid })],
+    [WORKER_ID, MODEL_NAME, JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid, lease_token: PROCESS_LEASE_TOKEN })],
   );
   if (!claimed.rows[0]) {
     console.error("[gemma-worker] Another process already owns worker ID:", WORKER_ID);
