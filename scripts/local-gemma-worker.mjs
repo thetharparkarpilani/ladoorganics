@@ -431,7 +431,11 @@ async function claimNextJob() {
       `SELECT id::text, job_kind, run_id::text, agent_task_id::text, mode, provider_used,
               prompt, context_text, citations_json, warnings_json, attempts, created_by
          FROM public.local_ai_jobs j
-        WHERE j.status = 'queued' AND j.attempts < $1
+         CROSS JOIN public.local_ai_workers w0
+        WHERE w0.worker_id = $2
+          AND w0.metadata_json->>'lease_token' = $3
+          AND w0.last_heartbeat_at > clock_timestamp() - INTERVAL '90 seconds'
+          AND j.status = 'queued' AND j.attempts < $1
           AND (
             j.job_kind <> 'executor'
             OR EXISTS (
@@ -476,7 +480,7 @@ async function claimNextJob() {
         LIMIT 1
        FOR SHARE OF w0
         FOR UPDATE OF j SKIP LOCKED`,
-      [MAX_ATTEMPTS]
+      [MAX_ATTEMPTS, WORKER_ID, PROCESS_LEASE_TOKEN]
     );
 
     for (const row of candidates.rows) {
