@@ -20,6 +20,7 @@ The control plane registers 16 logical roles: one Central Manager and 15 special
 - Rejecting AI permission leaves a manual deterministic task unaffected. A scheduled content-only request is cancelled when its AI permission is rejected or expires.
 - The local worker does not claim agent-task jobs unless a current, fingerprint-valid owner AI permission exists. High-risk tasks also need a valid execution approval.
 - Each Local Gemma worker ID is claimed atomically; a second process with the same ID is refused. Jobs left running after a crashed worker are requeued after the worker lease is stale, and executor run status is restored consistently across retries and graceful shutdown.
+- The Local Gemma worker requires a direct PostgreSQL `DATABASE_URL` in the uncommitted `.env.local-worker` file for transactional lease and approval enforcement. It refuses model execution through the Supabase CLI fallback because that mode cannot hold row locks across statements. Never commit the database URL.
 - Approval to use a model is never approval to publish or perform an external action.
 
 ## Ultimate AI model consent
