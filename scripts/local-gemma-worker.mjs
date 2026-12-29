@@ -245,7 +245,7 @@ function wrapUntrusted(text, max = 3_500) {
 
 async function updateHeartbeat(status, jobId = null) {
   try {
-    await pool.query(
+    const heartbeat = await pool.query(
       `INSERT INTO public.local_ai_workers (worker_id, label, model_name, status, active_job_id, last_heartbeat_at, metadata_json, updated_at)
        VALUES ($1, 'Laptop Gemma', $2, $3, $4::uuid, NOW(), $5::jsonb, NOW())
        ON CONFLICT (worker_id) DO UPDATE
@@ -255,7 +255,8 @@ async function updateHeartbeat(status, jobId = null) {
              last_heartbeat_at = NOW(),
              metadata_json = EXCLUDED.metadata_json,
              updated_at = NOW()
-       WHERE public.local_ai_workers.metadata_json->>'pid' = EXCLUDED.metadata_json->>'pid'`,
+       WHERE public.local_ai_workers.metadata_json->>'pid' = EXCLUDED.metadata_json->>'pid'
+       RETURNING worker_id`,
       [
         WORKER_ID,
         MODEL_NAME,
@@ -264,8 +265,36 @@ async function updateHeartbeat(status, jobId = null) {
         JSON.stringify({ ollama: OLLAMA_ORIGIN, cpu_threads: 2, pid: process.pid }),
       ]
     );
+    if (!heartbeat.rows[0]) {
+      console.error("[gemma-worker] worker lease lost; stopping this process.");
+      shuttingDown = true;
+      return false;
+    }
+    return true;
   } catch (err) {
-    console.error("[gemma-worker] heartbeat failed:", err instanceof Error ? err.message : err);
+    console.error("[gemma-worker] heartbeat failed; stopping because ownership cannot be verified:", err instanceof Error ? err.message : err);
+    shuttingDown = true;
+    return false;
+  }
+}
+
+async function assertWorkerLease(client, jobId = null) {
+  const lease = await client.query(
+    `SELECT 1
+       FROM public.local_ai_workers w
+      WHERE w.worker_id = $1
+        AND w.metadata_json->>'pid' = $2
+        AND w.last_heartbeat_at > NOW() - INTERVAL '90 seconds'
+        AND ($3::uuid IS NULL OR EXISTS (
+          SELECT 1 FROM public.local_ai_jobs j
+           WHERE j.id = $3::uuid AND j.worker_id = $1 AND j.status = 'running'
+        ))
+      LIMIT 1`,
+    [WORKER_ID, String(process.pid), jobId],
+  );
+  if (!lease.rows[0]) {
+    shuttingDown = true;
+    throw new Error("Local Gemma worker lease was lost; refusing to claim or persist work.");
   }
 }
 
@@ -394,6 +423,7 @@ async function claimNextJob() {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await assertWorkerLease(client);
     const candidates = await client.query(
       `SELECT id::text, job_kind, run_id::text, agent_task_id::text, mode, provider_used,
               prompt, context_text, citations_json, warnings_json, attempts, created_by
@@ -578,6 +608,7 @@ async function processExecutorJob(job) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await assertWorkerLease(client, job.id);
     let blogRecord = null;
     if (blogDraftPayload) {
       const uniqueSlug = `${slugifyTitle(blogDraftPayload.slug)}-${randomBytes(3).toString("hex")}`;
@@ -712,6 +743,7 @@ async function processAgentTaskJob(job) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await assertWorkerLease(client, job.id);
     await client.query(
       `UPDATE public.lado_agent_tasks
           SET status = CASE WHEN status IN ('queued','running') THEN 'completed' ELSE status END,
