@@ -33,8 +33,9 @@ assert.match(consoleSrc, /useState\(false\)/, "Local Gemma must be off by defaul
 assert.match(consoleSrc, /Approve AI use/, "AI permission approvals must be distinct from task execution approvals");
 assert.match(centralAiRouteSrc, /requestedAiMode === "local_gemma"/, "Central AI must only request Local Gemma when explicitly selected");
 assert.match(centralAiRouteSrc, /requested_action IN \('execute_task','use_ai_tokens'\)/, "Central AI approval list must include both approval types");
-assert.match(centralAiRouteSrc, /let approvalRequestedAction = "execute_task"/, "Central AI approval action must be preserved for the response");
-assert.match(centralAiRouteSrc, /approvalRequestedAction = requestedAction/, "Central AI must retain the selected approval type after the review transaction");
+assert.match(centralAiRouteSrc, /const approvalRequestedAction = approvalCommand\[2\] \? "use_ai_tokens" : "execute_task"/, "Central AI must distinguish task execution from AI model permission commands");
+assert.match(centralAiRouteSrc, /a\.requested_action=\$2/, "Central AI approval lookup must filter by the requested approval type");
+assert.match(centralAiRouteSrc, /FOR UPDATE OF a,t/, "Approval review must lock both the approval and its task payload");
 assert.doesNotMatch(centralAiRouteSrc, /String\(pending\.rows\[0\]\.requested_action\)/, "Central AI response must not reference a transaction-scoped pending variable");
 assert.match(centralAiRouteSrc, /Owner approval requested before Local Gemma model use/, "Central AI must queue no model job before owner approval");
 assert.match(centralAiUiSrc, /useState<"self_mind" \| "local_gemma" \| "gemini">\("self_mind"\)/, "Central AI chat must default to zero-token Self-Mind");
