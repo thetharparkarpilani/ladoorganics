@@ -20,7 +20,7 @@ const commands = [
   { href: "/admin/agents", title: "Lado Central AI agents", group: "Intelligence", keywords: "agents automation tasks approvals" },
   { href: "/admin/ai/mission-control", title: "AI Mission Control", group: "Intelligence", keywords: "missions planning knowledge policies integrations events" },
   { href: "/admin/developer-studio", title: "Developer Studio", group: "Intelligence", keywords: "github repository branches pull requests CI builds engineering code" },
-  { href: "/admin/ai-knowledge", title: "AI knowledge library", group: "Intelligence", keywords: "knowledge sources" },
+  { href: "/admin/ai-knowledge", title: "Knowledge Hub (Docs, Flows, Workflows, 46 Repos)", group: "Workspace", keywords: "knowledge notion docs n8n workflow flows repos handbook sop startup" },
   { href: "/admin/operations", title: "Business operations", group: "System", keywords: "operations" },
   { href: "/admin/automations", title: "Workflow automation studio", group: "System", keywords: "workflow rules scheduler automation" },
   { href: "/admin/system", title: "System health and integrations", group: "System", keywords: "health infrastructure diagnostics integrations" },

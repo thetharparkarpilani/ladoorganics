@@ -5,7 +5,6 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { invalidateQaCacheByClass } from "@/lib/concierge-cache";
 import { DEFAULT_LADO_KNOWLEDGE } from "@/lib/lado-knowledge";
 import { getGeminiModel, isGeminiConfigured } from "@/lib/gemini";
-import { LOCAL_GEMMA_WORKER_ID, deriveWorkerDisplayStatus } from "@/lib/local-gemma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,13 +14,10 @@ export async function GET(req: NextRequest) {
   const limited = await enforceRateLimit(req, "admin_ai_knowledge_read", 60, 300);
   if (limited) return limited;
   try {
-    const [result, siteContent, workerRes] = await Promise.all([
+    const [result, siteContent] = await Promise.all([
       db.query("SELECT id::text,category,title,question_patterns,answer,is_published,sort_order,updated_at FROM ai_knowledge ORDER BY category,title"),
       db.query("SELECT COUNT(*)::int AS published_count FROM site_content WHERE is_published=TRUE AND body <> ''"),
-      db.query("SELECT status,model_name,last_heartbeat_at FROM public.local_ai_workers WHERE worker_id=$1 LIMIT 1", [LOCAL_GEMMA_WORKER_ID]).catch(() => ({ rows: [] })),
     ]);
-    const workerRow = workerRes.rows[0] as { status?: string; model_name?: string; last_heartbeat_at?: string } | undefined;
-    const localGemmaStatus = deriveWorkerDisplayStatus(workerRow);
     const geminiReady = isGeminiConfigured();
     const openaiReady = Boolean(process.env.OPENAI_API_KEY);
     return NextResponse.json(
@@ -29,16 +25,12 @@ export async function GET(req: NextRequest) {
         items: result.rows,
         publishedSiteContentCount: Number(siteContent.rows[0]?.published_count || 0),
         builtInKnowledgeCount: DEFAULT_LADO_KNOWLEDGE.length,
-        generativeEnabled: localGemmaStatus !== "offline" || geminiReady || openaiReady,
-        localGemmaStatus,
-        engineLabel:
-          localGemmaStatus !== "offline"
-            ? `Local Gemma (${workerRow?.model_name || "gemma4:e4b"})`
-            : geminiReady
-              ? `Local Gemma (Offline) · Gemini (${getGeminiModel()})`
-              : openaiReady
-                ? "Local Gemma (Offline) · OpenAI"
-                : "Local Gemma (Offline) · Curated Retrieval",
+        generativeEnabled: geminiReady || openaiReady,
+        engineLabel: geminiReady
+          ? `Gemini (${getGeminiModel()}) + Knowledge Retrieval`
+          : openaiReady
+            ? "OpenAI + Knowledge Retrieval"
+            : "Curated Knowledge Retrieval",
       },
       { headers: { "Cache-Control": "no-store" } }
     );
