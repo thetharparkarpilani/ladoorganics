@@ -111,6 +111,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /j\.worker_id = \$2[\s\S]*metadata_json->>'pid' = \$3/, "Graceful shutdown must not reset another process's claimed job");
   assert.match(worker, /status='needs_approval'/, "A task whose required execution approval expires must leave the queued/running state");
   assert.match(worker, /deterministic queue/, "Loss of AI permission alone must preserve the deterministic task path");
+  assert.match(worker, /status=\x27queued\x27,updated_at=NOW\(\) WHERE id=\$1::uuid AND status=\x27running\x27/, "Expired AI permission must return an interrupted task to the deterministic queue even when execution approval is still required");
   assert.match(worker, /last_heartbeat_at<NOW\(\)-INTERVAL '90 seconds' RETURNING worker_id/, "Worker lease may only be claimed when the previous heartbeat is stale or offline");
   assert.match(worker, /last_heartbeat_at<NOW\(\)-INTERVAL '90 seconds'/, "Stale job recovery must require an expired worker heartbeat");
 
