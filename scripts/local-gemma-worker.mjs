@@ -619,10 +619,11 @@ async function processExecutorJob(job) {
   try {
     await client.query("BEGIN");
     await assertWorkerLease(client, job.id);
-    await client.query(
+    const ownedJob = await client.query(
       "SELECT id FROM public.local_ai_jobs WHERE id=$1::uuid AND status='running' AND worker_id=$2 FOR UPDATE",
       [job.id, WORKER_ID],
     );
+    if (!ownedJob.rows[0]) throw new Error("Local Gemma executor job ownership changed before draft persistence.");
     const runGate = await client.query(
       "SELECT id,status,input_json->>'allow_model_use' AS allow_model_use FROM public.ai_tool_runs WHERE id=$1::uuid FOR UPDATE",
       [job.run_id],
@@ -732,6 +733,8 @@ async function processAgentTaskJob(job) {
     try {
       await gateClient.query("BEGIN");
       await assertWorkerLease(gateClient, job.id);
+      const ownedJob = await gateClient.query("SELECT id FROM public.local_ai_jobs WHERE id=$1::uuid AND status='running' AND worker_id=$2 FOR UPDATE", [job.id, WORKER_ID]);
+      if (!ownedJob.rows[0]) throw new Error("Local Gemma job ownership changed before preflight reconciliation.");
       await gateClient.query("SELECT id FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [job.agent_task_id]);
       await gateClient.query(
         "SELECT id FROM public.lado_agent_approvals WHERE task_id=$1::uuid AND requested_action IN ('execute_task','use_ai_tokens') FOR UPDATE",
@@ -808,6 +811,11 @@ async function processAgentTaskJob(job) {
   try {
     await client.query("BEGIN");
     await assertWorkerLease(client, job.id);
+    const ownedJob = await client.query(
+      "SELECT id FROM public.local_ai_jobs WHERE id=$1::uuid AND status='running' AND worker_id=$2 FOR UPDATE",
+      [job.id, WORKER_ID],
+    );
+    if (!ownedJob.rows[0]) throw new Error("Local Gemma agent job ownership changed before draft persistence.");
     // Lock the task and its approval rows, then revalidate immediately before saving any model output.
     await client.query("SELECT id FROM public.lado_agent_tasks WHERE id=$1::uuid FOR UPDATE", [job.agent_task_id]);
     await client.query(
