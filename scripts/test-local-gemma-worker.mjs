@@ -91,7 +91,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /status=\x27cancelled\x27,last_error=\$2/, "Local Gemma must cancel jobs when their approval gate closes after claim");
   assert.match(worker, /ai\.action_fingerprint=ai\.approved_fingerprint/, "Local AI permission approval must be bound to the exact task payload");
   assert.ok(worker.includes("input_json->>'allow_model_use'='true'"), "Executor jobs must carry explicit per-goal model permission");
-  const claimNextJob = worker.match(/async function claimNextJob\(\) \{([\s\S]*?)\n\}\n\nasync function processExecutorJob/);
+  const claimNextJob = worker.match(/async function claimNextJob\(\) \{([\s\S]*?)\r?\n\}\r?\n\r?\nasync function processExecutorJob/);
   assert.ok(claimNextJob, "Local Gemma claim function must remain inspectable");
   assert.match(claimNextJob[1], /CROSS JOIN public\.local_ai_workers w0[\s\S]*?w0\.metadata_json->>'lease_token' = \$3[\s\S]*?FOR SHARE OF w0/, "The job claim transaction must lock the current worker lease row before claiming a job");
   assert.match(worker, /FOR UPDATE OF j SKIP LOCKED/);

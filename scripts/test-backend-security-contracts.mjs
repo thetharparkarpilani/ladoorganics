@@ -64,7 +64,7 @@ for (const indexName of [
 
 // Bug-review regressions (2026-12): keep these fixes from silently reverting.
 const [middlewareSrc, customerAuth, records, worker, cart, checkoutClient] = await Promise.all([
-  read("src/middleware.ts"),
+  read("src/proxy.ts"),
   read("src/lib/customer-auth.ts"),
   read("src/app/api/admin/records/route.ts"),
   read("src/app/api/internal/notifications/process/route.ts"),

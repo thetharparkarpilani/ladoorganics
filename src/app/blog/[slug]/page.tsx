@@ -11,6 +11,18 @@ import {
 } from "@/lib/lado-internal-links";
 
 export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  try {
+    const res = await db.query(
+      "SELECT slug FROM public.blog_posts WHERE status = 'published' ORDER BY published_at DESC NULLS LAST LIMIT 50"
+    );
+    return res.rows.map((r) => ({ slug: String(r.slug) })).filter((r) => r.slug.length > 0);
+  } catch {
+    return [];
+  }
+}
 
 type FaqItem = { q: string; a: string };
 type SourceItem = { title: string; url: string };

@@ -19,7 +19,7 @@ assert.match(layout, /lado-sitewide-cinematic\.css/);
 assert.match(layout, /<SitewideFarmAtmosphere\s*\/>/);
 assert.match(atmosphere, /pathname === "\/"/);
 assert.match(atmosphere, /EXCLUDED_PREFIXES/);
-assert.doesNotMatch(atmosphere, /Lado Organics Rustic Farm Showcase\.png/);
+assert.doesNotMatch(atmosphere, /Lado Organics Rustic Farm Showcase\.webp/);
 assert.match(atmosphere, /lado-atmo-beam/);
 assert.match(atmosphere, /lado-atmo-botanical/);
 assert.match(atmosphereCss, /prefers-reduced-motion/);
@@ -38,7 +38,7 @@ assert.match(lighthouse, /cumulative-layout-shift/);
 assert.match(lighthouse, /total-blocking-time/);
 assert.match(nextConfig, /qualities:\s*\[58, 75\]/);
 
-assert.match(store, /Lado Organics Rustic Farm Showcase\.png/);
+assert.match(store, /Lado Organics Rustic Farm Showcase\.webp/);
 assert.match(store, /store-origin-strip/);
 assert.match(atmosphereCss, /\.store-editorial-hero/);
 assert.match(atmosphereCss, /\.store-origin-strip article/);

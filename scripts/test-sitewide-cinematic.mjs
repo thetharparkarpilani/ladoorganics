@@ -22,7 +22,7 @@ testRunner("homepage and protected or transactional routes keep their dedicated 
 });
 
 testRunner("inner pages use living GPU botanical layers instead of static packaging wallpaper", () => {
-  assert.doesNotMatch(component, /Lado Organics Rustic Farm Showcase\.png/);
+  assert.doesNotMatch(component, /Lado Organics Rustic Farm Showcase\.webp/);
   assert.match(component, /lado-atmo-beam/);
   assert.match(component, /lado-atmo-botanical/);
   assert.match(component, /lado-atmo-mote/);

@@ -112,11 +112,11 @@ const productDetailPage = await read("src/app/store/[slug]/page.tsx");
 const productDetailClient = await read("src/components/ProductDetailClient.tsx");
 const resilientImage = await read("src/components/ResilientProductImage.tsx");
 
-assert.ok(productImages.includes('"a2-bilona-ghee": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png"'), "Ghee must use an original image already uploaded to the repository");
-assert.ok(productImages.includes('"tharparkar-dhoop": "/images/lado-organics/Lado Organics_ Pure Fragrance, Positive Vibes.png"'), "Dhoop must use the selected original repository photo");
-assert.ok(productImages.includes('"pure-kechua-khad": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png"'), "Vermicompost must use the original uploaded Lado collection photo");
-await read("public/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png");
-await read("public/images/lado-organics/Lado Organics_ Pure Fragrance, Positive Vibes.png");
+assert.ok(productImages.includes('"a2-bilona-ghee": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.webp"'), "Ghee must use an original image already uploaded to the repository");
+assert.ok(productImages.includes('"tharparkar-dhoop": "/images/lado-organics/Lado Organics_ Pure Fragrance, Positive Vibes.webp"'), "Dhoop must use the selected original repository photo");
+assert.ok(productImages.includes('"pure-kechua-khad": "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.webp"'), "Vermicompost must use the original uploaded Lado collection photo");
+await read("public/images/lado-organics/Lado Organics Farm-Fresh Product Collection.webp");
+await read("public/images/lado-organics/Lado Organics_ Pure Fragrance, Positive Vibes.webp");
 assert.doesNotMatch(home, /productImageFallback|fallbackSrc=/, "Homepage must use only each product catalogue image");
 assert.match(resilientImage, /onError=\{\(\) => setFailed\(true\)\}/, "A failed original product photo must show a placeholder, not another image");
 assert.match(storeCatalog, /products\.length === 0/);

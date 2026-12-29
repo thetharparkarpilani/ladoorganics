@@ -16,7 +16,7 @@ test("security headers tighten img-src and include COOP/CORP/HSTS", async () => 
 });
 
 test("middleware blocks cross-origin mutations, sets x-nonce, and disables private caching", async () => {
-  const mw = await read("src/middleware.ts");
+  const mw = await read("src/proxy.ts");
   assert.match(mw, /Cross-origin request blocked/);
   assert.match(mw, /!path\.startsWith\("\/api\/payments\/webhook"\)/);
   assert.match(mw, /!path\.startsWith\("\/api\/internal\/"\)/);

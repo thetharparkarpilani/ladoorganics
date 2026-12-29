@@ -115,7 +115,7 @@ export default function StoreCatalogExperience({ products, locale: propLocale, c
       <div className="mx-auto max-w-7xl">
         <header className="store-editorial-hero relative isolate mb-10 overflow-hidden sm:mb-14">
           <Image
-            src="/images/lado-organics/Lado Organics Rustic Farm Showcase.png"
+            src="/images/lado-organics/Lado Organics Rustic Farm Showcase.webp"
             alt=""
             fill
             priority
@@ -145,7 +145,7 @@ export default function StoreCatalogExperience({ products, locale: propLocale, c
           </div>
           <div className="store-editorial-mark z-20" aria-hidden="true">
             <Image
-              src="/images/lado-organics/Lado Organics Farm-Fresh Collection.png"
+              src="/images/lado-organics/Lado Organics Farm-Fresh Collection.webp"
               alt="Lado Organics Pilani farm collection"
               width={240}
               height={240}

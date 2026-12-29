@@ -115,10 +115,10 @@ test("external anchor classification handles same-origin, external and unsafe sc
 });
 
 test("product image fallbacks point to approved original Lado assets", () => {
-  assert.equal(productImageFallback("a2-bilona-ghee"), "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png");
-  assert.equal(productImageFallback("tharparkar-dhoop"), "/images/lado-organics/Lado Organics_ Pure Fragrance, Positive Vibes.png");
-  assert.equal(productImageFallback("pure-kechua-khad"), "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.png");
-  assert.equal(productImageFallback("deep-work-bhunga-stay"), "/images/lado-organics/Lado Organics Rustic Farm Showcase.png");
+  assert.equal(productImageFallback("a2-bilona-ghee"), "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.webp");
+  assert.equal(productImageFallback("tharparkar-dhoop"), "/images/lado-organics/Lado Organics_ Pure Fragrance, Positive Vibes.webp");
+  assert.equal(productImageFallback("pure-kechua-khad"), "/images/lado-organics/Lado Organics Farm-Fresh Product Collection.webp");
+  assert.equal(productImageFallback("deep-work-bhunga-stay"), "/images/lado-organics/Lado Organics Rustic Farm Showcase.webp");
   assert.equal(productImageFallback("unknown-product"), undefined);
 });
 

@@ -73,7 +73,10 @@ test("custom GLSL shader library defines valid entrypoints for all 5 shader pair
 });
 
 test("LadoThreeEngine implements lifecycle safety, reduced motion, telemetry, and full disposal", async () => {
-  const engine = await read("src/components/world3d/LadoThreeEngine.ts");
+  const engine =
+    (await read("src/components/world3d/LadoThreeEngine.ts")) +
+    "\n" +
+    (await read("src/components/world3d/lado-three-builders.ts"));
   assert.match(engine, /isWebGL2/);
   assert.match(engine, /ACESFilmicToneMapping/);
   assert.match(engine, /PCFShadowMap/);
