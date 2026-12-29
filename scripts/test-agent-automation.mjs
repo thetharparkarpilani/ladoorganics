@@ -43,6 +43,8 @@ assert.match(centralAiUiSrc, /Approve AI use/, "Central AI UI must label model p
 assert.match(ultimateAiRouteSrc, /allowModelUse = body\?\.allowModelUse === true/, "Ultimate AI must require explicit per-goal model permission");
 assert.match(ultimateAiRouteSrc, /if \(needsContent && allowModelUse\)/, "Ultimate AI content generation must be gated by explicit permission");
 assert.match(ultimateAiRouteSrc, /allow_model_use: allowModelUse/, "Ultimate AI must persist model permission for queued work");
+assert.match(ultimateAiUiSrc, /if \(preset && !allowModelUse\)/, "Starter goals must not launch model-backed work without explicit owner permission");
+assert.match(ultimateAiUiSrc, /Starter loaded\. No AI model\/API call was made\./, "Starter selection must explain that model use remains off until owner consent");
 assert.match(ultimateAiUiSrc, /useState\(false\)/, "Ultimate AI model permission must be unchecked by default");
 assert.match(ultimateAiUiSrc, /Explicit AI permission for this goal/, "Ultimate AI must clearly explain per-goal model consent");
 assert.match(ultimateAiUiSrc, /setAllowModelUse\(false\)/, "Ultimate AI consent must reset after each submitted goal");
