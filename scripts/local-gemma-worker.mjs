@@ -698,7 +698,6 @@ async function processAgentTaskJob(job) {
     clientCheck.release();
   }
   if (!task || task.status === "cancelled" || task.status === "failed" || !task.gate_open || !task.ai_permission_open) {
-    await assertWorkerLease(await pool.connect(), job.id).catch(() => undefined);
     const cancelled = await pool.query(
       `UPDATE public.local_ai_jobs j SET status='cancelled',last_error=$2,updated_at=NOW()
         WHERE j.id=$1::uuid AND j.status='running' AND j.worker_id=$3
