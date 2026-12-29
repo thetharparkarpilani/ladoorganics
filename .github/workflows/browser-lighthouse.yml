@@ -94,7 +94,7 @@ jobs:
           LADO_LIGHTHOUSE_ORIGIN: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:3100' || 'https://ladoorganics.in' }}
       - name: Preserve Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lado-lighthouse-reports
           path: .lighthouseci
