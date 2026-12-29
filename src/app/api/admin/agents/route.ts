@@ -226,7 +226,7 @@ export async function POST(req: NextRequest) {
           await client.query("ROLLBACK");
           return NextResponse.json({ error: "This approval is no longer pending." }, { status: 409, headers });
         }
-        if (approval.rows[0].fingerprint_valid !== true) {
+        if (decision === "approved" && approval.rows[0].fingerprint_valid !== true) {
           await client.query("ROLLBACK");
           return NextResponse.json({ error: "The task changed after this approval was requested. Create a new task and request fresh approval." }, { status: 409, headers });
         }
@@ -249,12 +249,6 @@ export async function POST(req: NextRequest) {
           await client.query(
             "INSERT INTO lado_agent_activity(task_id,event_type,summary,details,actor) VALUES($1::uuid,'ai.permission_approved','Owner approved Local Gemma use; the local model job is now queued. No cloud AI provider is called.',$2::jsonb,$3)",
             [taskId, JSON.stringify({ provider: "local_gemma", ai_provider_called: false, model_job_queued: true }), actor.email],
-          );
-        }
-        if (decision === "rejected" && requestedAction === "use_ai_tokens") {
-          await client.query(
-            "UPDATE public.lado_agent_tasks SET status='cancelled',updated_at=NOW() WHERE id=$1::uuid AND input->>'source'='daily-content-draft-schedule' AND status IN ('queued','needs_approval')",
-            [taskId],
           );
         }
         if (requestedAction === "execute_task") {
