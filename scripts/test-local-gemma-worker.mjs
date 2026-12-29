@@ -98,6 +98,14 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /Number\(job\.attempts \|\| 0\) >= MAX_ATTEMPTS/, "Stale jobs at the retry limit must fail instead of remaining queued forever");
   assert.match(worker, /Another process already owns worker ID/, "Local Gemma worker must prevent duplicate processes for the same worker ID");
   assert.match(worker, /metadata_json->>\x27pid\x27 = EXCLUDED\.metadata_json->>\x27pid\x27/, "A stale process must not overwrite a newer worker lease heartbeat");
+  assert.match(worker, /async function assertWorkerLease/, "Every claim and result write must validate the current worker lease");
+  assert.match(worker, /await assertWorkerLease\(client\);/, "Workers must validate ownership before claiming a job");
+  assert.match(worker, /await assertWorkerLease\(client, job\.id\);/, "Workers must validate ownership before persisting generated drafts");
+  assert.match(worker, /worker lease lost; stopping this process/, "A process whose heartbeat is rejected must stop claiming work");
+  assert.match(worker, /w\.metadata_json->>'pid' = \$5/, "A stale worker must not mark a replacement worker's job failed");
+  assert.match(worker, /if \(!updated\.rows\[0\]\) return;/, "A stale worker must not update task or run state after losing its job lease");
+  assert.match(worker, /status='needs_approval'/, "A task whose required execution approval expires must leave the queued/running state");
+  assert.match(worker, /deterministic queue/, "Loss of AI permission alone must preserve the deterministic task path");
   assert.match(worker, /last_heartbeat_at<NOW\(\)-INTERVAL '90 seconds' RETURNING worker_id/, "Worker lease may only be claimed when the previous heartbeat is stale or offline");
   assert.match(worker, /last_heartbeat_at<NOW\(\)-INTERVAL '90 seconds'/, "Stale job recovery must require an expired worker heartbeat");
 
