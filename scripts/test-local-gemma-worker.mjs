@@ -104,6 +104,8 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /await assertWorkerLease\(client, job\.id\);/, "Workers must validate ownership before persisting generated drafts");
   assert.match(worker, /await assertWorkerLease\(ownershipClient, job\.id\)/, "Executor jobs must verify ownership before model generation");
   assert.match(worker, /FOR SHARE OF w/, "A worker lease must remain locked for the duration of a final-write transaction");
+  assert.match(worker, /const ownedJob = await client\.query\([\s\S]*?Local Gemma executor job ownership changed before draft persistence/, "Executor writes must lock and verify the running job row");
+  assert.match(worker, /Local Gemma agent job ownership changed before draft persistence/, "Agent draft writes must lock and verify the running job row");
   assert.match(worker, /SELECT id,status,input_json->>\x27allow_model_use\x27 AS allow_model_use FROM public\.ai_tool_runs WHERE id=\$1::uuid FOR UPDATE/, "Executor model permission must be revalidated under lock immediately before draft persistence");
   assert.match(worker, /authorizedRun\.status !== "running" \|\| authorizedRun\.allow_model_use !== "true"/, "Cancelled or no-longer-authorized executor runs must not persist generated drafts");
   assert.match(worker, /await assertWorkerLease\(clientCheck, job\.id\)/, "Agent tasks must verify ownership before model generation");
