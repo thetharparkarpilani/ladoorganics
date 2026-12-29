@@ -35,6 +35,8 @@ assert.match(centralAiRouteSrc, /requestedAiMode === "local_gemma"/, "Central AI
 assert.match(centralAiRouteSrc, /requested_action IN \('execute_task','use_ai_tokens'\)/, "Central AI approval list must include both approval types");
 assert.match(centralAiRouteSrc, /const approvalRequestedAction = approvalCommand\[2\] \? "use_ai_tokens" : "execute_task"/, "Central AI must distinguish task execution from AI model permission commands");
 assert.match(centralAiRouteSrc, /a\.requested_action=\$2/, "Central AI approval lookup must filter by the requested approval type");
+assert.match(centralAiRouteSrc, /\(\$3=\x27rejected\x27 OR a\.expires_at>clock_timestamp\(\)\)/, "Owners must be able to reject expired pending approvals without approving them");
+assert.match(centralAiRouteSrc, /Owner rejected Local Gemma model permission\./, "Rejecting AI permission must cancel queued Local Gemma jobs");
 assert.match(centralAiRouteSrc, /FOR UPDATE OF a,t/, "Approval review must lock both the approval and its task payload");
 assert.doesNotMatch(centralAiRouteSrc, /String\(pending\.rows\[0\]\.requested_action\)/, "Central AI response must not reference a transaction-scoped pending variable");
 assert.match(centralAiRouteSrc, /Owner approval requested before Local Gemma model use/, "Central AI must queue no model job before owner approval");
