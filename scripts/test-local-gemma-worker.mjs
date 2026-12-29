@@ -110,7 +110,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /authorizedRun\.status !== "running" \|\| authorizedRun\.allow_model_use !== "true"/, "Cancelled or no-longer-authorized executor runs must not persist generated drafts");
   assert.match(worker, /await assertWorkerLease\(clientCheck, job\.id\)/, "Agent tasks must verify ownership before model generation");
   assert.match(worker, /worker lease lost; stopping this process/, "A process whose heartbeat is rejected must stop claiming work");
-  assert.match(worker, /w\.metadata_json->>'pid' = \$5/, "A stale worker must not mark a replacement worker's job failed");
+  assert.match(worker, /w\.metadata_json->>'lease_token' = \$5/, "A stale worker must not mark a replacement worker's job failed");
   assert.match(worker, /if \(!updated\.rows\[0\]\) \{[\s\S]*?ROLLBACK[\s\S]*?return;/, "A stale worker must not update task or run state after losing its job lease");
   assert.match(worker, /async function markJobFailed[\s\S]*?await client\.query\("BEGIN"\)[\s\S]*?await assertWorkerLease\(client, job\.id\)/, "Failure recovery must hold the current process lease before changing linked state");
   assert.match(worker, /SET status=\x27queued\x27,updated_at=NOW\(\) WHERE id=\$1::uuid AND status=\x27running\x27/, "Retryable failures and stale recovery must return linked agent tasks to queued state");
@@ -120,7 +120,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   assert.match(worker, /const finalGate = await checkAgentTaskGate\(client, job\.agent_task_id\)/, "The task and AI permission must be revalidated before draft persistence");
   assert.match(worker, /const currentGate = await checkAgentTaskGate\(gateClient, job\.agent_task_id\)/, "Preflight approval changes must be revalidated inside a transaction");
   assert.match(worker, /const cancelled = await gateClient\.query\([\s\S]*?gateClient\.query\("COMMIT"\)/, "Preflight job cancellation and task-state reconciliation must be atomic");
-  assert.match(worker, /j\.worker_id = \$2[\s\S]*metadata_json->>'pid' = \$3/, "Graceful shutdown must not reset another process's claimed job");
+  assert.match(worker, /j\.worker_id = \$2[\s\S]*metadata_json->>'lease_token' = \$3/, "Graceful shutdown must not reset another process's claimed job");
   assert.match(worker, /status='needs_approval'/, "A task whose required execution approval expires must leave the queued/running state");
   assert.match(worker, /deterministic queue/, "Loss of AI permission alone must preserve the deterministic task path");
   assert.match(worker, /status=\x27queued\x27,updated_at=NOW\(\) WHERE id=\$1::uuid AND status=\x27running\x27/, "Expired AI permission must return an interrupted task to the deterministic queue even when execution approval is still required");
