@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const workerSrc = readFileSync("src/app/api/internal/agents/process/route.ts", "utf8");
+const workerSrc = readFileSync("src/lib/agent-queue-worker.ts", "utf8");
 const localGemmaWorkerSrc = readFileSync("scripts/local-gemma-worker.mjs", "utf8");
 const monitorSrc = readFileSync("src/app/api/internal/central-ai/monitor/route.ts", "utf8");
 const consoleSrc = readFileSync("src/components/AdminAgentConsole.tsx", "utf8");

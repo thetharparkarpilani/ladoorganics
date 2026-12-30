@@ -7,6 +7,7 @@ import {
   clampScore,
   daysUntil,
   expandWithSynonyms,
+  inr,
   makeResult,
   num,
   pct,
@@ -30,34 +31,58 @@ export function runCareOpsAgent(input: AgentTaskInput, now: number): AgentTaskRe
       const inventory = rows(d, "inventory_summary")[0] || {};
       const returns = rows(d, "returns_status");
       const batches = rows(d, "batch_status")[0] || {};
+      const support = rows(d, "support_open")[0] || {};
+      const bookings = rows(d, "bookings_pending")[0] || {};
+      const community = rows(d, "community_health")[0] || {};
+      const contentPipe = rows(d, "content_pipeline")[0] || {};
+      const erp = rows(d, "erp_snapshot")[0] || {};
+      const isContentRequest =
+        !/^(Daily |On-demand sweep:)/i.test(input.title) &&
+        !/\b(audit|check|count|counts|status|report|moderation|health|review)\b/i.test(
+          `${input.title} ${input.instruction}`
+        ) &&
+        (
+          /\b(write|create|generate|draft|compose|make)\b.{0,40}\b(blog|article|community post|social post|instagram|reel|caption)\b/i.test(
+            `${input.title} ${input.instruction}`
+          ) ||
+          /^(blog|community post|social post)\b/i.test(input.title.trim())
+        );
 
       const disabled = agents.filter((x) => x.enabled !== true);
       const notReady = agents.filter((x) => x.runtime_ready !== true);
       const failedTasks = tasks
         .filter((x) => str(x, "status") === "failed")
         .reduce((sum, x) => sum + num(x.count), 0);
-      const openTasks = tasks
-        .filter((x) => ["queued", "running", "needs_approval", "failed"].includes(str(x, "status")))
-        .reduce((sum, x) => sum + num(x.count), 0);
 
       const pendingOrders = orders
         .filter((x) => str(x, "status") === "pending_confirmation")
         .reduce((sum, x) => sum + num(x.count), 0);
+      const pendingOrderValue = orders
+        .filter((x) => str(x, "status") === "pending_confirmation")
+        .reduce((sum, x) => sum + num(x.total_inr), 0);
       const outOfStock = num(inventory.out_of_stock);
       const lowStock = num(inventory.low_stock);
       const openReturns = returns
         .filter((x) => !["resolved", "rejected", "closed", "refunded"].includes(str(x, "status")))
         .reduce((sum, x) => sum + num(x.count), 0);
       const unapprovedBatches = num(batches.unapproved_batches);
+      const openTickets = num(support.open_tickets);
+      const pendingBookings = num(bookings.pending_bookings);
+      const pendingCommunity = num(community.pending_posts);
+      const totalReports = num(community.total_reports);
+      const blogDrafts = num(contentPipe.blog_drafts);
+      const blogPublished = num(contentPipe.blog_published);
+      const socialDrafts = num(contentPipe.social_drafts);
+      const activeSkills = num(contentPipe.active_skills);
 
       const healthScore = clampScore(
         100 -
           outOfStock * 12 -
           lowStock * 4 -
-          pendingOrders * 3 -
+          Math.min(15, pendingOrders * 3) -
           openReturns * 6 -
           unapprovedBatches * 8 -
-          failedTasks * 10
+          Math.min(20, failedTasks * 3)
       );
 
       const proposals: AgentSubtaskProposal[] = [];
@@ -95,44 +120,59 @@ export function runCareOpsAgent(input: AgentTaskInput, now: number): AgentTaskRe
       }
 
       const priorityLines = [
-        ...(outOfStock > 0 ? [`[P0] ${outOfStock} variant(s) out of stock`] : []),
-        ...(unapprovedBatches > 0 ? [`[P0] ${unapprovedBatches} unapproved batch(es) awaiting review`] : []),
-        ...(failedTasks > 0 ? [`[P1] ${failedTasks} failed agent task(s) need attention`] : []),
-        ...(openReturns > 0 ? [`[P1] ${openReturns} unresolved return request(s)`] : []),
-        ...(pendingOrders > 0 ? [`[P1] ${pendingOrders} pending confirmation order(s)`] : []),
+        ...(outOfStock > 0 ? [`[P0] ${outOfStock} variant(s) out of stock — schedule churning`] : []),
+        ...(unapprovedBatches > 0 ? [`[P0] ${unapprovedBatches} unapproved batch(es) awaiting review (/admin/erp)`] : []),
+        ...(pendingOrders > 0 ? [`[P1] ${pendingOrders} pending order(s) worth ${inr(pendingOrderValue)} (/admin/orders)`] : []),
+        ...(openReturns > 0 ? [`[P1] ${openReturns} unresolved return request(s) (/admin/orders)`] : []),
+        ...(openTickets > 0 ? [`[P1] ${openTickets} open support ticket(s) (/admin/support)`] : []),
+        ...(pendingBookings > 0 ? [`[P1] ${pendingBookings} pending Bhunga stay enquiry(ies) (/admin/bookings)`] : []),
+        ...(pendingCommunity > 0 ? [`[P2] ${pendingCommunity} community post(s) awaiting moderation (/admin/community)`] : []),
+        ...(blogDrafts > 0 || socialDrafts > 0 ? [`[P2] Content awaiting your Publish click: ${blogDrafts} blog draft(s), ${socialDrafts} social draft(s)`] : []),
+        ...(failedTasks > 0 ? [`[P2] ${failedTasks} historical failed task(s) in queue`] : []),
         ...(lowStock > 0 ? [`[P2] ${lowStock} low-stock variant(s) (1–5 units)`] : []),
       ];
 
+      if (isContentRequest) {
+        return makeResult(
+          `Content requests run in Lado AI (/admin/ultimate-ai) — not this zero-token ops agent. Live right now: ${blogPublished} published blog(s), ${blogDrafts} blog draft(s), ${socialDrafts} social draft(s).`,
+          [
+            `You asked: "${input.title}"`,
+            "Deterministic ops agents never call Gemini or write original articles.",
+            `Current content pipeline: ${blogPublished} published, ${blogDrafts} draft blog(s), ${socialDrafts} social draft(s), ${activeSkills} active AI skill(s).`,
+          ].join("\n"),
+          "Open Lado AI (/admin/ultimate-ai) to write, read, edit & publish SEO blogs, community posts, or social campaigns — or click 'Run daily skills & SEO drafts' above.",
+          [
+            "Use /admin/ultimate-ai for any original blog, community, or social writing task.",
+            ...(blogDrafts > 0 ? [`Review ${blogDrafts} ready blog draft(s) in /admin/blogs.`] : []),
+            ...(socialDrafts > 0 ? [`Review ${socialDrafts} ready social draft(s) in /admin/blogs or /admin/ultimate-ai.`] : []),
+          ],
+          [],
+          []
+        );
+      }
+
       return makeResult(
-        `Central health ${healthScore}/100: ${agents.length} registered agents; ${disabled.length} disabled; ${notReady.length} not ready; ${openTasks} open/failed tasks; ${proposals.length} specialist proposal(s).`,
+        `Business pulse ${healthScore}/100: ${pendingOrders} pending order(s) (${inr(pendingOrderValue)}), ${outOfStock} out-of-stock, ${openTickets} open ticket(s), ${blogPublished} published blog(s), ${socialDrafts} social draft(s), ${activeSkills} AI skill(s).`,
         [
-          `Executive Health Score: ${healthScore}/100`,
-          ...(priorityLines.length ? ["Priority Queue:", ...priorityLines] : ["No operational bottlenecks detected."]),
+          `Executive Health Score: ${healthScore}/100 (${agents.length} agents: ${agents.length - disabled.length} enabled, ${agents.length - notReady.length} ready)`,
+          ...(priorityLines.length ? ["Priority Action Queue:", ...priorityLines] : ["All queues look clean — zero bottlenecks detected."]),
           "",
-          "Agent readiness:",
-          ...agents.map(
-            (x) =>
-              `- ${str(x, "agent_key")}: enabled=${String(x.enabled)}, ready=${String(x.runtime_ready)}`
-          ),
-          "Task pipeline:",
-          ...tasks.map((x) => `- ${str(x, "status")}: ${num(x.count)}`),
-          "Order pipeline:",
-          ...orders.map((x) => `- ${str(x, "status")}: ${num(x.count)}`),
-          "Inventory:",
-          `- out of stock: ${outOfStock}`,
-          `- low stock: ${lowStock}`,
-          "Returns:",
-          ...returns.map((x) => `- ${str(x, "status")}: ${num(x.count)}`),
-          `Unapproved batches: ${unapprovedBatches}`,
+          `Orders: ${orders.map((x) => `${str(x, "status")}=${num(x.count)} (${inr(num(x.total_inr))})`).join(", ") || "none"}`,
+          `Content & AI: blogs_published=${blogPublished}, blog_drafts=${blogDrafts}, social_drafts=${socialDrafts}, active_skills=${activeSkills}`,
+          `Farm ERP: cattle=${num(erp.cattle_count)}, milk_7d=${num(erp.milk_7d_litres)}L, bilona_batches=${num(erp.bilona_batches)}`,
+          `Inventory: out_of_stock=${outOfStock}, low_stock=${lowStock} | Unapproved batches: ${unapprovedBatches}`,
+          `Support: ${openTickets} open | Bookings pending: ${pendingBookings} | Community pending: ${pendingCommunity} (${totalReports} report(s))`,
+          `Task pipeline: ${tasks.map((x) => `${str(x, "status")}=${num(x.count)}`).join(", ") || "none"}`,
         ].join("\n"),
-        "Read-only executive orchestration report. Any specialist proposals remain blocked until separately approved by the owner.",
+        priorityLines.length
+          ? `Today's Top Founder Priorities (read-only briefing):\n${priorityLines.join("\n")}`
+          : "All store, support, batch, and agent queues are clear.",
         [
+          ...(pendingOrders > 0 ? [`Confirm ${pendingOrders} pending order(s) worth ${inr(pendingOrderValue)} in /admin/orders.`] : []),
+          ...(blogDrafts > 0 || socialDrafts > 0 ? [`Review ${blogDrafts} blog draft(s) and ${socialDrafts} social draft(s).`] : []),
           ...(disabled.length ? [`Owner review required for ${disabled.length} disabled agents.`] : []),
           ...(notReady.length ? [`Runtime readiness missing for ${notReady.length} agents.`] : []),
-          ...(proposals.length
-            ? [`Central Manager identified ${proposals.length} specialist follow-up task(s).`]
-            : []),
-          ...(openTasks ? ["Review the open/failed task queue and approvals."] : []),
+          ...(proposals.length ? [`Central Manager flagged ${proposals.length} specialist follow-up check(s).`] : []),
         ],
         agents.length ? [] : ["Agent registry snapshot was empty."],
         proposals
@@ -142,6 +182,69 @@ export function runCareOpsAgent(input: AgentTaskInput, now: number): AgentTaskRe
     case "customer-support": {
       const knowledge = rows(d, "published_knowledge");
       const products = rows(d, "published_products");
+      const tickets = rows(d, "open_ticket_summary");
+      const isCoverageAudit =
+        !d.customer_question &&
+        !/\?/.test(input.title) &&
+        (
+          /^On-demand sweep:/i.test(input.title) ||
+          /\b(coverage audit|knowledge audit|faq audit|ticket summary|open ticket)\b/i.test(
+            `${input.title} ${input.instruction}`
+          )
+        );
+
+      if (isCoverageAudit) {
+        const categories = new Map<string, number>();
+        for (const entry of knowledge) {
+          const cat = str(entry, "category") || "general";
+          categories.set(cat, (categories.get(cat) || 0) + 1);
+        }
+        const openTickets = tickets
+          .filter((t) => ["open", "in_progress", "waiting_customer"].includes(str(t, "status")))
+          .reduce((sum, t) => sum + num(t.ticket_count), 0);
+        const missingStorage = products.filter((p) => !str(p, "storage_instructions"));
+        const genericBrandWords = new Set(["pure", "lado", "farm", "organics", "organic", "natural", "india", "pilani"]);
+        const uncoveredProducts = products.filter((p) => {
+          const nameTokens = tokenizeText(str(p, "name_en")).filter(
+            (t) => t.length >= 4 && !genericBrandWords.has(t)
+          );
+          if (!nameTokens.length) return false;
+          return !knowledge.some((k) => {
+            const hay = `${str(k, "title")} ${str(k, "question_patterns")} ${str(k, "answer")}`.toLowerCase();
+            return nameTokens.some((tok) => new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(hay));
+          });
+        });
+
+        return makeResult(
+          `Support audit: ${openTickets} open ticket(s), ${knowledge.length} published FAQ(s) across ${categories.size} category(ies), ${uncoveredProducts.length} product(s) without direct FAQ coverage.`,
+          [
+            `Open tickets: ${openTickets}`,
+            ...(tickets.length
+              ? tickets.map((t) => `- ticket ${str(t, "status")}: ${num(t.ticket_count)}`)
+              : ["- No tickets recorded yet."]),
+            "",
+            `Published FAQs by category (${knowledge.length} total):`,
+            ...([...categories.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([c, n]) => `- ${c}: ${n}`)),
+            "",
+            `Products missing storage instructions: ${missingStorage.length}`,
+            ...(missingStorage.map((p) => `- ${str(p, "name_en")} (${str(p, "slug")})`)),
+            `Products with no matching FAQ pattern: ${uncoveredProducts.length}`,
+            ...(uncoveredProducts.map((p) => `- ${str(p, "name_en")}`)),
+          ].join("\n"),
+          "Read-only support & FAQ coverage audit. Zero customer messages sent and zero FAQ entries altered.",
+          [
+            ...(openTickets > 0 ? [`Answer ${openTickets} open ticket(s) inside /admin/support.`] : ["Zero open support tickets right now."]),
+            ...(uncoveredProducts.length
+              ? [`Add FAQ entries for: ${uncoveredProducts.map((p) => str(p, "name_en")).join(", ")}.`]
+              : []),
+            ...(missingStorage.length
+              ? [`Add storage instructions for ${missingStorage.length} active product(s) in /admin/inventory.`]
+              : []),
+          ],
+          knowledge.length ? [] : ["No published ai_knowledge entries returned."]
+        );
+      }
+
       const queryRaw = String(d.customer_question ?? input.instruction);
       const queryLower = queryRaw.toLowerCase();
       const queryExpanded = expandWithSynonyms(tokenizeText(queryRaw));

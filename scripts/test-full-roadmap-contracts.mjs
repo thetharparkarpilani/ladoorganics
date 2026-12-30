@@ -127,7 +127,7 @@ assert.ok(publicCatalogApi.includes("productImageFallback(String(product.slug))"
 assert.match(productDetailPage, /generateMetadata/, "PDP server route must provide SEO metadata");
 assert.match(productDetailClient, /className="object-contain"/, "Product detail pages must show complete original packaging without cropping");
 
-const agentWorker = await read("src/app/api/internal/agents/process/route.ts");
+const agentWorker = await read("src/lib/agent-queue-worker.ts");
 assert.ok(agentWorker.includes("a.status IN ('pending','approved') AND a.expires_at>NOW())"), "Tasks awaiting owner approval must not be cancelled by the worker");
 assert.ok(agentWorker.includes("assigned_agent_key=$1 AND title=$2"), "Subtask duplicate check must bind the title");
 const agentApprovalRoute = await read("src/app/api/admin/agents/route.ts");

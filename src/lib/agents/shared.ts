@@ -78,6 +78,15 @@ export const formatCounts = (items: Row[], key: string): string[] =>
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([label, count]) => `- ${label}: ${count}`);
 
+export const formatGroupedCounts = (
+  items: Row[],
+  labelKey: string,
+  countKey: string
+): string[] =>
+  [...items]
+    .sort((a, b) => str(a, labelKey).localeCompare(str(b, labelKey)))
+    .map((item) => `- ${str(item, labelKey) || "unknown"}: ${num(item[countKey])}`);
+
 export const makeResult = (
   summary: string,
   analysis: string,

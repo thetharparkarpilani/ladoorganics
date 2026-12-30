@@ -134,7 +134,7 @@ test("Security contracts on migration 050, worker, and API routes", () => {
   const missionUi = readFileSync("src/components/AdminUltimateAI.tsx", "utf8");
   assert.match(missionUi, /if \(preset && !allowModelUse\) \{\s*if \(!goal\.trim\(\)\) setGoal\(text\);/, "Loading a starter must preserve an existing unsent goal");
 
-  const processRoute = readFileSync("src/app/api/internal/agents/process/route.ts", "utf8");
+  const processRoute = readFileSync("src/lib/agent-queue-worker.ts", "utf8");
   assert.match(processRoute, /current_ai\.status IN \('pending','approved'\) AND current_ai\.expires_at>NOW\(\)/, "Expired AI permissions must not cancel jobs when a newer valid permission exists");
 
   const localRoute = readFileSync("src/app/api/admin/ai/local/route.ts", "utf8");

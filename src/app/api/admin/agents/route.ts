@@ -1,4 +1,4 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminActor } from "@/lib/admin-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -6,6 +6,7 @@ import { getTrustedInternalOrigin } from "@/lib/internal-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { classifyCentralRisk } from "@/lib/central-ai-platform";
 import { runFullAutonomousDailyCycle } from "@/lib/autonomous-daily-engine";
+import { drainAgentQueue } from "@/lib/agent-queue-worker";
 
 
 export const runtime = "nodejs";
@@ -13,32 +14,14 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
 
-function scheduleApprovedAgentWork(req: NextRequest) {
-  const secret = process.env.CRON_SECRET || "";
-  if (secret.length < 32) {
-    console.error("Lado agent dispatch skipped: CRON_SECRET is missing or too short.");
-    return false;
+async function runApprovedAgentWorkNow(options?: { maxBatches?: number; budgetMs?: number }) {
+  try {
+    const result = await drainAgentQueue(options);
+    return { ok: true, result };
+  } catch (error) {
+    console.error("In-process Lado agent drain failed:", error);
+    return { ok: false, result: { claimed: 0, completed: 0, retried: 0, failed: 0, recovered: 0 } };
   }
-  const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
-  after(async () => {
-    try {
-      const response = await fetch(workerUrl, {
-        method: "POST",
-        headers: { authorization: `Bearer ${secret}`, "cache-control": "no-store" },
-        signal: AbortSignal.timeout(110_000),
-        cache: "no-store",
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        console.error("Lado agent dispatch returned a non-success response:", response.status, payload);
-        return;
-      }
-      console.info("Lado agent dispatch completed:", payload);
-    } catch (error) {
-      console.error("Lado agent dispatch failed; approved tasks remain queued for retry:", error);
-    }
-  });
-  return true;
 }
 
 async function scheduleDailyAgentChecks(req: NextRequest): Promise<{ ok: boolean; created: number; skipped: number; contentRequestsCreated: number; contentRequestsSkipped: number; dispatchScheduled: boolean; error?: string }> {
@@ -189,15 +172,19 @@ export async function POST(req: NextRequest) {
           ],
         );
         await client.query("COMMIT");
-        const dispatchScheduled = autoExecute ? scheduleApprovedAgentWork(req) : false;
+        const drain = autoExecute ? await runApprovedAgentWorkNow({ maxBatches: 10, budgetMs: 45_000 }) : null;
+        const dispatchScheduled = Boolean(drain?.ok);
         return NextResponse.json({
           task,
           autoExecuted: autoExecute,
           dispatchScheduled,
+          queueResult: drain?.result || null,
           message: autoExecute
-            ? useLocalGemma
-              ? "Running immediately (safe read/draft task) — Local Gemma will also enrich the draft when your laptop worker is online."
-              : "Running immediately (safe read/draft task, no approval click needed)."
+            ? drain?.result.completed
+              ? useLocalGemma
+                ? `Processed ${drain.result.completed} safe task(s). Local Gemma approval remains pending separately.`
+                : `Done! Processed ${drain.result.completed} agent task(s) right now — refresh below to read the report.`
+              : "Queued and checked immediately. Refresh below to inspect task status."
             : `Held for 1-click owner approval (${risk} risk: affects money, prices, live site, messages, or code).`,
         }, { status: 201, headers });
       } catch (error) {
@@ -263,12 +250,16 @@ export async function POST(req: NextRequest) {
           [taskId, "approval." + decision, (requestedAction === "use_ai_tokens" ? "Local AI model permission " : "Task execution ") + decision + " by the owner in Agent Control. No cloud AI provider is called.", actor.email],
         );
         await client.query("COMMIT");
-        const dispatchScheduled = decision === "approved" && requestedAction === "execute_task" ? scheduleApprovedAgentWork(req) : false;
+        const drain = decision === "approved" && requestedAction === "execute_task"
+          ? await runApprovedAgentWorkNow({ maxBatches: 10, budgetMs: 45_000 })
+          : null;
+        const dispatchScheduled = Boolean(drain?.ok);
         return NextResponse.json({
           ok: true,
           status: decision,
-          executionStarted: false,
+          executionStarted: Boolean(drain?.result.claimed),
           dispatchScheduled,
+          queueResult: drain?.result || null,
           message: decision !== "approved"
             ? requestedAction === "use_ai_tokens"
               ? "Local Gemma permission rejected. The deterministic task remains unaffected; no model job was queued."
@@ -276,8 +267,8 @@ export async function POST(req: NextRequest) {
             : requestedAction === "use_ai_tokens"
               ? "Local Gemma permission approved. The local model job is queued; task execution approval remains separate."
               : dispatchScheduled
-                ? "Task approved. The draft worker has been dispatched in the background."
-                : "Task approved, but automatic dispatch is unavailable; it remains queued."
+                ? `Task approved and processed (${drain?.result.completed || 0} completed, ${drain?.result.failed || 0} failed).`
+                : "Task approved, but queue processing failed; it remains queued."
         }, { headers });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
@@ -300,13 +291,14 @@ export async function POST(req: NextRequest) {
 
     if (action === "run_full_autonomous_cycle") {
       if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can run the autonomous cycle." }, { status: 403, headers });
+      const drain = await runApprovedAgentWorkNow({ maxBatches: 16, budgetMs: 20_000 });
       const cycle = await runFullAutonomousDailyCycle({ force: true, actorEmail: actor.email });
-      const dispatchScheduled = scheduleApprovedAgentWork(req);
       return NextResponse.json({
         ok: true,
         cycle,
-        dispatchScheduled,
-        message: `Evolved ${cycle.skills.createdOrUpdated} skills and prepared "${cycle.content.title || "Daily SEO pack"}" (${cycle.content.providerUsed}) for publish approval only.`,
+        dispatchScheduled: drain.ok,
+        queueResult: drain.result,
+        message: `Ran ${drain.result.completed} agent task(s), evolved ${cycle.skills.createdOrUpdated} skills, and prepared "${cycle.content.title || "Daily SEO pack"}" (${cycle.content.providerUsed}) for publish approval only.`,
       }, { headers });
     }
 
@@ -320,8 +312,8 @@ export async function POST(req: NextRequest) {
         for (const ag of activeAgents.rows as Array<{ agent_key: string; name: string }>) {
           const title = `On-demand sweep: ${ag.name}`;
           const exists = await client.query(
-            "SELECT 1 FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND status IN ('queued','running') AND input->>'source'='admin-auto-run' LIMIT 1",
-            [ag.agent_key],
+            "SELECT 1 FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND title=$2 AND status IN ('queued','running') AND input->>'source'='admin-auto-run' LIMIT 1",
+            [ag.agent_key, title],
           );
           if (exists.rows[0]) continue;
           await client.query(
@@ -344,26 +336,32 @@ export async function POST(req: NextRequest) {
       } finally {
         client.release();
       }
-      const dispatchScheduled = scheduleApprovedAgentWork(req);
+      const drain = await runApprovedAgentWorkNow({ maxBatches: 30, budgetMs: 65_000 });
       return NextResponse.json({
         ok: true,
         created,
-        dispatchScheduled,
-        message: created
-          ? `Launched ${created} specialist agents right now — results will appear in seconds.`
-          : "All enabled agents already have an active check running.",
+        dispatchScheduled: drain.ok,
+        queueResult: drain.result,
+        message: drain.ok
+          ? `Finished! ${drain.result.completed} agent report(s) completed right now (${drain.result.failed} failed, ${drain.result.retried} retried).`
+          : `Queued ${created} sweep(s), but the worker hit an error — check System Health.`,
       }, { headers });
     }
 
     if (action === "run_queue") {
       if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can dispatch approved agent tasks." }, { status: 403, headers });
-      const dispatchScheduled = scheduleApprovedAgentWork(req);
-      if (!dispatchScheduled) return NextResponse.json({ error: "CRON_SECRET is missing or invalid; approved tasks remain queued." }, { status: 503, headers });
+      const drain = await runApprovedAgentWorkNow({ maxBatches: 30, budgetMs: 65_000 });
+      if (!drain.ok) return NextResponse.json({ error: "Unable to process agent queue right now; tasks remain queued." }, { status: 503, headers });
       await db.query(
-        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES('central-manager','queue.dispatch_requested','Owner requested immediate processing of approved tasks.',$1)",
-        [actor.email],
+        "INSERT INTO lado_agent_activity(agent_key,event_type,summary,actor) VALUES('central-manager','queue.dispatch_requested',$1,$2)",
+        [`Owner processed agent queue directly: ${drain.result.completed} completed, ${drain.result.failed} failed, ${drain.result.retried} retried.`, actor.email],
       );
-      return NextResponse.json({ ok: true, dispatchScheduled: true, message: "Approved task queue dispatched in the background." }, { headers });
+      return NextResponse.json({
+        ok: true,
+        dispatchScheduled: true,
+        queueResult: drain.result,
+        message: `Processed queue: ${drain.result.completed} completed, ${drain.result.failed} failed, ${drain.result.retried} retried.`,
+      }, { headers });
     }
 
     if (action === "pause_agent") {

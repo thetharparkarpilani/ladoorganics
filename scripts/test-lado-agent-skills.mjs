@@ -122,7 +122,7 @@ test("agent skill registry contains no external model or network dependency", as
 test("Central AI exposes the executable agent and customer skill catalog", async () => {
   const controlPlane = await readFile(new URL("../src/app/api/admin/ai/control-plane/route.ts", import.meta.url), "utf8");
   const dashboard = await readFile(new URL("../src/components/AdminAIMissionControl.tsx", import.meta.url), "utf8");
-  const worker = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../src/lib/agent-queue-worker.ts", import.meta.url), "utf8");
 
   assert.match(controlPlane, /LADO_CUSTOMER_SKILL_CATALOG/);
   assert.match(controlPlane, /skills: skillCatalog/);

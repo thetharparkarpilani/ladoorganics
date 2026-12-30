@@ -13,7 +13,7 @@ const [planner, migration, approvalMigration, route, ui, page, roadmap, shell, p
   read("docs/CENTRAL_AI_ULTIMATE_ROADMAP.md"),
   read("src/components/AdminShell.tsx"),
   read("src/components/AdminCommandPalette.tsx"),
-  read("src/app/api/internal/agents/process/route.ts"),
+  read("src/lib/agent-queue-worker.ts"),
   read("src/app/api/internal/central-ai/monitor/route.ts"),
   read("src/lib/internal-auth.ts"),
   read("vercel.json"),

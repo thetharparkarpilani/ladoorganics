@@ -1,10 +1,11 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getTrustedInternalOrigin, isAuthorizedCronRequest } from "@/lib/internal-auth";
+import { isAuthorizedCronRequest } from "@/lib/internal-auth";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { taskRequiresAi } from "@/lib/lado-agent-rules";
 import { executeAutomationWorkflow } from "@/lib/admin-automation";
 import { runFullAutonomousDailyCycle } from "@/lib/autonomous-daily-engine";
+import { drainAgentQueue } from "@/lib/agent-queue-worker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,19 +33,6 @@ const DAILY_CHECKS:Record<string,{title:string;instruction:string}> = {
 
 function authorized(req:NextRequest):boolean{
  return isAuthorizedCronRequest(req);
-}
-
-function dispatchWorker(req:NextRequest){
- const secret=process.env.CRON_SECRET||"";
- if(secret.length<32)return false;
- const url=new URL("/api/internal/agents/process",getTrustedInternalOrigin(req));
- after(async()=>{
-  try{
-   const response=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+secret,"cache-control":"no-store"},cache:"no-store",signal:AbortSignal.timeout(110000)});
-   if(!response.ok)console.error("Scheduled Lado agent worker returned",response.status,await response.text().catch(()=> ""));
-  }catch(error){console.error("Scheduled Lado agent worker dispatch failed; approved read-only tasks remain queued.",error);}
- });
- return true;
 }
 
 export async function GET(req:NextRequest){
@@ -90,6 +78,16 @@ export async function GET(req:NextRequest){
   return NextResponse.json({error:"Unable to schedule daily agent checks. No external action was performed."},{status:503,headers});
  }finally{client.release();}
 
+ // Drain queued deterministic agent checks directly in-process (no fragile self-HTTP after()).
+ let queueResult = { claimed: 0, completed: 0, retried: 0, failed: 0, recovered: 0 };
+ let dispatchScheduled = false;
+ try {
+   queueResult = await drainAgentQueue({ maxBatches: 20, budgetMs: 25_000 });
+   dispatchScheduled = true;
+ } catch (error) {
+   console.error("Scheduled in-process agent queue drain failed:", error);
+ }
+
  // Autonomous daily evolution + High-SEO draft pack (zero waiting on offline Local Gemma).
  // Owner approval is required ONLY for live publishing (blogs stay draft, community awaits approval).
  let dailyAutonomy: Awaited<ReturnType<typeof runFullAutonomousDailyCycle>> | null = null;
@@ -114,7 +112,6 @@ export async function GET(req:NextRequest){
    } catch(error) { workflowSkipped++;console.error("Daily workflow failed:",row.id,error); }
   }
  } catch(error) { console.error("Daily workflow scheduler unavailable:",error); }
- const dispatchScheduled=dispatchWorker(req);
  return NextResponse.json({
    ok:true,
    created,
@@ -124,6 +121,7 @@ export async function GET(req:NextRequest){
    workflowRuns,
    workflowSkipped,
    dispatchScheduled,
+   queueResult,
    dailyAutonomy,
    mode:"autonomous_draft_only_publish_approval_only",
    autoPublished:false,

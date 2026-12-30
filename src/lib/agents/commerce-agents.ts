@@ -5,6 +5,7 @@ import {
   ageDays,
   clampScore,
   formatCounts,
+  formatGroupedCounts,
   inr,
   makeResult,
   num,
@@ -180,10 +181,10 @@ export function runCommerceAgent(input: AgentTaskInput, now: number): AgentTaskR
         `Fulfilment snapshot: ${open} open orders (${backlogPct}% backlog); ${processing} ready-to-pack; ${paymentHeld} held on payment verification.`,
         [
           "Fulfilment status groups:",
-          ...formatCounts(fulfil, "status"),
+          ...formatGroupedCounts(fulfil, "status", "order_count"),
           "",
           "Payment status groups:",
-          ...formatCounts(payments, "payment_status"),
+          ...formatGroupedCounts(payments, "payment_status", "order_count"),
           "",
           `Dispatch Readiness: ready_to_pack=${processing} | payment_held=${paymentHeld}`,
         ].join("\n"),
@@ -249,8 +250,14 @@ export function runCommerceAgent(input: AgentTaskInput, now: number): AgentTaskR
     case "supplier-manager": {
       const suppliers = rows(d, "supplier_directory");
       const active = suppliers.filter((x) => x.is_active === true);
-      const missingGst = active.filter((x) => !str(x, "gst_number"));
-      const missingContact = active.filter((x) => !str(x, "phone") && !str(x, "email"));
+      const missingGst = active.filter((x) =>
+        x.has_gst !== undefined ? x.has_gst !== true : !str(x, "gst_number")
+      );
+      const missingContact = active.filter((x) => {
+        const missingPhone = x.has_phone !== undefined ? x.has_phone !== true : !str(x, "phone");
+        const missingEmail = x.has_email !== undefined ? x.has_email !== true : !str(x, "email");
+        return missingPhone && missingEmail;
+      });
 
       const byCategory = new Map<string, number>();
       for (const sRow of active) {
@@ -264,7 +271,7 @@ export function runCommerceAgent(input: AgentTaskInput, now: number): AgentTaskR
         [
           ...suppliers.map(
             (x) =>
-              `- ${str(x, "name")} (${str(x, "category") || "general"}): ${x.is_active === true ? "active" : "inactive"}${!str(x, "gst_number") && x.is_active === true ? " [no GST]" : ""}`
+              `- ${str(x, "name")} (${str(x, "category") || "general"}): ${x.is_active === true ? "active" : "inactive"}${((x.has_gst !== undefined ? x.has_gst !== true : !str(x, "gst_number")) && x.is_active === true) ? " [no GST]" : ""}`
           ),
           "",
           ...(singleSource.length

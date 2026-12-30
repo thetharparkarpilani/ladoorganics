@@ -64,7 +64,7 @@ test("read-only authorization does not override a required task approval", () =>
 });
 
 test("worker only bypasses per-task approval for explicit read-only allowlisted sources", async () => {
-  const worker = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../src/lib/agent-queue-worker.ts", import.meta.url), "utf8");
   assert.match(worker, /read_only_business_data/);
   assert.match(worker, /t\.requires_approval=TRUE/);
   assert.match(worker, /t\.requires_approval=FALSE/);
@@ -77,7 +77,7 @@ test("worker only bypasses per-task approval for explicit read-only allowlisted 
   assert.match(worker, /automatic_read_only_authorized/);
   assert.match(worker, /t\.status='running' AND t\.requires_approval=FALSE/);
   assert.match(worker, /Expired AI permission stops only the model job; it must not cancel the deterministic task/);
-  assert.match(worker, /UPDATE public\.local_ai_jobs j SET status=\x27cancelled\x27[\s\S]*requested_action=\x27use_ai_tokens\x27 AND a\.status=\x27expired\x27/);
+  assert.match(worker, /UPDATE public\.local_ai_jobs j SET status=\x27cancelled\x27[\s\S]*EXISTS \(SELECT 1 FROM public\.lado_agent_approvals a WHERE a\.task_id=j\.agent_task_id AND a\.requested_action=\x27use_ai_tokens\x27 AND a\.status=\x27expired\x27 AND NOT EXISTS/);
   assert.doesNotMatch(worker, /AI permission expired before use\. Create a new task and request fresh owner permission/);
   assert.match(worker, /t\.assigned_agent_key=\$2 AND t\.title=\$3 AND t\.instruction=\$4 AND t\.input=\$5::jsonb/);
 });

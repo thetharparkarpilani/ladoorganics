@@ -68,7 +68,7 @@ try {
   assert.equal(idempotentFaqCount.rows[0].count, 1, "Published FAQ seeding must be idempotent.");
 
   await run("INSERT INTO public.central_ai_knowledge_items(owner_email,title,category,content,source_label,verification_status) VALUES('other-owner@example.com','Other owner private fact','business','Private fact for a different owner.','test fixture','verified')");
-  const knowledgeWorkerSource = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const knowledgeWorkerSource = await readFile(new URL("../src/lib/agent-queue-worker.ts", import.meta.url), "utf8");
   const knowledgeQueryMatch = knowledgeWorkerSource.match(/await read\("verified_business_knowledge", "([^"]+)"\)/);
   assert.ok(knowledgeQueryMatch, "Agent context must query verified owner-scoped knowledge.");
   const verifiedKnowledgeContext = await run(knowledgeQueryMatch[1]);
@@ -127,7 +127,7 @@ try {
   assert.deepEqual(agentAccess.rows[0], { rls: true, auth_select: false, anon_insert: false });
 
   // Execute the exact read-only provenance query used by the live agent worker.
-  const workerSource = await readFile(new URL("../src/app/api/internal/agents/process/route.ts", import.meta.url), "utf8");
+  const workerSource = await readFile(new URL("../src/lib/agent-queue-worker.ts", import.meta.url), "utf8");
   const workerQueryStart = workerSource.indexOf("const readOnlyAuthorization = await db.query(");
   const workerTemplateStart = workerSource.indexOf("\`", workerQueryStart);
   const workerTemplateEnd = workerSource.indexOf("\`", workerTemplateStart + 1);

@@ -4,7 +4,7 @@
  */
 import {
   clampScore,
-  formatCounts,
+  formatGroupedCounts,
   inr,
   makeResult,
   num,
@@ -179,7 +179,7 @@ export function runGrowthAgent(input: AgentTaskInput): AgentTaskResult | null {
           ),
           "",
           "Corporate enquiries:",
-          ...formatCounts(corp, "status"),
+          ...formatGroupedCounts(corp, "status", "enquiry_count"),
         ].join("\n"),
         [
           "B2B / Corporate Qualification Checklist (read-only — no outreach sent):",

@@ -51,6 +51,10 @@ assert.match(evaluateLadoAgentTask({agentKey:"order-manager",agentName:"Order Ma
 assert.match(evaluateLadoAgentTask({agentKey:"inventory-manager",agentName:"Inventory Manager",title:"Review stock",instruction:"Find low stock",context}).summary,/low stock/);
 assert.ok(evaluateLadoAgentTask({agentKey:"central-manager",agentName:"Central",title:"Orchestrate",instruction:"Review business health",context}).proposed_subtasks.some(x=>x.agent_key==="order-manager"));
 assert.match(evaluateLadoAgentTask({agentKey:"customer-support",agentName:"Customer Support",title:"Find answer",instruction:"shipping",context}).draft,/Approved shipping policy/);
+assert.match(evaluateLadoAgentTask({agentKey:"customer-support",agentName:"Customer Support",title:"Daily published support knowledge audit",instruction:"Check coverage",context}).summary,/^Support audit:/);
+assert.match(evaluateLadoAgentTask({agentKey:"shipping-manager",agentName:"Shipping Manager",title:"Daily check",instruction:"Check orders",context:{fulfilment_status:[{status:"pending_confirmation",order_count:3}],payment_status:[{payment_status:"pay_on_delivery",order_count:4}]}}).analysis,/- pending_confirmation: 3/);
+assert.match(evaluateLadoAgentTask({agentKey:"sales-manager",agentName:"Sales Manager",title:"Daily check",instruction:"Check pipeline",context:{b2b_enquiry_aggregates:[],corporate_enquiry_aggregates:[{status:"open",enquiry_count:4}]}}).analysis,/- open: 4/);
+assert.match(evaluateLadoAgentTask({agentKey:"central-manager",agentName:"Central",title:"blog each day",instruction:"Write blog each day",context}).summary,/\/admin\/ultimate-ai/);
 assert.equal(taskRequiresAi("Review inventory","Check current stock quantities"),false);
 assert.equal(taskRequiresAi("Draft an order review","List pending order exceptions"),false);
 assert.equal(taskRequiresAi("Create Instagram caption","Write a caption for a product"),true);

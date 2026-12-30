@@ -13,7 +13,7 @@ const [palette, shell, styles, searchApi, orderWorkspace, customerWorkspace, pro
   read("src/app/admin/inventory/page.tsx"),
   read("src/components/AdminAIWorkspace.tsx"),
   read("src/app/api/admin/ai/route.ts"),
-  read("src/app/api/internal/agents/process/route.ts"),
+  read("src/lib/agent-queue-worker.ts"),
   read("src/app/admin/developer-studio/page.tsx"),
   read("src/app/api/admin/developer-studio/route.ts"),
 ]);

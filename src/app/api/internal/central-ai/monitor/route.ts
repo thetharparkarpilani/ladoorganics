@@ -1,10 +1,11 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getTrustedInternalOrigin, isAuthorizedCronRequest } from "@/lib/internal-auth";
+import { isAuthorizedCronRequest } from "@/lib/internal-auth";
+import { drainAgentQueue } from "@/lib/agent-queue-worker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 const headers = { "Cache-Control": "no-store" };
 
 function authorized(req: NextRequest): boolean {
@@ -57,28 +58,24 @@ async function monitor(req: NextRequest) {
     }
     await db.query("DELETE FROM public.central_ai_health_checks WHERE checked_at<NOW()-INTERVAL '30 days'");
 
-    // Self-healing: if eligible queued or stale running tasks remain, auto-kick the worker.
+    // Self-healing: drain eligible queued or stale running tasks directly in-process.
     let recoveryDispatchScheduled = false;
-    const secret = process.env.CRON_SECRET || "";
-    if (secret.length >= 32 && (Number(q.queued) > 0 || Number(q.stale_running) > 0)) {
-      const workerUrl = new URL("/api/internal/agents/process", getTrustedInternalOrigin(req));
-      after(async () => {
-        try {
-          const res = await fetch(workerUrl, {
-            method: "POST",
-            headers: { authorization: "Bearer " + secret, "cache-control": "no-store" },
-            cache: "no-store",
-            signal: AbortSignal.timeout(110_000),
-          });
-          if (!res.ok) console.error("Monitor self-healing worker returned:", res.status);
-        } catch (err) {
-          console.error("Monitor self-healing worker dispatch failed:", err);
-        }
-      });
-      recoveryDispatchScheduled = true;
+    let recoveryResult = { claimed: 0, completed: 0, retried: 0, failed: 0, recovered: 0 };
+    let queueAfter = q;
+    if (Number(q.queued) > 0 || Number(q.stale_running) > 0) {
+      try {
+        recoveryResult = await drainAgentQueue({ maxBatches: 24, budgetMs: 28_000 });
+        recoveryDispatchScheduled = true;
+        const post = await db.query(
+          "SELECT COUNT(*) FILTER (WHERE status='queued')::int AS queued,COUNT(*) FILTER (WHERE status='running')::int AS running,COUNT(*) FILTER (WHERE status='failed')::int AS failed,COUNT(*) FILTER (WHERE status='running' AND started_at<NOW()-INTERVAL '10 minutes')::int AS stale_running FROM public.lado_agent_tasks"
+        );
+        if (post.rows[0]) queueAfter = post.rows[0];
+      } catch (err) {
+        console.error("Monitor self-healing queue drain failed:", err);
+      }
     }
 
-    return NextResponse.json({ ok: true, checkedAt, durationMs: Date.now() - started, checks, queue: q, workforce: a, integrations: i, recoveryDispatchScheduled, externalActionsTaken: false }, { headers });
+    return NextResponse.json({ ok: true, checkedAt, durationMs: Date.now() - started, checks, queue: queueAfter, workforce: a, integrations: i, recoveryDispatchScheduled, recoveryResult, externalActionsTaken: false }, { headers });
   } catch (error) {
     console.error("Central AI proactive monitor failed:", error);
     return NextResponse.json({ error: "Central AI monitoring could not complete. No external action was taken." }, { status: 503, headers });
