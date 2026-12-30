@@ -112,7 +112,7 @@ export default function AdminKnowledgeHub() {
     checklistText: "",
     tagsText: "",
     isPinned: false,
-    syncToAi: true,
+    syncToAi: false,
   });
   const [loading, setLoading] = useState(true);
   const [isOwner, setIsOwner] = useState(false);
@@ -169,7 +169,7 @@ export default function AdminKnowledgeHub() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "Could not save change.");
-      setNotice(okMsg);
+      if (okMsg) setNotice(okMsg);
       await loadHub(token);
       return data;
     } catch (e) {
@@ -187,7 +187,7 @@ export default function AdminKnowledgeHub() {
     );
   }, [docs, docSearch]);
 
-  const activeDoc = docs.find((d) => d.id === selectedDocId) || filteredDocs[0] || null;
+  const activeDoc = filteredDocs.find((d) => d.id === selectedDocId) || filteredDocs[0] || null;
 
   const openEditDoc = (doc: KnowledgeDoc) => {
     setCreatingDoc(false);
@@ -217,7 +217,7 @@ export default function AdminKnowledgeHub() {
       checklistText: prefill?.checklistText || "",
       tagsText: prefill?.tagsText || "",
       isPinned: Boolean(prefill?.isPinned),
-      syncToAi: prefill?.syncToAi ?? true,
+      syncToAi: isOwner ? (prefill?.syncToAi ?? true) : false,
     });
     setTab("docs");
   };
@@ -234,7 +234,7 @@ export default function AdminKnowledgeHub() {
       checklist: docDraft.checklistText.split("\n").map((s) => s.trim()).filter(Boolean),
       tags: docDraft.tagsText.split(",").map((s) => s.trim()).filter(Boolean),
       isPinned: docDraft.isPinned,
-      syncToAi: docDraft.syncToAi,
+      syncToAi: isOwner ? docDraft.syncToAi : false,
     };
     const res = await callHub(payload, creatingDoc ? "New doc saved!" : "Doc updated!");
     if (res?.doc?.id) {
@@ -279,7 +279,7 @@ export default function AdminKnowledgeHub() {
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Knowledge Hub</h1>
           <p className="mt-1 text-sm opacity-70">
-            Your entire startup, website flows, visual workflows, editable documents, and all {REPO_HANDBOOK_ENTRIES.length} GitHub repos — written in plain everyday English.
+            Your entire startup ({docs.length} docs), {workflows.length} deep n8n-style workflows (source → process → output), and all {REPO_HANDBOOK_ENTRIES.length} GitHub repos — written in plain everyday English.
           </p>
         </div>
         <button type="button" onClick={() => openNewDoc()} className="admin-btn-primary">
@@ -321,13 +321,14 @@ export default function AdminKnowledgeHub() {
 
       {!loading && tab === "overview" && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {[
+              ["Knowledge Docs", docs.length],
+              ["Visual Workflows", workflows.length],
+              ["GitHub Repos", REPO_HANDBOOK_ENTRIES.length],
               ["Active Products", liveStats.active_products ?? "—"],
-              ["Published Blogs", liveStats.published_blogs ?? "—"],
               ["Drafts Awaiting You", liveStats.draft_blogs ?? "—"],
               ["Active Agents", liveStats.active_agents ?? "—"],
-              ["Evolved AI Skills", liveStats.evolved_skills ?? "—"],
             ].map(([label, val]) => (
               <div key={String(label)} className="admin-card px-3.5 py-3">
                 <p className="text-[11px] opacity-60">{label}</p>
@@ -346,9 +347,15 @@ export default function AdminKnowledgeHub() {
                     <strong>Your job:</strong> {card.youDo}
                   </p>
                 </div>
-                <Link href={card.href} className="text-xs font-semibold text-emerald-300 hover:underline">
-                  Open this area →
-                </Link>
+                {card.step.startsWith("3.") ? (
+                  <button type="button" onClick={() => setTab("ai")} className="text-left text-xs font-semibold text-emerald-300 hover:underline">
+                    Open AI Q&amp;A &amp; Skills →
+                  </button>
+                ) : (
+                  <Link href={card.href} className="text-xs font-semibold text-emerald-300 hover:underline">
+                    Open this area →
+                  </Link>
+                )}
               </article>
             ))}
           </section>
@@ -420,9 +427,14 @@ export default function AdminKnowledgeHub() {
                           setEditingDoc(false);
                           setCreatingDoc(false);
                         }}
-                        className="w-full rounded-lg px-2.5 py-2 text-left text-xs hover:bg-black/15"
+                        className={`w-full rounded-lg border px-2.5 py-2 text-left text-xs transition ${
+                          activeDoc?.id === d.id && !creatingDoc
+                            ? "border-emerald-400/50 bg-emerald-500/10 font-semibold"
+                            : "border-transparent hover:bg-black/15"
+                        }`}
                       >
-                        {d.title}
+                        {d.is_pinned ? "📌 " : ""}{d.title}
+                        {d.sync_to_ai && <span className="ml-1 text-[9px] text-emerald-300">· AI</span>}
                       </button>
                     ))}
                 </div>
@@ -456,6 +468,9 @@ export default function AdminKnowledgeHub() {
                     {KNOWLEDGE_FOLDERS.map((f) => (
                       <option key={f} value={f}>{f}</option>
                     ))}
+                    {!KNOWLEDGE_FOLDERS.includes(docDraft.folder as (typeof KNOWLEDGE_FOLDERS)[number]) && docDraft.folder && (
+                      <option value={docDraft.folder}>{docDraft.folder}</option>
+                    )}
                   </select>
                   <input
                     required
@@ -584,7 +599,17 @@ export default function AdminKnowledgeHub() {
       {!loading && tab === "workflows" && (
         <AdminWorkflowCanvas
           workflows={workflows}
+          isOwner={isOwner}
           busy={busy}
+          onUpgradeStarters={async () => {
+            const res = await callHub({ action: "upgrade_starter_blueprints" }, "");
+            if (res) {
+              setNotice(
+                `Refreshed: ${Number(res.addedDocs || 0)} new doc(s), ${Number(res.addedWorkflows || 0)} new flow(s), ${Number(res.upgradedWorkflows || 0)} basic flow(s) upgraded.`
+              );
+            }
+            return Boolean(res);
+          }}
           onSave={async (wf) => {
             const res = await callHub(
               {
@@ -602,7 +627,7 @@ export default function AdminKnowledgeHub() {
           }}
           onCreate={async (name, category, summary) => {
             const res = await callHub({ action: "create_workflow", name, category, summary }, "New workflow created!");
-            return Boolean(res);
+            return res?.workflow?.id ? String(res.workflow.id) : null;
           }}
           onToggle={async (id, enabled) => {
             const res = await callHub({ action: "toggle_workflow", id, enabled }, enabled ? "Workflow turned on." : "Workflow paused.");

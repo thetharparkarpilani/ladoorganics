@@ -63,8 +63,8 @@ function getPool(): Pool {
 }
 
 export const db = {
-  query: async (text: string, params?: (string | number | boolean | Date | null)[]) => {
-    return getPool().query(text, params);
+  query: async (text: string, params?: readonly (string | number | boolean | Date | null | readonly string[])[]) => {
+    return getPool().query(text, params as unknown as (string | number | boolean | Date | null)[]);
   },
   getClient: async () => {
     return getPool().connect();
