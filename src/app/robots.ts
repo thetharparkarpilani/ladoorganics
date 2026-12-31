@@ -13,6 +13,7 @@ const PUBLIC_ALLOW = [
   "/connect",
   "/connect-card.png",
   "/brand-icon",
+  "/trace",
   "/trace/",
   "/contact",
   "/corporate",
@@ -28,6 +29,8 @@ const PRIVATE_DISALLOW = [
   "/api/",
   "/auth",
   "/auth/",
+  "/docs",
+  "/docs/",
   "/community",
   "/community/",
   "/dashboard",
@@ -53,6 +56,5 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl,
   };
 }

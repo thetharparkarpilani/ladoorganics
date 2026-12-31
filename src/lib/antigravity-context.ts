@@ -146,7 +146,7 @@ export async function loadFullLiveContext(): Promise<LiveContext> {
       `SELECT
          (SELECT COUNT(*)::int FROM public.users WHERE role = 'customer') AS customers,
          (SELECT COUNT(*)::int FROM public.support_tickets WHERE status IN ('open','in_progress','waiting_customer')) AS open_tickets,
-         (SELECT COUNT(*)::int FROM public.bhunga_bookings WHERE status = 'pending') AS pending_bookings,
+         (SELECT COUNT(*)::int FROM public.bookings WHERE status = 'pending') AS pending_bookings,
          (SELECT COUNT(*)::int FROM public.sponsorships WHERE status = 'pending') AS pending_sponsorships,
          (SELECT COUNT(*)::int FROM public.community_posts WHERE status = 'pending') AS pending_community,
          (SELECT COALESCE(SUM(hit_count), 0)::int FROM public.ai_qa_cache) AS cache_hits,

@@ -20,7 +20,7 @@ const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().sli
 
 function isMissingSchema(error: unknown): boolean {
   const code = typeof error === "object" && error && "code" in error ? String((error as { code?: unknown }).code) : "";
-  return code === "42P01";
+  return code === "42P01" || code === "42703";
 }
 
 /**

@@ -105,6 +105,9 @@ export async function DELETE(req: NextRequest) {
   try {
     const result = await db.query("DELETE FROM ai_knowledge WHERE id=$1::uuid RETURNING id",[id]);
     if (!result.rows[0]) return NextResponse.json({ error: "Knowledge entry not found." }, { status: 404 });
+    await invalidateQaCacheByClass((sql, params) => db.query(sql, params), ["evergreen", "policy"]).catch((err) => {
+      console.error("QA cache invalidation failed after delete:", err);
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("AI knowledge delete failed:", error);

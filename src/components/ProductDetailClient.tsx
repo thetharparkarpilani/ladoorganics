@@ -45,10 +45,19 @@ export default function ProductDetailClient({
   const lastTrackedSkuRef = useRef("");
 
   useEffect(() => {
-    const controller = new AbortController();
-    if (!initialProduct) {
-      setLoadState("loading");
+    if (initialProduct) {
+      setProduct(initialProduct);
+      setSelectedVariantId(
+        initialProduct.variants.find((variant) => variant.isDefault)?.id ||
+          initialProduct.variants[0]?.id ||
+          ""
+      );
+      setLoadState("ready");
+      setLoadError("");
+      return;
     }
+    const controller = new AbortController();
+    setLoadState("loading");
     setLoadError("");
     fetch("/api/catalog", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
@@ -59,22 +68,18 @@ export default function ProductDetailClient({
         if (controller.signal.aborted) return;
         const found = Array.isArray(data.catalog) ? data.catalog.find((item) => item.slug === slug) : undefined;
         if (!found) {
-          if (!initialProduct) {
-            setProduct(null);
-            setLoadState("not-found");
-          }
+          setProduct(null);
+          setLoadState("not-found");
           return;
         }
         setProduct(found);
-        setSelectedVariantId((prev) =>
-          prev && found.variants.some((v) => v.id === prev)
-            ? prev
-            : found.variants.find((variant) => variant.isDefault)?.id || found.variants[0]?.id || ""
+        setSelectedVariantId(
+          found.variants.find((variant) => variant.isDefault)?.id || found.variants[0]?.id || ""
         );
         setLoadState("ready");
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted || initialProduct) return;
+        if (controller.signal.aborted) return;
         setLoadError(error instanceof Error ? error.message : "Unable to load this product.");
         setLoadState("error");
       });
@@ -177,10 +182,17 @@ export default function ProductDetailClient({
 
   return (
     <main className="product-detail-page min-h-screen py-8 sm:py-12 pb-28 md:pb-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <Link href="/store" className="product-detail-back">{labels.back}</Link>
         <Link href="/trace" className="product-detail-trace">{labels.trace}</Link>
       </div>
+      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+        <Link href="/" className="hover:underline">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/store" className="hover:underline">Shop</Link>
+        <span aria-hidden="true">/</span>
+        <span className="font-semibold text-[#164028]" aria-current="page">{displayName}</span>
+      </nav>
 
       <section className={`product-detail-hero product-detail-${visual.kind}`}>
         <div className="product-detail-art relative" aria-label={`${displayName} product artwork`}>
@@ -245,7 +257,12 @@ export default function ProductDetailClient({
                     {activeVariant.stockQty > 0 ? (addedToast ? labels.added : labels.add) : labels.outOfStock} <span aria-hidden="true">+</span>
                   </button>
                   {whatsappUrl && (
-                    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="product-detail-order">
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#164028]/35 bg-transparent px-5 py-2.5 text-xs font-bold text-[#164028] transition hover:bg-[#edf5ef]"
+                    >
                       {labels.order} <span aria-hidden="true">↗</span>
                     </a>
                   )}
@@ -287,7 +304,7 @@ export default function ProductDetailClient({
       </div>
 
       {hasVariants && activeVariant && (
-        <div className="md:hidden fixed bottom-20 left-3 right-3 z-40 rounded-2xl border border-[#d4af37]/40 bg-[#fbf6e9]/95 backdrop-blur-md px-4 py-3 shadow-xl flex items-center justify-between gap-3">
+        <div className="pdp-sticky-bar md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-2xl border border-[#d4af37]/40 bg-[#fbf6e9]/95 backdrop-blur-md px-4 py-2.5 shadow-xl flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-[#515e52]">{activeVariant.label}</p>
             <p className="text-base font-bold text-[#102a1b]">₹{activeVariant.priceInr.toLocaleString("en-IN")}</p>
@@ -296,7 +313,7 @@ export default function ProductDetailClient({
             type="button"
             disabled={activeVariant.stockQty <= 0}
             onClick={handleAddToCart}
-            className="shrink-0 rounded-full bg-[#143620] px-5 py-2.5 text-xs font-bold text-[#faf4e6] shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-[44px] shrink-0 rounded-full bg-[#143620] px-5 py-2.5 text-xs font-bold text-[#faf4e6] shadow-md disabled:cursor-not-allowed disabled:opacity-50"
           >
             {activeVariant.stockQty > 0 ? (addedToast ? labels.added : labels.add) : labels.outOfStock}
           </button>

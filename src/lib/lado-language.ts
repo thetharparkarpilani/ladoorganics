@@ -203,9 +203,9 @@ const ANSWERS: Record<string, LocalizedAnswer> = {
     ma: "भुंगा माटी अर चूनै सूं बण्यो गोल देसी कमरो है, जो पिलानी में शांत देसी ठहराव देवै है। शुरुआती किरायो ₹4,000 एक रात रो है; तारीख अर भोजन री पुष्टि टीम करैला।",
   },
   "General Gau Seva & Tharparkar Herd": {
-    en: "In the Gau Seva section (/#experiences), supporters can submit a General Gau Seva enquiry for our indigenous Tharparkar herd using one-time, monthly, or yearly options and an amount you choose.",
-    hi: "गौ सेवा अनुभाग (/#experiences) में आप थारपारकर गायों के लिए जनरल गौ सेवा हेतु एक बार, मासिक या वार्षिक सहयोग का अनुरोध भेज सकते हैं और अपनी पसंद की राशि दर्ज कर सकते हैं।",
-    ma: "गौ सेवा खंड (/#experiences) में थां थारपारकर गायां खातर जनरल गौ सेवा में एक बार, महीनैवार या सालाना मदद री अरज भेज सको हो अर आपरी इच्छा सूं रकम भर सको हो।",
+    en: "In the Gau Seva section (/experiences), supporters can submit a General Gau Seva enquiry for our indigenous Tharparkar herd using one-time, monthly, or yearly options and an amount you choose.",
+    hi: "गौ सेवा अनुभाग (/experiences) में आप थारपारकर गायों के लिए जनरल गौ सेवा हेतु एक बार, मासिक या वार्षिक सहयोग का अनुरोध भेज सकते हैं और अपनी पसंद की राशि दर्ज कर सकते हैं।",
+    ma: "गौ सेवा खंड (/experiences) में थां थारपारकर गायां खातर जनरल गौ सेवा में एक बार, महीनैवार या सालाना मदद री अरज भेज सको हो अर आपरी इच्छा सूं रकम भर सको हो।",
   },
   "Corporate gifting and bulk orders": {
     en: "Lado Organics handles festive gift hampers, bulk orders, and B2B enquiries via the Corporate page (/corporate) and Contact page (/contact). Share your quantity and delivery city so our team can assist.",

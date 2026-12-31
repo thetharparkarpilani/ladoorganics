@@ -48,7 +48,7 @@ const VALID_MODES = new Set<ExecutorIntent>(["web_research", "blog_post", "socia
 
 function isMissingSchema(error: unknown): boolean {
   const code = typeof error === "object" && error && "code" in error ? String((error as { code?: unknown }).code) : "";
-  return code === "42P01";
+  return code === "42P01" || code === "42703";
 }
 
 function hasPendingArtifacts(outputJson: Record<string, unknown>, blogPublished: boolean, communityPublished: boolean): boolean {

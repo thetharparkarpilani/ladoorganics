@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [idempotencyKey]);
     const existing = await client.query(
-      "SELECT id, order_number, total_inr, payment_method, payment_status, created_at, guest_email FROM orders WHERE idempotency_key = $1 LIMIT 1",
+      "SELECT id, order_number, total_inr, discount_inr, coupon_code, payment_method, payment_status, created_at, guest_email FROM orders WHERE idempotency_key = $1 LIMIT 1",
       [idempotencyKey]
     );
     if (existing.rows[0]) {
@@ -145,6 +145,8 @@ export async function POST(req: NextRequest) {
         orderId: existing.rows[0].id,
         orderNumber: existing.rows[0].order_number,
         totalInr: Number(existing.rows[0].total_inr),
+        discountInr: Number(existing.rows[0].discount_inr || 0),
+        couponCode: existing.rows[0].coupon_code || null,
         paymentMethod: existing.rows[0].payment_method,
         paymentStatus: existing.rows[0].payment_status,
         customer: { email: existing.rows[0].guest_email || email },

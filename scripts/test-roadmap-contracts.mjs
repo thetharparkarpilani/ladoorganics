@@ -63,7 +63,7 @@ assert.match(concierge, /\{whatsappUrl && \(/);
 
 // The customer confirmation must reflect the server's persisted order result.
 assert.match(checkout, /const confirmedMethod = result\.paymentMethod/);
-assert.match(checkout, /onSuccess\(result\.orderNumber, confirmedMethod, confirmedTotal\)/);
+assert.match(checkout, /onSuccess\(result\.orderNumber, confirmedMethod, confirmedTotal(?:,\s*confirmedMeta)?\)/);
 
 // Catalogue response is a single aggregated query with bounded public cache lifetime.
 assert.match(catalog, /jsonb_agg\(/);

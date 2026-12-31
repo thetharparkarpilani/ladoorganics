@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/context/CartContext";
-import ManualCheckout from "@/components/ManualCheckout";
+import ManualCheckout, { type OrderSuccessMeta } from "@/components/ManualCheckout";
+import { GoogleCustomerReviewsOptIn } from "@/components/GoogleCustomerReviews";
 import ShareButton from "@/components/ShareButton";
 import { trackBeginCheckout } from "@/lib/analytics";
 
@@ -13,19 +14,22 @@ export default function CartCheckoutDrawer() {
   const [completedOrder, setCompletedOrder] = useState("");
   const [completedMethod, setCompletedMethod] = useState<"cash_on_delivery" | "manual_upi" | "razorpay">("cash_on_delivery");
   const [completedTotal, setCompletedTotal] = useState(0);
+  const [completedMeta, setCompletedMeta] = useState<OrderSuccessMeta | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const wasOpenRef = useRef(false);
 
-  const finishOrder = (orderNumber: string, method: "cash_on_delivery" | "manual_upi" | "razorpay", totalInr: number) => {
+  const finishOrder = (orderNumber: string, method: "cash_on_delivery" | "manual_upi" | "razorpay", totalInr: number, meta?: OrderSuccessMeta) => {
     setCompletedOrder(orderNumber);
     setCompletedMethod(method);
     setCompletedTotal(totalInr);
+    setCompletedMeta(meta || null);
     clearCart();
   };
 
   const closeDrawer = () => {
     setDrawerOpen(false);
     setCompletedOrder("");
+    setCompletedMeta(null);
   };
 
   useEffect(() => {
@@ -138,12 +142,30 @@ export default function CartCheckoutDrawer() {
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5 sm:p-6 [-webkit-overflow-scrolling:touch]">
             <div className="rounded-2xl border border-green-200 bg-green-50 p-6 text-green-900">
               <h3 className="text-xl font-serif font-bold">Thank you! Your order is placed.</h3>
+              {completedMeta?.googleReviewsEligible && completedMeta.customerEmail && /^\d{4}-\d{2}-\d{2}$/.test(completedMeta.estimatedDeliveryDate) && (
+                <div className="mt-3">
+                  <GoogleCustomerReviewsOptIn orderId={completedOrder} email={completedMeta.customerEmail} estimatedDeliveryDate={completedMeta.estimatedDeliveryDate} />
+                </div>
+              )}
               <p className="mt-3 text-xs">Order number</p>
               <p className="font-mono font-bold">{completedOrder}</p>
+              {completedMeta && completedMeta.discountInr > 0 && completedMeta.couponCode && (
+                <p className="mt-2 text-xs font-semibold text-emerald-800">
+                  Coupon {completedMeta.couponCode} saved ₹{completedMeta.discountInr.toLocaleString("en-IN")}.
+                </p>
+              )}
+              <p className="mt-2 text-sm font-semibold">Order total: ₹{completedTotal.toLocaleString("en-IN")}</p>
+              {completedMeta && /^\d{4}-\d{2}-\d{2}$/.test(completedMeta.estimatedDeliveryDate) && (
+                <p className="mt-1 text-xs text-emerald-900">
+                  Estimated delivery: {new Date(completedMeta.estimatedDeliveryDate + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}
+                </p>
+              )}
               <p className="mt-3 text-sm">
                 {completedMethod === "cash_on_delivery"
                   ? "Your order is recorded. Please pay when it is delivered."
-                  : "Your order is recorded. Contact us on WhatsApp to receive UPI payment instructions."}
+                  : completedMethod === "razorpay"
+                    ? "Payment received and verified via Razorpay. Our Pilani team will prepare your order shortly."
+                    : "Your order is recorded. Contact us on WhatsApp to receive UPI payment instructions."}
               </p>
               {completedMethod === "manual_upi" && upiLink && (
                 <a href={upiLink} className="mt-5 mr-2 inline-flex rounded-full bg-[var(--accent-forest)] px-5 py-3 text-sm font-bold text-white">Pay ₹{completedTotal.toLocaleString("en-IN")} using UPI</a>
@@ -180,7 +202,7 @@ export default function CartCheckoutDrawer() {
                     <path d="M6 8h12l-1 12H7L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" />
                   </svg>
                   <p className="text-sm text-[#515e52]">Your bag is currently empty.</p>
-                  <button onClick={closeDrawer} className="mt-6 text-xs font-bold uppercase tracking-widest text-[#164028] hover:underline">Explore the Store</button>
+                  <Link href="/store" onClick={closeDrawer} className="mt-6 inline-flex text-xs font-bold uppercase tracking-widest text-[#164028] hover:underline">Explore the Store</Link>
                 </div>
               ) : items.map(item => (
                 <div key={item.variantId} className="flex gap-4 border-b border-[#e4dbc5] pb-6">
@@ -193,7 +215,7 @@ export default function CartCheckoutDrawer() {
                         <span className="px-3 text-sm font-bold text-[#123320]">{item.quantity}</span>
                         <button type="button" onClick={() => updateQuantity(item.variantId, 1)} disabled={item.quantity >= item.maxStock} aria-label={"Increase quantity of " + item.title} className="px-3 py-1 font-bold text-[#123320] disabled:cursor-not-allowed disabled:opacity-40">+</button>
                       </div>
-                      <button onClick={() => removeItem(item.variantId)} className="text-xs font-bold text-[#a75334] hover:underline">Remove</button>
+                      <button type="button" onClick={() => removeItem(item.variantId)} aria-label={"Remove " + item.title} className="text-xs font-bold text-[#a75334] hover:underline">Remove</button>
                     </div>
                   </div>
                   <div className="text-right font-serif text-lg font-bold text-[#123320]">₹{(item.priceInr * item.quantity).toLocaleString("en-IN")}</div>
@@ -208,7 +230,7 @@ export default function CartCheckoutDrawer() {
                 </div>
                 <p className="mb-4 text-[10px] text-[#515e52]">Final item prices and tier coupons are verified securely when you place your order. Delivery charges, if applicable, will be confirmed before dispatch.</p>
                 <Link href="/checkout" onClick={closeDrawer} className="mb-3 flex w-full items-center justify-center rounded-full border border-[#164028] bg-white px-5 py-3 text-xs font-bold text-[#164028] hover:bg-[#edf5ef]">Open full-page checkout →</Link>
-                <ManualCheckout items={items.map(item => ({ sku: item.sku, quantity: item.quantity }))} subtotalInr={cartTotal} onSuccess={(orderNumber, method, total) => finishOrder(orderNumber, method, total)} />
+                <ManualCheckout items={items.map(item => ({ sku: item.sku, quantity: item.quantity }))} subtotalInr={cartTotal} onSuccess={finishOrder} />
                 <p className="mt-5 text-center text-[10px] leading-relaxed text-[#515e52]">
                   By proceeding, you agree to our <Link href="/policies/terms" className="underline text-[#123320]">Terms</Link> and <Link href="/policies/refunds" className="underline text-[#123320]">Policy</Link>.
                 </p>

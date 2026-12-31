@@ -61,6 +61,7 @@ export async function proxy(req: NextRequest) {
   const isDashboardPage = path.startsWith("/dashboard");
   const isDashboardApi = path.startsWith("/api/dashboard");
   const isAdminPage = path.startsWith("/admin");
+  const isAdminApi = path.startsWith("/api/admin");
   const hasSecureSession = Boolean(req.cookies.get(SECURE_SESSION_COOKIE)?.value?.trim());
   const accessToken = req.cookies.get(ACCESS_COOKIE)?.value || "";
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value || "";
@@ -112,7 +113,13 @@ export async function proxy(req: NextRequest) {
       }
     }
 
-    if (transientFailure) return NextResponse.next();
+    if (transientFailure) {
+      const degraded = NextResponse.next();
+      if (isAdminPage || isDashboardPage || isDashboardApi || isAdminApi || isCommunityPage) {
+        degraded.headers.set("Cache-Control", "private, no-store");
+      }
+      return degraded;
+    }
 
     const expired = NextResponse.next();
     clearSession(expired);
@@ -134,10 +141,10 @@ export async function proxy(req: NextRequest) {
       clearSession(login);
       return login;
     }
-    if (isDashboardApi) {
+    if (isDashboardApi || isAdminApi) {
       const unauthorized = NextResponse.json({ error: "Your session has expired. Please sign in again." }, {
         status: 401,
-        headers: { "Cache-Control": "no-store" },
+        headers: { "Cache-Control": "private, no-store" },
       });
       clearSession(unauthorized);
       return unauthorized;
@@ -167,13 +174,8 @@ export async function proxy(req: NextRequest) {
   // Every /admin/* page requires a verified unexpired session cookie at the edge
   // AND a verified active staff/owner role in src/app/admin/layout.tsx (Node).
   // Every /api/admin/* endpoint also performs its own capability check.
-  const nonceBytes = new Uint8Array(16);
-  crypto.getRandomValues(nonceBytes);
-  const nonce = btoa(String.fromCharCode(...nonceBytes));
-  const requestHeaders = new Headers(req.headers);
-  requestHeaders.set("x-nonce", nonce);
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
-  if (isAdminPage || isDashboardPage || isDashboardApi) {
+  const response = NextResponse.next();
+  if (isAdminPage || isAdminApi || isDashboardPage || isDashboardApi || isCommunityPage) {
     response.headers.set("Cache-Control", "private, no-store");
   }
   return response;

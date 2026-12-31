@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { productImageFallback } from "@/lib/product-images";
 import type { ProductDTO } from "@/types/domain";
 import ProductDetailClient from "@/components/ProductDetailClient";
+import { SITE_URL } from "@/lib/seo-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -108,16 +109,21 @@ function productMetaDescription(text: string): string {
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { slug } = await props.params;
   const product = await fetchProductBySlug(slug);
-  if (!product) {
+  if (product === null) {
+    return {
+      title: "Product Not Found | Lado Organics Pilani",
+      description: "Explore pure A2 Bilona Ghee, Tharparkar Dhoop, vermicompost, and Bhunga farm stays crafted in Pilani, Rajasthan.",
+      robots: { index: false, follow: true },
+    };
+  }
+  if (product === undefined) {
     return {
       title: "Farm Store | Lado Organics Pilani",
       description: "Explore pure A2 Bilona Ghee, Tharparkar Dhoop, vermicompost, and Bhunga farm stays crafted in Pilani, Rajasthan.",
-      alternates: { canonical: `/store/${encodeURIComponent(slug)}` },
     };
   }
 
-  const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
-  const title = `${product.nameEn}${defaultVariant ? ` (₹${defaultVariant.priceInr.toLocaleString("en-IN")})` : ""} | Lado Organics, Pilani`;
+  const title = `${product.nameEn} | Lado Organics, Pilani`;
   const description = productMetaDescription(product.descriptionEn);
   const image = product.imageUrl || "/images/lado-organics/Ladologo.png";
 
@@ -129,11 +135,13 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
       title,
       description,
       type: "website",
-      url: `https://ladoorganics.in/store/${encodeURIComponent(slug)}`,
+      locale: "en_IN",
+      url: `${SITE_URL}/store/${encodeURIComponent(slug)}`,
       images: [{ url: image, alt: product.nameEn }],
     },
     twitter: {
       card: "summary_large_image",
+      site: "@ladoorganics",
       title,
       description,
       images: [image],
@@ -166,10 +174,30 @@ export default async function ProductDetailPage(props: PageProps) {
     }
   }
 
-  const canonicalUrl = `https://ladoorganics.in/store/${encodeURIComponent(slug)}`;
+  const canonicalUrl = `${SITE_URL}/store/${encodeURIComponent(slug)}`;
   const absoluteImageUrl = initialProduct?.imageUrl
-    ? new URL(initialProduct.imageUrl, "https://ladoorganics.in").toString()
+    ? new URL(initialProduct.imageUrl, SITE_URL).toString()
     : undefined;
+  const isExperience = slug === "deep-work-bhunga-stay";
+  const policyDetails = isExperience
+    ? {}
+    : {
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "IN",
+          returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+          merchantReturnLink: `${SITE_URL}/policies/refunds`,
+        },
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 7, unitCode: "DAY" },
+          },
+        },
+      };
   const prices = (initialProduct?.variants || [])
     .map((v) => Number(v.priceInr))
     .filter((n) => Number.isFinite(n) && n > 0);
@@ -214,8 +242,10 @@ export default async function ProductDetailPage(props: PageProps) {
                   availability: Number(variant.stockQty) > 0
                     ? "https://schema.org/InStock"
                     : "https://schema.org/OutOfStock",
+                  seller: { "@id": `${SITE_URL}/#organization` },
                   url: canonicalUrl,
                   itemCondition: "https://schema.org/NewCondition",
+                  ...policyDetails,
                 })),
               }
             : defaultVariant
@@ -228,8 +258,10 @@ export default async function ProductDetailPage(props: PageProps) {
                     Number(defaultVariant.stockQty) > 0
                       ? "https://schema.org/InStock"
                       : "https://schema.org/OutOfStock",
+                  seller: { "@id": `${SITE_URL}/#organization` },
                   url: canonicalUrl,
                   itemCondition: "https://schema.org/NewCondition",
+                  ...policyDetails,
                 }
               : undefined,
       }
@@ -240,8 +272,8 @@ export default async function ProductDetailPage(props: PageProps) {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "https://ladoorganics.in/" },
-          { "@type": "ListItem", position: 2, name: "Store", item: "https://ladoorganics.in/store" },
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Store", item: `${SITE_URL}/store` },
           { "@type": "ListItem", position: 3, name: initialProduct.nameEn, item: canonicalUrl },
         ],
       }

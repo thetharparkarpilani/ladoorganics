@@ -11,6 +11,7 @@ import { useCart } from "@/context/CartContext";
 import ResilientProductImage from "@/components/ResilientProductImage";
 import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
+import { SITE_URL } from "@/lib/seo-metadata";
 import CinematicHeroStage from "@/components/CinematicHeroStage";
 import LivingHeroInteractionLayer from "@/components/LivingHeroInteractionLayer";
 import AmbientFarmFlyers from "@/components/AmbientFarmFlyers";
@@ -21,7 +22,6 @@ import SocialLinks from "@/components/SocialLinks";
 import {
   BilonaChurnAnimatedIcon,
   CinematicSvgDefs,
-  DhoopSmokeAnimatedIcon,
   GheeBowlAnimatedIcon,
   NavAccountIcon,
   NavBagIcon,
@@ -32,7 +32,6 @@ import {
   NavTraceIcon,
   PilaniMoonOrbIcon,
   PilaniSunOrbIcon,
-  SoilSproutAnimatedIcon,
   TharparkarCrestIcon,
 } from "@/components/CinematicSvgIcons";
 import AmbientSoundToggle from "@/components/AmbientSoundToggle";
@@ -41,13 +40,21 @@ const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 
 import { HERO_SLIDES, ProductCard, SlideIcon, translations } from "@/components/home/HomeHelpers";
 
-export default function HomePage() {
+export default function HomePage({
+  initialProducts = [],
+  initialCatalogError = false,
+}: {
+  initialProducts?: ProductDTO[];
+  initialCatalogError?: boolean;
+}) {
   const { locale, setLocale } = useLocale();
   const { itemCount, setDrawerOpen, addToCart } = useCart();
   const copy = translations[locale] || translations.en;
 
-  const [products, setProducts] = useState<ProductDTO[]>([]);
-  const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
+  const [products, setProducts] = useState<ProductDTO[]>(initialProducts);
+  const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">(
+    initialProducts.length > 0 ? "ready" : initialCatalogError ? "error" : "loading"
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
@@ -60,6 +67,20 @@ export default function HomePage() {
   const parallaxTargetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (initialProducts.length > 0) {
+      return () => {
+        if (parallaxRafRef.current) window.cancelAnimationFrame(parallaxRafRef.current);
+      };
+    }
     const controller = new AbortController();
     fetch("/api/catalog", { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Catalogue unavailable"))))
@@ -76,7 +97,7 @@ export default function HomePage() {
       controller.abort();
       if (parallaxRafRef.current) window.cancelAnimationFrame(parallaxRafRef.current);
     };
-  }, []);
+  }, [initialProducts.length]);
 
   const activeSlide = HERO_SLIDES[slideIndex] || HERO_SLIDES[0];
   const matchedLiveProduct = useMemo(
@@ -144,7 +165,7 @@ export default function HomePage() {
   return (
     <div className={`lado-cine-home ${heroMode === "night" ? "is-night" : "is-morning"}`}>
       <CinematicSvgDefs />
-      <a href="#main-content" className="lado-skip-link lado-cine-skip">Skip to content</a>
+      <a href="#home-main-content" className="lado-skip-link lado-cine-skip">Skip to content</a>
       <AmbientFarmFlyers mode={heroMode} />
 
       {/* Floating Top Pill Navbar */}
@@ -433,13 +454,12 @@ export default function HomePage() {
               </button>
             </div>
 
-            <div className="lado-cine-hero-dots" role="tablist" aria-label="Featured farm offerings">
+            <div className="lado-cine-hero-dots" role="group" aria-label="Featured farm offerings">
               {HERO_SLIDES.map((slide, idx) => (
                 <button
                   key={slide.id}
                   type="button"
-                  role="tab"
-                  aria-selected={slideIndex === idx}
+                  aria-pressed={slideIndex === idx}
                   aria-label={slide.title[locale]}
                   className={slideIndex === idx ? "is-active" : ""}
                   onClick={() => setSlideIndex(idx)}
@@ -749,10 +769,14 @@ export default function HomePage() {
           <div>
             <h3>Lado Ecosystem</h3>
             <nav className="lado-cine-footer-links" aria-label="Footer company navigation">
+              <Link href="/experiences">Experiences &amp; Stays</Link>
+              <Link href="/essentials-club">Essentials Club</Link>
+              <Link href="/blog">Blog</Link>
               <Link href="/knowledge">{copy.knowledge}</Link>
               <Link href="/community">{copy.community}</Link>
               <Link href="/our-story">{copy.story}</Link>
               <Link href="/trace">{copy.trace}</Link>
+              <Link href="/corporate">Corporate Gifting</Link>
               <Link href="/contact">{copy.contact}</Link>
               {whatsappNumber && (
                 <a
@@ -767,7 +791,6 @@ export default function HomePage() {
               <Link href="/dashboard">{copy.account}</Link>
               <Link href="/dashboard/rewards">Rewards &amp; Refer</Link>
               <Link href="/connect">Connect Card</Link>
-              <Link href="/connect">Share Lado</Link>
               <Link href="/policies">{copy.policies}</Link>
               <button
                 type="button"
@@ -796,13 +819,17 @@ export default function HomePage() {
               {
                 "@type": "LocalBusiness",
                 name: "Lado Organics · Pilani Heritage Farm",
-                url: "https://ladoorganics.in",
-                parentOrganization: { "@id": "https://ladoorganics.in/#organization" },
-                image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
+                url: SITE_URL,
+                telephone: "+91-9636100337",
+                email: "contact@ladoorganics.in",
+                parentOrganization: { "@id": `${SITE_URL}/#organization` },
+                image: `${SITE_URL}/connect-card.png?title=Lado+Organics`,
                 address: {
                   "@type": "PostalAddress",
+                  streetAddress: "Near Ganesh Mandir",
                   addressLocality: "Pilani",
                   addressRegion: "Rajasthan",
+                  postalCode: "333031",
                   addressCountry: "IN",
                 },
                 geo: {
@@ -814,8 +841,8 @@ export default function HomePage() {
               {
                 "@type": "WebSite",
                 name: "Lado Organics",
-                url: "https://ladoorganics.in",
-                publisher: { "@id": "https://ladoorganics.in/#organization" },
+                url: SITE_URL,
+                publisher: { "@id": `${SITE_URL}/#organization` },
               },
             ],
           }).replace(/</g, "\\u003c"),

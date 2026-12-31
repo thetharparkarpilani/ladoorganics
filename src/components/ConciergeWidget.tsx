@@ -279,7 +279,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
               <p className="lado-ai-subtitle"><span /> {copy.subtitle}</p>
             </div>
             <button type="button" onClick={resetChat} className="lado-ai-header-action" title={copy.newChat}>{copy.newChat}</button>
-            <button type="button" onClick={() => setIsOpen(false)} className="lado-ai-close" aria-label="Close chat">×</button>
+            <button type="button" onClick={() => { setIsOpen(false); launcherRef.current?.focus(); }} className="lado-ai-close" aria-label="Close chat">×</button>
           </header>
 
           <div ref={scrollRef} className="lado-ai-messages" aria-live="polite" aria-relevant="additions text">
@@ -303,7 +303,11 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
                   {message.actions && message.actions.length > 0 && (
                     <div className="lado-ai-actions">
                       {message.actions.map((action) => (
-                        <a key={action.href} href={action.href}>{action.label} <span aria-hidden="true">↗</span></a>
+                        action.href.startsWith("/") && !action.href.startsWith("//") ? (
+                          <Link key={action.href} href={action.href} onClick={() => setIsOpen(false)}>{action.label} <span aria-hidden="true">↗</span></Link>
+                        ) : (
+                          <a key={action.href} href={action.href}>{action.label} <span aria-hidden="true">↗</span></a>
+                        )
                       ))}
                     </div>
                   )}
@@ -386,7 +390,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder={copy.placeholder}
-              aria-label={copy.send}
+              aria-label={copy.placeholder}
               maxLength={1500}
               disabled={loading}
             />

@@ -57,6 +57,10 @@ export async function GET(req: NextRequest) {
     message: "GitHub App credentials are not configured in the deployment environment. Repository operations remain unavailable; no secrets or external AI API keys are needed for the deterministic workspace.",
     branches: [], pullRequests: [], workflowRuns: [], commits: [],
   }, { headers });
+  const requestedPath = req.nextUrl.searchParams.get("path") || "";
+  if (requestedPath.length > 300 || requestedPath.startsWith("/") || requestedPath.includes("\\") || /[\u0000-\u001f]/.test(requestedPath) || (requestedPath.length > 0 && requestedPath.split("/").some(part => part === "." || part === ".." || part.length === 0))) {
+    return NextResponse.json({ error: "Invalid repository path." }, { status: 400, headers });
+  }
   try {
     const token = await installationToken();
     if (!token) throw new Error("GITHUB_INSTALLATION_TOKEN_MISSING");
@@ -68,10 +72,6 @@ export async function GET(req: NextRequest) {
       github<{ workflow_runs: Array<{ id: number; name: string; display_title: string; status: string; conclusion: string | null; html_url: string; head_branch: string; head_sha: string; updated_at: string }> }>(token, prefix + "/actions/runs?per_page=12"),
       github<Array<{ sha: string; commit: { message: string; author?: { date?: string } }; html_url: string }>>(token, prefix + "/commits?per_page=8"),
     ]);
-    const requestedPath = req.nextUrl.searchParams.get("path") || "";
-    if (requestedPath.length > 300 || requestedPath.startsWith("/") || requestedPath.includes("\\") || /[\u0000-\u001f]/.test(requestedPath) || (requestedPath.length > 0 && requestedPath.split("/").some(part => part === "." || part === ".." || part.length === 0))) {
-      return NextResponse.json({ error: "Invalid repository path." }, { status: 400, headers });
-    }
     type ContentEntry = { name: string; path: string; type: string; size: number; sha: string; html_url?: string };
     let fileTree: ContentEntry[] = [];
     let filePreview: { path: string; sha: string; size: number; content: string | null; truncated: boolean } | null = null;

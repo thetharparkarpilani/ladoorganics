@@ -20,6 +20,7 @@ export default function CommandPalette({ whatsappNumber = "" }: CommandPalettePr
   const { setDrawerOpen } = useCart();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -115,12 +116,13 @@ export default function CommandPalette({ whatsappNumber = "" }: CommandPalettePr
       },
     ];
 
-    if (whatsappNumber) {
+    const digits = whatsappNumber.replace(/\D/g, "");
+    if (digits) {
       list.push({
         id: "whatsapp",
         category: "Support",
         label: "Chat with Farm Team on WhatsApp",
-        run: () => window.open(`https://wa.me/${whatsappNumber}`, "_blank", "noopener,noreferrer"),
+        run: () => window.open(`https://wa.me/${digits}`, "_blank", "noopener,noreferrer"),
       });
     }
     return list;
@@ -134,7 +136,30 @@ export default function CommandPalette({ whatsappNumber = "" }: CommandPalettePr
     );
   }, [actions, query]);
 
+  const safeActiveIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : 0;
+
   if (!open) return null;
+
+  const runAction = (item: PaletteAction) => {
+    setOpen(false);
+    setQuery("");
+    setActiveIndex(0);
+    item.run();
+  };
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!filtered.length) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % filtered.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      runAction(filtered[safeActiveIndex]);
+    }
+  };
 
   return (
     <div
@@ -151,9 +176,14 @@ export default function CommandPalette({ whatsappNumber = "" }: CommandPalettePr
         <div className="p-4 border-b border-[#d7ccb0] flex items-center gap-3">
           <input
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="lado-cmd-listbox"
+            aria-activedescendant={filtered.length ? `lado-cmd-opt-${filtered[safeActiveIndex].id}` : undefined}
             autoFocus
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setActiveIndex(0); }}
+            onKeyDown={handleInputKeyDown}
             placeholder="Search products, Bilona knowledge, stays, or your account..."
             className="flex-1 bg-transparent text-sm text-[#123320] placeholder:text-[#515e52]/70 focus:outline-none"
           />
@@ -166,20 +196,20 @@ export default function CommandPalette({ whatsappNumber = "" }: CommandPalettePr
           </button>
         </div>
 
-        <ul className="max-h-80 overflow-y-auto divide-y divide-[#eee5d0] text-xs">
+        <ul id="lado-cmd-listbox" role="listbox" className="max-h-80 overflow-y-auto divide-y divide-[#eee5d0] text-xs">
           {filtered.length === 0 ? (
             <li className="p-6 text-center text-[#515e52]">No matching commands or pages.</li>
           ) : (
-            filtered.map((item) => (
-              <li key={item.id}>
+            filtered.map((item, idx) => (
+              <li key={item.id} role="presentation">
                 <button
+                  id={`lado-cmd-opt-${item.id}`}
+                  role="option"
+                  aria-selected={idx === safeActiveIndex}
                   type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    setQuery("");
-                    item.run();
-                  }}
-                  className="w-full text-left px-5 py-3.5 hover:bg-[#f6efe0] flex items-center justify-between gap-3 cursor-pointer"
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => runAction(item)}
+                  className={`w-full text-left px-5 py-3.5 hover:bg-[#f6efe0] flex items-center justify-between gap-3 cursor-pointer ${idx === safeActiveIndex ? "bg-[#f6efe0]" : ""}`}
                 >
                   <span className="font-semibold text-[#123320]">{item.label}</span>
                   <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded border border-[#d7ccb0] text-[#515e52]">

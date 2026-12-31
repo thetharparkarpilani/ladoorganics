@@ -140,7 +140,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
       <header className="lado-connect-masthead">
         <div className="lado-connect-brand-lockup">
           <div className="lado-connect-logo-frame">
-            <Image src="/images/lado-organics/Ladologo.png" alt="Original Lado Organics logo" width={1536} height={1024} priority className="lado-connect-logo-image" />
+            <Image src="/images/lado-organics/Ladologo.png" alt="Original Lado Organics logo" width={1536} height={1024} sizes="76px" priority className="lado-connect-logo-image" />
           </div>
           <div className="lado-connect-brand-copy">
             <p className="lado-connect-kicker">LADO ORGANICS · OFFICIAL CONNECT CARD</p>
@@ -339,13 +339,13 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
           <div className="lado-connect-stage-label"><span>THE TWO-SIDED LADO CARD</span><span>FRONT / BACK</span></div>
           <div className={`lado-connect-scene ${flipped ? "is-flipped" : ""}`}>
             <div className="lado-connect-card-rotor">
-              <section className="lado-connect-face lado-connect-face--front" aria-label="Front of the Lado Organics Connect Card">
+              <section className="lado-connect-face lado-connect-face--front" aria-hidden={flipped} aria-label="Front of the Lado Organics Connect Card">
                 <div className="lado-connect-card-topline"><span>THE PILANI HERITAGE COLLECTION</span><span>LO / 01</span></div>
                 <div className="lado-connect-card-front-main">
                   <div className="lado-connect-card-emblem">
                     <div className="lado-connect-card-emblem-halo">
                       <div className="lado-connect-card-emblem-frame">
-                        <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics original emblem" width={1536} height={1024} className="lado-connect-card-emblem-image" />
+                        <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics original emblem" width={1536} height={1024} sizes="132px" className="lado-connect-card-emblem-image" />
                       </div>
                     </div>
                   </div>
@@ -363,7 +363,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                 <div className="lado-connect-card-bottom"><span>28.3670° N · PILANI</span><span>ROTATE & TAP TO FOLLOW <b>↻</b></span></div>
               </section>
 
-              <section className="lado-connect-face lado-connect-face--back" aria-label="Back of the Lado Organics Connect Card with social media">
+              <section className="lado-connect-face lado-connect-face--back" aria-hidden={!flipped} aria-label="Back of the Lado Organics Connect Card with social media">
                 <div className="lado-connect-card-topline"><span>FOLLOW THE LADO JOURNEY</span><span>LO / 02</span></div>
                 <div className="lado-connect-back-content">
                   <p className="lado-connect-card-eyebrow">SIX WAYS TO STAY CONNECTED</p>
@@ -373,7 +373,7 @@ export default function LadoConnectCard({ referralCode = "", compact = false }: 
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--outer" />
                     <div className="lado-connect-orbit-ring lado-connect-orbit-ring--inner" />
                     {socialLinks.map((social, index) => (
-                      <a key={social.name} href={social.href} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} onClick={() => trackConnectCardEvent("social_profile_open", { platform: social.name.toLowerCase() })} className={`lado-connect-social-node lado-connect-social-node--${index + 1}`}>
+                      <a key={social.name} href={social.href} tabIndex={flipped ? 0 : -1} target="_blank" rel="noopener noreferrer" data-social-platform={social.name.toLowerCase()} onClick={() => trackConnectCardEvent("social_profile_open", { platform: social.name.toLowerCase() })} className={`lado-connect-social-node lado-connect-social-node--${index + 1}`}>
                         <span className="lado-connect-social-brand-icon"><img src={`https://cdn.simpleicons.org/${social.icon}`} alt="" aria-hidden="true" loading="lazy" /></span>
                         <span className="lado-connect-social-name">{social.name}</span>
                         <span className="lado-connect-social-detail">{social.detail}</span>

@@ -57,8 +57,22 @@ export default function ProductOrderFaq({ slug, locale }: { slug: string; locale
   const lang = locale === "en" ? "en" : "hi";
   const copy = set[lang];
 
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: copy.items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+
   return (
     <section className="product-detail-origin" lang={lang}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
+      />
       <div className="product-detail-origin-heading">
         <p className="product-detail-kicker">{copy.heading}</p>
         <h2>{copy.title}</h2>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import FarmExperienceSection from "@/components/FarmExperienceSection";
 import BuildYourOwnExperience from "@/components/BuildYourOwnExperience";
+import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 
 export const metadata: Metadata = {
   title: "Pilani Farm Experiences & Bhunga Stays | Lado Organics",
@@ -30,6 +31,7 @@ export default function ExperiencesPage() {
 
   return (
     <main className="lado-experiences-page min-h-screen px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <BreadcrumbJsonLd items={[{ name: "Home", path: "/" }, { name: "Experiences & Stays", path: "/experiences" }]} />
       <section className="mx-auto max-w-6xl">
         <div className="lado-heritage-hero px-6 py-12 sm:px-12 sm:py-16">
           <div className="relative z-10">

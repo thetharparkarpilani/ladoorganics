@@ -179,7 +179,11 @@ export async function POST(req: NextRequest) {
     if (action === "delete_cache") {
       const cacheId = clean(body?.cacheId, 40);
       if (!UUID_RE.test(cacheId)) return NextResponse.json({ error: "Valid cacheId required." }, { status: 400, headers });
-      await db.query("UPDATE public.ai_qa_cache SET is_active = FALSE, updated_at = NOW() WHERE id = $1::uuid", [cacheId]);
+      const res = await db.query(
+        "UPDATE public.ai_qa_cache SET is_active = FALSE, updated_at = NOW() WHERE id = $1::uuid AND is_active = TRUE RETURNING id::text",
+        [cacheId]
+      );
+      if (!res.rowCount) return NextResponse.json({ error: "Active learned answer not found." }, { status: 404, headers });
       return NextResponse.json({ ok: true }, { headers });
     }
 
@@ -205,7 +209,11 @@ export async function POST(req: NextRequest) {
     if (action === "supersede_memory") {
       const memoryId = clean(body?.memoryId, 40);
       if (!UUID_RE.test(memoryId)) return NextResponse.json({ error: "Valid memoryId required." }, { status: 400, headers });
-      await db.query("UPDATE public.ai_memory_items SET status = 'superseded', updated_at = NOW() WHERE id = $1::uuid", [memoryId]);
+      const res = await db.query(
+        "UPDATE public.ai_memory_items SET status = 'superseded', updated_at = NOW() WHERE id = $1::uuid AND status = 'active' RETURNING id::text",
+        [memoryId]
+      );
+      if (!res.rowCount) return NextResponse.json({ error: "Active memory item not found." }, { status: 404, headers });
       return NextResponse.json({ ok: true }, { headers });
     }
 
@@ -215,12 +223,14 @@ export async function POST(req: NextRequest) {
       if (!UUID_RE.test(proposalId) || (decision !== "approved" && decision !== "dismissed")) {
         return NextResponse.json({ error: "Valid proposalId and decision ('approved' or 'dismissed') required." }, { status: 400, headers });
       }
-      await db.query(
+      const res = await db.query(
         `UPDATE public.ai_upgrade_proposals
             SET status = $2, reviewed_by = $3, reviewed_at = NOW(), updated_at = NOW()
-          WHERE id = $1::uuid`,
+          WHERE id = $1::uuid AND status = 'proposed'
+          RETURNING id::text`,
         [proposalId, decision, actor.email]
       );
+      if (!res.rowCount) return NextResponse.json({ error: "Pending proposal not found." }, { status: 404, headers });
       return NextResponse.json({ ok: true }, { headers });
     }
 
@@ -232,10 +242,11 @@ export async function POST(req: NextRequest) {
     if (action === "archive_skill") {
       const skillId = clean(body?.skillId, 40);
       if (!UUID_RE.test(skillId)) return NextResponse.json({ error: "Valid skillId required." }, { status: 400, headers });
-      await db.query(
-        "UPDATE public.lado_agent_skills SET status = 'archived', updated_at = NOW() WHERE id = $1::uuid",
+      const res = await db.query(
+        "UPDATE public.lado_agent_skills SET status = 'archived', updated_at = NOW() WHERE id = $1::uuid AND status = 'active' RETURNING id::text",
         [skillId]
       );
+      if (!res.rowCount) return NextResponse.json({ error: "Active skill not found." }, { status: 404, headers });
       return NextResponse.json({ ok: true }, { headers });
     }
 

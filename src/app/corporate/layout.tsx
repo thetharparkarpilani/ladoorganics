@@ -1,11 +1,17 @@
 import { createPageMetadata } from "@/lib/seo-metadata";
+import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 
 export const metadata = createPageMetadata({
   title: "Corporate Gifting & Bulk Enquiries | Lado Organics",
-  description: "Explore corporate gifting and bulk enquiry options from Lado Organics in Pilani, Rajasthan. Contact the team for current products, quantities and fulfilment details.",
+  description: "Corporate gifting and bulk enquiry options from Lado Organics in Pilani, Rajasthan. Contact our team for current hampers, quantities, and GST billing.",
   path: "/corporate",
 });
 
 export default function CorporateLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <BreadcrumbJsonLd items={[{ name: "Home", path: "/" }, { name: "Corporate Gifting", path: "/corporate" }]} />
+      {children}
+    </>
+  );
 }

@@ -7,6 +7,7 @@ import { computeBilonaBatchMetrics, needsSupplierReorder } from "@/lib/erp-calc"
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const noStoreHeaders = { "Cache-Control": "private, no-store, max-age=0" };
 const CATTLE_STATUSES = new Set(["lactating", "dry", "calf", "retired"]);
 const MILK_SESSIONS = new Set(["morning", "evening"]);
 const PURCHASE_CATEGORIES = new Set(["jars", "labels", "fodder", "packaging", "botanicals", "other"]);
@@ -185,7 +186,7 @@ export async function POST(req: NextRequest) {
          RETURNING *`,
         [tagCode, name, breed, status, DATE_RE.test(birthDate) ? birthDate : null, healthNotes]
       );
-      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201 });
+      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
     if (kind === "milk") {
@@ -193,11 +194,11 @@ export async function POST(req: NextRequest) {
       const cattleId = rawCattleId && UUID_RE.test(rawCattleId) ? rawCattleId : null;
       const logDate = cleanText(body.logDate, 10);
       const session = cleanText(body.session, 16);
-      const yieldLitres = positiveNum(body.yieldLitres, 0);
+      const yieldLitres = positiveNum(body.yieldLitres, 0.05);
       const fatPercent = body.fatPercent === "" || body.fatPercent == null ? null : positiveNum(body.fatPercent, 0);
       const notes = cleanText(body.notes, 300) || null;
-      if (!MILK_SESSIONS.has(session) || yieldLitres === null || yieldLitres > 1000) {
-        return NextResponse.json({ error: "Valid session (morning/evening) and yield litres are required." }, { status: 400 });
+      if (!MILK_SESSIONS.has(session) || yieldLitres === null || yieldLitres > 1000 || (fatPercent !== null && fatPercent > 20)) {
+        return NextResponse.json({ error: "Valid session (morning/evening), yield litres (0.05–1000), and fat % (0–20) are required." }, { status: 400, headers: noStoreHeaders });
       }
       const res = await db.query(
         `INSERT INTO public.farm_milk_logs (cattle_id, log_date, session, yield_litres, fat_percent, notes, recorded_by)
@@ -205,7 +206,7 @@ export async function POST(req: NextRequest) {
          RETURNING *`,
         [cattleId, DATE_RE.test(logDate) ? logDate : null, session, yieldLitres, fatPercent, notes, actor.email]
       );
-      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201 });
+      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
     if (kind === "batch") {
@@ -221,7 +222,7 @@ export async function POST(req: NextRequest) {
       const sellingPrice = positiveNum(body.sellingPricePerJarInr, 0) ?? 0;
       const notes = cleanText(body.notes, 400) || null;
       if (!batchCode || milkLitres === null || gheeLitres === null || jarCount === null) {
-        return NextResponse.json({ error: "Batch code, milk litres, ghee litres, and jar count are required." }, { status: 400 });
+        return NextResponse.json({ error: "Batch code, milk litres, ghee litres, and jar count are required." }, { status: 400, headers: noStoreHeaders });
       }
       const res = await db.query(
         `INSERT INTO public.bilona_batches
@@ -244,7 +245,7 @@ export async function POST(req: NextRequest) {
           actor.email,
         ]
       );
-      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201 });
+      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
     if (kind === "purchase") {
@@ -267,7 +268,7 @@ export async function POST(req: NextRequest) {
         quantity === null ||
         unitCost === null
       ) {
-        return NextResponse.json({ error: "Item, category, supplier, quantity, and unit cost are required." }, { status: 400 });
+        return NextResponse.json({ error: "Item, category, supplier, quantity, and unit cost are required." }, { status: 400, headers: noStoreHeaders });
       }
       const totalCost = Math.round(quantity * unitCost * 100) / 100;
       const res = await db.query(
@@ -292,10 +293,10 @@ export async function POST(req: NextRequest) {
           actor.email,
         ]
       );
-      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201 });
+      return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
-    return NextResponse.json({ error: "Unsupported ERP record type." }, { status: 400 });
+    return NextResponse.json({ error: "Unsupported ERP record type." }, { status: 400, headers: noStoreHeaders });
   } catch (error) {
     if (isMissingTableError(error)) {
       return NextResponse.json(
@@ -337,10 +338,10 @@ export async function PATCH(req: NextRequest) {
       `UPDATE public.purchase_ledger SET payment_status = $2 WHERE id = $1::uuid RETURNING *`,
       [id, paymentStatus]
     );
-    if (!res.rows[0]) return NextResponse.json({ error: "Purchase record not found." }, { status: 404 });
-    return NextResponse.json({ ok: true, record: res.rows[0] });
+    if (!res.rows[0]) return NextResponse.json({ error: "Purchase record not found." }, { status: 404, headers: noStoreHeaders });
+    return NextResponse.json({ ok: true, record: res.rows[0] }, { headers: noStoreHeaders });
   } catch (error) {
     console.error("ERP purchase update failed:", error);
-    return NextResponse.json({ error: "Could not update purchase record." }, { status: 500 });
+    return NextResponse.json({ error: "Could not update purchase record." }, { status: 500, headers: noStoreHeaders });
   }
 }

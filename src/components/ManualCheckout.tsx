@@ -11,10 +11,18 @@ import { validateCustomerInputs } from "@/lib/customer-input-validation";
 
 type PaymentMethod = "cash_on_delivery" | "manual_upi" | "razorpay";
 
+export type OrderSuccessMeta = {
+  discountInr: number;
+  couponCode: string | null;
+  estimatedDeliveryDate: string;
+  customerEmail: string;
+  googleReviewsEligible: boolean;
+};
+
 type Props = {
   items: { sku: string; quantity: number }[];
   subtotalInr?: number;
-  onSuccess: (orderNumber: string, paymentMethod: PaymentMethod, totalInr: number) => void;
+  onSuccess: (orderNumber: string, paymentMethod: PaymentMethod, totalInr: number, meta?: OrderSuccessMeta) => void;
 };
 
 type AppliedCoupon = {
@@ -273,15 +281,9 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         paidOnline = true;
       }
 
-      setPlaced({
-        orderNumber: result.orderNumber,
-        totalInr: confirmedTotal,
+      const confirmedMeta: OrderSuccessMeta = {
         discountInr: Number(result.discountInr || 0),
         couponCode: typeof result.couponCode === "string" ? result.couponCode : null,
-        paymentMethod: confirmedMethod,
-        message: paidOnline
-          ? "Payment received and verified. Thank you! Our Pilani team will now prepare your order."
-          : typeof result.message === "string" ? result.message : "Your order has been recorded.",
         customerEmail: typeof result.customer?.email === "string" ? result.customer.email : details.email.trim().toLowerCase(),
         estimatedDeliveryDate: typeof result.estimatedDeliveryDate === "string" ? result.estimatedDeliveryDate : "",
         googleReviewsEligible: isGoogleReviewsEligible({
@@ -289,14 +291,27 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
           paymentCompleted: paidOnline,
           idempotentReplay: result.isIdempotentReplay === true,
         }),
+      };
+      setPlaced({
+        orderNumber: result.orderNumber,
+        totalInr: confirmedTotal,
+        discountInr: confirmedMeta.discountInr,
+        couponCode: confirmedMeta.couponCode,
+        paymentMethod: confirmedMethod,
+        message: paidOnline
+          ? "Payment received and verified. Thank you! Our Pilani team will now prepare your order."
+          : typeof result.message === "string" ? result.message : "Your order has been recorded.",
+        customerEmail: confirmedMeta.customerEmail,
+        estimatedDeliveryDate: confirmedMeta.estimatedDeliveryDate,
+        googleReviewsEligible: confirmedMeta.googleReviewsEligible,
       });
       trackPurchaseConfirmed({
         transactionId: result.orderNumber,
         valueInr: confirmedTotal,
-        coupon: typeof result.couponCode === "string" ? result.couponCode : null,
+        coupon: confirmedMeta.couponCode,
         items: items.map((item) => ({ item_id: item.sku, item_name: item.sku, quantity: item.quantity })),
       });
-      onSuccess(result.orderNumber, confirmedMethod, confirmedTotal);
+      onSuccess(result.orderNumber, confirmedMethod, confirmedTotal, confirmedMeta);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to place your order.");
     } finally {
@@ -329,7 +344,7 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         )}
         <p className="font-semibold">Order total: ₹{placed.totalInr.toLocaleString("en-IN")}</p>
         {/^\d{4}-\d{2}-\d{2}$/.test(placed.estimatedDeliveryDate) && (
-          <p className="text-xs text-emerald-900">Estimated delivery: {new Date(placed.estimatedDeliveryDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} (10 days after order)</p>
+          <p className="text-xs text-emerald-900">Estimated delivery: {new Date(placed.estimatedDeliveryDate + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} (10 days after order)</p>
         )}
         {whatsapp ? (
           <a

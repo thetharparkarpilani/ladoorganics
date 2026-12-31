@@ -146,7 +146,7 @@ export default function StoreCatalogExperience({ products, locale: propLocale, c
           <div className="store-editorial-mark z-20" aria-hidden="true">
             <Image
               src="/images/lado-organics/Lado Organics Farm-Fresh Collection.webp"
-              alt="Lado Organics Pilani farm collection"
+              alt=""
               width={240}
               height={240}
               className="h-full w-full rounded-full object-cover"
@@ -159,6 +159,12 @@ export default function StoreCatalogExperience({ products, locale: propLocale, c
           <article><span className="store-origin-index">02 / CRAFT</span><h2>Traditional methods</h2><p>Discover product details, sourcing notes and preparation methods where they are recorded.</p></article>
           <article><span className="store-origin-index">03 / CLARITY</span><h2>Details before decisions</h2><p>Review the current pack, listed price and availability before contacting the team.</p></article>
         </section>
+
+        {catalogError && products.length > 0 && (
+          <div role="status" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm text-amber-950">
+            Showing cached collection details — live stock verification is temporarily unavailable. Please confirm availability with our team before ordering.
+          </div>
+        )}
 
         {products.length === 0 ? (
           <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-9 text-center sm:p-12">
@@ -192,7 +198,7 @@ export default function StoreCatalogExperience({ products, locale: propLocale, c
             </div>
 
             <div className="store-results-heading">
-              <p><strong>{filtered.length}</strong> {filtered.length === 1 && locale === "en" ? "product" : copy.count}</p>
+              <p aria-live="polite"><strong>{filtered.length}</strong> {filtered.length === 1 && locale === "en" ? "product" : copy.count}</p>
               {(query || category !== "all" || sort !== "featured") && <button type="button" onClick={() => { setQuery(""); setCategory("all"); setSort("featured"); }}>{copy.clear}</button>}
             </div>
 

@@ -163,7 +163,7 @@ async function loadOperationalSnapshot() {
       `SELECT agent_key
          FROM public.lado_agents
         WHERE enabled = TRUE AND runtime_ready = TRUE`
-    ).catch(() => ({ rows: [] })),
+    ).then((res) => ({ loaded: true, rows: res.rows })).catch(() => ({ loaded: false, rows: [] })),
   ]);
 
   const products: VerifiedProductFact[] = productsRes.rows.map((r) => ({
@@ -175,6 +175,7 @@ async function loadOperationalSnapshot() {
     description: String(r.description_en || ""),
   }));
 
+  const agentsLoaded = agentsRes.loaded;
   const enabledAgents = new Set(agentsRes.rows.map((r) => String(r.agent_key)));
   const existingBlogRefs = blogsRes.rows.map((r) => `${String(r.slug || "")} ${String(r.title || "")}`);
   const publishedText = blogsRes.rows
@@ -190,6 +191,7 @@ async function loadOperationalSnapshot() {
 
   return {
     products,
+    agentsLoaded,
     enabledAgents,
     existingBlogRefs,
     draftBlogs: blogsRes.rows.filter((r) => r.status === "draft").length,
@@ -235,7 +237,12 @@ export async function evolveDailyAgentSkills(options?: { force?: boolean; actorE
     activeKeywordsMissing: snap.activeKeywordsMissing,
     nextTopic,
   });
-  const blueprints = allBlueprints.filter((bp) => snap.enabledAgents.size === 0 || snap.enabledAgents.has(bp.agentKey));
+  const blueprints = snap.agentsLoaded
+    ? allBlueprints.filter((bp) => snap.enabledAgents.has(bp.agentKey))
+    : allBlueprints;
+  if (blueprints.length === 0) {
+    return { ok: true, skipped: true, dateKey, createdOrUpdated: 0, providerUsed: "no_enabled_agents" as const };
+  }
 
   const client = await db.getClient();
   let createdOrUpdated = 0;
@@ -388,7 +395,7 @@ export async function runDailySeoContentPipeline(options?: { force?: boolean; ac
   ]);
 
   const anyContentAgentEnabled =
-    snap.enabledAgents.size === 0 ||
+    !snap.agentsLoaded ||
     snap.enabledAgents.has("marketing-manager") ||
     snap.enabledAgents.has("seo-manager") ||
     snap.enabledAgents.has("social-media-manager");

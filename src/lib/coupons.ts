@@ -139,7 +139,7 @@ export async function validateCouponForCheckout(
   let discountInr = 0;
   if (row.reward_type === "fixed_inr") {
     discountInr = value;
-  } else {
+  } else if (row.reward_type === "percent" || (row.reward_type === "free_sample" && value > 0)) {
     discountInr = Math.round((subtotalInr * value) / 100);
   }
   discountInr = Math.max(0, Math.min(subtotalInr - 1, discountInr));

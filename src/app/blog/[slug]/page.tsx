@@ -9,6 +9,8 @@ import {
   normalizeToLadoRelativePath,
   sanitizeKeepLadoLinks,
 } from "@/lib/lado-internal-links";
+import { buildConnectCardImageUrl } from "@/lib/connect-card";
+import { SITE_URL } from "@/lib/seo-metadata";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -57,6 +59,12 @@ async function loadPost(slug: string): Promise<BlogPost | null> {
   }
 }
 
+function toIso(value: unknown): string | undefined {
+  if (!value) return undefined;
+  const dt = new Date(String(value));
+  return Number.isNaN(dt.getTime()) ? undefined : dt.toISOString();
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -67,14 +75,18 @@ export async function generateMetadata({
   if (!post) return { title: "Article not found | Lado Organics" };
   const title = post.seo_title || post.title;
   const description = post.seo_description || post.excerpt;
-  const url = `https://ladoorganics.in/blog/${post.slug}`;
-  const combined = `${title} ${description} ${post.content_md}`.toLowerCase();
-  const matchedKeywords = LADO_SEO_KEYWORDS.filter((kw) => combined.includes(kw.toLowerCase()));
-  const keywords = [...new Set(["Lado Organics", "Pilani", ...matchedKeywords])].slice(0, 14);
+  const url = `${SITE_URL}/blog/${post.slug}`;
+  const ogImage = buildConnectCardImageUrl({
+    title: post.title.slice(0, 68),
+    subtitle: (description || "From Lado Organics, Pilani, Rajasthan").slice(0, 110),
+    tag: "LADO ORGANICS BLOG",
+    path: `/blog/${post.slug}`,
+  });
+  const publishedIso = toIso(post.published_at) || toIso(post.updated_at);
+  const modifiedIso = toIso(post.updated_at);
   return {
     title,
     description,
-    keywords,
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" } },
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
@@ -82,16 +94,18 @@ export async function generateMetadata({
       description,
       url,
       siteName: "Lado Organics",
+      locale: "en_IN",
       type: "article",
-      publishedTime: post.published_at || post.updated_at,
-      modifiedTime: post.updated_at,
-      images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: title }],
+      ...(publishedIso ? { publishedTime: publishedIso } : {}),
+      ...(modifiedIso ? { modifiedTime: modifiedIso } : {}),
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
+      site: "@ladoorganics",
       title,
       description,
-      images: ["/connect-card.png?title=Lado+Organics"],
+      images: [ogImage],
     },
   };
 }
@@ -188,6 +202,22 @@ function renderSafeMarkdown(md: string) {
         </ul>
       );
     }
+    if (lines.every((l) => /^\d+\.\s+/.test(l))) {
+      return (
+        <ol key={idx} className="mt-4 list-decimal space-y-2 pl-6 text-base leading-relaxed text-[#2d3d31]">
+          {lines.map((line, li) => (
+            <li key={li}>{renderInlineSafe(line.replace(/^\d+\.\s+/, ""))}</li>
+          ))}
+        </ol>
+      );
+    }
+    if (lines.every((l) => /^>\s?/.test(l))) {
+      return (
+        <blockquote key={idx} className="mt-4 rounded-r-xl border-l-4 border-[#c9a66b] bg-[#fbf5e6]/70 px-4 py-3 text-base italic leading-relaxed text-[#24392c]">
+          {renderInlineSafe(lines.map((l) => l.replace(/^>\s?/, "")).join(" "))}
+        </blockquote>
+      );
+    }
     return (
       <p key={idx} className="mt-4 text-base leading-8 text-[#2d3d31]">
         {renderInlineSafe(block)}
@@ -210,11 +240,22 @@ export default async function BlogArticlePage({
     ? post.sources_json.filter((s) => s?.url && /^https?:\/\//i.test(s.url))
     : [];
 
-  const articleUrl = `https://ladoorganics.in/blog/${post.slug}`;
+  const articleUrl = `${SITE_URL}/blog/${post.slug}`;
+  const ogImageAbsolute = new URL(
+    buildConnectCardImageUrl({
+      title: post.title.slice(0, 68),
+      subtitle: (post.seo_description || post.excerpt || "From Lado Organics, Pilani").slice(0, 110),
+      tag: "LADO ORGANICS BLOG",
+      path: `/blog/${post.slug}`,
+    }),
+    SITE_URL
+  ).toString();
   const wordCount = post.content_md.trim().split(/\s+/).filter(Boolean).length;
   const readMins = Math.max(1, Math.round(wordCount / 200));
   const combinedLower = `${post.title} ${post.excerpt} ${post.content_md}`.toLowerCase();
   const matchedKeywords = LADO_SEO_KEYWORDS.filter((kw) => combinedLower.includes(kw.toLowerCase()));
+  const publishedIso = toIso(post.published_at) || toIso(post.updated_at);
+  const modifiedIso = toIso(post.updated_at);
   const jsonLd: Array<Record<string, unknown>> = [
     {
       "@context": "https://schema.org",
@@ -225,19 +266,19 @@ export default async function BlogArticlePage({
       inLanguage: "en-IN",
       wordCount,
       ...(matchedKeywords.length ? { keywords: matchedKeywords.join(", ") } : {}),
-      image: "https://ladoorganics.in/connect-card.png?title=Lado+Organics",
+      image: ogImageAbsolute,
       mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
-      author: { "@type": "Organization", name: post.author_name || "Lado Organics Farm" },
-      publisher: { "@id": "https://ladoorganics.in/#organization" },
-      datePublished: post.published_at || post.updated_at,
-      dateModified: post.updated_at,
+      author: { "@type": "Organization", name: post.author_name || "Lado Organics Farm", url: SITE_URL },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      datePublished: publishedIso,
+      dateModified: modifiedIso,
     },
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: "https://ladoorganics.in/" },
-        { "@type": "ListItem", position: 2, name: "Blog", item: "https://ladoorganics.in/blog" },
+        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
         { "@type": "ListItem", position: 3, name: post.title, item: articleUrl },
       ],
     },
@@ -267,6 +308,8 @@ export default async function BlogArticlePage({
           <Link href="/" className="hover:underline">Home</Link>
           <span aria-hidden="true">/</span>
           <Link href="/blog" className="hover:underline">Blog</Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-[#4f5c50] truncate max-w-[240px]" aria-current="page">{post.title}</span>
         </nav>
         <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight text-[#102a1b] sm:text-4xl">
           {post.title}
@@ -326,7 +369,7 @@ export default async function BlogArticlePage({
             Explore Lado Organics
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            {LADO_INTERNAL_DESTINATIONS.slice(0, 10).map((dest) => (
+            {LADO_INTERNAL_DESTINATIONS.filter((d) => d.href !== "/community").map((dest) => (
               <Link
                 key={dest.href}
                 href={dest.href}

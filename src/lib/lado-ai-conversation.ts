@@ -168,7 +168,7 @@ function continuationForTopic(topic: string, locale: LadoLocale): ConversationRe
           ? "गौ सेवा अनुभाग में आप जनरल गौ सेवा के लिए एक बार, मासिक या वार्षिक सहयोग का अनुरोध कर सकते हैं और अपनी इच्छा से राशि चुन सकते हैं। क्या आप थारपारकर गायों के बारे में और जानना चाहेंगे या फॉर्म पर जाना चाहेंगे?"
           : locale === "ma"
             ? "गौ सेवा में थां जनरल गौ सेवा खातर एक बार, महीनैवार या सालाना अरज भेज सको अर आपरी इच्छा सूं रकम लिख सको। काई थां ई फॉर्म पर जाणो चाहो हो?"
-            : "In Gau Seva (/#experiences), you can submit a General Gau Seva enquiry with one-time, monthly, or yearly options and an amount of your choice. Would you like to open the Gau Seva section or explore the Tharparkar herd in 3D?",
+            : "In Gau Seva (/experiences), you can submit a General Gau Seva enquiry with one-time, monthly, or yearly options and an amount of your choice. Would you like to open the Gau Seva section or explore the Tharparkar herd in 3D?",
       suggestedQuestions:
         locale === "hi"
           ? ["थारपारकर गायों के बारे में बताएं", "3D फार्म में गौशाला देखें", "पिलानी टीम से बात करें"]

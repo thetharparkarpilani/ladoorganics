@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LadoConnectCard from "@/components/LadoConnectCard";
+import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import { buildConnectCardImageUrl } from "@/lib/connect-card";
 
 const cardImage = buildConnectCardImageUrl({
@@ -13,7 +14,7 @@ const cardImage = buildConnectCardImageUrl({
 export const metadata: Metadata = {
   title: "Lado Organics Connect Card | Lado Love Pure",
   description:
-    "Share the official Lado Organics Connect Card through WhatsApp and other apps. Recipients can contact our team, find the Pilani farm, explore the interactive 3D tour, discover products and follow our official channels.",
+    "Share the official Lado Organics Connect Card on WhatsApp and social apps for farm directions, 3D tour, products, and official channels from Pilani, Rajasthan.",
   alternates: { canonical: "/connect" },
   openGraph: {
     type: "website",
@@ -35,6 +36,7 @@ export const metadata: Metadata = {
 export default function ConnectCardPage() {
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#06150e] px-4 py-7 text-[#f8f1df] sm:px-6 sm:py-10 lg:px-8">
+      <BreadcrumbJsonLd items={[{ name: "Home", path: "/" }, { name: "Connect Card", path: "/connect" }]} />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-12%,rgba(188,145,67,.16),transparent_42%),radial-gradient(ellipse_at_100%_85%,rgba(24,91,55,.2),transparent_36%)]" />
       <div className="relative mx-auto max-w-6xl">
         <nav className="mb-9 flex flex-wrap items-center justify-between gap-3">

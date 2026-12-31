@@ -1,31 +1,13 @@
 ﻿"use client";
 
 import React, { useEffect, useState } from "react";
+import { GAU_SEVA_FAQS as FAQS } from "@/lib/knowledge-faqs";
 
 interface TransparencyRow {
   category: string;
   entries_count: number;
   recorded_amount_inr: string | number;
 }
-
-const FAQS = [
-  {
-    q: "How is Lado Organics A2 Bilona Ghee made in Pilani?",
-    a: "The Lado website describes traditional curd culturing and Bilona churning from indigenous Tharparkar cow milk in Pilani, Rajasthan. Batch-specific details can be checked only when a current approved batch code is printed on the product label. If you need the code, please contact the farm team."
-  },
-  {
-    q: "How do 'Deep Work' Bhunga Stay bookings prevent double booking?",
-    a: "Stay requests check existing date ranges on the server before recording a pending request. The farm team must confirm availability and final details; submitting a request does not confirm a reservation."
-  },
-  {
-    q: "Are shipping, taxes, or automatic recurring charges already finalized?",
-    a: "Current product prices and available pack sizes are shown in the live store catalogue. Shipping charges and delivery timing are confirmed before dispatch. Repeat-delivery forms record interest only; no automatic payment or scheduled delivery is started."
-  },
-  {
-    q: "Which sponsorship profiles are shown in the transparency ledger?",
-    a: "Only sponsorship profiles and entries approved by the Lado team appear in the live ledger. New enquiries remain pending until reviewed, and no animal profile is presented as available unless the team has verified it."
-  }
-];
 
 export default function GauSevaTransparencySection() {
   const [rows, setRows] = useState<TransparencyRow[]>([]);
@@ -47,25 +29,8 @@ export default function GauSevaTransparencySection() {
     };
   }, []);
 
-  const orgJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Lado Organics",
-    url: "https://ladoorganics.in",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Pilani",
-      addressRegion: "Rajasthan",
-      addressCountry: "IN"
-    }
-  };
-
   return (
     <section id="transparency-faq" className="py-20 px-4 sm:px-6 lg:px-8 border-t border-[var(--border)]">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g, "\\u003c") }}
-      />
 
       <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-5 bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-8 shadow-sm">

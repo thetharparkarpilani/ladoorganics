@@ -2,12 +2,21 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
-import ManualCheckout from "@/components/ManualCheckout";
-type CompletedOrder = { orderNumber: string; method: "cash_on_delivery" | "manual_upi" | "razorpay"; total: number };
+import ManualCheckout, { type OrderSuccessMeta } from "@/components/ManualCheckout";
+import { GoogleCustomerReviewsOptIn } from "@/components/GoogleCustomerReviews";
+type CompletedOrder = { orderNumber: string; method: "cash_on_delivery" | "manual_upi" | "razorpay"; total: number; meta?: OrderSuccessMeta };
 export default function CheckoutPage() {
   const { items, cartTotal, updateQuantity, removeItem, clearCart } = useCart();
   const [completed, setCompleted] = useState<CompletedOrder | null>(null);
-  const finishOrder = (orderNumber: string, method: CompletedOrder["method"], total: number) => { setCompleted({ orderNumber, method, total }); clearCart(); };
+  const finishOrder = (orderNumber: string, method: CompletedOrder["method"], total: number, meta?: OrderSuccessMeta) => { setCompleted({ orderNumber, method, total, meta }); clearCart(); };
+  const whatsapp = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  const upiId = process.env.NEXT_PUBLIC_UPI_ID || "";
+  const upiLink = completed && upiId
+    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent("Lado Organics")}&am=${completed.total}&cu=INR&tn=${encodeURIComponent(completed.orderNumber)}`
+    : "";
+  const waHref = completed && whatsapp
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Namaste Lado Organics, I have placed order ${completed.orderNumber} for ₹${completed.total.toLocaleString("en-IN")}. Please confirm my order.`)}`
+    : "";
   return (
     <main className="checkout-page min-h-screen px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-6xl">
@@ -20,7 +29,7 @@ export default function CheckoutPage() {
           </div>
         </header>
         {completed ? (
-          <section className="lado-heritage-card checkout-confirmation"><span className="checkout-confirmation-mark">✓</span><p className="store-eyebrow">THANK YOU FOR CHOOSING LADO</p><h2 className="mt-3 font-serif text-3xl font-bold text-[#123320]">Your order is recorded</h2><p className="mt-3 text-sm text-[var(--muted)]">Order reference</p><strong className="mt-1 block font-mono text-lg text-[#123320]">{completed.orderNumber}</strong><p className="mt-3 font-semibold text-[#164028]">₹{completed.total.toLocaleString("en-IN")}</p><p className="mt-3 text-sm text-[var(--muted)]">{completed.method === "cash_on_delivery" ? "Cash on Delivery selected." : completed.method === "razorpay" ? "Online payment via Razorpay recorded. Our team will confirm dispatch shortly." : "Manual UPI selected. Payment will be verified by the Lado team."}</p><Link href="/dashboard/orders" className="lado-emerald-btn mt-6">View order history</Link><Link href="/store" className="ml-3 mt-6 inline-flex rounded-full border border-[#c9a66b]/55 px-6 py-3 text-sm font-bold text-[#123320]">Continue shopping</Link></section>
+          <section className="lado-heritage-card checkout-confirmation"><span className="checkout-confirmation-mark">✓</span><p className="store-eyebrow">THANK YOU FOR CHOOSING LADO</p><h2 className="mt-3 font-serif text-3xl font-bold text-[#123320]">Your order is recorded</h2>{completed.meta?.googleReviewsEligible && completed.meta.customerEmail && /^\d{4}-\d{2}-\d{2}$/.test(completed.meta.estimatedDeliveryDate) && (<div className="mx-auto mt-4 max-w-md"><GoogleCustomerReviewsOptIn orderId={completed.orderNumber} email={completed.meta.customerEmail} estimatedDeliveryDate={completed.meta.estimatedDeliveryDate} /></div>)}<p className="mt-3 text-sm text-[var(--muted)]">Order reference</p><strong className="mt-1 block font-mono text-lg text-[#123320]">{completed.orderNumber}</strong>{completed.meta && completed.meta.discountInr > 0 && completed.meta.couponCode && (<p className="mt-2 text-xs font-semibold text-emerald-800">Coupon {completed.meta.couponCode} saved ₹{completed.meta.discountInr.toLocaleString("en-IN")}.</p>)}<p className="mt-3 font-semibold text-[#164028]">₹{completed.total.toLocaleString("en-IN")}</p>{completed.meta && /^\d{4}-\d{2}-\d{2}$/.test(completed.meta.estimatedDeliveryDate) && (<p className="mt-1 text-xs text-[var(--muted)]">Estimated delivery: {new Date(completed.meta.estimatedDeliveryDate + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</p>)}<p className="mt-3 text-sm text-[var(--muted)]">{completed.method === "cash_on_delivery" ? "Cash on Delivery selected." : completed.method === "razorpay" ? "Online payment via Razorpay recorded. Our team will confirm dispatch shortly." : "Manual UPI selected. Payment will be verified by the Lado team."}</p><div className="mt-6 flex flex-wrap items-center justify-center gap-3">{completed.method === "manual_upi" && upiLink && (<a href={upiLink} className="inline-flex rounded-full bg-[#164028] px-6 py-3 text-sm font-bold text-white">Pay ₹{completed.total.toLocaleString("en-IN")} via UPI</a>)}{waHref && (<a href={waHref} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full bg-green-700 px-6 py-3 text-sm font-bold text-white">Confirm on WhatsApp</a>)}<Link href="/dashboard/orders" className="lado-emerald-btn">View order history</Link><Link href="/store" className="inline-flex rounded-full border border-[#c9a66b]/55 px-6 py-3 text-sm font-bold text-[#123320]">Continue shopping</Link></div></section>
         ) : items.length === 0 ? (
           <section className="lado-heritage-card checkout-empty"><span aria-hidden="true" className="text-5xl text-[#b88937]">◇</span><h2 className="mt-4 font-serif text-2xl font-bold text-[#123320]">Your bag is waiting</h2><p className="mt-2 text-sm text-[var(--muted)]">Add something from the Lado Organics collection to begin checkout.</p><Link href="/store" className="lado-emerald-btn mt-6">Explore the store</Link></section>
         ) : (

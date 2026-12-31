@@ -149,7 +149,6 @@ export default function InteractiveLivingFarm({
             className="lado-lp"
             style={{
               height: `${stalk.height}px`,
-              willChange: "transform",
             }}
           >
             <span className="lado-lp-stem" />

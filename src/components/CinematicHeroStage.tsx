@@ -37,6 +37,7 @@ interface GrassBlade {
 
 export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
   const [mounted, setMounted] = useState(false);
+  const [prefersReduced, setPrefersReduced] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const modeRef = useRef<HeroAtmosphere>(mode);
 
@@ -44,15 +45,20 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
     modeRef.current = mode;
   }, [mode]);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReduced(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReduced(event.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
-  // These helpers are SSR-safe; browser APIs are only used inside effects.
-  const reducedMotion = motionConfig.prefersReduced();
   const shouldAnimate = motionConfig.shouldAnimate({ essential: true });
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !mounted || reducedMotion || !shouldAnimate) return;
+    if (!canvas || !mounted || prefersReduced || !shouldAnimate) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -243,7 +249,7 @@ export default function CinematicHeroStage({ mode }: { mode: HeroAtmosphere }) {
       visibilityObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [mounted, reducedMotion, shouldAnimate]);
+  }, [mounted, prefersReduced, shouldAnimate]);
 
   return (
     <canvas

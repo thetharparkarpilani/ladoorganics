@@ -106,19 +106,25 @@ async function runDailyLearning(req: NextRequest) {
       actorEmail: "system:daily-ai-learning",
     }).catch((err) => {
       console.error("Daily skill evolution failed:", err);
-      return { ok: false, skipped: false, createdOrUpdated: 0, error: String(err) };
+      return { ok: false, skipped: false, createdOrUpdated: 0, error: "Skill evolution unavailable." };
     });
 
-    return NextResponse.json({
-      ok: true,
-      archivedMemories,
-      expiredCacheCleared,
-      proposalsCreated,
-      skillEvolution,
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        archivedMemories,
+        expiredCacheCleared,
+        proposalsCreated,
+        skillEvolution,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     console.error("Daily AI learning cron failed:", error);
-    return NextResponse.json({ error: "Daily AI learning job failed." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Daily AI learning job failed." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }
 

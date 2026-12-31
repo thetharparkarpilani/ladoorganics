@@ -1,13 +1,14 @@
 import { db } from "@/lib/db";
 import StoreCatalogExperience, { type StoreCatalogItem } from "@/components/StoreCatalogExperience";
 import { productImageFallback } from "@/lib/product-images";
-import { createPageMetadata } from "@/lib/seo-metadata";
+import { SITE_URL, createPageMetadata } from "@/lib/seo-metadata";
+import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 
 export const revalidate = 60;
 
 export const metadata = createPageMetadata({
   title: "Shop A2 Bilona Ghee & Farm Products | Lado Organics",
-  description: "Explore Lado Organics products from Pilani, Rajasthan, including traditional Tharparkar A2 Bilona Ghee, farm dhoop and vermicompost. Check current pack details and listed prices.",
+  description: "Shop A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad, and Bhunga stays direct from Lado Organics in Pilani, Rajasthan. Live prices and batch codes.",
   path: "/store",
 });
 
@@ -125,7 +126,7 @@ export default async function StoreCatalogPage() {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Lado Organics Store — Pilani, Rajasthan",
-    url: "https://ladoorganics.in/store",
+    url: `${SITE_URL}/store`,
     description:
       "Traditional Tharparkar A2 Bilona Ghee, Tharparkar Dhoop, Pure Kechua Khad, and Deep Work Bhunga Stays direct from Pilani, Rajasthan.",
     mainEntity: {
@@ -136,18 +137,20 @@ export default async function StoreCatalogPage() {
         item: {
           "@type": "Product",
           name: item.name,
-          url: `https://ladoorganics.in/store/${item.slug}`,
+          url: `${SITE_URL}/store/${item.slug}`,
           sku: item.sku,
           description: item.description,
+          ...(item.imageUrl ? { image: new URL(item.imageUrl, SITE_URL).toString() } : {}),
           brand: { "@type": "Brand", name: "Lado Organics" },
-          ...(item.priceInr > 0
+          ...(!catalogError && item.priceInr > 0
             ? {
                 offers: {
                   "@type": "Offer",
                   priceCurrency: "INR",
                   price: item.priceInr,
                   availability: "https://schema.org/InStock",
-                  url: `https://ladoorganics.in/store/${item.slug}`,
+                  seller: { "@id": `${SITE_URL}/#organization` },
+                  url: `${SITE_URL}/store/${item.slug}`,
                 },
               }
             : {}),
@@ -158,6 +161,12 @@ export default async function StoreCatalogPage() {
 
   return (
     <>
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Home", path: "/" },
+          { name: "Store", path: "/store" },
+        ]}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isExternalAnchor, stripExternalUrls } from "@/lib/community-sanitize";
@@ -543,10 +544,12 @@ export default function CommunityPage() {
                         <div className="flex items-center gap-3">
                           {post.isOfficialBrand ? (
                             <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-[#c9a66b]/70 bg-white shadow-sm">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
+                              <Image
                                 src="/images/lado-organics/Ladologo.png"
                                 alt="Lado Organics logo"
+                                width={40}
+                                height={40}
+                                sizes="40px"
                                 className="h-full w-full object-contain p-0.5"
                               />
                             </span>

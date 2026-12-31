@@ -129,9 +129,9 @@ function actionListFromKeys(keys: string[], locale: "en" | "hi" | "ma"): Array<{
     ghee: { label: labels.ghee, href: "/store/a2-bilona-ghee" },
     dhoop: { label: labels.dhoop, href: "/store/tharparkar-dhoop" },
     compost: { label: labels.compost, href: "/store/pure-kechua-khad" },
-    stay: { label: labels.stay, href: "/#experiences" },
-    experience: { label: labels.experience, href: "/#build-experience" },
-    gau: { label: labels.gau, href: "/#experiences" },
+    stay: { label: labels.stay, href: "/experiences" },
+    experience: { label: labels.experience, href: "/experiences" },
+    gau: { label: labels.gau, href: "/experiences" },
     account: { label: labels.account, href: "/dashboard" },
     policies: { label: labels.policies, href: "/policies" },
     support: { label: labels.support, href: "/login?next=/dashboard/support" },
@@ -257,8 +257,8 @@ Interactive 3D Farm Tour: /experience-3d (Rajasthani Pol main gate, guide, herd,
 Pilani farm Google Maps location: ${FARM_MAPS_URL}
 Our Story: /our-story
 Farm story and ecosystem: /knowledge
-Gau Seva and sponsorship information: /#experiences and /knowledge
-Farm stays and experiences: /#experiences and /#build-experience
+Gau Seva and sponsorship information: /experiences and /knowledge
+Farm stays and experiences: /experiences
 Essentials Club: /essentials-club (curated recurring schedule options)
 Journal, purity checklist and learning library: /knowledge
 Community and customer stories: /community
@@ -267,8 +267,8 @@ Contact and human support: /contact
 Batch traceability: /trace and /trace/<batch-code> (only claim information actually shown for that batch)
 Customer account and orders: /dashboard (private; customers must sign in)
 Policies: /policies, /policies/privacy, /policies/shipping, /policies/refunds, /policies/terms
-Store /store | Knowledge & purity /knowledge | Farm stays & Gau Seva /#experiences | Customer account and orders /dashboard | Policies /policies | Support /contact
-Bhunga stay request /#experiences | Build a farm experience /#build-experience
+Store /store | Knowledge & purity /knowledge | Farm stays & Gau Seva /experiences | Customer account and orders /dashboard | Policies /policies | Support /contact
+Bhunga stay request /experiences | Build a farm experience /experiences
 WhatsApp support +91 96361 00337
 Connect Card: /connect
 Official social profiles (read-only public destinations):

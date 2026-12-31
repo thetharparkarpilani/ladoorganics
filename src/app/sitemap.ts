@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
-export const revalidate = 3600;
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const configuredBase = process.env.NEXT_PUBLIC_SITE_URL || "https://ladoorganics.in";
@@ -45,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Include every active product page and published blog post without making a database outage break sitemap generation.
   try {
     const result = await db.query(
-      "SELECT slug, created_at AS updated_at FROM products WHERE is_active = TRUE AND slug IS NOT NULL ORDER BY slug ASC LIMIT 500"
+      "SELECT slug, updated_at FROM products WHERE is_active = TRUE AND slug IS NOT NULL ORDER BY slug ASC LIMIT 500"
     );
     for (const row of result.rows) {
       const slug = typeof row.slug === "string" ? row.slug.trim() : "";

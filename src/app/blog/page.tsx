@@ -1,40 +1,18 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import { SITE_URL, createPageMetadata } from "@/lib/seo-metadata";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Blog & Farm Journal | Lado Organics Pilani",
-  description:
-    "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, rural eco-stays, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
-  keywords: [
-    "Lado Organics blog",
-    "A2 Bilona ghee guide",
-    "Tharparkar cow Pilani",
-    "Pilani farm stay",
-    "Rajasthan organic farm journal",
-    "natural vermicompost India",
-    "zero charcoal dhoop",
-  ],
+  ...createPageMetadata({
+    title: "Blog & Farm Journal | Lado Organics Pilani",
+    description:
+      "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, rural eco-stays, and practical articles from Lado Organics in Pilani, Rajasthan.",
+    path: "/blog",
+  }),
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" } },
-  alternates: { canonical: "/blog" },
-  openGraph: {
-    title: "Blog & Farm Journal | Lado Organics Pilani",
-    description:
-      "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
-    url: "https://ladoorganics.in/blog",
-    siteName: "Lado Organics",
-    type: "website",
-    images: [{ url: "/connect-card.png?title=Lado+Organics", width: 1200, height: 630, alt: "Lado Organics Blog" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Blog & Farm Journal | Lado Organics Pilani",
-    description:
-      "Farm journals, A2 Bilona ghee guides, Tharparkar heritage stories, and research-backed articles from Lado Organics in Pilani, Rajasthan.",
-    images: ["/connect-card.png?title=Lado+Organics"],
-  },
 };
 
 type BlogSummary = {
@@ -53,7 +31,7 @@ function readTimeLabel(content: string): string {
   return `${mins} min read`;
 }
 
-async function loadPublishedPosts(): Promise<BlogSummary[]> {
+async function loadPublishedPosts(): Promise<{ posts: BlogSummary[]; dbError: boolean }> {
   try {
     const r = await db.query(
       `SELECT id::text, slug, title, excerpt, content_md, published_at, author_name
@@ -62,14 +40,15 @@ async function loadPublishedPosts(): Promise<BlogSummary[]> {
         ORDER BY published_at DESC NULLS LAST, created_at DESC
         LIMIT 30`
     );
-    return r.rows as BlogSummary[];
-  } catch {
-    return [];
+    return { posts: r.rows as BlogSummary[], dbError: false };
+  } catch (err) {
+    console.error("Failed to load published blog posts:", err);
+    return { posts: [], dbError: true };
   }
 }
 
 export default async function BlogIndexPage() {
-  const posts = await loadPublishedPosts();
+  const { posts, dbError } = await loadPublishedPosts();
   const blogJsonLd = [
     {
       "@context": "https://schema.org",
@@ -77,23 +56,26 @@ export default async function BlogIndexPage() {
       name: "Lado Organics Blog & Farm Journal",
       description:
         "A2 Bilona ghee guides, Tharparkar heritage stories, and rural living essays from Pilani, Rajasthan.",
-      url: "https://ladoorganics.in/blog",
+      url: `${SITE_URL}/blog`,
       inLanguage: "en-IN",
-      publisher: { "@id": "https://ladoorganics.in/#organization" },
+      publisher: { "@id": `${SITE_URL}/#organization` },
       blogPost: posts.map((post) => ({
         "@type": "BlogPosting",
         headline: post.title,
         description: post.excerpt,
-        url: `https://ladoorganics.in/blog/${post.slug}`,
-        ...(post.published_at ? { datePublished: post.published_at } : {}),
+        url: `${SITE_URL}/blog/${post.slug}`,
+        author: { "@type": "Organization", name: post.author_name || "Lado Organics Farm" },
+        ...(post.published_at && !Number.isNaN(new Date(post.published_at).getTime())
+          ? { datePublished: new Date(post.published_at).toISOString() }
+          : {}),
       })),
     },
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: "https://ladoorganics.in/" },
-        { "@type": "ListItem", position: 2, name: "Blog", item: "https://ladoorganics.in/blog" },
+        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
       ],
     },
   ];
@@ -130,10 +112,13 @@ export default async function BlogIndexPage() {
 
         {posts.length === 0 ? (
           <section className="rounded-3xl border border-[#d8b45c]/35 bg-[#fffdf7] p-10 text-center text-[#102a1b] shadow-sm">
-            <h2 className="font-serif text-2xl font-medium">Read our Pilani farm guides</h2>
+            <h2 className="font-serif text-2xl font-medium">
+              {dbError ? "Blog temporarily unavailable" : "Read our Pilani farm guides"}
+            </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#4f5c50]">
-              New blog articles are published regularly. While you are here, explore our handcrafted
-              Bilona ghee, dhoop, and farm care collection.
+              {dbError
+                ? "We couldn't reach our article archive right now. Please refresh in a moment or browse our farm products and Knowledge Hub."
+                : "New blog articles are published regularly. While you are here, explore our handcrafted Bilona ghee, dhoop, and farm care collection."}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link href="/store" className="lado-cine-btn-forest">

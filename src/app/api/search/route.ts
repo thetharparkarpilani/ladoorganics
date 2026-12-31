@@ -77,8 +77,8 @@ export async function GET(req: NextRequest) {
     const pages = pagesResult.rows.map((row) => ({
       title: String(row.title || "Lado Organics guide"),
       excerpt: cleanExcerpt(row.body),
-      // Public editorial content is collected in the learning library.
-      href: "/library",
+      // Public editorial content is collected in the Knowledge Hub.
+      href: "/knowledge",
       key: String(row.content_key || row.title || "guide"),
     }));
 

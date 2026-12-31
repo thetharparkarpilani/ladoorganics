@@ -413,9 +413,9 @@ export default function CommunityShopShowcase({ locale }: { locale: LocaleCode }
                   <span className="inline-block rounded-full border border-[#d8b45c]/55 bg-[#fbf4e1] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#7a5213]">
                     {active.productTag[locale] || active.productTag.en}
                   </span>
-                  <h4 className="mt-3 font-serif text-2xl font-medium text-[#102a1b]">
+                  <h3 className="mt-3 font-serif text-2xl font-medium text-[#102a1b]">
                     {active.productName[locale] || active.productName.en}
-                  </h4>
+                  </h3>
                   <p className="mt-2 text-sm leading-relaxed text-[#4f5c50]">
                     {active.productNote[locale] || active.productNote.en}
                   </p>

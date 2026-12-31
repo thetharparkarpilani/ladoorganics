@@ -38,7 +38,9 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
   });
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionMq.matches) return;
+    let reduced = false;
 
     const isMobile = window.innerWidth < 768;
     const activeCount = isMobile ? 3 : FLYER_SEEDS.length;
@@ -108,15 +110,26 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
 
     const onVisibility = () => {
       visible = document.visibilityState !== "hidden";
-      if (visible && !rafId) rafId = window.requestAnimationFrame(tick);
+      if (!reduced && visible && !rafId) rafId = window.requestAnimationFrame(tick);
     };
 
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reduced = event.matches;
+      if (reduced && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!reduced && visible && !rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    motionMq.addEventListener("change", onMotionChange);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      motionMq.removeEventListener("change", onMotionChange);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onPointerMove);
     };

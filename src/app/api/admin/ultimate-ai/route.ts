@@ -60,7 +60,7 @@ async function captureLiveBusinessSnapshot() {
     db.query(`SELECT COUNT(*)::int AS variants, COUNT(*) FILTER (WHERE v.stock_qty<=0)::int AS out_of_stock, COUNT(*) FILTER (WHERE v.stock_qty BETWEEN 1 AND 5)::int AS low_stock, COALESCE(SUM(v.stock_qty),0)::int AS total_units FROM public.product_variants v JOIN public.products p ON p.id=v.product_id WHERE p.is_active=TRUE`),
     db.query(`SELECT (SELECT COUNT(*)::int FROM public.farm_cattle) AS cattle, (SELECT COALESCE(SUM(yield_litres),0)::numeric FROM public.farm_milk_logs WHERE log_date>=CURRENT_DATE-INTERVAL '7 days') AS milk_7d_litres, (SELECT COUNT(*)::int FROM public.bilona_batches) AS bilona_batches`).catch(() => ({ rows: [{ cattle: 0, milk_7d_litres: 0, bilona_batches: 0 }] })),
     db.query(`SELECT (SELECT COUNT(*)::int FROM public.blog_posts WHERE status='published') AS blogs_published, (SELECT COUNT(*)::int FROM public.blog_posts WHERE status='draft') AS blogs_draft, (SELECT COUNT(*)::int FROM public.social_drafts WHERE status='draft') AS social_drafts`).catch(() => ({ rows: [{ blogs_published: 0, blogs_draft: 0, social_drafts: 0 }] })),
-    db.query(`SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending_bookings FROM public.bhunga_bookings`).catch(() => ({ rows: [{ pending_bookings: 0 }] })),
+    db.query(`SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending_bookings FROM public.bookings`).catch(() => ({ rows: [{ pending_bookings: 0 }] })),
     db.query(`SELECT COUNT(*) FILTER (WHERE status IN ('open','in_progress','waiting_customer'))::int AS open_tickets FROM public.support_tickets`).catch(() => ({ rows: [{ open_tickets: 0 }] })),
     db.query(`SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending_posts FROM public.community_posts`).catch(() => ({ rows: [{ pending_posts: 0 }] })),
   ]);
@@ -489,15 +489,30 @@ export async function POST(req: NextRequest) {
   if (action === "cancel_goal") {
     const missionId = clean(body?.missionId, 40);
     if (!UUID_RE.test(missionId)) return NextResponse.json({ error: "Invalid goal ID." }, { status: 400, headers });
-    await db.query(
-      "UPDATE public.central_ai_missions SET status = 'cancelled', updated_at = NOW() WHERE id = $1::uuid AND owner_email = $2",
-      [missionId, actor.email]
-    );
-    await db.query(
-      "UPDATE public.central_ai_mission_steps SET status = 'cancelled', updated_at = NOW() WHERE mission_id = $1::uuid AND status IN ('planned','queued','needs_approval')",
-      [missionId]
-    );
-    return NextResponse.json({ ok: true }, { headers });
+    const client = await db.getClient();
+    try {
+      await client.query("BEGIN");
+      const missionRes = await client.query(
+        "UPDATE public.central_ai_missions SET status = 'cancelled', updated_at = NOW() WHERE id = $1::uuid AND owner_email = $2 AND status NOT IN ('completed', 'failed', 'cancelled') RETURNING id::text",
+        [missionId, actor.email]
+      );
+      if (!missionRes.rowCount) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Active goal not found or already finished." }, { status: 409, headers });
+      }
+      await client.query(
+        "UPDATE public.central_ai_mission_steps SET status = 'cancelled', updated_at = NOW() WHERE mission_id = $1::uuid AND status IN ('planned','queued','needs_approval')",
+        [missionId]
+      );
+      await client.query("COMMIT");
+      return NextResponse.json({ ok: true }, { headers });
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      console.error("Ultimate AI cancel_goal failed:", err);
+      return NextResponse.json({ error: "Unable to cancel this goal." }, { status: 500, headers });
+    } finally {
+      client.release();
+    }
   }
 
   if (action === "run_worker_now") {

@@ -3,7 +3,7 @@
 import EmailMagicLinkForm from "./EmailMagicLinkForm";
 import { PKCE_VERIFIER_KEY, POST_AUTH_REDIRECT_KEY, sanitizeNextPath } from "@/lib/auth-redirect";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -20,6 +20,15 @@ function base64UrlEncode(bytes: Uint8Array) {
 export default function AuthModal({ isOpen, onClose, inline = false }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!isOpen || inline) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [isOpen, inline, onClose]);
 
   if (!isOpen) return null;
 
@@ -66,7 +75,12 @@ export default function AuthModal({ isOpen, onClose, inline = false }: AuthModal
           : "fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       }
     >
-      <div className="relative w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl sm:p-8">
+      <div
+        role={inline ? undefined : "dialog"}
+        aria-modal={inline ? undefined : "true"}
+        aria-labelledby="lado-auth-title"
+        className="relative w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl sm:p-8"
+      >
         <button onClick={onClose} className="absolute right-4 top-4 text-xs font-bold uppercase tracking-widest opacity-60 transition hover:opacity-100" aria-label="Close sign-in">{inline ? "Home ↗" : "Close"}</button>
 
         <div className="mb-7 text-center">
@@ -75,7 +89,7 @@ export default function AuthModal({ isOpen, onClose, inline = false }: AuthModal
               <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75" />
             </svg>
           </div>
-          <h2 className="mb-2 text-2xl font-serif font-bold text-[#123320]">My Lado Journey</h2>
+          <h2 id="lado-auth-title" className="mb-2 text-2xl font-serif font-bold text-[#123320]">My Lado Journey</h2>
           <p className="text-xs opacity-80">Sign in securely to access your Pilani customer account.</p>
         </div>
 

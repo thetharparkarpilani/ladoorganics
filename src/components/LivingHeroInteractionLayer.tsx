@@ -49,7 +49,9 @@ export default function LivingHeroInteractionLayer({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionMq.matches) return;
+    let reduced = false;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -87,7 +89,7 @@ export default function LivingHeroInteractionLayer({
     let targetPy = 0;
 
     const ensureLoop = () => {
-      if (visible && inView && !rafId) {
+      if (!reduced && visible && inView && !rafId) {
         lastTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
@@ -237,6 +239,17 @@ export default function LivingHeroInteractionLayer({
       { threshold: 0.02 }
     );
 
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reduced = event.matches;
+      if (reduced && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+        ctx.clearRect(0, 0, width, height);
+      } else if (!reduced && visible && inView) {
+        ensureLoop();
+      }
+    };
+    motionMq.addEventListener("change", onMotionChange);
     const ro = new ResizeObserver(resize);
     resize();
     ro.observe(canvas);
@@ -249,6 +262,7 @@ export default function LivingHeroInteractionLayer({
     return () => {
       burstTriggerRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
+      motionMq.removeEventListener("change", onMotionChange);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);

@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
         [event.event, gatewayOrderId]
       );
       await db.query(
-        "UPDATE orders SET payment_status = 'failed' WHERE id IN (SELECT order_id FROM payments WHERE provider = 'razorpay' AND provider_order_id = $1) AND payment_status <> 'paid'",
+        "UPDATE orders SET payment_status = 'failed' WHERE id IN (SELECT order_id FROM payments WHERE provider = 'razorpay' AND provider_order_id = $1) AND payment_status NOT IN ('paid', 'partially_refunded', 'refunded')",
         [gatewayOrderId]
       );
     }

@@ -39,8 +39,9 @@ export async function POST(req: NextRequest) {
     if (validateCustomerName(guestName) || validateEmail(guestEmail) || !phoneDigits) {
       return NextResponse.json({ error: "Enter a valid full name, email address and 10-digit Indian mobile number." }, { status: 400 });
     }
-        if (!validDate(checkIn) || !validDate(checkOut) || checkOut <= checkIn) {
-      return NextResponse.json({ error: "Choose valid check-in and check-out dates." }, { status: 400 });
+    const todayIst = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+    if (!validDate(checkIn) || !validDate(checkOut) || checkIn < todayIst || checkOut <= checkIn) {
+      return NextResponse.json({ error: "Choose valid future check-in and check-out dates." }, { status: 400 });
     }
     if (!Number.isInteger(guestsCount) || guestsCount < 1 || guestsCount > 4) {
       return NextResponse.json({ error: "Guest count must be between 1 and 4." }, { status: 400 });

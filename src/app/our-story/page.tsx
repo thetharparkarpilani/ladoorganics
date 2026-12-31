@@ -3,10 +3,11 @@ import Link from "next/link";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import ShareButton from "@/components/ShareButton";
 import FarmShortsSection from "@/components/FarmShortsSection";
+import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 
 export const metadata: Metadata = {
-  title: "Our Story | Lado Organics",
-  description: "Discover Lado Organics, a farm-rooted brand from Pilani, Rajasthan, bringing traditional products and transparent product information together.",
+  title: "Our Story — Tharparkar Farm Heritage in Pilani | Lado Organics",
+  description: "Meet Lado Organics in Pilani, Rajasthan: indigenous Tharparkar cattle care, traditional wooden Bilona ghee craft, and transparent batch records.",
   alternates: { canonical: "/our-story" },
   openGraph: {
     title: "Our Story | Lado Organics",
@@ -44,6 +45,7 @@ const principles = [
 export default function OurStoryPage() {
   return (
     <main className="lado-story-page min-h-screen px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <BreadcrumbJsonLd items={[{ name: "Home", path: "/" }, { name: "Our Story", path: "/our-story" }]} />
       <section className="mx-auto max-w-5xl">
         <div className="lado-heritage-hero px-6 py-12 sm:px-12 sm:py-16">
           <div className="relative z-10">

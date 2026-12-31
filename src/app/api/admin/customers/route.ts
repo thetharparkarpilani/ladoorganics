@@ -14,9 +14,10 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Number.parseInt(req.nextUrl.searchParams.get("page") || "1", 10) || 1);
   const pageSize = Math.max(5, Math.min(50, Number.parseInt(req.nextUrl.searchParams.get("pageSize") || "25", 10) || 25));
   const search = (req.nextUrl.searchParams.get("search") || "").trim().slice(0, 120);
+  const escapedSearch = search.replace(/[\\%_]/g, "\\$&");
   const values: (string | number)[] = [];
-  const where = search ? "WHERE u.role = 'customer' AND (u.email ILIKE $1 OR u.full_name ILIKE $1 OR u.id::text ILIKE $1)" : "WHERE u.role = 'customer'";
-  if (search) values.push(`%${search}%`);
+  const where = search ? "WHERE u.role = 'customer' AND (u.email ILIKE $1 ESCAPE '\\' OR u.full_name ILIKE $1 ESCAPE '\\' OR u.id::text ILIKE $1 ESCAPE '\\')" : "WHERE u.role = 'customer'";
+  if (search) values.push(`%${escapedSearch}%`);
   try {
     const count = await db.query(`SELECT COUNT(*)::int AS total FROM users u ${where}`, values);
     const rows = await db.query(

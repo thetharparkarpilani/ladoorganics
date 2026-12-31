@@ -41,10 +41,11 @@ export const LADO_INTERNAL_DESTINATIONS: LadoDestination[] = [
   { href: "/knowledge", label: "Knowledge Hub", shortLabel: "Knowledge", category: "page", phrases: ["Knowledge Hub", "Bilona process guide"] },
   { href: "/our-story", label: "Our Story", shortLabel: "Our Story", category: "page", phrases: ["Tharparkar heritage", "our story", "Pilani farm"] },
   { href: "/blog", label: "Farm Blog", shortLabel: "Blog", category: "page", phrases: ["farm journal", "Lado blog"] },
-  { href: "/community", label: "Community Circle", shortLabel: "Community", category: "page", phrases: ["Lado Community", "member circle"] },
   { href: "/trace", label: "Batch Traceability", shortLabel: "Trace", category: "page", phrases: ["batch traceability", "QR batch check"] },
   { href: "/contact", label: "Contact Us", shortLabel: "Contact", category: "page", phrases: ["contact us", "visit Pilani"] },
   { href: "/corporate", label: "Corporate Gifting", shortLabel: "Corporate", category: "page", phrases: ["corporate gifting", "festive hampers"] },
+  { href: "/essentials-club", label: "Essentials Club", shortLabel: "Essentials Club", category: "page", phrases: ["Essentials Club", "repeat delivery"] },
+  { href: "/community", label: "Community Circle", shortLabel: "Community", category: "page", phrases: ["Lado Community", "member circle"] },
 ];
 
 export const LADO_SEO_KEYWORDS: string[] = [

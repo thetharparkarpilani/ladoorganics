@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Cinematic3DExperience from "@/components/Cinematic3DExperience";
+import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import { buildConnectCardImageUrl } from "@/lib/connect-card";
 
 const cardImage = buildConnectCardImageUrl({
@@ -11,7 +12,7 @@ const cardImage = buildConnectCardImageUrl({
 
 export const metadata: Metadata = {
   title: "Explore Lado Organics in 3D | Lado Love Pure",
-  description: "Take an interactive 3D tour of our Pilani farm and explore the Lado Organics collection.",
+  description: "Take an interactive 3D tour of Lado Organics in Pilani, Rajasthan — explore Tharparkar cattle, Bilona ghee heritage, Bhunga mud-houses, and live farm products.",
   alternates: { canonical: "/experience-3d" },
   openGraph: {
     type: "website",
@@ -29,5 +30,10 @@ export const metadata: Metadata = {
 };
 
 export default function Experience3DPage() {
-  return <Cinematic3DExperience />;
+  return (
+    <>
+      <BreadcrumbJsonLd items={[{ name: "Home", path: "/" }, { name: "3D Farm Tour", path: "/experience-3d" }]} />
+      <Cinematic3DExperience />
+    </>
+  );
 }

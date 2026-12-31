@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { TRUST_PROCESS_FAQS as FAQS } from "@/lib/knowledge-faqs";
 
 const STEPS = [
   { number: "01", title: "Boiling", detail: "Milk is heated as the first stage of the documented traditional process." },
@@ -8,33 +9,6 @@ const STEPS = [
   { number: "03", title: "Wooden churning", detail: "Curd is churned using the traditional wooden Bilona." },
   { number: "04", title: "Separating", detail: "The butter is separated from the buttermilk." },
   { number: "05", title: "Slow heating", detail: "The butter is gently heated to prepare ghee." }
-];
-
-const FAQS = [
-  {
-    q: "How is Lado Organics Bilona Ghee prepared?",
-    a: "The process described by Lado Organics is milk heating, curdling, wooden Bilona churning, butter separation and slow heating. Batch-specific details should be checked against the product label and published batch record."
-  },
-  {
-    q: "Why can Bilona ghee have a grainy texture?",
-    a: "Ghee can develop a granular texture as it cools. Texture can vary with preparation and storage conditions; it is not, by itself, a laboratory test of purity."
-  },
-  {
-    q: "Where does Lado Organics come from?",
-    a: "Lado Organics is rooted in Pilani, Rajasthan. The website describes its farm and product ecosystem in the Pilani area."
-  },
-  {
-    q: "Can I see a laboratory report for my product?",
-    a: "A report is shown only when an approved report file has been attached to the relevant batch record. If no report link appears, a report has not been published for that batch on the website."
-  },
-  {
-    q: "Is ghee suitable for someone with lactose sensitivity?",
-    a: "Individual tolerance varies. The website cannot determine whether a product is suitable for your medical needs. Please consult a qualified healthcare professional and review the product information before use."
-  },
-  {
-    q: "How quickly will my order arrive?",
-    a: "Delivery availability and timing depend on the destination and current dispatch arrangements. Contact the Lado Organics team to confirm before placing an order."
-  }
 ];
 
 export default function TrustAndProcessSection({ whatsappNumber }: { whatsappNumber: string }) {

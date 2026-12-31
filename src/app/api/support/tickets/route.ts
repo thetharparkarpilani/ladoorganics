@@ -52,8 +52,9 @@ export async function GET(req: NextRequest) {
   const values: (string | number)[] = [];
   const clauses: string[] = [];
   if (search) {
-    values.push(`%${search}%`);
-    clauses.push(`(customer_name ILIKE $1 OR customer_email ILIKE $1 OR subject ILIKE $1 OR id::text ILIKE $1)`);
+    const escapedSearch = search.replace(/[\\%_]/g, "\\$&");
+    values.push(`%${escapedSearch}%`);
+    clauses.push(`(customer_name ILIKE $1 ESCAPE '\\' OR customer_email ILIKE $1 ESCAPE '\\' OR subject ILIKE $1 ESCAPE '\\' OR id::text ILIKE $1 ESCAPE '\\')`);
   }
   if (status && status !== "all") { values.push(status); clauses.push(`status = $${values.length}`); }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
