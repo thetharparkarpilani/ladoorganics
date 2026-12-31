@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { LocaleCode } from "@/types/domain";
 
 const STALK_COUNT = 44;
@@ -12,7 +12,13 @@ export default function InteractiveLivingFarm({
 }) {
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const stalkRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const bendRafRef = useRef<number>(0);
+  const pendingClientXRef = useRef<number | null>(null);
   const [burstPos, setBurstPos] = useState<{ x: number; y: number; key: number } | null>(null);
+
+  useEffect(() => () => {
+    if (bendRafRef.current) window.cancelAnimationFrame(bendRafRef.current);
+  }, []);
 
   const stalks = useMemo(
     () =>
@@ -48,11 +54,25 @@ export default function InteractiveLivingFarm({
     }
   };
 
+  const scheduleBend = (clientX: number | null) => {
+    pendingClientXRef.current = clientX;
+    if (bendRafRef.current) return;
+    bendRafRef.current = window.requestAnimationFrame(() => {
+      bendRafRef.current = 0;
+      const cx = pendingClientXRef.current;
+      if (cx === null) {
+        applyBend(null);
+        return;
+      }
+      const rect = fieldRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const norm = Math.max(0, Math.min(1, (cx - rect.left) / Math.max(1, rect.width)));
+      applyBend(norm);
+    });
+  };
+
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const rect = fieldRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const norm = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
-    applyBend(norm);
+    scheduleBend(event.clientX);
   };
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -71,7 +91,8 @@ export default function InteractiveLivingFarm({
       aria-label="Interactive Pilani farm field illustration"
       ref={fieldRef}
       onPointerMove={handlePointerMove}
-      onPointerLeave={() => applyBend(null)}
+      onPointerLeave={() => scheduleBend(null)}
+      onPointerCancel={() => scheduleBend(null)}
       onClick={handleClick}
     >
       <div className="lado-lf-prompt">{promptText}</div>

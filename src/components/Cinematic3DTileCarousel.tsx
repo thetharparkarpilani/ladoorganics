@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
@@ -262,6 +262,12 @@ export default function Cinematic3DTileCarousel({
   const [activeIndex, setActiveIndex] = useState(1);
   const prefersReducedMotion = useReducedMotion();
   const dragStartX = useRef<number | null>(null);
+  const tiltRafRef = useRef<number>(0);
+  const pendingTiltRef = useRef<{ el: HTMLDivElement; clientX: number; clientY: number } | null>(null);
+
+  useEffect(() => () => {
+    if (tiltRafRef.current) window.cancelAnimationFrame(tiltRafRef.current);
+  }, []);
 
   const tiles = useMemo(() => {
     const base = CURATED_BASE_TILES[locale] || CURATED_BASE_TILES.en;
@@ -299,9 +305,13 @@ export default function Cinematic3DTileCarousel({
     if (dragStartX.current === null) return;
     const dx = event.clientX - dragStartX.current;
     dragStartX.current = null;
-    if (Math.abs(dx) > 42) {
+    if (Math.abs(dx) > 36) {
       step(dx < 0 ? 1 : -1);
     }
+  };
+
+  const handlePointerCancel = () => {
+    dragStartX.current = null;
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -350,6 +360,7 @@ export default function Cinematic3DTileCarousel({
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
       >
         <div className="lado-cine-tile-row">
           {tiles.map((tile, idx) => {
@@ -383,15 +394,26 @@ export default function Cinematic3DTileCarousel({
                 }}
                 onPointerMove={(e) => {
                   if (prefersReducedMotion) return;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const px = (e.clientX - r.left) / Math.max(1, r.width);
-                  const py = (e.clientY - r.top) / Math.max(1, r.height);
-                  e.currentTarget.style.setProperty("--rx", `${((0.5 - py) * 10).toFixed(2)}deg`);
-                  e.currentTarget.style.setProperty("--ry", `${((px - 0.5) * 12).toFixed(2)}deg`);
-                  e.currentTarget.style.setProperty("--gx", `${Math.round(px * 100)}%`);
-                  e.currentTarget.style.setProperty("--gy", `${Math.round(py * 100)}%`);
+                  if (e.pointerType === "touch") return;
+                  pendingTiltRef.current = { el: e.currentTarget, clientX: e.clientX, clientY: e.clientY };
+                  if (tiltRafRef.current) return;
+                  tiltRafRef.current = window.requestAnimationFrame(() => {
+                    tiltRafRef.current = 0;
+                    const pending = pendingTiltRef.current;
+                    if (!pending) return;
+                    const r = pending.el.getBoundingClientRect();
+                    const px = (pending.clientX - r.left) / Math.max(1, r.width);
+                    const py = (pending.clientY - r.top) / Math.max(1, r.height);
+                    pending.el.style.setProperty("--rx", `${((0.5 - py) * 10).toFixed(2)}deg`);
+                    pending.el.style.setProperty("--ry", `${((px - 0.5) * 12).toFixed(2)}deg`);
+                    pending.el.style.setProperty("--gx", `${Math.round(px * 100)}%`);
+                    pending.el.style.setProperty("--gy", `${Math.round(py * 100)}%`);
+                  });
                 }}
                 onPointerLeave={(e) => {
+                  if (pendingTiltRef.current?.el === e.currentTarget) {
+                    pendingTiltRef.current = null;
+                  }
                   e.currentTarget.style.setProperty("--rx", "0deg");
                   e.currentTarget.style.setProperty("--ry", "0deg");
                   e.currentTarget.style.setProperty("--gx", "50%");

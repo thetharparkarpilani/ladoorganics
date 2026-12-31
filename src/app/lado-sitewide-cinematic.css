@@ -190,6 +190,12 @@ body {
 }
 
 @media (max-width: 760px) {
+  .lado-atmo-beam,
+  .lado-atmo-mote {
+    animation: none !important;
+    will-change: auto !important;
+  }
+
   .lado-atmo-botanical {
     width: 150px;
     opacity: 0.72;
@@ -545,6 +551,16 @@ body {
   contain-intrinsic-size: auto 640px;
 }
 
+.lado-lf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.lado-cine-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
 @keyframes ladoHeroBreath {
   0%, 100% { transform: scale(1.035); }
   50% { transform: scale(1.055); }
@@ -584,7 +600,7 @@ body {
 }
 
 @media (max-width: 767px) {
-  .lado-flyer:nth-child(n+4) {
+  .lado-flyer:nth-child(n+3) {
     display: none;
   }
 }
@@ -624,7 +640,7 @@ body {
   background: radial-gradient(circle at 35% 35%, #fff5cc, var(--flyer-color, #f1d38a) 68%, #9e7424);
   box-shadow: 0 2px 6px rgba(16, 42, 27, 0.22);
   transform-origin: center right;
-  animation: ladoWingFlap 0.08s linear infinite alternate;
+  animation: ladoWingFlap 0.16s ease-in-out infinite alternate;
 }
 
 .lado-wing.is-left {
@@ -640,13 +656,13 @@ body {
 }
 
 @keyframes ladoWingFlap {
-  from { transform: rotateY(0deg) rotate(-14deg); }
-  to { transform: rotateY(68deg) rotate(-22deg); }
+  from { transform: scaleX(1) rotate(-14deg); }
+  to { transform: scaleX(0.35) rotate(-22deg); }
 }
 
 @keyframes ladoWingFlapRight {
-  from { transform: rotateY(0deg) rotate(14deg); }
-  to { transform: rotateY(-68deg) rotate(22deg); }
+  from { transform: scaleX(1) rotate(14deg); }
+  to { transform: scaleX(0.35) rotate(22deg); }
 }
 
 .lado-firefly-core {
@@ -763,9 +779,8 @@ body {
     padding: 8px 6px;
     border-radius: 22px;
     border: 1px solid rgba(212, 173, 85, 0.45);
-    background: rgba(11, 41, 25, 0.94);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+    background: rgba(11, 41, 25, 0.97);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
   }
 
   .lado-mobile-dock a {

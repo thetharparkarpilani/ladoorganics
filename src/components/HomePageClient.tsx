@@ -75,12 +75,12 @@ export default function HomePage({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
+  useEffect(() => () => {
+    if (parallaxRafRef.current) window.cancelAnimationFrame(parallaxRafRef.current);
+  }, []);
+
   useEffect(() => {
-    if (initialProducts.length > 0) {
-      return () => {
-        if (parallaxRafRef.current) window.cancelAnimationFrame(parallaxRafRef.current);
-      };
-    }
+    if (initialProducts.length > 0) return;
     const controller = new AbortController();
     fetch("/api/catalog", { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Catalogue unavailable"))))
@@ -95,7 +95,6 @@ export default function HomePage({
       });
     return () => {
       controller.abort();
-      if (parallaxRafRef.current) window.cancelAnimationFrame(parallaxRafRef.current);
     };
   }, [initialProducts.length]);
 
@@ -157,9 +156,21 @@ export default function HomePage({
       parallaxRafRef.current = 0;
       const backdrop = heroBackdropRef.current;
       if (!backdrop) return;
+      backdrop.style.transition = "none";
       const { x, y } = parallaxTargetRef.current;
       backdrop.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1.05)`;
     });
+  };
+
+  const handleHeroPointerLeave = () => {
+    if (parallaxRafRef.current) {
+      window.cancelAnimationFrame(parallaxRafRef.current);
+      parallaxRafRef.current = 0;
+    }
+    if (heroBackdropRef.current) {
+      heroBackdropRef.current.style.transition = "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)";
+      heroBackdropRef.current.style.transform = "translate3d(0px, 0px, 0) scale(1.05)";
+    }
   };
 
   return (
@@ -335,6 +346,7 @@ export default function HomePage({
           className={`lado-cine-hero ${heroMode === "night" ? "is-night" : "is-morning"}`}
           aria-labelledby="lado-cine-hero-title"
           onPointerMove={handleHeroPointerMove}
+          onPointerLeave={handleHeroPointerLeave}
         >
           <div ref={heroBackdropRef} className="lado-cine-hero-backdrop" aria-hidden="true">
             <Image

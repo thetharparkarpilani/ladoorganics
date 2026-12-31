@@ -39,11 +39,13 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
 
   useEffect(() => {
     const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (motionMq.matches) return;
-    let reduced = false;
+    let reduced = motionMq.matches;
 
-    const isMobile = window.innerWidth < 768;
-    const activeCount = isMobile ? 3 : FLYER_SEEDS.length;
+    let isMobile = window.innerWidth < 768;
+    let activeCount = isMobile ? 2 : FLYER_SEEDS.length;
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+    let nearHero = window.scrollY < vh * 1.4;
     const offsets = FLYER_SEEDS.map(() => ({ rx: 0, ry: 0, prevX: 0, prevY: 0 }));
     let rafId = 0;
     let visible = document.visibilityState !== "hidden";
@@ -51,14 +53,45 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
     const frameInterval = 1000 / 30;
     const startAt = performance.now();
 
+    const shouldRun = () => !reduced && visible && (!isMobile || nearHero);
+
+    const ensureLoop = () => {
+      if (shouldRun() && !rafId) {
+        lastFrameAt = 0;
+        rafId = window.requestAnimationFrame(tick);
+      } else if (!shouldRun() && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const onResize = () => {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      isMobile = vw < 768;
+      activeCount = isMobile ? 2 : FLYER_SEEDS.length;
+      nearHero = window.scrollY < vh * 1.4;
+      ensureLoop();
+    };
+
+    const onScroll = () => {
+      if (!isMobile) return;
+      const nextNear = window.scrollY < vh * 1.4;
+      if (nextNear !== nearHero) {
+        nearHero = nextNear;
+        ensureLoop();
+      }
+    };
+
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       pointerRef.current.x = e.clientX;
       pointerRef.current.y = e.clientY;
       pointerRef.current.active = true;
     };
 
     const tick = (now: number) => {
-      if (!visible) {
+      if (!shouldRun()) {
         rafId = 0;
         return;
       }
@@ -68,8 +101,6 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
       }
       lastFrameAt = now;
       const t = (now - startAt) / 1000;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
       const ptr = pointerRef.current;
 
       for (let i = 0; i < activeCount; i++) {
@@ -100,7 +131,7 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
         const vy = fy - st.prevY;
         st.prevX = fx;
         st.prevY = fy;
-        const angle = Math.abs(vx) + Math.abs(vy) > 0.05 ? Math.max(-28, Math.min(28, (vx * 6))) : 0;
+        const angle = Math.abs(vx) + Math.abs(vy) > 0.05 ? Math.max(-28, Math.min(28, vx * 6)) : 0;
 
         el.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) scale(${seed.scale}) rotate(${angle.toFixed(1)}deg)`;
       }
@@ -110,27 +141,26 @@ export default function AmbientFarmFlyers({ mode }: { mode: HeroAtmosphere }) {
 
     const onVisibility = () => {
       visible = document.visibilityState !== "hidden";
-      if (!reduced && visible && !rafId) rafId = window.requestAnimationFrame(tick);
+      ensureLoop();
     };
 
     const onMotionChange = (event: MediaQueryListEvent) => {
       reduced = event.matches;
-      if (reduced && rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      } else if (!reduced && visible && !rafId) {
-        rafId = window.requestAnimationFrame(tick);
-      }
+      ensureLoop();
     };
     motionMq.addEventListener("change", onMotionChange);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    rafId = window.requestAnimationFrame(tick);
+    ensureLoop();
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       motionMq.removeEventListener("change", onMotionChange);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointerMove);
     };
   }, []);
