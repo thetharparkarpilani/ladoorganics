@@ -1,54 +1,7 @@
 import Link from "next/link";
-
-const QUICK_ANSWERS = [
-  {
-    q: "How is Lado Organics A2 Bilona Ghee prepared in Pilani?",
-    a: "Fresh indigenous Tharparkar cow milk is gently boiled, set into whole curd, hand-churned with a traditional wooden Bilona to separate cultured makkhan (butter), and slow-simmered over low flame into aromatic golden ghee without industrial centrifugal shortcuts. Check your jar's batch code on /trace when published.",
-    href: "/store/a2-bilona-ghee",
-    cta: "Shop A2 Bilona Ghee",
-    secondaryHref: "/trace",
-    secondaryCta: "Verify Batch QR",
-  },
-  {
-    q: "What makes Tharparkar Dhoop distinct from synthetic incense?",
-    a: "Tharparkar Dhoop connects Lado's zero-waste Pilani gaushala with daily puja and calm indoor spaces, crafted around indigenous cow dung and natural farm traditions. Burn only in a heat-resistant holder on a stable surface with good ventilation, and follow the printed pack label.",
-    href: "/store/tharparkar-dhoop",
-    cta: "Shop Tharparkar Dhoop",
-    secondaryHref: "/trace",
-    secondaryCta: "Verify Batch QR",
-  },
-  {
-    q: "How does Pure Kechua Khad support soil and home gardens?",
-    a: "Kechua Khad is organic vermicompost processed with earthworms from farm biomass and biogas slurry inside Lado's circular Pilani ecosystem. Follow the packaging guidance and adjust application quantities to your specific plant, pot size, and soil type.",
-    href: "/store/pure-kechua-khad",
-    cta: "Shop Pure Kechua Khad",
-    secondaryHref: "/trace",
-    secondaryCta: "Verify Batch QR",
-  },
-  {
-    q: "What is included in a Deep Work Bhunga stay at Pilani?",
-    a: "A Bhunga is a circular mud-and-lime cottage inspired by desert architecture that stays naturally cool by day and quiet under Rajasthan stars. Listed base rate is ₹4,000 per night; meals, dates, and custom farm workshops are confirmed directly by the host team.",
-    href: "/experiences",
-    cta: "Plan a Farm Stay",
-    secondaryHref: "/contact",
-    secondaryCta: "Ask Host Team",
-  },
-];
+import { PILANI_QUICK_ANSWERS as QUICK_ANSWERS } from "@/lib/knowledge-faqs";
 
 export default function PilaniQuickAnswers() {
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: QUICK_ANSWERS.map((item) => ({
-      "@type": "Question",
-      name: item.q,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.a,
-      },
-    })),
-  };
-
   return (
     <section
       id="quick-answers"
@@ -87,11 +40,6 @@ export default function PilaniQuickAnswers() {
           </article>
         ))}
       </div>
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }}
-      />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { createPageMetadata } from "@/lib/seo-metadata";
 import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
-import { GAU_SEVA_FAQS, TRUST_PROCESS_FAQS } from "@/lib/knowledge-faqs";
+import { GAU_SEVA_FAQS, PILANI_QUICK_ANSWERS, TRUST_PROCESS_FAQS } from "@/lib/knowledge-faqs";
 
 export const metadata = createPageMetadata({
   title: "Farm Knowledge, Tharparkar Cattle & Bilona Craft | Lado Organics",
@@ -12,7 +12,7 @@ export default function KnowledgeLayout({ children }: { children: React.ReactNod
   const combinedFaqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: [...TRUST_PROCESS_FAQS, ...GAU_SEVA_FAQS].map((item) => ({
+    mainEntity: [...TRUST_PROCESS_FAQS, ...GAU_SEVA_FAQS, ...PILANI_QUICK_ANSWERS].map((item) => ({
       "@type": "Question",
       name: item.q,
       acceptedAnswer: { "@type": "Answer", text: item.a },
