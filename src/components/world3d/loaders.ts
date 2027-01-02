@@ -66,7 +66,7 @@ export function createEstateAssetLoader(renderer: THREE.WebGLRenderer): EstateAs
   return {
     loadModelManifest: async () => {
       try {
-        const res = await fetch("/models/lado-farm/manifest.json", { cache: "force-cache" });
+        const res = await fetch("/models/lado-farm/manifest.json", { cache: "no-cache" });
         if (!res.ok) return { version: 1, models: {} };
         const json = (await res.json()) as Partial<EstateModelManifest>;
         const models: Partial<Record<EstateAssetSlot, string>> = {};
@@ -85,7 +85,7 @@ export function createEstateAssetLoader(renderer: THREE.WebGLRenderer): EstateAs
 
     loadEnvManifest: async () => {
       try {
-        const res = await fetch("/env/manifest.json", { cache: "force-cache" });
+        const res = await fetch("/env/manifest.json", { cache: "no-cache" });
         if (!res.ok) return { version: 1, hdri: {} };
         const json = (await res.json()) as Partial<EstateEnvManifest>;
         const hdri: Partial<Record<FarmAtmosphere, string>> = {};

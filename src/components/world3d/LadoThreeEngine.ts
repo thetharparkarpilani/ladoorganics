@@ -45,7 +45,7 @@ import {
   buildContactShadow,
   buildCowRig,
   buildGuideRig,
-  buildNeemTree,
+  buildPeacockRig,
   buildProceduralEnvMap,
   buildProductShowcase,
   createTerrainMesh,
@@ -54,6 +54,7 @@ import {
   type GuideRig,
   type SmokePuff,
 } from "./lado-three-builders";
+import { buildNeemGrove } from "./tree-builder";
 import {
   buildFarmCropFields,
   buildHerbClustersInstanced,
@@ -96,7 +97,23 @@ export function mountLadoThreeWorld(
   scene.environment = envTex;
   const assetLoader = createEstateAssetLoader(renderer);
   const loadedHdrEnvs: Partial<Record<FarmAtmosphere, THREE.Texture>> = {};
+  let envManifestUrls: Partial<Record<FarmAtmosphere, string>> = {};
   const loadedModelSlots = new Set<EstateAssetSlot>();
+  const ensureHdrEnvLoaded = async (mode: FarmAtmosphere) => {
+    if (loadedHdrEnvs[mode] || !envManifestUrls[mode] || disposed) return;
+    const hdrUrl = envManifestUrls[mode]!;
+    try {
+      const tex = await assetLoader.loadHdrEnv(hdrUrl);
+      if (disposed) return;
+      loadedHdrEnvs[mode] = tex;
+      if (currentAtmosphere === mode) {
+        scene.environment = tex;
+        schedule();
+      }
+    } catch (err) {
+      console.warn(`Optional HDRI (${mode}) skipped:`, err);
+    }
+  };
 
   const camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.15, 160);
   const initCam = ACTIVITY_CAMERAS.overview;
@@ -321,7 +338,7 @@ export function mountLadoThreeWorld(
   pebbles.instanceMatrix.needsUpdate = true;
   scene.add(pebbles);
 
-  // Neem trees framing the Pilani estate
+  // Recursive 3-level branching Neem grove with instanced compound pinnate leaf canopies
   const treeCoords: Array<[number, number, number]> = [
     [-9.4, -4.5, 1.38],
     [-8.2, 2.2, 1.08],
@@ -334,12 +351,8 @@ export function mountLadoThreeWorld(
     [-11.8, 0.8, 1.42],
     [11.4, -0.6, 1.35],
   ];
-  const trees: THREE.Group[] = [];
-  for (const [tx, tz, ts] of treeCoords) {
-    const t = buildNeemTree(mats, tx, tz, ts);
-    trees.push(t);
-    scene.add(t);
-  }
+  const neemGrove = buildNeemGrove(mats, treeCoords, quality);
+  scene.add(neemGrove.group);
 
   // -------------------------------------------------------------------------
   // ZONE 0: GRAND RAJASTHANI MAIN GATE ("LADO ORGANICS HERITAGE POL")
@@ -773,30 +786,8 @@ export function mountLadoThreeWorld(
   const bhunga = buildRealisticBhunga(mats, bx, bz);
   scene.add(bhunga.group);
 
-  // Peacock ("Mor") perched cleanly in the sunny courtyard between Bhunga and herd
-  const peacockGroup = new THREE.Group();
-  const px = -2.85, pz = -0.95, py = terrainHeight(px, pz);
-  peacockGroup.position.set(px, py, pz);
-  const pBody = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), mats.peacockBlue);
-  pBody.scale.set(1.2, 0.9, 0.9);
-  pBody.position.y = 0.38;
-  const pNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.34, 10), mats.peacockBlue);
-  pNeck.position.set(0.14, 0.56, 0);
-  pNeck.rotation.z = -0.3;
-  const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), mats.peacockBlue);
-  pHead.position.set(0.23, 0.74, 0);
-  const pBeak = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.09, 6), mats.brass);
-  pBeak.rotation.z = -Math.PI / 2;
-  pBeak.position.set(0.32, 0.73, 0);
-  peacockGroup.add(pBody, pNeck, pHead, pBeak);
-  for (let i = -3; i <= 3; i++) {
-    const feather = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.022, 0.56, 8), mats.peacockEmerald);
-    feather.position.set(-0.34, 0.49 - Math.abs(i) * 0.045, i * 0.095);
-    feather.rotation.z = 1.25 - Math.abs(i) * 0.08;
-    const eyeSpot = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), mats.brass);
-    eyeSpot.position.set(-0.56, 0.58 - Math.abs(i) * 0.05, i * 0.125);
-    peacockGroup.add(feather, eyeSpot);
-  }
+  // Grounded Peacock ("Mor") perched cleanly in the sunny courtyard between Bhunga and herd
+  const peacockGroup = buildPeacockRig(mats, -2.85, -0.95);
   scene.add(peacockGroup);
 
   // Evening Terracotta Diyas
@@ -1002,6 +993,13 @@ export function mountLadoThreeWorld(
       cMat.uniforms.uFogDensity.value = p.fogDensity;
     }
 
+    for (const lMat of neemGrove.leafMaterials) {
+      lMat.uniforms.uSunColor.value.set(p.sunColor);
+      lMat.uniforms.uFogColor.value.set(p.fogColor);
+      lMat.uniforms.uAmbient.value = p.ambientGrass;
+      lMat.uniforms.uFogDensity.value = p.fogDensity;
+    }
+
     syncBhungaGlow();
 
     waterMat.uniforms.uSunDir.value.set(...p.sunDir).normalize();
@@ -1018,6 +1016,7 @@ export function mountLadoThreeWorld(
 
     for (const pl of lanternLights) pl.intensity = p.lanternIntensity;
     if (loadedHdrEnvs[mode]) scene.environment = loadedHdrEnvs[mode]!;
+    else void ensureHdrEnvLoaded(mode);
     if (bloomPass) bloomPass.strength = mode === "night" ? 0.26 : mode === "golden" ? 0.22 : 0.16;
     schedule();
   };
@@ -1131,6 +1130,9 @@ export function mountLadoThreeWorld(
   };
   const onContextRestored = () => {
     callbacks.onContextStatus?.("restored");
+    for (const k of Object.keys(loadedHdrEnvs) as FarmAtmosphere[]) {
+      delete loadedHdrEnvs[k];
+    }
     envTex.dispose();
     envTex = buildProceduralEnvMap(renderer);
     scene.environment = envTex;
@@ -1239,15 +1241,11 @@ export function mountLadoThreeWorld(
     skyMat.uniforms.uTime.value = t;
     grassMat.uniforms.uTime.value = t;
     for (const cMat of cropFields.cropMaterials) cMat.uniforms.uTime.value = t;
+    for (const lMat of neemGrove.leafMaterials) lMat.uniforms.uTime.value = t;
     waterMat.uniforms.uTime.value = t;
     flagMat.uniforms.uTime.value = t;
     pollenMat.uniforms.uTime.value = t;
     smokeMat.uniforms.uTime.value = t;
-
-    // Subtle tree wind sway
-    for (let i = 0; i < trees.length; i++) {
-      trees[i].rotation.z = Math.sin(t * 0.72 + i * 1.1) * 0.016;
-    }
 
     // Swinging gate brass bell
     bellPivot.rotation.z =
@@ -1303,9 +1301,26 @@ export function mountLadoThreeWorld(
     guide.root.rotation.y = guide.yaw;
     guide.leftLeg.rotation.x = stride;
     guide.rightLeg.rotation.x = -stride;
-    guide.rightArm.rotation.x = walking ? -stride * 0.65 : 0.08;
-    guide.leftArm.rotation.z = walking ? 0.08 : -2.28 + Math.sin(t * 4.2) * 0.28;
-    guide.leftArm.rotation.x = walking ? stride * 0.65 : -0.32;
+    guide.rightArm.rotation.x = walking ? -stride * 0.65 : -0.06;
+    guide.rightElbow.rotation.x = walking ? -0.18 : -0.22;
+    guide.leftArm.rotation.z = walking ? -0.06 : -1.55;
+    guide.leftArm.rotation.x = walking ? stride * 0.65 : -0.26;
+    guide.leftElbow.rotation.z = walking ? 0.05 : -0.68 + Math.sin(t * 4.8) * 0.34;
+    guide.leftElbow.rotation.x = walking ? -0.15 : -0.2;
+
+    // Subtle Kaka Ji head turn + natural eyelid blinking every ~3-5s
+    guide.headGroup.rotation.y = walking ? 0 : Math.sin(t * 0.55) * 0.16;
+    guide.headGroup.rotation.x = walking ? 0.04 : Math.sin(t * 0.38) * 0.045;
+    if (guide.nextBlinkAt < 0) guide.nextBlinkAt = t + 3.2;
+    if (t >= guide.nextBlinkAt) {
+      guide.blinkStart = t;
+      guide.nextBlinkAt = t + 3.0 + ((t * 1.37) % 2.1);
+    }
+    const bp = (t - guide.blinkStart) / 0.16;
+    const blinkAmt = bp >= 0 && bp <= 1 ? Math.sin(bp * Math.PI) : 0;
+    const lidRot = -0.52 + blinkAmt * 1.8;
+    guide.eyelids[0].rotation.x = lidRot;
+    guide.eyelids[1].rotation.x = lidRot;
 
     // Evening diya flames flicker
     const showDiyas = currentAtmosphere === "night" || currentAtmosphere === "golden" || diyasForceOn;
@@ -1398,21 +1413,9 @@ export function mountLadoThreeWorld(
     ]);
     if (disposed) return;
 
-    for (const mode of ["morning", "golden", "night"] as const) {
-      const hdrUrl = envManifest.hdri[mode];
-      if (!hdrUrl) continue;
-      try {
-        const tex = await assetLoader.loadHdrEnv(hdrUrl);
-        if (disposed) return;
-        loadedHdrEnvs[mode] = tex;
-        if (currentAtmosphere === mode) {
-          scene.environment = tex;
-          schedule();
-        }
-      } catch (err) {
-        console.warn(`Optional HDRI (${mode}) skipped:`, err);
-      }
-    }
+    envManifestUrls = envManifest.hdri;
+    // Lazy-load only the active atmosphere HDRI (golden/night load on demand!)
+    void ensureHdrEnvLoaded(currentAtmosphere);
 
     // Load optional real sculpted/scanned hero .glb assets if registered in manifest.json
     const slotEntries = Object.entries(modelManifest.models) as Array<[EstateAssetSlot, string | undefined]>;
@@ -1434,6 +1437,13 @@ export function mountLadoThreeWorld(
           scene.add(glb);
         } else if (slot === "gate") {
           glb.position.set(0, gateY, 6.2);
+          scene.add(glb);
+        } else if (slot === "guide") {
+          guide.root.visible = false;
+          glb.position.set(guide.x, terrainHeight(guide.x, guide.z), guide.z);
+          scene.add(glb);
+        } else if (slot === "cow" || slot === "calf") {
+          glb.position.set(hx, hy, hz);
           scene.add(glb);
         }
         schedule();
@@ -1529,10 +1539,12 @@ export function mountLadoThreeWorld(
       disposeComposer();
       scene.remove(bhunga.group);
       scene.remove(cropFields.group);
+      scene.remove(neemGrove.group);
       scene.remove(herbClusters.group);
       scene.remove(saffronBlooms.group);
       bhunga.dispose();
       cropFields.dispose();
+      neemGrove.dispose();
       herbClusters.dispose();
       saffronBlooms.dispose();
       const ownedMats = new Set<THREE.Material>(

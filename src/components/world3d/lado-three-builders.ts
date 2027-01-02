@@ -1,6 +1,21 @@
 import * as THREE from "three";
 import type { MaterialLibrary } from "./materials";
-import { GUIDE_SPOTS, clamp, pathCenterX, terrainHeight, type FarmAtmosphere, type LadoProductKind } from "./types";
+import {
+  GUIDE_SPOTS,
+  clamp,
+  pathCenterX,
+  terrainHeight,
+  type FarmAtmosphere,
+  type LadoProductKind,
+} from "./types";
+import {
+  buildDetailedGuideRig,
+  buildTaperedCurve,
+  type DetailedGuideRig,
+} from "./guide-builder";
+
+export type GuideRig = DetailedGuideRig;
+export { buildDetailedGuideRig as buildGuideRig };
 
 export interface AtmospherePreset {
   sunDir: [number, number, number];
@@ -99,20 +114,6 @@ export interface CowRig {
   phase: number;
   baseY: number;
   baseScale: number;
-}
-
-export interface GuideRig {
-  root: THREE.Group;
-  leftLeg: THREE.Group;
-  rightLeg: THREE.Group;
-  leftArm: THREE.Group;
-  rightArm: THREE.Group;
-  x: number;
-  z: number;
-  yaw: number;
-  goalX: number;
-  goalZ: number;
-  goalYaw: number;
 }
 
 export interface SmokePuff {
@@ -279,59 +280,7 @@ export function buildProductShowcase(kind: LadoProductKind, mats: MaterialLibrar
   return group;
 }
 
-/** Loft a smooth tapered tube along a 3D curve (curved lyre horns, swishing tail, neem branches). */
-function createTaperedCurveGeo(
-  curve: THREE.CatmullRomCurve3,
-  tubularSegments: number,
-  radialSegments: number,
-  radiusStart: number,
-  radiusEnd: number
-): THREE.BufferGeometry {
-  const frames = curve.computeFrenetFrames(tubularSegments, false);
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  const p = new THREE.Vector3();
-  const n = new THREE.Vector3();
-
-  for (let i = 0; i <= tubularSegments; i++) {
-    const t = i / tubularSegments;
-    curve.getPointAt(t, p);
-    const r = radiusStart + (radiusEnd - radiusStart) * Math.pow(t, 0.85);
-    const N = frames.normals[i];
-    const B = frames.binormals[i];
-    for (let j = 0; j <= radialSegments; j++) {
-      const v = (j / radialSegments) * Math.PI * 2;
-      const cos = Math.cos(v);
-      const sin = Math.sin(v);
-      n.set(
-        cos * N.x + sin * B.x,
-        cos * N.y + sin * B.y,
-        cos * N.z + sin * B.z
-      ).normalize();
-      positions.push(p.x + r * n.x, p.y + r * n.y, p.z + r * n.z);
-      normals.push(n.x, n.y, n.z);
-      uvs.push(j / radialSegments, t);
-    }
-  }
-  const stride = radialSegments + 1;
-  for (let i = 0; i < tubularSegments; i++) {
-    for (let j = 0; j < radialSegments; j++) {
-      const a = i * stride + j;
-      const b = (i + 1) * stride + j;
-      const c = (i + 1) * stride + (j + 1);
-      const d = i * stride + (j + 1);
-      indices.push(a, d, b, b, d, c);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  return geo;
-}
+const createTaperedCurveGeo = buildTaperedCurve;
 
 export function buildCowRig(mats: MaterialLibrary, scale: number, phase: number): CowRig {
   const isCalf = scale < 0.8;
@@ -514,12 +463,19 @@ export function buildCowRig(mats: MaterialLibrary, scale: number, phase: number)
   earR.position.set(0.06 * scale, 0.04 * scale, 0.23 * scale);
   earR.rotation.set(-0.72, 0.18, 0.14);
 
-  // Wet clearcoat eyes seated cleanly at outer brow socket
+  // Wet clearcoat eyes framed by upper brow lash arcs oriented in XY plane facing ±Z
   const eyeGeo = new THREE.SphereGeometry(0.036 * scale, 12, 8);
   const eyeL = new THREE.Mesh(eyeGeo, mats.cowEye);
   eyeL.position.set(0.24 * scale, 0.09 * scale, -0.19 * scale);
   const eyeR = new THREE.Mesh(eyeGeo, mats.cowEye);
   eyeR.position.set(0.24 * scale, 0.09 * scale, 0.19 * scale);
+  const lashGeo = new THREE.TorusGeometry(0.034 * scale, 0.008 * scale, 6, 12, Math.PI);
+  for (const side of [-1, 1]) {
+    const lash = new THREE.Mesh(lashGeo, mats.cowHoof);
+    lash.position.set(0.24 * scale, 0.092 * scale, side * 0.214 * scale);
+    lash.rotation.set(0, 0, -0.14);
+    headPivot.add(lash);
+  }
 
   // Curved lyre-shaped Tharparkar horns using tapered TubeGeometry (short buds on calf)
   const hScale = isCalf ? 0.35 : 1.0;
@@ -563,89 +519,107 @@ export function buildCowRig(mats: MaterialLibrary, scale: number, phase: number)
   return { root, torsoMesh, headPivot, tailPivot, ears: [earL, earR], phase, baseY: 0, baseScale: scale };
 }
 
-export function buildGuideRig(mats: MaterialLibrary): GuideRig {
-  const root = new THREE.Group();
+/** Grounded Rajasthani Peacock ("Mor") with slender legs/toes, white cheek, crest & layered ocelli tail fan. */
+export function buildPeacockRig(mats: MaterialLibrary, x: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const y = terrainHeight(x, z);
+  g.position.set(x, y, z);
 
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.36, 14), mats.kurta);
-  skirt.position.y = 0.7;
-  skirt.castShadow = true;
-  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.48, 14), mats.kurta);
-  chest.position.y = 1.1;
-  chest.castShadow = true;
-  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 14), mats.sashRed);
-  sash.position.y = 0.88;
-  const goldBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.208, 0.208, 0.03, 14), mats.brass);
-  goldBelt.position.y = 0.88;
-  const shawl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.44, 0.36), mats.sashRed);
-  shawl.position.set(0.11, 1.15, 0.02);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 12), mats.skin);
-  head.position.y = 1.56;
-  head.castShadow = true;
-  const moustache = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 8), mats.cowHoof);
-  moustache.rotation.z = Math.PI / 2;
-  moustache.position.set(0, 1.49, 0.135);
-  const safa = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.16, 16), mats.safaSaffron);
-  safa.position.set(0, 1.71, -0.01);
-  safa.castShadow = true;
-  const patti = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.038, 16), mats.brass);
-  patti.position.set(0, 1.72, -0.01);
-  const kalgi = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mats.brass);
-  kalgi.scale.set(0.75, 1.35, 0.5);
-  kalgi.position.set(0.09, 1.84, 0.04);
-  const turra = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.4, 0.04), mats.safaSaffron);
-  turra.position.set(-0.06, 1.44, -0.18);
+  g.add(buildContactShadow(mats.contactShadowTex, 0.42, 0.36, 0.45));
 
-  const makeLeg = (xOff: number) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(xOff, 0.56, 0);
-    const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.52, 10), mats.kurta);
-    calf.position.y = -0.26;
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.2), mats.terracotta);
-    shoe.position.set(0, -0.53, 0.05);
-    pivot.add(calf, shoe);
-    return pivot;
-  };
-  const makeArm = (xOff: number, withStaff: boolean) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(xOff, 1.24, 0);
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.046, 0.34, 10), mats.kurta);
-    sleeve.position.y = -0.17;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mats.skin);
-    hand.position.y = -0.36;
-    pivot.add(sleeve, hand);
-    if (withStaff) {
-      const lathi = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 1.12, 8), mats.teakWood);
-      lathi.position.set(0, -0.32, 0.08);
-      lathi.castShadow = true;
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), mats.brass);
-      tip.position.set(0, 0.24, 0.08);
-      pivot.add(lathi, tip);
+  // Slender grounded golden-tan legs + splayed toes resting flush at y=0
+  for (const side of [-1, 1]) {
+    const lz = side * 0.068;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.01, 0.32, 6), mats.cowHorn);
+    leg.position.set(0.0, 0.16, lz);
+    leg.castShadow = true;
+    g.add(leg);
+    for (const toeAng of [-0.45, 0, 0.45]) {
+      const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.085, 5), mats.cowHorn);
+      toe.rotation.z = Math.PI / 2;
+      toe.rotation.y = toeAng;
+      toe.position.set(0.032 * Math.cos(toeAng), 0.008, lz + 0.032 * Math.sin(toeAng));
+      g.add(toe);
     }
-    return pivot;
-  };
+  }
 
-  const leftLeg = makeLeg(-0.085);
-  const rightLeg = makeLeg(0.085);
-  const leftArm = makeArm(-0.24, false);
-  const rightArm = makeArm(0.24, true);
+  // Sculpted metallic-blue breast, wings & curving slender neck
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 12), mats.peacockBlue);
+  body.scale.set(1.26, 0.92, 0.88);
+  body.position.set(0, 0.36, 0);
+  body.castShadow = true;
 
-  root.add(skirt, chest, sash, goldBelt, shawl, head, moustache, safa, patti, kalgi, turra, leftLeg, rightLeg, leftArm, rightArm);
+  const wingGeo = new THREE.SphereGeometry(0.13, 12, 10);
+  wingGeo.scale(1.15, 0.72, 0.28);
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(wingGeo, mats.cowHorn);
+    wing.position.set(-0.02, 0.39, side * 0.118);
+    wing.rotation.y = side * -0.14;
+    g.add(wing);
+  }
 
-  const spot = GUIDE_SPOTS.overview;
-  root.position.set(spot.x, terrainHeight(spot.x, spot.z), spot.z);
-  return {
-    root,
-    leftLeg,
-    rightLeg,
-    leftArm,
-    rightArm,
-    x: spot.x,
-    z: spot.z,
-    yaw: spot.faceYaw,
-    goalX: spot.x,
-    goalZ: spot.z,
-    goalYaw: spot.faceYaw,
-  };
+  const neckCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.09, 0.42, 0),
+    new THREE.Vector3(0.16, 0.54, 0),
+    new THREE.Vector3(0.21, 0.67, 0),
+    new THREE.Vector3(0.24, 0.74, 0),
+  ]);
+  const neck = new THREE.Mesh(buildTaperedCurve(neckCurve, 10, 8, 0.068, 0.034), mats.peacockBlue);
+  neck.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), mats.peacockBlue);
+  head.position.set(0.24, 0.75, 0);
+  const cheekGeo = new THREE.SphereGeometry(0.022, 8, 6);
+  cheekGeo.scale(1.2, 0.7, 0.45);
+  for (const side of [-1, 1]) {
+    const cheek = new THREE.Mesh(cheekGeo, mats.ivoryFrame);
+    cheek.position.set(0.258, 0.748, side * 0.048);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), mats.cowEye);
+    eye.position.set(0.268, 0.756, side * 0.048);
+    g.add(cheek, eye);
+  }
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.075, 6), mats.cowHorn);
+  beak.rotation.z = -Math.PI / 2 - 0.1;
+  beak.position.set(0.32, 0.735, 0);
+  // Iconic 3-plume head crest (kalgi)
+  for (const off of [-0.024, 0, 0.024]) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.09, 5), mats.peacockBlue);
+    stem.position.set(0.22 + off * 0.5, 0.825, off);
+    stem.rotation.z = 0.25;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), mats.peacockEmerald);
+    tip.position.set(0.208 + off * 0.5, 0.87, off);
+    g.add(stem, tip);
+  }
+  g.add(body, neck, head, beak);
+
+  // Layered fanned train plumes attached at rump pivot with exposed sapphire ocelli inside gold halos
+  for (let i = -4; i <= 4; i++) {
+    const len = 0.74 - Math.abs(i) * 0.048;
+    const plume = new THREE.Group();
+    plume.position.set(-0.14, 0.36, 0);
+    plume.rotation.order = "YXZ";
+    plume.rotation.y = i * 0.175;
+    plume.rotation.z = 1.18 - Math.abs(i) * 0.04;
+
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.014, len, 8), mats.peacockEmerald);
+    shaft.scale.set(1.0, 1.0, 0.22);
+    shaft.position.set(0, len * 0.5, 0);
+    shaft.castShadow = true;
+
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 6), mats.brass);
+    halo.scale.set(1.12, 0.86, 0.24);
+    halo.position.set(0, len * 0.92, 0);
+
+    const eyeSpot = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), mats.peacockBlue);
+    eyeSpot.scale.set(1.0, 0.82, 0.3);
+    // Offset proud on BOTH ±Z faces so sapphire ocellus shines cleanly outside gold halo
+    eyeSpot.position.set(0, len * 0.93, 0.012);
+    const eyeSpotBack = eyeSpot.clone();
+    eyeSpotBack.position.z = -0.012;
+
+    plume.add(shaft, halo, eyeSpot, eyeSpotBack);
+    g.add(plume);
+  }
+  return g;
 }
 
 export function buildContactShadow(
@@ -671,91 +645,5 @@ export function buildContactShadow(
   return decal;
 }
 
-export function buildNeemTree(mats: MaterialLibrary, x: number, z: number, scale: number): THREE.Group {
-  const g = new THREE.Group();
-  const y = terrainHeight(x, z);
-  g.position.set(x, y, z);
-
-  // Subtle grounded canopy shadow decal
-  const shadow = buildContactShadow(mats.contactShadowTex, 1.72 * scale, 1.62 * scale, 0.52);
-  g.add(shadow);
-
-  // Flared root buttresses anchoring the neem trunk naturally in the Pilani earth
-  for (let r = 0; r < 4; r++) {
-    const a = (r / 4) * Math.PI * 2 + 0.35;
-    const rootCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(Math.cos(a) * 0.08 * scale, 0.28 * scale, Math.sin(a) * 0.08 * scale),
-      new THREE.Vector3(Math.cos(a) * 0.24 * scale, 0.1 * scale, Math.sin(a) * 0.24 * scale),
-      new THREE.Vector3(Math.cos(a) * 0.38 * scale, -0.02 * scale, Math.sin(a) * 0.38 * scale),
-    ]);
-    const rootMesh = new THREE.Mesh(
-      createTaperedCurveGeo(rootCurve, 6, 6, 0.068 * scale, 0.026 * scale),
-      mats.trunk
-    );
-    rootMesh.castShadow = false;
-    g.add(rootMesh);
-  }
-
-  // Gently curving tapered neem trunk + organic curved spreading limbs
-  const trunkCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -0.02 * scale, 0),
-    new THREE.Vector3(0.04 * scale, 0.58 * scale, -0.02 * scale),
-    new THREE.Vector3(-0.02 * scale, 1.18 * scale, 0.03 * scale),
-    new THREE.Vector3(0.02 * scale, 1.62 * scale, 0.0),
-  ]);
-  const trunk = new THREE.Mesh(
-    createTaperedCurveGeo(trunkCurve, 10, 9, 0.185 * scale, 0.082 * scale),
-    mats.trunk
-  );
-  trunk.castShadow = true;
-  trunk.receiveShadow = true;
-  g.add(trunk);
-
-  const limbEnds: Array<[number, number, number]> = [
-    [-0.78, 2.02, 0.22],
-    [0.82, 1.96, -0.18],
-    [0.12, 2.38, -0.58],
-    [-0.18, 2.15, 0.62],
-    [0.32, 2.48, 0.12],
-  ];
-  for (const [ex, ey, ez] of limbEnds) {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.01 * scale, 1.38 * scale, 0),
-      new THREE.Vector3(ex * 0.48 * scale, (1.55 + ey * 0.15) * scale, ez * 0.45 * scale),
-      new THREE.Vector3(ex * scale, ey * scale, ez * scale),
-    ]);
-    const limb = new THREE.Mesh(
-      createTaperedCurveGeo(curve, 8, 6, 0.072 * scale, 0.022 * scale),
-      mats.trunk
-    );
-    limb.castShadow = true;
-    g.add(limb);
-  }
-
-  // Richer layered crossed alpha-cutout botanical leaf sprig cards (airy neem silhouette)
-  const cardGeo = new THREE.PlaneGeometry(1.52 * scale, 1.46 * scale);
-  const sprays: Array<[number, number, number, number, number, boolean, number]> = [
-    [0, 2.12, 0, 0.0, 0.1, false, 1.05],
-    [0, 2.15, 0, Math.PI / 2, -0.12, true, 1.02],
-    [-0.72, 1.96, 0.26, 0.65, 0.28, true, 0.96],
-    [-0.76, 2.02, 0.22, 2.18, -0.18, false, 0.9],
-    [0.76, 1.9, -0.22, -0.58, -0.24, false, 0.95],
-    [0.72, 2.04, -0.12, 0.95, 0.22, true, 0.92],
-    [0.14, 2.52, 0.08, 0.3, 0.48, true, 0.94],
-    [-0.22, 1.86, -0.58, 1.12, 0.22, false, 0.9],
-    [0.26, 1.88, 0.56, -0.95, 0.3, true, 0.9],
-    [-0.44, 2.34, -0.32, 2.1, -0.32, true, 0.88],
-    [0.42, 2.38, 0.34, -1.75, 0.26, true, 0.85],
-  ];
-  for (const [cxPos, cyPos, czPos, yaw, tilt, sunlit, sMult] of sprays) {
-    const card = new THREE.Mesh(cardGeo, sunlit ? mats.leafClusterSunlit : mats.leafCluster);
-    card.position.set(cxPos * scale, cyPos * scale, czPos * scale);
-    card.rotation.set(tilt, yaw, tilt * 0.4);
-    card.scale.setScalar(sMult);
-    card.castShadow = true;
-    card.receiveShadow = true;
-    g.add(card);
-  }
-  return g;
-}
+// Re-exported for compatibility; rich multi-level branching Neem grove lives in ./tree-builder.ts.
 
