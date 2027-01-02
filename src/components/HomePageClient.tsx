@@ -816,7 +816,7 @@ export default function HomePage({
         <SocialLinks variant="home" />
 
         <div className="lado-cine-footer-bottom">
-          <span>© {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan, India</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan, India</span>
           <AmbientSoundToggle />
           <span>Lado Love Pure</span>
         </div>

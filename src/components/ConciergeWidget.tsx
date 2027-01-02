@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useLocale } from "@/context/LocaleContext";
 import { AI_COPY } from "@/lib/lado-language";
+import { normalizePathname } from "@/lib/pathname";
 
 type SuggestedAction = { label: string; href: string };
 type CartVariantSuggestion = { variantId: string; sku: string; label: string; priceInr: number; maxStock: number };
@@ -37,7 +38,7 @@ const WELCOME: ChatMessage = {
 };
 
 export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps) {
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
   const { locale } = useLocale();
   const copy = AI_COPY[locale];
   const starters = STARTERS[locale];
@@ -236,7 +237,7 @@ export default function ConciergeWidget({ whatsappNumber }: ConciergeWidgetProps
     ? `https://wa.me/${configuredWhatsApp}?text=${encodeURIComponent(locale === "hi" ? "नमस्ते Lado Organics, मुझे वेबसाइट पर मदद चाहिए।" : locale === "ma" ? "खम्मा घणी Lado Organics, म्हाने वेबसाइट पर मदद चाहिजै।" : "Namaste Lado Organics, I need help with a question from the website.")}`
     : null;
 
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
 
   return (
     <>

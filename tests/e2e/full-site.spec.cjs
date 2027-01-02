@@ -154,4 +154,80 @@ test.describe("public customer journeys", () => {
     expect(orderRequests).toBe(2);
     expect(await page.evaluate(() => localStorage.getItem("lado_cart_v3"))).toBe("[]");
   });
+
+  test("global header never duplicates, wraps, overlaps, or throws #418 across desktop/tablet viewports and client-side / -> tab navigation", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && /#418|hydration/i.test(msg.text())) {
+        errors.push(`console: ${msg.text()}`);
+      }
+    });
+
+    for (const vp of [
+      { width: 1261, height: 720 },
+      { width: 1280, height: 720 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator(".lado-global-header")).toHaveCount(0);
+      await expect(page.locator(".lado-global-footer")).toHaveCount(0);
+      await expect(page.locator(".lado-sitewide-atmosphere")).toHaveCount(0);
+
+      // Client-side navigation from / into /knowledge (the exact trigger for the ISR ghost header)
+      await page.locator('.lado-cine-nav-pill a[href="/knowledge"]').first().click();
+      await expect(page).toHaveURL(/\/knowledge$/);
+      await page.evaluate(() => document.fonts.ready);
+
+      for (const route of ["/knowledge", "/blog", "/store", "/contact", "/dashboard?restricted=true"]) {
+        if (!page.url().endsWith(route)) {
+          await page.goto(route, { waitUntil: "domcontentloaded" });
+          await page.evaluate(() => document.fonts.ready);
+        }
+        await expect(page.locator(".lado-global-header"), `${route} @ ${vp.width}px`).toHaveCount(1);
+        await expect(page.locator(".lado-global-footer"), `${route} @ ${vp.width}px`).toHaveCount(1);
+        await expect(page.locator(".lado-global-nav a.lado-global-mobile-account")).toBeHidden();
+
+        const headerState = await page.evaluate(() => {
+          const header = document.querySelector(".lado-global-header");
+          const brand = header?.querySelector(".lado-global-brand")?.getBoundingClientRect();
+          const nav = header?.querySelector(".lado-global-nav");
+          const actions = header?.querySelector(".lado-global-actions")?.getBoundingClientRect();
+          const navLinks = Array.from(header?.querySelectorAll(".lado-global-nav a") || [])
+            .filter((el) => getComputedStyle(el).display !== "none");
+          const rects = navLinks.map((el) => el.getBoundingClientRect());
+          const ys = rects.map((r) => Math.round(r.top + r.height / 2));
+          const accountLinks = Array.from(header?.querySelectorAll('a[href="/dashboard"]') || [])
+            .filter((el) => getComputedStyle(el).display !== "none");
+          const navOverflow = nav ? nav.scrollWidth > nav.clientWidth + 1 : false;
+          const overlapsBrand = brand && rects.some((r) => r.left < brand.right - 1);
+          const overlapsActions = actions && rects.some((r) => r.right > actions.left + 1);
+          return {
+            minY: Math.min(...ys),
+            maxY: Math.max(...ys),
+            visibleAccountCount: accountLinks.length,
+            navOverflow,
+            overlapsBrand: Boolean(overlapsBrand),
+            overlapsActions: Boolean(overlapsActions),
+          };
+        });
+        expect(headerState.visibleAccountCount, `${route} @ ${vp.width}px duplicate My account`).toBe(1);
+        expect(headerState.maxY - headerState.minY, `${route} @ ${vp.width}px wrapped nav row`).toBeLessThanOrEqual(4);
+        expect(headerState.navOverflow, `${route} @ ${vp.width}px nav overflow`).toBe(false);
+        expect(headerState.overlapsBrand, `${route} @ ${vp.width}px overlaps brand`).toBe(false);
+        expect(headerState.overlapsActions, `${route} @ ${vp.width}px overlaps actions`).toBe(false);
+      }
+    }
+
+    // Tablet collapse / mobile drawer exposes My account once inside the drawer
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/knowledge", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".lado-global-menu-toggle")).toBeVisible();
+    await page.locator(".lado-global-menu-toggle").click();
+    await expect(page.locator(".lado-global-nav a.lado-global-mobile-account")).toBeVisible();
+    expect(errors, `Hydration or runtime errors detected: ${errors.join("; ")}`).toEqual([]);
+  });
 });

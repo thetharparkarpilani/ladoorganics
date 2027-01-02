@@ -395,8 +395,7 @@ main:has(.trace-batch),main:has([data-traceability]) { background: var(--lado-iv
 .lado-skip-link:focus { transform: translateY(0); }
 .lado-global-nav a[aria-current="page"],
 .lado-global-account[aria-current="page"] {
-  color: var(--lado-clay);
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  color: var(--heritage-gold, #e9c76b);
+  text-decoration: none;
 }
 #main-content:focus { outline: none; }

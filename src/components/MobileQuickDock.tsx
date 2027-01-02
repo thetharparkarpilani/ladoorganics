@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/context/CartContext";
+import { normalizePathname } from "@/lib/pathname";
 
 const HIDDEN_PREFIXES = ["/admin", "/login", "/auth", "/checkout", "/experience-3d"];
 
@@ -10,7 +11,7 @@ const HIDDEN_PREFIXES = ["/admin", "/login", "/auth", "/checkout", "/experience-
  * Fixed 5-slot mobile thumb navigation dock with elevated gold Quick Buy button.
  */
 export default function MobileQuickDock() {
-  const pathname = usePathname() || "/";
+  const pathname = normalizePathname(usePathname());
   const { itemCount, setDrawerOpen } = useCart();
 
   if (HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {

@@ -23,7 +23,7 @@ const securityHeaders = [
       "font-src 'self' data: https://fonts.gstatic.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cloud.umami.is https://www.googletagmanager.com https://connect.facebook.net https://va.vercel-scripts.com https://checkout.razorpay.com https://apis.google.com",
-      "connect-src 'self' https://cloud.umami.is https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://www.facebook.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://lumberjack.razorpay.com https://api.razorpay.com https://apis.google.com",
+      "connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://www.facebook.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://lumberjack.razorpay.com https://api.razorpay.com https://apis.google.com",
       ...(process.env.VERCEL_ENV === "production" ? ["upgrade-insecure-requests"] : []),
     ].join("; "),
   },

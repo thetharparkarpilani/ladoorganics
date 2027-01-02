@@ -2,15 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { isGlobalChromeHidden, normalizePathname } from "@/lib/pathname";
 
 type Announcement = { title: string; body: string };
 
 export default function SiteAnnouncement() {
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
   const [item, setItem] = useState<Announcement | null>(null);
 
   useEffect(() => {
-    if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) {
+    if (isGlobalChromeHidden(pathname)) {
       setItem(null);
       return;
     }
@@ -51,7 +52,7 @@ export default function SiteAnnouncement() {
     };
   }, [pathname]);
 
-  if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin") || !item) return null;
+  if (isGlobalChromeHidden(pathname) || !item) return null;
 
   return (
     <aside aria-label="Lado Organics announcement" className="w-full bg-[#294b35] px-4 py-2 text-center text-sm text-[#fff8e9]">

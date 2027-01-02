@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { isHomePath, normalizePathname } from "@/lib/pathname";
 
 const EXCLUDED_PREFIXES = [
   "/admin",
@@ -23,12 +24,12 @@ const EXCLUDED_PREFIXES = [
  * zero backdrop-filter scroll thrash.
  */
 export default function SitewideFarmAtmosphere() {
-  const pathname = usePathname() || "/";
+  const pathname = normalizePathname(usePathname());
 
   // The homepage and interactive 3D farm already have dedicated cinematic
   // scenes. Private, transactional and API routes must stay distraction-free.
   if (
-    pathname === "/" ||
+    isHomePath(pathname) ||
     EXCLUDED_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     )

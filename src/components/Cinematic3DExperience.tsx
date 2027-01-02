@@ -750,7 +750,7 @@ export default function Cinematic3DExperience() {
         <Link href="/" aria-label="Back to Lado Organics home">
           <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={110} height={54} unoptimized />
         </Link>
-        <span>
+        <span suppressHydrationWarning>
           © {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan ·{" "}
           <a href={FARM_MAPS_URL} target="_blank" rel="noopener noreferrer" className="underline">
             📍 Farm Location ↗

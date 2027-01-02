@@ -11,9 +11,10 @@ import CartCheckoutDrawer from "@/components/CartCheckoutDrawer";
 import { FARM_MAPS_URL } from "@/lib/farm-location";
 import SocialLinks from "@/components/SocialLinks";
 import AmbientSoundToggle from "@/components/AmbientSoundToggle";
+import { isGlobalChromeHidden, normalizePathname } from "@/lib/pathname";
 
 export default function GlobalSiteChrome() {
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
   const { locale, setLocale } = useLocale();
   const { itemCount, setDrawerOpen } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,7 +32,7 @@ export default function GlobalSiteChrome() {
   }, [menuOpen]);
 
   // The homepage and 3D farm experience own their editorial header and footer; admin has a separate workspace shell.
-  if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) return null;
+  if (isGlobalChromeHidden(pathname)) return null;
 
   const labels = locale === "hi"
     ? { shop: "उत्पाद", blog: "ब्लॉग", knowledge: "ज्ञान केंद्र", community: "समुदाय", story: "हमारी कहानी", search: "खोजें", account: "मेरा खाता", contact: "संपर्क", bag: "बैग", menu: "मेन्यू", close: "बंद करें" }
@@ -93,10 +94,10 @@ export default function GlobalSiteChrome() {
 }
 
 export function GlobalSiteFooter() {
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
   const [footerLogoLoadFailed, setFooterLogoLoadFailed] = useState(false);
 
-  if (pathname === "/" || pathname === "/experience-3d" || pathname.startsWith("/admin")) return null;
+  if (isGlobalChromeHidden(pathname)) return null;
 
   return (
     <footer className="lado-global-footer">
@@ -113,7 +114,7 @@ export function GlobalSiteFooter() {
         </nav>
       </div>
       <SocialLinks variant="global" />
-      <div className="lado-global-footer-bottom"><span>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><AmbientSoundToggle /><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>
+      <div className="lado-global-footer-bottom"><span suppressHydrationWarning>© {new Date().getFullYear()} Lado Organics · Lado Love Pure</span><AmbientSoundToggle /><span>Pilani, Jhunjhunu, Rajasthan, India</span></div>
     </footer>
   );
 }
