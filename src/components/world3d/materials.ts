@@ -1,6 +1,15 @@
 "use client";
 
 import * as THREE from "three";
+import {
+  createFurrowSoilSet,
+  createHerbSpriteTexture,
+  createLippanFriezeTexture,
+  createMustardSpriteTexture,
+  createTharparkarCoatSet,
+  createThatchReedSet,
+  createWheatSpriteTexture,
+} from "./realism-textures";
 
 /**
  * Procedural PBR Material & Texture Library for Lado Organics 3D Farm 2.0.
@@ -13,12 +22,14 @@ export interface MaterialLibrary {
   sandstoneCarved: THREE.MeshStandardMaterial;
   limePlaster: THREE.MeshStandardMaterial;
   bhungaMud: THREE.MeshStandardMaterial;
+  lippanFrieze: THREE.MeshStandardMaterial;
   thatch: THREE.MeshStandardMaterial;
   teakWood: THREE.MeshStandardMaterial;
   darkTeak: THREE.MeshStandardMaterial;
   brass: THREE.MeshStandardMaterial;
   terracotta: THREE.MeshStandardMaterial;
   compostSoil: THREE.MeshStandardMaterial;
+  furrowSoil: THREE.MeshStandardMaterial;
   biogasDome: THREE.MeshStandardMaterial;
   stonePaving: THREE.MeshStandardMaterial;
   cowCoat: THREE.MeshStandardMaterial;
@@ -46,6 +57,10 @@ export interface MaterialLibrary {
   cowEye: THREE.MeshPhysicalMaterial;
   leafCluster: THREE.MeshStandardMaterial;
   leafClusterSunlit: THREE.MeshStandardMaterial;
+  herbSprig: THREE.MeshStandardMaterial;
+  wheatSpriteTex: THREE.CanvasTexture;
+  mustardSpriteTex: THREE.CanvasTexture;
+  herbSpriteTex: THREE.CanvasTexture;
   contactShadowTex: THREE.CanvasTexture;
   gheeGlass: THREE.MeshPhysicalMaterial;
   milkBottle: THREE.MeshPhysicalMaterial;
@@ -390,25 +405,35 @@ export function createMaterialLibrary(
   const sand = createSandstoneSet(textureSize, "#d8a86b", "#966b3c", 101);
   const sandCarved = createSandstoneSet(textureSize, "#bc864c", "#744c26", 202);
   const mud = createNoiseGrainSet(textureSize, [196, 158, 114], 26, false, 303, 2);
-  const thatch = createNoiseGrainSet(textureSize, [132, 94, 52], 34, true, 404, 3);
+  const lippan = createLippanFriezeTexture(textureSize);
+  const thatch = createThatchReedSet(textureSize);
   const wood = createNoiseGrainSet(textureSize, [112, 74, 42], 24, true, 505, 2);
   const soil = createNoiseGrainSet(textureSize, [58, 42, 29], 28, false, 606, 2);
+  const furrow = createFurrowSoilSet(textureSize);
   const paving = createSandstoneSet(textureSize, "#b59164", "#7b6040", 707);
-  const cowSkin = createNoiseGrainSet(textureSize, [232, 224, 206], 16, false, 808, 1);
+  const cowSkin = createTharparkarCoatSet(textureSize, 808, false);
+  const calfSkin = createTharparkarCoatSet(Math.max(128, Math.floor(textureSize * 0.5)), 819, true);
   const terracottaSet = createNoiseGrainSet(textureSize, [168, 86, 52], 20, false, 909, 1);
   const plasterSet = createNoiseGrainSet(textureSize, [242, 234, 214], 12, false, 1010, 1);
 
   const slate = createNoiseGrainSet(Math.max(128, Math.floor(textureSize * 0.5)), [28, 34, 30], 14, false, 1111, 1);
 
-  for (const set of [sand, sandCarved, mud, thatch, wood, soil, paving, cowSkin, terracottaSet, plasterSet, slate]) {
+  for (const set of [sand, sandCarved, mud, wood, soil, paving, terracottaSet, plasterSet, slate]) {
     track(set.map);
     track(set.normalMap);
     track(set.roughnessMap);
+  }
+  for (const set of [lippan, thatch, furrow, cowSkin, calfSkin]) {
+    track(set.map);
+    track(set.normalMap);
   }
 
   const contactShadowTex = track(createContactShadowTexture());
   const leafTexDark = track(createLeafClusterTexture(1212, false));
   const leafTexLight = track(createLeafClusterTexture(1313, true));
+  const wheatSpriteTex = track(createWheatSpriteTexture());
+  const mustardSpriteTex = track(createMustardSpriteTexture());
+  const herbSpriteTex = track(createHerbSpriteTexture());
 
   const bannerTex = track(createGateBannerTexture());
   const loader = new THREE.TextureLoader();
@@ -468,13 +493,22 @@ export function createMaterialLibrary(
       metalness: 0.01,
     })
   );
+  const lippanFrieze = track(
+    new THREE.MeshStandardMaterial({
+      map: lippan.map,
+      normalMap: lippan.normalMap,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      roughness: 0.84,
+      metalness: 0.06,
+      side: THREE.DoubleSide,
+    })
+  );
   const thatchMat = track(
     new THREE.MeshStandardMaterial({
       map: thatch.map,
       normalMap: thatch.normalMap,
-      normalScale: new THREE.Vector2(1.15, 1.15),
-      roughnessMap: thatch.roughnessMap,
-      roughness: 0.98,
+      normalScale: new THREE.Vector2(1.35, 1.35),
+      roughness: 0.96,
       metalness: 0.0,
     })
   );
@@ -528,6 +562,15 @@ export function createMaterialLibrary(
       metalness: 0.0,
     })
   );
+  const furrowSoil = track(
+    new THREE.MeshStandardMaterial({
+      map: furrow.map,
+      normalMap: furrow.normalMap,
+      normalScale: new THREE.Vector2(1.35, 1.35),
+      roughness: 0.98,
+      metalness: 0.0,
+    })
+  );
   const biogasDome = track(
     new THREE.MeshStandardMaterial({
       color: "#2d6044",
@@ -552,19 +595,17 @@ export function createMaterialLibrary(
     new THREE.MeshStandardMaterial({
       map: cowSkin.map,
       normalMap: cowSkin.normalMap,
-      normalScale: new THREE.Vector2(0.32, 0.32),
-      roughnessMap: cowSkin.roughnessMap,
-      roughness: 0.9,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: 0.84,
       metalness: 0.0,
     })
   );
   const cowCalfCoat = track(
     new THREE.MeshStandardMaterial({
-      color: "#f2ece0",
-      map: cowSkin.map,
-      normalMap: cowSkin.normalMap,
-      normalScale: new THREE.Vector2(0.28, 0.28),
-      roughness: 0.92,
+      map: calfSkin.map,
+      normalMap: calfSkin.normalMap,
+      normalScale: new THREE.Vector2(0.38, 0.38),
+      roughness: 0.88,
       metalness: 0.0,
     })
   );
@@ -600,6 +641,15 @@ export function createMaterialLibrary(
       alphaTest: 0.42,
       side: THREE.DoubleSide,
       roughness: 0.72,
+      metalness: 0.0,
+    })
+  );
+  const herbSprig = track(
+    new THREE.MeshStandardMaterial({
+      map: herbSpriteTex,
+      alphaTest: 0.4,
+      side: THREE.DoubleSide,
+      roughness: 0.76,
       metalness: 0.0,
     })
   );
@@ -668,12 +718,14 @@ export function createMaterialLibrary(
     sandstoneCarved,
     limePlaster,
     bhungaMud,
+    lippanFrieze,
     thatch: thatchMat,
     teakWood,
     darkTeak,
     brass,
     terracotta,
     compostSoil,
+    furrowSoil,
     biogasDome,
     stonePaving,
     cowCoat,
@@ -701,6 +753,10 @@ export function createMaterialLibrary(
     cowEye,
     leafCluster,
     leafClusterSunlit,
+    herbSprig,
+    wheatSpriteTex,
+    mustardSpriteTex,
+    herbSpriteTex,
     contactShadowTex,
     gheeGlass,
     milkBottle,

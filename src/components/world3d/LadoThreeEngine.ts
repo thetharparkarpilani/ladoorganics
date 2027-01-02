@@ -54,6 +54,12 @@ import {
   type GuideRig,
   type SmokePuff,
 } from "./lado-three-builders";
+import {
+  buildFarmCropFields,
+  buildHerbClustersInstanced,
+  buildRealisticBhunga,
+  buildSaffronBloomsInstanced,
+} from "./lado-realism-builders";
 
 export function mountLadoThreeWorld(
   canvas: HTMLCanvasElement,
@@ -213,7 +219,7 @@ export function mountLadoThreeWorld(
   lanternLights[0].position.set(-2.95, gateY + 2.35, 6.2);
   lanternLights[1].position.set(2.95, gateY + 2.35, 6.2);
   lanternLights[2].position.set(0.55, terrainHeight(0.55, -1.95) + 0.85, -1.95);
-  lanternLights[3].position.set(-4.32, terrainHeight(-4.32, -2.0) + 1.32, -2.0);
+  lanternLights[3].position.set(-3.89, terrainHeight(-5.7, -3.6) + 1.56, -2.13);
   for (const pl of lanternLights) scene.add(pl);
 
   // -------------------------------------------------------------------------
@@ -252,10 +258,26 @@ export function mountLadoThreeWorld(
     const z = (rand() - 0.5) * 32;
     const onPath = Math.abs(x - pathCenterX(z)) < 1.3 && z > -3.5 && z < 11.8;
     const insideBilona = Math.hypot(x + 0.2, z + 2.1) < 2.55;
-    const insideBhunga = Math.hypot(x + 5.7, z + 3.6) < 2.75;
+    const insideBhunga = Math.hypot(x + 5.7, z + 3.6) < 2.95;
+    const insideTulsi = Math.hypot(x + 3.28, z + 1.32) < 0.72;
     const insideGate = Math.abs(x) < 3.4 && Math.abs(z - 6.2) < 1.4;
     const insideSoil = x > 2.8 && x < 7.2 && z > 1.2 && z < 4.5;
-    if (onPath || insideBilona || insideBhunga || insideGate || insideSoil) continue;
+    const insideWheatNW = x > -9.0 && x < -2.2 && z > -11.1 && z < -7.3;
+    const insideBajraFL = x > -7.9 && x < -4.9 && z > 2.7 && z < 5.1;
+    const insideMustardNE = x > 1.6 && x < 8.4 && z > -11.1 && z < -7.3;
+    const insideMustardFR = x > 6.8 && x < 10.2 && z > -1.7 && z < 0.9;
+    if (
+      onPath ||
+      insideBilona ||
+      insideBhunga ||
+      insideTulsi ||
+      insideGate ||
+      insideSoil ||
+      insideWheatNW ||
+      insideBajraFL ||
+      insideMustardNE ||
+      insideMustardFR
+    ) continue;
     const y = terrainHeight(x, z);
     const sc = 0.72 + rand() * 0.95;
     dummy.position.set(x, y, z);
@@ -679,6 +701,7 @@ export function mountLadoThreeWorld(
   // ZONE 4: VERMICOMPOST BEDS & KESAR SAFFRON PATCH
   // -------------------------------------------------------------------------
   const sx = 4.4, sz = 2.8, sy = terrainHeight(sx, sz);
+  const herbPlacements: Array<{ x: number; y: number; z: number; scale?: number }> = [];
   for (let bed = 0; bed < 2; bed++) {
     const bzOff = (bed - 0.5) * 1.48;
     const rim = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.38, 1.08), mats.sandstoneCarved);
@@ -690,65 +713,46 @@ export function mountLadoThreeWorld(
     compost.receiveShadow = true;
     scene.add(rim, compost);
     for (let k = -2; k <= 2; k++) {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.028, 0.34, 6), mats.leafDark);
-      stem.position.set(sx + k * 0.42, sy + 0.58, sz + bzOff);
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), mats.leafLight);
-      leaf.scale.set(1.25, 0.55, 0.95);
-      leaf.position.set(sx + k * 0.42, sy + 0.78, sz + bzOff);
-      scene.add(stem, leaf);
+      herbPlacements.push({
+        x: sx + k * 0.44,
+        y: sy + 0.43,
+        z: sz + bzOff,
+        scale: 0.92 + (Math.abs(k) % 2) * 0.16,
+      });
     }
   }
+  const herbClusters = buildHerbClustersInstanced(mats, herbPlacements);
+  scene.add(herbClusters.group);
+
   const kesarBed = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.28, 1.88), mats.sandstoneCarved);
   kesarBed.position.set(sx + 2.1, sy + 0.14, sz + 0.2);
   kesarBed.castShadow = true;
   scene.add(kesarBed);
+  const saffronPlacements: Array<{ x: number; y: number; z: number }> = [];
   for (let k = -2; k <= 2; k++) {
-    const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), mats.saffronPetal);
-    bloom.position.set(sx + 2.1, sy + 0.38, sz + 0.2 + k * 0.35);
-    const stigma = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), mats.saffronStigma);
-    stigma.position.set(sx + 2.1, sy + 0.46, sz + 0.2 + k * 0.35);
-    scene.add(bloom, stigma);
+    saffronPlacements.push({
+      x: sx + 2.1 + (k % 2 === 0 ? -0.14 : 0.14),
+      y: sy + 0.28,
+      z: sz + 0.2 + k * 0.34,
+    });
   }
+  const saffronBlooms = buildSaffronBloomsInstanced(mats, saffronPlacements);
+  scene.add(saffronBlooms.group);
+
+  // Cultivated Golden Wheat/Bajra & Rajasthan Mustard (Sarson) Crop Fields
+  const cropFields = buildFarmCropFields(mats, quality);
+  scene.add(cropFields.group);
 
   // -------------------------------------------------------------------------
-  // ZONE 5: CIRCULAR MUD BHUNGA, TULSI VRINDAVAN, PEACOCK & DIYAS
+  // ZONE 5: AUTHENTIC RAJASTHANI BHUNGA MUD HOUSE, PEACOCK & DIYAS
   // -------------------------------------------------------------------------
   const bx = -5.7, bz = -3.6, by = terrainHeight(bx, bz);
-  const bhungaBase = new THREE.Mesh(new THREE.CylinderGeometry(2.58, 2.66, 0.2, 32), mats.stonePaving);
-  bhungaBase.position.set(bx, by + 0.08, bz);
-  bhungaBase.receiveShadow = true;
-  const bhungaWall = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.88, 1.72, 32), mats.bhungaMud);
-  bhungaWall.position.set(bx, by + 1.02, bz);
-  bhungaWall.castShadow = true;
-  bhungaWall.receiveShadow = true;
-  const lippanBand = new THREE.Mesh(new THREE.CylinderGeometry(1.91, 1.91, 0.16, 32), mats.limePlaster);
-  lippanBand.position.set(bx, by + 1.78, bz);
-  const bhungaRoof = new THREE.Mesh(new THREE.ConeGeometry(2.38, 1.5, 32), mats.thatch);
-  bhungaRoof.position.set(bx, by + 2.58, bz);
-  bhungaRoof.castShadow = true;
-  const bhungaKalash = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), mats.brass);
-  bhungaKalash.scale.y = 0.85;
-  bhungaKalash.position.set(bx, by + 3.36, bz);
-  const bhungaDoor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.18, 0.14), mats.darkTeak);
-  bhungaDoor.position.set(bx + 1.15, by + 0.84, bz + 1.44);
-  bhungaDoor.rotation.y = 0.65;
-  const doorLantern = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), mats.lanternGlass);
-  doorLantern.scale.y = 1.3;
-  doorLantern.position.set(bx + 1.38, by + 1.32, bz + 1.62);
-  const tulsiBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), mats.sandstone);
-  tulsiBase.position.set(bx + 2.4, by + 0.3, bz + 2.3);
-  tulsiBase.castShadow = true;
-  const tulsiPlant = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), mats.leafLight);
-  tulsiPlant.position.set(bx + 2.4, by + 0.78, bz + 2.3);
-  const potA = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mats.terracotta);
-  potA.position.set(bx + 2.1, by + 0.32, bz + 1.3);
-  const potB = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), mats.terracotta);
-  potB.position.set(bx + 2.1, by + 0.66, bz + 1.3);
-  scene.add(bhungaBase, bhungaWall, lippanBand, bhungaRoof, bhungaKalash, bhungaDoor, doorLantern, tulsiBase, tulsiPlant, potA, potB);
+  const bhunga = buildRealisticBhunga(mats, bx, bz);
+  scene.add(bhunga.group);
 
-  // Peacock ("Mor") near Tulsi Courtyard
+  // Peacock ("Mor") perched cleanly in the sunny courtyard between Bhunga and herd
   const peacockGroup = new THREE.Group();
-  const px = -3.85, pz = -3.2, py = terrainHeight(px, pz);
+  const px = -2.85, pz = -0.95, py = terrainHeight(px, pz);
   peacockGroup.position.set(px, py, pz);
   const pBody = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), mats.peacockBlue);
   pBody.scale.set(1.2, 0.9, 0.9);
@@ -935,6 +939,12 @@ export function mountLadoThreeWorld(
 
   const projVec = new THREE.Vector3();
 
+  const syncBhungaGlow = () => {
+    const warmIntensity =
+      currentAtmosphere === "night" ? 1.85 : currentAtmosphere === "golden" ? 1.05 : diyasForceOn ? 0.95 : 0.25;
+    for (const wMat of bhunga.warmMaterials) wMat.emissiveIntensity = warmIntensity;
+  };
+
   const applyAtmosphere = (mode: FarmAtmosphere) => {
     currentAtmosphere = mode;
     const p = ATMOSPHERES[mode];
@@ -961,6 +971,15 @@ export function mountLadoThreeWorld(
     grassMat.uniforms.uFogColor.value.set(p.fogColor);
     grassMat.uniforms.uAmbient.value = p.ambientGrass;
     grassMat.uniforms.uFogDensity.value = p.fogDensity;
+
+    for (const cMat of cropFields.cropMaterials) {
+      cMat.uniforms.uSunColor.value.set(p.sunColor);
+      cMat.uniforms.uFogColor.value.set(p.fogColor);
+      cMat.uniforms.uAmbient.value = p.ambientGrass;
+      cMat.uniforms.uFogDensity.value = p.fogDensity;
+    }
+
+    syncBhungaGlow();
 
     waterMat.uniforms.uSunDir.value.set(...p.sunDir).normalize();
     waterMat.uniforms.uSunColor.value.set(p.sunColor);
@@ -1196,6 +1215,7 @@ export function mountLadoThreeWorld(
     // Update shaders
     skyMat.uniforms.uTime.value = t;
     grassMat.uniforms.uTime.value = t;
+    for (const cMat of cropFields.cropMaterials) cMat.uniforms.uTime.value = t;
     waterMat.uniforms.uTime.value = t;
     flagMat.uniforms.uTime.value = t;
     pollenMat.uniforms.uTime.value = t;
@@ -1218,9 +1238,11 @@ export function mountLadoThreeWorld(
     // Rotating product plinth
     plinthGroup.rotation.y = t * 0.42;
 
-    // Cattle natural idle/grazing/excited state machine
+    // Cattle natural idle/grazing/breathing/excited state machine
     const excited = now < herdCallEnd;
     for (const c of cows) {
+      const breath = 1 + Math.sin(t * 1.45 + c.phase) * 0.022;
+      c.torsoMesh.scale.set(c.baseScale, c.baseScale * (1 + (breath - 1) * 0.45), c.baseScale * breath);
       c.root.position.y = c.baseY + Math.sin(t * 1.35 + c.phase) * 0.012;
       c.headPivot.rotation.z = excited
         ? 0.22 + Math.sin(t * 4.8 + c.phase) * 0.14
@@ -1228,8 +1250,8 @@ export function mountLadoThreeWorld(
       c.headPivot.rotation.y = Math.sin(t * 0.65 + c.phase) * 0.18;
       c.tailPivot.rotation.x = Math.sin(t * 3.1 + c.phase) * 0.26;
       const earFlick = Math.sin(t * 6.5 + c.phase * 2.3) > 0.92 ? 0.28 : 0;
-      c.ears[0].rotation.x = 0.65 + earFlick;
-      c.ears[1].rotation.x = -0.65 - earFlick * 0.6;
+      c.ears[0].rotation.x = 0.72 + earFlick;
+      c.ears[1].rotation.x = -0.72 - earFlick * 0.6;
     }
 
     // Peacock subtle pride sway
@@ -1448,7 +1470,10 @@ export function mountLadoThreeWorld(
       else if (id === "bilona") fastChurnEnd = nowMs + 4200;
       else if (id === "herd") herdCallEnd = nowMs + 3500;
       else if (id === "biogas") dhoopBoostEnd = nowMs + 4500;
-      else if (id === "bhunga") diyasForceOn = !diyasForceOn;
+      else if (id === "bhunga") {
+        diyasForceOn = !diyasForceOn;
+        syncBhungaGlow();
+      }
       else if (id === "soil") dhoopBoostEnd = nowMs + 3000;
       schedule();
     },
@@ -1479,6 +1504,17 @@ export function mountLadoThreeWorld(
       controls.removeEventListener("change", schedule);
       controls.dispose();
       disposeComposer();
+      scene.remove(bhunga.group);
+      scene.remove(cropFields.group);
+      scene.remove(herbClusters.group);
+      scene.remove(saffronBlooms.group);
+      bhunga.dispose();
+      cropFields.dispose();
+      herbClusters.dispose();
+      saffronBlooms.dispose();
+      const ownedMats = new Set<THREE.Material>(
+        Object.values(mats).filter((v): v is THREE.Material => v instanceof THREE.Material)
+      );
       const disposedGeos = new Set<THREE.BufferGeometry>();
       const disposedMats = new Set<THREE.Material>();
       scene.traverse((obj) => {
@@ -1489,7 +1525,7 @@ export function mountLadoThreeWorld(
           }
           const list = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const mat of list) {
-            if (!disposedMats.has(mat)) {
+            if (!ownedMats.has(mat) && !disposedMats.has(mat)) {
               disposedMats.add(mat);
               mat.dispose();
             }

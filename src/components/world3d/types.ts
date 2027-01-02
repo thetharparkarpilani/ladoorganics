@@ -109,7 +109,7 @@ export const ACTIVITY_ANCHORS: Array<{ id: Exclude<FarmActivityId, "overview">; 
   { id: "bilona", pos: [-0.2, 2.75, -2.1] },
   { id: "biogas", pos: [4.9, 2.35, -2.5] },
   { id: "soil", pos: [4.4, 1.65, 2.8] },
-  { id: "bhunga", pos: [-5.7, 3.35, -3.6] },
+  { id: "bhunga", pos: [-5.7, 4.65, -3.6] },
 ];
 
 export const DIYA_POSITIONS: Array<[number, number]> = [
@@ -123,8 +123,8 @@ export const DIYA_POSITIONS: Array<[number, number]> = [
   [0.9, 0.4],
   [-1.95, 6.45],
   [1.95, 6.45],
-  [-4.45, -2.2],
-  [-3.85, -1.55],
+  [-3.18, -1.92],
+  [-3.75, -0.78],
 ];
 
 export const QUALITY_PROFILES: Record<
