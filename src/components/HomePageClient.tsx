@@ -219,7 +219,7 @@ export default function HomePage({
               </span>
             ) : (
               <Image
-                src="/images/lado-organics/Ladologo.png"
+                src="/images/lado-organics/logo-ui.webp"
                 alt="Lado Organics — Lado Love Pure"
                 width={54}
                 height={54}
@@ -756,7 +756,7 @@ export default function HomePage({
                 </span>
               ) : (
                 <Image
-                  src="/images/lado-organics/Ladologo.png"
+                  src="/images/lado-organics/logo-ui.webp"
                   alt="Lado Organics"
                   width={142}
                   height={76}

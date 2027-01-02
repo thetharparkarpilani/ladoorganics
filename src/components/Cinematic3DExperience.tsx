@@ -331,7 +331,7 @@ export default function Cinematic3DExperience() {
     <div className={styles.experience}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand} aria-label="Lado Organics classic website">
-          <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics — Lado Love Pure" width={84} height={38} priority unoptimized />
+          <Image src="/images/lado-organics/logo-ui.webp" alt="Lado Organics — Lado Love Pure" width={84} height={38} priority sizes="84px" />
         </Link>
         <button
           type="button"
@@ -748,7 +748,7 @@ export default function Cinematic3DExperience() {
 
       <footer className={styles.footer}>
         <Link href="/" aria-label="Back to Lado Organics home">
-          <Image src="/images/lado-organics/Ladologo.png" alt="Lado Organics" width={110} height={54} unoptimized />
+          <Image src="/images/lado-organics/logo-ui.webp" alt="Lado Organics" width={110} height={54} sizes="110px" />
         </Link>
         <span suppressHydrationWarning>
           © {new Date().getFullYear()} Lado Organics · Pilani, Rajasthan ·{" "}

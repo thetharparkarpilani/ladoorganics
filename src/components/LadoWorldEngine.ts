@@ -297,7 +297,7 @@ export function mountLadoWorld(
   };
 
   const gateBannerTex = createGateBannerCanvasTexture(gl);
-  const ladoLogoTex = loadImageTexture(gl, "/images/lado-organics/Ladologo.png", schedule);
+  const ladoLogoTex = loadImageTexture(gl, "/images/lado-organics/logo-schema.png", schedule);
 
   const initCam = ACTIVITY_CAMERAS.overview;
   let yaw = initCam.yaw, pitch = initCam.pitch, radius = initCam.radius;

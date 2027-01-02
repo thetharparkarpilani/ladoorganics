@@ -60,7 +60,7 @@ export default function PWARegistration() {
 
   return (
     <aside className="lado-install-prompt" aria-label="Install Lado Organics app">
-      <Image src="/lado-organics-logo.svg" alt="" width={88} height={48} className="lado-install-logo" />
+      <Image src="/images/lado-organics/logo-ui.webp" alt="" width={88} height={48} className="lado-install-logo" />
       <div className="lado-install-copy">
         <strong>Take Lado Organics with you</strong>
         <span>{isIOS && !installPrompt ? "In Safari, tap Share, then choose Add to Home Screen." : "Install the Lado experience on your device for quick access."}</span>

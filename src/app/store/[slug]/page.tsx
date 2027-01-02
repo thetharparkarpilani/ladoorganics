@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -6,14 +7,14 @@ import type { ProductDTO } from "@/types/domain";
 import ProductDetailClient from "@/components/ProductDetailClient";
 import { SITE_URL } from "@/lib/seo-metadata";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
 // null: no such active product. undefined: the database could not be asked.
-async function fetchProductBySlug(slug: string): Promise<ProductDTO | null | undefined> {
+const fetchProductBySlug = cache(async function fetchProductBySlug(slug: string): Promise<ProductDTO | null | undefined> {
   try {
     const result = await db.query(
       `SELECT
@@ -94,7 +95,7 @@ async function fetchProductBySlug(slug: string): Promise<ProductDTO | null | und
   } catch {
     return undefined;
   }
-}
+});
 
 /** Cut at a word boundary and say where the product comes from. */
 function productMetaDescription(text: string): string {
@@ -103,7 +104,8 @@ function productMetaDescription(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= limit) return `${clean}${suffix}`;
   const cut = clean.slice(0, limit);
-  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.—-]+$/, "")}…${suffix}`;
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).replace(/[,;:.—-]+$/, "")}…${suffix}`;
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
@@ -125,7 +127,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
   const title = `${product.nameEn} | Lado Organics, Pilani`;
   const description = productMetaDescription(product.descriptionEn);
-  const image = product.imageUrl || "/images/lado-organics/Ladologo.png";
+  const image = product.imageUrl || "/images/lado-organics/logo-schema.png";
 
   return {
     title,
@@ -137,7 +139,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
       type: "website",
       locale: "en_IN",
       url: `${SITE_URL}/store/${encodeURIComponent(slug)}`,
-      images: [{ url: image, alt: product.nameEn }],
+      images: [{ url: image, width: 1200, height: 630, alt: product.nameEn }],
     },
     twitter: {
       card: "summary_large_image",
@@ -190,6 +192,11 @@ export default async function ProductDetailPage(props: PageProps) {
         },
         shippingDetails: {
           "@type": "OfferShippingDetails",
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            value: "0",
+            currency: "INR",
+          },
           shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
           deliveryTime: {
             "@type": "ShippingDeliveryTime",
@@ -236,9 +243,11 @@ export default async function ProductDetailPage(props: PageProps) {
                 url: canonicalUrl,
                 offers: initialProduct.variants.map((variant) => ({
                   "@type": "Offer",
+                  sku: variant.sku,
                   name: variant.label,
                   priceCurrency: "INR",
                   price: Number(variant.priceInr).toFixed(2),
+                  priceValidUntil: new Date(Date.now() + 90 * 86400_000).toISOString().slice(0, 10),
                   availability: Number(variant.stockQty) > 0
                     ? "https://schema.org/InStock"
                     : "https://schema.org/OutOfStock",

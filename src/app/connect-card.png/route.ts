@@ -11,7 +11,7 @@ let cachedLogo: string | null = null;
 function getLogoDataUrl(): string | null {
   if (cachedLogo) return cachedLogo;
   try {
-    const filePath = join(process.cwd(), "public", "images", "lado-organics", "Ladologo.png");
+    const filePath = join(process.cwd(), "public", "images", "lado-organics", "logo-schema.png");
     cachedLogo = "data:image/png;base64," + readFileSync(filePath).toString("base64");
     return cachedLogo;
   } catch {

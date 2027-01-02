@@ -6,6 +6,28 @@ import { hasAdminCapability, type AdminCapability, type AdminRole } from "@/lib/
 export type { AdminCapability } from "@/lib/admin-capabilities";
 export type AdminActor = { email: string; role: AdminRole };
 
+const IDENTITY_CACHE_TTL_MS = 20_000;
+const IDENTITY_CACHE_MAX = 64;
+const identityCache = new Map<string, { actor: AdminActor | null; signedInEmail: string | null; expiresAt: number }>();
+
+function readCachedIdentity(tokenHash: string) {
+  const hit = identityCache.get(tokenHash);
+  if (!hit) return undefined;
+  if (Date.now() >= hit.expiresAt) {
+    identityCache.delete(tokenHash);
+    return undefined;
+  }
+  return { actor: hit.actor, signedInEmail: hit.signedInEmail };
+}
+
+function writeCachedIdentity(tokenHash: string, value: { actor: AdminActor | null; signedInEmail: string | null }) {
+  if (identityCache.size >= IDENTITY_CACHE_MAX) {
+    const oldestKey = identityCache.keys().next().value;
+    if (oldestKey) identityCache.delete(oldestKey);
+  }
+  identityCache.set(tokenHash, { ...value, expiresAt: Date.now() + IDENTITY_CACHE_TTL_MS });
+}
+
 function safeEqual(aValue: string, bValue: string) {
   const a=Buffer.from(aValue,"utf8");const b=Buffer.from(bValue,"utf8");
   return a.length===b.length&&crypto.timingSafeEqual(a,b);
@@ -52,6 +74,10 @@ export async function verifyAdminAccessToken(
     return { actor: null, signedInEmail: null };
   }
 
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const cached = readCachedIdentity(tokenHash);
+  if (cached !== undefined) return cached;
+
   try {
     const identity = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
@@ -70,14 +96,20 @@ export async function verifyAdminAccessToken(
     );
     const row = result.rows[0] as { role?: AdminActor["role"]; is_active?: boolean } | undefined;
     if (row?.is_active && row.role) {
-      return { actor: { email, role: row.role }, signedInEmail: email };
+      const value = { actor: { email, role: row.role }, signedInEmail: email };
+      writeCachedIdentity(tokenHash, value);
+      return value;
     }
 
     if (getOwnerEmails().has(email) && row?.is_active !== false) {
-      return { actor: { email, role: "owner" }, signedInEmail: email };
+      const value = { actor: { email, role: "owner" as const }, signedInEmail: email };
+      writeCachedIdentity(tokenHash, value);
+      return value;
     }
 
-    return { actor: null, signedInEmail: email };
+    const value = { actor: null, signedInEmail: email };
+    writeCachedIdentity(tokenHash, value);
+    return value;
   } catch (error) {
     console.error("Staff authorization failed:", error);
     return { actor: null, signedInEmail: null };

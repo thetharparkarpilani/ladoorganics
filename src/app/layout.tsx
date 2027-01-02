@@ -112,7 +112,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             "@id": `${siteUrl}/#organization`,
             logo: {
               "@type": "ImageObject",
-              url: new URL("/images/lado-organics/Ladologo.png", siteUrl).toString(),
+              url: new URL("/images/lado-organics/logo-schema.png", siteUrl).toString(),
               width: 1536,
               height: 1024,
             },

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -43,7 +43,8 @@ type BlogPost = {
   updated_at: string;
 };
 
-async function loadPost(slug: string): Promise<BlogPost | null> {
+// null: no published post with this slug. undefined: database unavailable.
+const loadPost = cache(async function loadPost(slug: string): Promise<BlogPost | null | undefined> {
   try {
     const r = await db.query(
       `SELECT id::text, slug, title, excerpt, content_md, seo_title, seo_description,
@@ -55,9 +56,9 @@ async function loadPost(slug: string): Promise<BlogPost | null> {
     );
     return (r.rows[0] as BlogPost) || null;
   } catch {
-    return null;
+    return undefined;
   }
-}
+});
 
 function toIso(value: unknown): string | undefined {
   if (!value) return undefined;
@@ -72,7 +73,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const post = await loadPost(slug);
-  if (!post) return { title: "Article not found | Lado Organics" };
+  if (post === null) return { title: "Article not found | Lado Organics", robots: { index: false, follow: true } };
+  if (post === undefined) return { title: "Blog | Lado Organics" };
   const title = post.seo_title || post.title;
   const description = post.seo_description || post.excerpt;
   const url = `${SITE_URL}/blog/${post.slug}`;
@@ -233,7 +235,16 @@ export default async function BlogArticlePage({
 }) {
   const { slug } = await params;
   const post = await loadPost(slug);
-  if (!post) notFound();
+  if (post === null) notFound();
+  if (post === undefined) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-24 text-center">
+        <h1 className="font-serif text-3xl font-bold text-[#123320]">Article temporarily unavailable</h1>
+        <p className="mt-3 text-sm text-[#4a5a4e]">Please refresh in a moment or return to the Lado Organics blog.</p>
+        <Link href="/blog" className="mt-6 inline-flex rounded-full bg-[#123320] px-6 py-3 text-xs font-bold text-[#faf4e6]">Back to Blog</Link>
+      </main>
+    );
+  }
 
   const faqs = Array.isArray(post.faq_json) ? post.faq_json.filter((f) => f?.q && f?.a) : [];
   const sources = Array.isArray(post.sources_json)

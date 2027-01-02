@@ -439,7 +439,7 @@ export function createMaterialLibrary(
   const loader = new THREE.TextureLoader();
   const logoTex = track(
     loader.load(
-      "/images/lado-organics/Ladologo.png",
+      "/images/lado-organics/logo-schema.png",
       () => {
         logoTex.colorSpace = THREE.SRGBColorSpace;
         logoTex.anisotropy = 4;
