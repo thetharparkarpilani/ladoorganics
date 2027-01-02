@@ -2,11 +2,12 @@ import { makeResult, type AgentTaskInput, type AgentTaskResult } from "./agents/
 import { runCommerceAgent } from "./agents/commerce-agents.ts";
 import { runGrowthAgent } from "./agents/growth-agents.ts";
 import { runCareOpsAgent } from "./agents/care-ops-agents.ts";
+import { runPlatformAgent } from "./agents/platform-agents.ts";
 
 export type { AgentTaskInput, AgentTaskResult };
 
 /**
- * Deterministic, read-only workflows for all 16 Lado Organics agents.
+ * Deterministic, read-only workflows for all 24 Lado Organics agents.
  * Strictly zero database, network, or external AI API dependencies.
  */
 export function evaluateLadoAgentTask(input: AgentTaskInput, now = Date.now()): AgentTaskResult {
@@ -32,6 +33,16 @@ export function evaluateLadoAgentTask(input: AgentTaskInput, now = Date.now()): 
     case "sales-manager":
     case "product-manager":
       return runGrowthAgent(input)!;
+
+    case "herd-erp-manager":
+    case "blog-editorial-manager":
+    case "community-moderator":
+    case "stays-hospitality-manager":
+    case "gau-seva-steward":
+    case "loyalty-growth-manager":
+    case "knowledge-librarian":
+    case "security-audit-monitor":
+      return runPlatformAgent(input, now)!;
 
     default:
       return makeResult(

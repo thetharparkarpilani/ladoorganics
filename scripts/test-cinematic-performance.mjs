@@ -17,7 +17,7 @@ const [layout, atmosphere, atmosphereCss, hero, lighthouse, nextConfig, store, p
 
 assert.match(layout, /lado-sitewide-cinematic\.css/);
 assert.match(layout, /<SitewideFarmAtmosphere\s*\/>/);
-assert.match(atmosphere, /pathname === "\/"/);
+assert.match(atmosphere, /isHomePath\(pathname\)/);
 assert.match(atmosphere, /EXCLUDED_PREFIXES/);
 assert.doesNotMatch(atmosphere, /Lado Organics Rustic Farm Showcase\.webp/);
 assert.match(atmosphere, /lado-atmo-beam/);

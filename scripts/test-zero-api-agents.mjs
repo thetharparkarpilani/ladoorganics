@@ -10,6 +10,7 @@ for (const file of [
   "src/lib/agents/commerce-agents.ts",
   "src/lib/agents/growth-agents.ts",
   "src/lib/agents/care-ops-agents.ts",
+  "src/lib/agents/platform-agents.ts",
   "src/lib/lado-agent-rules.ts",
 ]) {
   const src = await readFile(new URL("../" + file, import.meta.url), "utf8");
@@ -28,7 +29,7 @@ const central = run("central-manager", {
   returns_status: [{ status: "requested", count: 1 }],
   batch_status: [{ unapproved_batches: 1 }],
 });
-assert.match(central.summary, /Central health \d+\/100/);
+assert.match(central.summary, /Business pulse \d+\/100/);
 assert.equal(central.proposed_subtasks.length, 4);
 assert.match(central.analysis, /\[P0\] 1 variant\(s\) out of stock/);
 
@@ -162,8 +163,78 @@ const web = run("website-operations", {
 });
 assert.match(web.summary, /1 >=180d urgent, 1 90–179d review/);
 
+// 17. herd-erp-manager
+const herd = run("herd-erp-manager", {
+  herd_cattle_summary: [{ status: "milking", cattle_count: 8, with_health_notes: 1 }],
+  milk_yield_windows: [
+    { window_key: "last_7d", total_litres: 120, avg_fat_percent: 4.9, log_count: 14 },
+    { window_key: "prev_7d", total_litres: 100, avg_fat_percent: 4.8, log_count: 14 },
+  ],
+  bilona_batch_records: [{ batch_code: "BB-1", milk_litres: 90, ghee_litres: 3, jar_count: 6, milk_cost_inr: 6000, packaging_cost_inr: 600, labour_fuel_cost_inr: 900, shipping_avg_inr: 100, selling_price_per_jar_inr: 1999 }],
+});
+assert.match(herd.summary, /8 cattle.*120\.0L.*\+20%/);
+
+// 18. blog-editorial-manager
+const blog = run("blog-editorial-manager", {
+  blog_editorial_rows: [{ slug: "a2-ghee", status: "published", seo_title: "", seo_description: "", faq_count: 0, source_count: 0, content_len: 1200, updated_at: "2026-12-20T00:00:00Z" }],
+  editorial_tool_runs: [{ tool_name: "write_blog", status: "completed", run_count: 2 }],
+});
+assert.match(blog.summary, /1 published.*1 missing SEO meta/);
+
+// 19. community-moderator
+const comm = run("community-moderator", {
+  community_post_aggregates: [{ status: "pending", post_count: 2, total_likes: 0, total_comments: 0 }],
+  community_comment_aggregates: [{ status: "pending", comment_count: 1 }],
+  community_report_aggregates: [{ reason: "spam", report_count: 1 }],
+  review_aggregates: [{ product_slug: "a2-bilona-ghee", is_approved: false, review_count: 1, avg_rating: 5 }],
+});
+assert.match(comm.summary, /2 pending post\(s\), 1 pending comment\(s\), 1 report\(s\), 1 unapproved review\(s\)/);
+
+// 20. stays-hospitality-manager
+const stays = run("stays-hospitality-manager", {
+  stay_bookings: [{ stay_slug: "bhunga-1", status: "pending", check_in: "2026-12-28T00:00:00Z", guests_count: 2, nights_count: 2, total_amount_inr: 8000, expires_at: "2026-12-26T00:00:00Z" }],
+  bhunga_stay_aggregates: [],
+});
+assert.match(stays.summary, /1 pending.*1 expiring <=24h.*1 arrival\(s\) in next 14d/);
+
+// 21. gau-seva-steward
+const seva = run("gau-seva-steward", {
+  cow_profile_summary: [{ is_sponsorable: true, cow_count: 4 }],
+  sponsorship_aggregates: [{ plan_type: "monthly", status: "active", calf_label: "general", seva_count: 2, total_inr: 4200 }],
+});
+assert.match(seva.summary, /4\/4 sponsorable.*2 active\/paid/);
+
+// 22. loyalty-growth-manager
+const loy = run("loyalty-growth-manager", {
+  coupon_rows: [{ code: "FEST10", is_active: true, reward_type: "percent", max_uses: 10, uses_count: 9, expires_at: "2026-12-29T00:00:00Z" }],
+  redemption_totals: [{ total_redemptions: 9 }],
+  referral_aggregates: [{ status: "credited", referral_count: 3, points_sum: 300 }],
+  loyalty_ledger_aggregates: [{ transaction_type: "earn", tx_count: 5, total_points: 500 }],
+});
+assert.match(loy.summary, /1 expiring <=7d, 1 >=80% cap/);
+
+// 23. knowledge-librarian
+const kn = run("knowledge-librarian", {
+  knowledge_doc_aggregates: [{ folder: "ops", status: "published", sync_to_ai: false, doc_count: 2 }],
+  knowledge_workflow_aggregates: [{ category: "admin", enabled: true, wf_count: 5 }],
+  memory_aggregates: [{ domain: "agent_lesson", status: "active", mem_count: 4 }],
+  skill_aggregates: [{ agent_key: "seo-manager", status: "active", skill_count: 3 }],
+  qa_cache_aggregates: [{ active_entries: 10, total_hits: 42, positive_fb: 5, negative_fb: 1 }],
+});
+assert.match(kn.summary, /2 doc\(s\) \(2 not AI-synced\).*42 QA cache hit/);
+
+// 24. security-audit-monitor
+const sec = run("security-audit-monitor", {
+  outbox_aggregates: [{ channel: "email", status: "failed", msg_count: 2 }],
+  central_event_aggregates: [{ severity: "warning", unacked: true, evt_count: 3 }],
+  automation_run_aggregates: [{ status: "completed", run_count: 6 }, { status: "failed", run_count: 1 }],
+  upgrade_proposal_aggregates: [{ status: "pending", prop_count: 2 }],
+  audit_action_aggregates: [{ action: "AGENT_RUN", action_count: 4 }],
+});
+assert.match(sec.summary, /2 failed outbox.*3 unacked warning\/error/);
+
 // Unknown fallback
 const unknown = run("nonexistent-agent", {});
 assert.match(unknown.summary, /No deterministic workflow registered/);
 
-console.log("All 16 zero-API deterministic agents passed comprehensive unit tests (0 external API calls).");
+console.log("All 24 zero-API deterministic agents passed comprehensive unit tests (0 external API calls).");

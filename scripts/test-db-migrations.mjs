@@ -46,6 +46,10 @@ try {
   await run(migration044);
   const migration045Approval = await readFile(new URL("../db/migrations/045_reassert_approval_function_search_paths.sql", import.meta.url), "utf8");
   await run(migration045Approval);
+  const migration056 = await readFile(new URL("../db/migrations/056_expand_agents_to_24.sql", import.meta.url), "utf8");
+  await run(migration056);
+  // Idempotency check
+  await run(migration056);
 
   await run("CREATE TABLE IF NOT EXISTS public.staff_accounts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text NOT NULL,role text NOT NULL,is_active boolean NOT NULL DEFAULT true,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
   await run("INSERT INTO public.staff_accounts(email,role,is_active) VALUES('owner@example.com','owner',TRUE)");
@@ -116,9 +120,9 @@ try {
   const eventTriggerConstraints = await run("SELECT COUNT(*)::int AS total FROM pg_constraint WHERE conname IN ('automation_workflows_trigger_type_check','automation_workflows_metric_key_check','automation_runs_trigger_source_check')");
   assert.equal(eventTriggerConstraints.rows[0].total, 3);
   const agentRegistry = await run("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE enabled)::int AS enabled, COUNT(*) FILTER (WHERE runtime_ready)::int AS runtime_ready FROM public.lado_agents");
-  assert.deepEqual(agentRegistry.rows[0], { total: 16, enabled: 0, runtime_ready: 0 });
+  assert.deepEqual(agentRegistry.rows[0], { total: 24, enabled: 0, runtime_ready: 0 });
   const agentCapabilities = await run("SELECT agent_key,allowed_actions FROM public.lado_agents ORDER BY agent_key");
-  assert.equal(agentCapabilities.rows.length, 16);
+  assert.equal(agentCapabilities.rows.length, 24);
   assert.ok(agentCapabilities.rows.every((agent) =>
     Array.isArray(agent.allowed_actions) && agent.allowed_actions.length > 0 &&
     agent.allowed_actions.every((action) => action.startsWith("read_") || action.startsWith("draft_") || action.startsWith("suggest_"))

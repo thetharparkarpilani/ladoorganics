@@ -62,11 +62,26 @@ type Activity = {
   created_at: string;
 };
 
+type LatestRun = {
+  id: string;
+  assigned_agent_key: string;
+  title: string;
+  instruction?: string;
+  status: string;
+  result?: Task["result"];
+  last_error?: string | null;
+  completed_at?: string | null;
+  created_at: string;
+};
+
 type Dashboard = {
   agents: Agent[];
   tasks: Task[];
   approvals: Approval[];
   activity: Activity[];
+  latestRunsByAgent?: Record<string, LatestRun>;
+  runStatsByAgent?: Record<string, { completed: number; failed: number; open: number }>;
+  skillCountByAgent?: Record<string, number>;
   summary: { total: number; enabled: number; runtimeReady: number; pendingApprovals: number; queuedTasks: number };
   runtime: { schedulerConfigured: boolean; executionEnabled: boolean; note: string };
   localAiWorker: { worker_id: string; model_name: string; status: string; last_heartbeat_at: string | null; online: boolean; queued_jobs: number } | null;
@@ -117,7 +132,9 @@ export default function AdminAgentConsole() {
   const [agentKey, setAgentKey] = useState("central-manager");
   const [useLocalGemma, setUseLocalGemma] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [tab, setTab] = useState<"roster" | "tasks" | "activity">("roster");
+  const [tab, setTab] = useState<"roster" | "outputs" | "tasks" | "activity">("roster");
+  const [outputSearch, setOutputSearch] = useState("");
+  const [selectedAgentKey, setSelectedAgentKey] = useState<string | null>(null);
 
   const request = useCallback(async (method: "GET" | "POST", body?: Record<string, string | boolean>) => {
     const token = await getAdminClientToken();
@@ -153,6 +170,15 @@ export default function AdminAgentConsole() {
     window.addEventListener("focus", tick);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
   }, [refresh]);
+
+  useEffect(() => {
+    if (!selectedAgentKey) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedAgentKey(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedAgentKey]);
 
   const act = async (action: string, key = "") => {
     setBusy(key || action);
@@ -214,6 +240,25 @@ export default function AdminAgentConsole() {
     return [...groups.entries()];
   }, [data?.agents]);
 
+  const filteredOutputAgents = useMemo(() => {
+    const q = outputSearch.trim().toLowerCase();
+    return (data?.agents || []).filter((ag) => {
+      if (!q) return true;
+      const latest = data?.latestRunsByAgent?.[ag.agent_key];
+      const hay = `${ag.name} ${ag.agent_key} ${ag.domain} ${latest?.result?.summary || ""} ${latest?.last_error || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [data?.agents, data?.latestRunsByAgent, outputSearch]);
+
+  const activeCount = data?.summary.enabled ?? 0;
+
+  const selectedAgent = selectedAgentKey
+    ? data?.agents.find((ag) => ag.agent_key === selectedAgentKey) || null
+    : null;
+  const selectedRun = selectedAgentKey
+    ? data?.latestRunsByAgent?.[selectedAgentKey] || null
+    : null;
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -238,12 +283,12 @@ export default function AdminAgentConsole() {
           {data?.permissions.isOwner && (
             <button
               type="button"
-              disabled={Boolean(busy) || !data.runtime.executionEnabled}
+              disabled={Boolean(busy) || !data.runtime.executionEnabled || activeCount === 0}
               onClick={() => void act("run_all_now")}
               className="admin-btn-primary disabled:opacity-45"
             >
               {AdminIcon.play({ className: "h-3.5 w-3.5" })}
-              <span>{busy === "run_all_now" ? "Launching…" : "Run All 16 Now"}</span>
+              <span>{busy === "run_all_now" ? "Launching…" : activeCount > 0 ? `Run All ${activeCount} Now` : "Enable agents to run"}</span>
             </button>
           )}
         </div>
@@ -344,6 +389,7 @@ export default function AdminAgentConsole() {
           <div className="flex flex-wrap items-center gap-2 border-b border-[var(--ide-line)] pb-3" role="tablist">
             {([
               ["roster", `Agents (${data.agents.length})`],
+              ["outputs", `All Outputs (${Object.keys(data.latestRunsByAgent || {}).length}/${data.agents.length})`],
               ["tasks", `Recent Runs (${data.tasks.length})`],
               ["activity", `Audit Log (${data.activity.length})`],
             ] as const).map(([id, label]) => (
@@ -366,42 +412,164 @@ export default function AdminAgentConsole() {
                 <section key={groupName}>
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider opacity-55">{groupName}</h3>
                   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {agents.map((ag) => (
-                      <article key={ag.agent_key} className="admin-card flex flex-col justify-between p-4">
-                        <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <h4 className="truncate text-sm font-semibold">{ag.name}</h4>
-                              <p className="mt-0.5 text-[11px] opacity-50">{ag.domain}</p>
+                    {agents.map((ag) => {
+                      const latest = data.latestRunsByAgent?.[ag.agent_key] || null;
+                      const stats = data.runStatsByAgent?.[ag.agent_key] || { completed: 0, failed: 0, open: 0 };
+                      const skills = data.skillCountByAgent?.[ag.agent_key] || 0;
+                      const isRunningThis = busy === ag.agent_key || busy === `run:${ag.agent_key}`;
+                      return (
+                        <article key={ag.agent_key} className="admin-card flex flex-col justify-between p-4">
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h4 className="truncate text-sm font-semibold">{ag.name}</h4>
+                                <p className="mt-0.5 text-[11px] opacity-50">{ag.domain} · {stats.completed} done{stats.failed ? ` · ${stats.failed} failed` : ""}{skills ? ` · ${skills} skill${skills === 1 ? "" : "s"}` : ""}</p>
+                              </div>
+                              <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${ag.enabled ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300" : "border-white/10 opacity-55"}`}>
+                                <span className={`h-1.5 w-1.5 rounded-full ${ag.enabled ? "bg-emerald-400" : "bg-white/40"}`} />
+                                {ag.enabled ? "Active" : "Paused"}
+                              </span>
                             </div>
-                            <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${ag.enabled ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300" : "border-white/10 opacity-55"}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${ag.enabled ? "bg-emerald-400" : "bg-white/40"}`} />
-                              {ag.enabled ? "Active" : "Paused"}
-                            </span>
+                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed opacity-65">{ag.description}</p>
+                            <div className="mt-3 rounded-lg border border-[var(--ide-line)] bg-black/20 p-2.5 text-[11px]">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold uppercase tracking-wider opacity-60">Latest output</span>
+                                {latest && (
+                                  <span className={`rounded-full border px-1.5 py-0.5 text-[10px] capitalize ${statusBadge(latest.status)}`}>
+                                    {latest.status.replaceAll("_", " ")}
+                                  </span>
+                                )}
+                              </div>
+                              {latest?.result?.summary ? (
+                                <p className="mt-1.5 line-clamp-2 leading-relaxed opacity-90">{latest.result.summary}</p>
+                              ) : latest?.last_error ? (
+                                <p className="mt-1.5 line-clamp-2 text-red-300">{latest.last_error}</p>
+                              ) : (
+                                <p className="mt-1.5 opacity-50">No completed run yet — click Run Now to generate a live report.</p>
+                              )}
+                            </div>
                           </div>
-                          <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed opacity-70">{ag.description}</p>
-                        </div>
-                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--ide-line)] pt-3 text-[11px]">
-                          <span className="tabular-nums opacity-55">
-                            {ag.last_heartbeat_at ? `Last run ${dateLabel(ag.last_heartbeat_at)}` : "Ready"}
-                          </span>
-                          {data.permissions.isOwner && (
-                            <button
-                              type="button"
-                              disabled={Boolean(busy)}
-                              onClick={() => void act(ag.enabled ? "pause_agent" : "enable_agent", ag.agent_key)}
-                              aria-label={ag.enabled ? "Pause agent" : "Enable agent"}
-                              className="font-semibold opacity-75 transition hover:opacity-100"
-                            >
-                              {ag.enabled ? "Pause" : "Enable"}
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    ))}
+                          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ide-line)] pt-3 text-[11px]">
+                            <span className="tabular-nums opacity-55">
+                              {ag.last_heartbeat_at ? `Last run ${dateLabel(ag.last_heartbeat_at)}` : "Not run yet"}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedAgentKey(ag.agent_key)}
+                                className="rounded-md border border-[var(--ide-line)] px-2 py-1 font-medium opacity-85 transition hover:border-emerald-400/50 hover:opacity-100"
+                              >
+                                View Output
+                              </button>
+                              {data.permissions.isOwner && ag.enabled && ag.runtime_ready && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(busy)}
+                                  onClick={() => void act("run_agent_now", ag.agent_key)}
+                                  className="rounded-md bg-emerald-500/20 px-2 py-1 font-semibold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-45"
+                                >
+                                  {isRunningThis ? "Running…" : "Run Now"}
+                                </button>
+                              )}
+                              {data.permissions.isOwner && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(busy)}
+                                  onClick={() => void act(ag.enabled ? "pause_agent" : "enable_agent", ag.agent_key)}
+                                  aria-label={ag.enabled ? "Pause agent" : "Enable agent"}
+                                  className="font-semibold opacity-70 transition hover:opacity-100"
+                                >
+                                  {ag.enabled ? "Pause" : "Enable"}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 </section>
               ))}
+            </div>
+          )}
+
+          {tab === "outputs" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs opacity-65">Showing the latest verified output from every registered agent ({filteredOutputAgents.length} of {data.agents.length}).</p>
+                <input
+                  type="search"
+                  aria-label="Filter agent outputs"
+                  value={outputSearch}
+                  onChange={(e) => setOutputSearch(e.target.value)}
+                  placeholder="Search agent name, domain, or output…"
+                  className="admin-input w-full sm:w-72"
+                />
+              </div>
+              <div className="overflow-x-auto admin-card">
+                <table className="w-full min-w-[760px] text-left text-xs">
+                  <thead className="border-b border-[var(--ide-line)] bg-black/20 text-[11px] uppercase tracking-wider opacity-65">
+                    <tr>
+                      <th className="px-4 py-3">Agent</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Latest Output Summary</th>
+                      <th className="px-4 py-3">Last Run</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--ide-line)]">
+                    {filteredOutputAgents.map((ag) => {
+                      const latest = data.latestRunsByAgent?.[ag.agent_key] || null;
+                      return (
+                        <tr key={ag.agent_key} className="align-top hover:bg-white/[0.02]">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold">{ag.name}</p>
+                            <p className="mt-0.5 text-[11px] opacity-50">{ag.domain}</p>
+                          </td>
+                          <td className="px-4 py-3">
+                            {latest ? (
+                              <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] capitalize ${statusBadge(latest.status)}`}>
+                                {latest.status.replaceAll("_", " ")}
+                              </span>
+                            ) : (
+                              <span className="opacity-45">Never run</span>
+                            )}
+                          </td>
+                          <td className="max-w-md px-4 py-3">
+                            <p className="line-clamp-2 leading-relaxed opacity-90">
+                              {latest?.result?.summary || latest?.last_error || "No report recorded yet."}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 tabular-nums opacity-60">
+                            {latest?.completed_at ? dateLabel(latest.completed_at) : ag.last_heartbeat_at ? dateLabel(ag.last_heartbeat_at) : "—"}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedAgentKey(ag.agent_key)}
+                                className="rounded-md border border-[var(--ide-line)] px-2.5 py-1 font-medium hover:border-emerald-400/50"
+                              >
+                                Full Output
+                              </button>
+                              {data.permissions.isOwner && ag.enabled && ag.runtime_ready && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(busy)}
+                                  onClick={() => void act("run_agent_now", ag.agent_key)}
+                                  className="rounded-md bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-45"
+                                >
+                                  {busy === ag.agent_key ? "Running…" : "Run"}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -470,6 +638,105 @@ export default function AdminAgentConsole() {
       )}
 
       {loading && !data && <div className="admin-card p-8 text-center text-sm opacity-60">Loading agents…</div>}
+
+      {selectedAgent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedAgent.name} latest output`}
+          className="fixed inset-0 z-50 flex justify-end bg-black/65"
+          onClick={() => setSelectedAgentKey(null)}
+        >
+          <div
+            className="h-full w-full max-w-2xl overflow-y-auto border-l border-[var(--ide-line)] bg-[#0f1c16] p-6 text-[#f5efe2] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--ide-line)] pb-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-wider opacity-60">{selectedAgent.domain} · {selectedAgent.agent_key}</p>
+                <h2 className="mt-1 text-xl font-semibold">{selectedAgent.name}</h2>
+                <p className="mt-1 text-xs opacity-70">{selectedAgent.description}</p>
+              </div>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setSelectedAgentKey(null)}
+                className="admin-btn-secondary shrink-0"
+              >
+                Close
+              </button>
+            </div>
+            <div className="mt-5 space-y-5 text-xs">
+              {selectedRun ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge(selectedRun.status)}`}>
+                      {selectedRun.status.replaceAll("_", " ")}
+                    </span>
+                    <span className="tabular-nums opacity-60">
+                      {dateLabel(selectedRun.completed_at || selectedRun.created_at)}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-[var(--ide-line)] bg-black/25 p-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider opacity-55">Summary</p>
+                    <p className="mt-2 text-sm leading-relaxed">
+                      {selectedRun.result?.summary || selectedRun.last_error || "No summary recorded."}
+                    </p>
+                  </div>
+                  {selectedRun.result?.analysis && (
+                    <div className="rounded-xl border border-[var(--ide-line)] bg-black/25 p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider opacity-55">Evidence &amp; analysis</p>
+                      <pre className="mt-2 whitespace-pre-wrap break-words font-sans leading-relaxed opacity-90">{selectedRun.result.analysis}</pre>
+                    </div>
+                  )}
+                  {Boolean(selectedRun.result?.recommendations?.length) && (
+                    <div className="rounded-xl border border-[var(--ide-line)] bg-black/25 p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider opacity-55">Recommendations</p>
+                      <ul className="mt-2 list-disc space-y-1.5 pl-4 leading-relaxed opacity-90">
+                        {selectedRun.result?.recommendations?.map((rec, idx) => <li key={`${idx}-${rec}`}>{rec}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {selectedRun.result?.draft && (
+                    <div className="rounded-xl border border-[var(--ide-line)] bg-black/25 p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider opacity-55">Draft / Report</p>
+                      <pre className="mt-2 whitespace-pre-wrap break-words font-sans leading-relaxed opacity-90">{selectedRun.result.draft}</pre>
+                    </div>
+                  )}
+                  {Boolean(selectedRun.result?.missing_information?.length) && (
+                    <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-200">Missing information</p>
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-100/90">
+                        {selectedRun.result?.missing_information?.map((m, idx) => <li key={`${idx}-${m}`}>{m}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  <p className="text-[11px] opacity-55">
+                    AI provider: {providerLabel(selectedRun.result?.ai_provider, selectedRun.result?.ai_model)} · External actions: {selectedRun.result?.external_actions_taken ? "yes" : "none"}
+                  </p>
+                </>
+              ) : (
+                <div className="rounded-xl border border-[var(--ide-line)] bg-black/25 p-6 text-center opacity-70">
+                  No run output recorded for this agent yet.
+                </div>
+              )}
+              {data?.permissions.isOwner && selectedAgent.enabled && selectedAgent.runtime_ready && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    disabled={Boolean(busy)}
+                    onClick={() => void act("run_agent_now", selectedAgent.agent_key)}
+                    className="admin-btn-primary w-full justify-center"
+                  >
+                    {AdminIcon.play({ className: "h-3.5 w-3.5" })}
+                    <span>{busy === selectedAgent.agent_key ? "Running…" : `Run ${selectedAgent.name} Now`}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

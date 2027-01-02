@@ -10,10 +10,10 @@ const workerSource=await readFile(new URL("../src/lib/agent-queue-worker.ts",imp
 const processRouteSource=await readFile(new URL("../src/app/api/internal/agents/process/route.ts",import.meta.url),"utf8");
 const internalAuthSource=await readFile(new URL("../src/lib/internal-auth.ts",import.meta.url),"utf8");
 const keys=[...registry.matchAll(/key:"([a-z0-9-]+)"/g)].map(x=>x[1]);
-assert.equal(keys.length,16);assert.equal(new Set(keys).size,16);assert.ok(keys.includes("central-manager"));
+assert.equal(keys.length,24);assert.equal(new Set(keys).size,24);assert.ok(keys.includes("central-manager"));
 const scheduledKeys=[...scheduler.matchAll(/"([a-z-]+)":\{title:/g)].map(match=>match[1]);
-assert.equal(scheduledKeys.length,16);
-assert.equal(new Set(scheduledKeys).size,16);
+assert.equal(scheduledKeys.length,24);
+assert.equal(new Set(scheduledKeys).size,24);
 assert.ok(scheduler.includes("system:enabled-agent-schedule"));
 assert.ok(scheduler.includes("status IN ('queued','needs_approval','running')"));
 assert.ok(scheduler.includes("ai_provider_called:false"));
@@ -35,7 +35,7 @@ assert.ok(route.includes("action === \"review_task\""));assert.ok(route.includes
 assert.ok(ui.includes("Approval inbox"));
 assert.ok(ui.includes("Verify code-first runtime"));
 assert.ok(ui.includes("Enable agent"));assert.ok(ui.includes("Queue task for review"));assert.ok(ui.includes("Approve"));assert.ok(ui.includes("Reject"));
-console.log("Lado AI control-plane contract tests passed: 16 unique agents, disabled-by-default, RLS/revokes, admin authorization and approval-first queue.");
+console.log("Lado AI control-plane contract tests passed: 24 unique agents, disabled-by-default, RLS/revokes, admin authorization and approval-first queue.");
 
 const worker=await readFile(new URL("../src/lib/agent-queue-worker.ts",import.meta.url),"utf8");
 const rules=await readFile(new URL("../src/lib/lado-agent-rules.ts",import.meta.url),"utf8");

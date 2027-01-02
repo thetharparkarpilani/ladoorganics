@@ -50,16 +50,46 @@ export async function GET(req: NextRequest) {
   const actor = await getAdminActor(req, "staff");
   if (!actor) return NextResponse.json({ error: "Owner or manager access required." }, { status: 401, headers });
   try {
-    const [agents, tasks, approvals, activity, localAi] = await Promise.all([
+    const [agents, tasks, approvals, activity, localAi, latestRuns, runStats] = await Promise.all([
       db.query("SELECT agent_key,name,description,agent_type,domain,risk_level,enabled,runtime_ready,last_heartbeat_at,updated_at FROM lado_agents ORDER BY CASE WHEN agent_type='central' THEN 0 ELSE 1 END,name"),
-      db.query("SELECT id::text,assigned_agent_key,title,instruction,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 30"),
+      db.query("SELECT id::text,assigned_agent_key,title,instruction,status,priority,requires_approval,requested_by,attempts,result,last_error,completed_at,created_at,updated_at FROM lado_agent_tasks ORDER BY created_at DESC LIMIT 60"),
       db.query("SELECT a.id::text,a.task_id::text,a.requested_action,a.risk_level,a.status,a.requested_by,a.expires_at,a.created_at,t.title,t.instruction,t.assigned_agent_key,permission_meta.details AS permission_details FROM lado_agent_approvals a JOIN lado_agent_tasks t ON t.id=a.task_id LEFT JOIN LATERAL (SELECT details FROM lado_agent_activity WHERE task_id=a.task_id AND event_type='ai.permission_requested' ORDER BY created_at DESC LIMIT 1) permission_meta ON TRUE WHERE a.status='pending' AND a.expires_at>NOW() AND a.requested_action IN ('execute_task','use_ai_tokens') ORDER BY a.created_at ASC LIMIT 30"),
-      db.query("SELECT id,agent_key,event_type,summary,actor,created_at FROM lado_agent_activity ORDER BY created_at DESC LIMIT 30"),
+      db.query("SELECT id,agent_key,event_type,summary,actor,created_at FROM lado_agent_activity ORDER BY created_at DESC LIMIT 40"),
       db.query("SELECT worker_id,model_name,status,last_heartbeat_at,COALESCE(status IN ('online','busy') AND last_heartbeat_at>NOW()-INTERVAL '35 seconds',FALSE) AS online,(SELECT COUNT(*)::int FROM public.local_ai_jobs WHERE status='queued') AS queued_jobs FROM public.local_ai_workers ORDER BY last_heartbeat_at DESC LIMIT 1"),
+      db.query("SELECT DISTINCT ON (assigned_agent_key) id::text,assigned_agent_key,title,instruction,status,result,last_error,completed_at,created_at FROM lado_agent_tasks WHERE status IN ('completed','failed','cancelled') ORDER BY assigned_agent_key, COALESCE(completed_at, created_at) DESC, created_at DESC"),
+      db.query("SELECT assigned_agent_key,COUNT(*) FILTER (WHERE status='completed')::int AS completed_count,COUNT(*) FILTER (WHERE status='failed')::int AS failed_count,COUNT(*) FILTER (WHERE status IN ('queued','running','needs_approval'))::int AS open_count FROM lado_agent_tasks GROUP BY assigned_agent_key"),
     ]);
+    const skillCountByAgent: Record<string, number> = {};
+    try {
+      const skRows = await db.query("SELECT agent_key,COUNT(*)::int AS active_skills FROM public.lado_agent_skills WHERE status='active' GROUP BY agent_key");
+      for (const r of skRows.rows as Array<{ agent_key: string; active_skills: number }>) {
+        skillCountByAgent[r.agent_key] = Number(r.active_skills || 0);
+      }
+    } catch {
+      // Optional table before migration 053.
+    }
+    const latestRunsByAgent: Record<string, unknown> = {};
+    for (const r of latestRuns.rows as Array<{ assigned_agent_key: string }>) {
+      latestRunsByAgent[r.assigned_agent_key] = r;
+    }
+    const runStatsByAgent: Record<string, { completed: number; failed: number; open: number }> = {};
+    for (const r of runStats.rows as Array<{ assigned_agent_key: string; completed_count: number; failed_count: number; open_count: number }>) {
+      runStatsByAgent[r.assigned_agent_key] = {
+        completed: Number(r.completed_count || 0),
+        failed: Number(r.failed_count || 0),
+        open: Number(r.open_count || 0),
+      };
+    }
     const rows = agents.rows as Array<{ enabled: boolean; runtime_ready: boolean }>;
     return NextResponse.json({
-      agents: agents.rows, tasks: tasks.rows, approvals: approvals.rows, activity: activity.rows, localAiWorker: localAi.rows[0] || null,
+      agents: agents.rows,
+      tasks: tasks.rows,
+      approvals: approvals.rows,
+      activity: activity.rows,
+      latestRunsByAgent,
+      runStatsByAgent,
+      skillCountByAgent,
+      localAiWorker: localAi.rows[0] || null,
       summary: {
         total: rows.length, enabled: rows.filter((x) => x.enabled).length,
         runtimeReady: rows.filter((x) => x.runtime_ready).length,
@@ -299,6 +329,71 @@ export async function POST(req: NextRequest) {
         dispatchScheduled: drain.ok,
         queueResult: drain.result,
         message: `Ran ${drain.result.completed} agent task(s), evolved ${cycle.skills.createdOrUpdated} skills, and prepared "${cycle.content.title || "Daily SEO pack"}" (${cycle.content.providerUsed}) for publish approval only.`,
+      }, { headers });
+    }
+
+    if (action === "run_agent_now") {
+      if (actor.role !== "owner") return NextResponse.json({ error: "Only the account owner can run an agent directly." }, { status: 403, headers });
+      const agentKey = typeof body.agentKey === "string" ? body.agentKey : "";
+      const definition = LADO_AGENT_DEFINITIONS.find((item) => item.key === agentKey);
+      if (!definition) return NextResponse.json({ error: "Unknown agent." }, { status: 400, headers });
+      const client = await db.getClient();
+      let taskId = "";
+      try {
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(hashtext('lado-run-agent-now:' || $1)::bigint)", [agentKey]);
+        const current = await client.query("SELECT enabled,runtime_ready,name FROM public.lado_agents WHERE agent_key=$1", [agentKey]);
+        if (!current.rows[0]?.enabled || !current.rows[0]?.runtime_ready) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Enable this agent and verify the code-first runtime before running it." }, { status: 409, headers });
+        }
+        const exists = await client.query(
+          "SELECT id::text FROM public.lado_agent_tasks WHERE assigned_agent_key=$1 AND status IN ('queued','running') AND input->>'source'='admin-auto-run' LIMIT 1",
+          [agentKey],
+        );
+        if (exists.rows[0]?.id) {
+          taskId = String(exists.rows[0].id);
+        } else {
+          const title = `On-demand sweep: ${String(current.rows[0].name || definition.name)}`;
+          const inserted = await client.query(
+            `INSERT INTO public.lado_agent_tasks(assigned_agent_key,title,instruction,status,requires_approval,requested_by,input)
+             VALUES($1,$2,$3,'queued',FALSE,$4,$5::jsonb)
+             RETURNING id::text`,
+            [
+              agentKey,
+              title,
+              `Run an immediate read-only snapshot and exception report for ${definition.name}.`,
+              actor.email,
+              JSON.stringify({ source: "admin-auto-run", execution_mode: "deterministic_no_ai", external_actions_enabled: false }),
+            ],
+          );
+          taskId = String(inserted.rows[0]?.id || "");
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+      const drain = await runApprovedAgentWorkNow({ maxBatches: 10, budgetMs: 35_000 });
+      const latest = taskId
+        ? await db.query(
+            "SELECT id::text,assigned_agent_key,title,status,result,last_error,completed_at FROM public.lado_agent_tasks WHERE id=$1::uuid LIMIT 1",
+            [taskId],
+          )
+        : { rows: [] };
+      const latestRow = latest.rows[0] as { status?: string; result?: { summary?: string }; last_error?: string } | undefined;
+      return NextResponse.json({
+        ok: true,
+        dispatchScheduled: drain.ok,
+        queueResult: drain.result,
+        latestRun: latestRow || null,
+        message: latestRow?.result?.summary
+          ? `${definition.name}: ${latestRow.result.summary}`
+          : latestRow?.last_error
+            ? `${definition.name} reported an error: ${latestRow.last_error}`
+            : `Processed ${definition.name} (${drain.result.completed} completed, ${drain.result.failed} failed).`,
       }, { headers });
     }
 

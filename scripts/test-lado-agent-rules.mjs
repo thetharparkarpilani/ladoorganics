@@ -4,7 +4,7 @@ import { evaluateLadoAgentTask, taskRequiresAi } from "../src/lib/lado-agent-rul
 
 const schedulerSource = await readFile(new URL("../src/app/api/internal/agents/schedule/route.ts",import.meta.url),"utf8");
 const scheduledTasks=[...schedulerSource.matchAll(/"([a-z-]+)":\{title:"([^"]+)",instruction:"([^"]+)"\}/g)];
-assert.equal(scheduledTasks.length,16);
+assert.equal(scheduledTasks.length,24);
 for (const [,agentKey,title,instruction] of scheduledTasks) assert.equal(taskRequiresAi(title,instruction),false,agentKey+" daily schedule must remain zero-token");
 const context = {
   agent_status:[{agent_key:"central-manager",enabled:true,runtime_ready:true},{agent_key:"order-manager",enabled:false,runtime_ready:true}],
@@ -38,7 +38,9 @@ const context = {
 const keys = [
   "central-manager","order-manager","inventory-manager","customer-support","customer-follow-up",
   "marketing-manager","social-media-manager","seo-manager","sales-manager","product-manager",
-  "shipping-manager","returns-manager","supplier-manager","finance-analyst","quality-compliance","website-operations"
+  "shipping-manager","returns-manager","supplier-manager","finance-analyst","quality-compliance","website-operations",
+  "herd-erp-manager","blog-editorial-manager","community-moderator","stays-hospitality-manager",
+  "gau-seva-steward","loyalty-growth-manager","knowledge-librarian","security-audit-monitor"
 ];
 for (const agentKey of keys) {
   const evaluated = evaluateLadoAgentTask({agentKey,agentName:agentKey,title:"Run deterministic review",instruction:"Check current operational exceptions",context});
@@ -67,4 +69,4 @@ assert.equal(taskRequiresAi("Plan a marketing campaign","Build the campaign stra
 assert.equal(taskRequiresAi("Create a product story","Use approved product facts"),true);
 assert.equal(taskRequiresAi("Draft a FAQ","Answer common customer questions"),true);
 assert.equal(taskRequiresAi("Audit campaign performance","Do not design new content; report the metrics"),false);
-console.log("Passed: 16 deterministic specialist workflows, evidence-only output and AI intent classification.");
+console.log("Passed: 24 deterministic specialist workflows, evidence-only output and AI intent classification.");

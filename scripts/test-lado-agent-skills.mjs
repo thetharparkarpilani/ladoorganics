@@ -42,8 +42,8 @@ const context = {
 test("every registered agent has one unique deterministic executable skill", () => {
   const skills = registry.list();
   assert.equal(skills.length, LADO_AGENT_DEFINITIONS.length);
-  assert.equal(skills.length, 16);
-  assert.equal(skills.length + LADO_CUSTOMER_SKILL_CATALOG.length, 61);
+  assert.equal(skills.length, 24);
+  assert.equal(skills.length + LADO_CUSTOMER_SKILL_CATALOG.length, 69);
   assert.equal(new Set(skills.map((skill) => skill.id)).size, skills.length);
   assert.deepEqual(skills.map((skill) => skill.agentKey).sort(), LADO_AGENT_DEFINITIONS.map((agent) => agent.key).sort());
   for (const skill of skills) {
@@ -74,7 +74,7 @@ test("all existing repository skill guides are registered as reference-only and 
   }
 });
 
-test("all sixteen agent skills execute through the deterministic rule engine", () => {
+test("all twenty-four agent skills execute through the deterministic rule engine", () => {
   for (const agent of LADO_AGENT_DEFINITIONS) {
     const execution = registry.execute({
       agentKey: agent.key,

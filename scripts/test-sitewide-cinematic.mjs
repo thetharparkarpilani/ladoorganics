@@ -15,10 +15,10 @@ testRunner("sitewide living botanical atmosphere is mounted from the root layout
 });
 
 testRunner("homepage and protected or transactional routes keep their dedicated experience", () => {
-  for (const route of ["/", "/admin", "/auth", "/login", "/account", "/checkout", "/dashboard", "/experience-3d", "/connect", "/community", "/api"]) {
+  for (const route of ["/admin", "/auth", "/login", "/account", "/checkout", "/dashboard", "/experience-3d", "/connect", "/community", "/api"]) {
     assert.ok(component.includes(`"${route}"`), `missing exclusion for ${route}`);
   }
-  assert.match(component, /pathname === "\/"/);
+  assert.match(component, /isHomePath\(pathname\)/);
 });
 
 testRunner("inner pages use living GPU botanical layers instead of static packaging wallpaper", () => {

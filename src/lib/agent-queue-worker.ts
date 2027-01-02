@@ -1,5 +1,5 @@
 /**
- * Shared zero-token in-process queue worker for all 16 Lado Organics agents.
+ * Shared zero-token in-process queue worker for all 24 Lado Organics agents.
  * Called directly by:
  *   - POST/GET /api/internal/agents/process
  *   - GET/POST /api/internal/agents/schedule
@@ -339,6 +339,19 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       const result = await client.query(sql);
       context[key] = result.rows;
     };
+    const readOptional = async (key: string, sql: string) => {
+      const sp = `sp_${key.replace(/[^a-z0-9_]/gi, "")}`;
+      await client.query(`SAVEPOINT ${sp}`);
+      try {
+        const result = await client.query(sql);
+        await client.query(`RELEASE SAVEPOINT ${sp}`);
+        context[key] = result.rows;
+      } catch {
+        await client.query(`ROLLBACK TO SAVEPOINT ${sp}`).catch(() => undefined);
+        await client.query(`RELEASE SAVEPOINT ${sp}`).catch(() => undefined);
+        context[key] = [];
+      }
+    };
     await read("verified_business_knowledge", "SELECT title,category,content,source_label,source_url,verified_at FROM public.central_ai_knowledge_items WHERE owner_email=(SELECT email FROM public.staff_accounts WHERE role='owner' AND is_active=TRUE ORDER BY created_at LIMIT 1) AND verification_status='verified' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY updated_at DESC LIMIT 40");
     switch (agentKey) {
       case "central-manager":
@@ -433,6 +446,49 @@ async function loadAgentContext(agentKey: string): Promise<Record<string, unknow
       case "website-operations":
         await read("published_content_health", "SELECT content_key,title,is_published,updated_at FROM public.site_content ORDER BY updated_at DESC LIMIT 30");
         await read("catalogue_health", "SELECT COUNT(*) FILTER (WHERE is_active)::int AS active_products,COUNT(*)::int AS total_products FROM public.products");
+        break;
+      case "herd-erp-manager":
+        await readOptional("herd_cattle_summary", "SELECT COALESCE(status,'unknown') AS status,COUNT(*)::int AS cattle_count,COUNT(*) FILTER (WHERE health_notes IS NOT NULL AND btrim(health_notes)<>'')::int AS with_health_notes FROM public.farm_cattle GROUP BY 1 ORDER BY 1");
+        await readOptional("milk_yield_windows", "SELECT CASE WHEN log_date>=CURRENT_DATE-6 THEN 'last_7d' ELSE 'prev_7d' END AS window_key,COALESCE(SUM(yield_litres),0)::numeric AS total_litres,COALESCE(AVG(fat_percent),0)::numeric AS avg_fat_percent,COUNT(*)::int AS log_count FROM public.farm_milk_logs WHERE log_date>=CURRENT_DATE-13 GROUP BY 1");
+        await readOptional("bilona_batch_records", "SELECT batch_code,batch_date::text,milk_litres,ghee_litres,jar_count,milk_cost_inr,packaging_cost_inr,labour_fuel_cost_inr,shipping_avg_inr,selling_price_per_jar_inr FROM public.bilona_batches ORDER BY batch_date DESC LIMIT 12");
+        break;
+      case "blog-editorial-manager":
+        await readOptional("blog_editorial_rows", "SELECT slug,title,status,seo_title,seo_description,LENGTH(COALESCE(content_md,''))::int AS content_len,CASE WHEN jsonb_typeof(faq_json)='array' THEN jsonb_array_length(faq_json) ELSE 0 END::int AS faq_count,CASE WHEN jsonb_typeof(sources_json)='array' THEN jsonb_array_length(sources_json) ELSE 0 END::int AS source_count,updated_at FROM public.blog_posts ORDER BY updated_at DESC LIMIT 40");
+        await readOptional("editorial_tool_runs", "SELECT tool_name,status,COUNT(*)::int AS run_count FROM public.ai_tool_runs WHERE created_at>=NOW()-INTERVAL '30 days' GROUP BY tool_name,status ORDER BY tool_name,status");
+        break;
+      case "community-moderator":
+        await readOptional("community_post_aggregates", "SELECT COALESCE(status,'unknown') AS status,COUNT(*)::int AS post_count,COALESCE(SUM(likes_count),0)::int AS total_likes,COALESCE(SUM(comments_count),0)::int AS total_comments FROM public.community_posts GROUP BY 1 ORDER BY 1");
+        await readOptional("community_comment_aggregates", "SELECT COALESCE(status,'unknown') AS status,COUNT(*)::int AS comment_count FROM public.community_post_comments GROUP BY 1 ORDER BY 1");
+        await readOptional("community_report_aggregates", "SELECT COALESCE(reason,'other') AS reason,COUNT(*)::int AS report_count FROM public.community_post_reports GROUP BY 1 ORDER BY report_count DESC LIMIT 20");
+        await readOptional("review_aggregates", "SELECT COALESCE(product_slug,'unknown') AS product_slug,is_approved,COUNT(*)::int AS review_count,COALESCE(AVG(rating),0)::numeric AS avg_rating FROM public.reviews GROUP BY 1,2 ORDER BY 1,2");
+        break;
+      case "stays-hospitality-manager":
+        await readOptional("stay_bookings", "SELECT stay_slug,status,check_in::text,check_out::text,guests_count,nights_count,total_amount_inr,expires_at,created_at FROM public.bookings ORDER BY CASE WHEN status='pending' THEN 0 WHEN status='confirmed' THEN 1 ELSE 2 END,check_in ASC NULLS LAST,created_at DESC LIMIT 60");
+        await readOptional("bhunga_stay_aggregates", "SELECT COALESCE(status,'unknown') AS status,COUNT(*)::int AS booking_count FROM public.bhunga_bookings GROUP BY 1 ORDER BY 1");
+        break;
+      case "gau-seva-steward":
+        await readOptional("cow_profile_summary", "SELECT COALESCE(is_sponsorable,FALSE) AS is_sponsorable,COUNT(*)::int AS cow_count FROM public.cow_profiles GROUP BY 1");
+        await readOptional("sponsorship_aggregates", "SELECT COALESCE(plan_type,'unknown') AS plan_type,COALESCE(status,'unknown') AS status,CASE WHEN lower(COALESCE(calf_name,'')) LIKE '%general%' THEN 'general' ELSE 'named' END AS calf_label,COUNT(*)::int AS seva_count,COALESCE(SUM(amount_inr),0)::numeric AS total_inr FROM public.sponsorships GROUP BY 1,2,3 ORDER BY 1,2,3");
+        break;
+      case "loyalty-growth-manager":
+        await readOptional("coupon_rows", "SELECT code,reward_type,discount_value,min_order_inr,max_uses,uses_count,is_active,expires_at FROM public.discount_coupons WHERE assigned_user_id IS NULL ORDER BY is_active DESC,created_at DESC LIMIT 40");
+        await readOptional("redemption_totals", "SELECT COUNT(*)::int AS total_redemptions FROM public.coupon_redemptions");
+        await readOptional("referral_aggregates", "SELECT COALESCE(status,'unknown') AS status,COUNT(*)::int AS referral_count,COALESCE(SUM(points_awarded),0)::int AS points_sum FROM public.referrals GROUP BY 1 ORDER BY 1");
+        await readOptional("loyalty_ledger_aggregates", "SELECT COALESCE(transaction_type,'unknown') AS transaction_type,COUNT(*)::int AS tx_count,COALESCE(SUM(points),0)::int AS total_points FROM public.loyalty_ledgers GROUP BY 1 ORDER BY 1");
+        break;
+      case "knowledge-librarian":
+        await readOptional("knowledge_doc_aggregates", "SELECT COALESCE(folder,'general') AS folder,COALESCE(status,'draft') AS status,COALESCE(sync_to_ai,FALSE) AS sync_to_ai,COUNT(*)::int AS doc_count FROM public.lado_knowledge_docs GROUP BY 1,2,3 ORDER BY 1,2");
+        await readOptional("knowledge_workflow_aggregates", "SELECT COALESCE(category,'general') AS category,COALESCE(enabled,FALSE) AS enabled,COUNT(*)::int AS wf_count FROM public.lado_knowledge_workflows GROUP BY 1,2 ORDER BY 1");
+        await readOptional("memory_aggregates", "SELECT COALESCE(domain,'general') AS domain,COALESCE(status,'active') AS status,COUNT(*)::int AS mem_count FROM public.ai_memory_items GROUP BY 1,2 ORDER BY 1");
+        await readOptional("skill_aggregates", "SELECT agent_key,COALESCE(status,'active') AS status,COUNT(*)::int AS skill_count FROM public.lado_agent_skills GROUP BY 1,2 ORDER BY 1");
+        await readOptional("qa_cache_aggregates", "SELECT COUNT(*) FILTER (WHERE is_active=TRUE)::int AS active_entries,COALESCE(SUM(hit_count),0)::int AS total_hits,COALESCE(SUM(positive_feedback),0)::int AS positive_fb,COALESCE(SUM(negative_feedback),0)::int AS negative_fb FROM public.ai_qa_cache");
+        break;
+      case "security-audit-monitor":
+        await readOptional("outbox_aggregates", "SELECT COALESCE(channel,'unknown') AS channel,COALESCE(status,'unknown') AS status,COUNT(*)::int AS msg_count FROM public.notification_outbox GROUP BY 1,2 ORDER BY 1,2");
+        await readOptional("central_event_aggregates", "SELECT COALESCE(severity,'info') AS severity,(acknowledged_at IS NULL) AS unacked,COUNT(*)::int AS evt_count FROM public.central_ai_events GROUP BY 1,2 ORDER BY 1,2");
+        await readOptional("automation_run_aggregates", "SELECT COALESCE(status,'unknown') AS status,COUNT(*)::int AS run_count FROM public.automation_runs WHERE started_at>=NOW()-INTERVAL '7 days' GROUP BY 1 ORDER BY 1");
+        await readOptional("upgrade_proposal_aggregates", "SELECT COALESCE(status,'pending') AS status,COUNT(*)::int AS prop_count FROM public.ai_upgrade_proposals GROUP BY 1 ORDER BY 1");
+        await readOptional("audit_action_aggregates", "SELECT COALESCE(action,'unknown') AS action,COUNT(*)::int AS action_count FROM public.audit_logs WHERE created_at>=NOW()-INTERVAL '7 days' GROUP BY 1 ORDER BY action_count DESC LIMIT 15");
         break;
       default:
         context.notice = "No business data adapter is enabled for this role.";
