@@ -283,8 +283,9 @@
 }
 
 .heroTitleCard h1 em {
-  color: var(--gold);
+  color: #ffe9a6;
   font-style: italic;
+  text-shadow: 0 3px 16px rgba(6, 20, 12, 0.9), 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
 .intro {
@@ -506,16 +507,16 @@
 .activityDock {
   position: absolute;
   z-index: 7;
-  left: 82px;
-  right: 204px;
+  left: 72px;
+  right: 170px;
   bottom: 14px;
   width: fit-content;
-  max-width: calc(100% - 286px);
+  max-width: calc(100% - 242px);
   margin-inline: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px 5px;
+  gap: 5px;
+  padding: 5px 7px;
   border-radius: 26px;
   border: 1px solid rgba(233, 199, 107, 0.42);
   background: rgba(11, 36, 22, 0.78);
@@ -587,13 +588,13 @@
 .dockBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: 5px;
+  padding: 7px 10px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.05);
   color: rgba(250, 244, 230, 0.85);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -1172,8 +1173,8 @@
 .minimapWrap {
   position: absolute;
   z-index: 22;
-  right: 18px;
-  bottom: 92px;
+  left: clamp(14px, 2.5vw, 32px);
+  bottom: 104px;
 }
 
 .contextBanner {

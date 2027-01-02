@@ -77,15 +77,15 @@ export function createTharparkarCoatSet(size: number, seed: number, isCalf = fal
 
   const grad = actx.createLinearGradient(0, 0, 0, size);
   if (isCalf) {
-    grad.addColorStop(0, "#ede5d4");
-    grad.addColorStop(0.55, "#f8f3e8");
-    grad.addColorStop(1, "#e2d7c2");
+    grad.addColorStop(0, "#e3dac8");
+    grad.addColorStop(0.55, "#efe9dc");
+    grad.addColorStop(1, "#d8ccb5");
   } else {
-    // Subtle authentic Tharparkar silver-grey crest blending into warm white-cream flanks
-    grad.addColorStop(0, "#d2cec4");
-    grad.addColorStop(0.28, "#ece8de");
-    grad.addColorStop(0.62, "#f4efe4");
-    grad.addColorStop(1, "#dcd4c3");
+    // Subtle authentic Tharparkar silver-grey crest blending into warm pearl-ivory flanks (avoids clipped pure white)
+    grad.addColorStop(0, "#bdb8ae");
+    grad.addColorStop(0.3, "#ded8cc");
+    grad.addColorStop(0.65, "#eae4d8");
+    grad.addColorStop(1, "#cdc4b2");
   }
   actx.fillStyle = grad;
   actx.fillRect(0, 0, size, size);

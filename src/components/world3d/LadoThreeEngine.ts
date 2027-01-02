@@ -262,6 +262,8 @@ export function mountLadoThreeWorld(
     const insideTulsi = Math.hypot(x + 3.28, z + 1.32) < 0.72;
     const insideGate = Math.abs(x) < 3.4 && Math.abs(z - 6.2) < 1.4;
     const insideSoil = x > 2.8 && x < 7.2 && z > 1.2 && z < 4.5;
+    const insideKund = x > -3.0 && x < -0.9 && z > 1.2 && z < 2.55;
+    const insideFodder = Math.hypot(x + 4.95, z - 0.3) < 1.2;
     const insideWheatNW = x > -9.0 && x < -2.2 && z > -11.1 && z < -7.3;
     const insideBajraFL = x > -7.9 && x < -4.9 && z > 2.7 && z < 5.1;
     const insideMustardNE = x > 1.6 && x < 8.4 && z > -11.1 && z < -7.3;
@@ -273,13 +275,15 @@ export function mountLadoThreeWorld(
       insideTulsi ||
       insideGate ||
       insideSoil ||
+      insideKund ||
+      insideFodder ||
       insideWheatNW ||
       insideBajraFL ||
       insideMustardNE ||
       insideMustardFR
     ) continue;
     const y = terrainHeight(x, z);
-    const sc = 0.72 + rand() * 0.95;
+    const sc = 0.58 + rand() * 0.68;
     dummy.position.set(x, y, z);
     dummy.rotation.set(0, rand() * Math.PI * 2, (rand() - 0.5) * 0.2);
     dummy.scale.set(sc, sc * (0.85 + rand() * 0.65), sc);
@@ -527,21 +531,21 @@ export function mountLadoThreeWorld(
   flagMesh.position.set(flagX, flagY + 3.42, flagZ);
   scene.add(flagPlinth, flagPole, flagTip, flagMesh);
 
-  // Pathway Heritage Signposts
-  for (const [sx, sz] of [[-1.6, 3.1], [1.7, 0.4]]) {
+  // Compact Pathway Heritage Signposts (spaced cleanly clear of herd close-up)
+  for (const [sx, sz] of [[-1.95, 3.65], [1.75, 0.45]]) {
     const sy = terrainHeight(sx, sz);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.62, 10), mats.darkTeak);
-    post.position.set(sx, sy + 0.81, sz);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 10), mats.darkTeak);
+    post.position.set(sx, sy + 0.65, sz);
     post.castShadow = true;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.58, 0.1), mats.brass);
-    frame.position.set(sx, sy + 1.42, sz);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.38, 0.08), mats.brass);
+    frame.position.set(sx, sy + 1.18, sz);
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.76, 0.5),
+      new THREE.PlaneGeometry(0.5, 0.32),
       new THREE.MeshBasicMaterial({ map: mats.logoTex, transparent: true })
     );
-    face.position.set(sx, sy + 1.42, sz + 0.056);
+    face.position.set(sx, sy + 1.18, sz + 0.045);
     const faceBack = face.clone();
-    faceBack.position.z = sz - 0.056;
+    faceBack.position.z = sz - 0.045;
     faceBack.rotation.y = Math.PI;
     scene.add(post, frame, face, faceBack);
   }
@@ -571,10 +575,29 @@ export function mountLadoThreeWorld(
   waterGeo.rotateX(-Math.PI / 2);
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.position.set(hx + 1.35, hy + 0.445, hz + 0.75);
-  const fodderMound = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 0.56, 16), mats.fodder);
-  fodderMound.position.set(hx - 1.65, hy + 0.28, hz - 0.8);
-  fodderMound.castShadow = true;
-  scene.add(kundOuter, waterMesh, fodderMound);
+  // Rustic teakwood feeding manger trough with organic textured hay/straw bundle
+  const fx = hx - 1.65, fz = hz - 0.8, fy = terrainHeight(fx, fz);
+  const mangerGroup = new THREE.Group();
+  mangerGroup.position.set(fx, fy, fz);
+  mangerGroup.rotation.y = 0.28;
+  const troughBase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.28, 0.68), mats.darkTeak);
+  troughBase.position.y = 0.18;
+  troughBase.castShadow = true;
+  troughBase.receiveShadow = true;
+  const hayMound = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 10), mats.thatch);
+  hayMound.scale.set(1.22, 0.42, 0.68);
+  hayMound.position.y = 0.34;
+  hayMound.castShadow = true;
+  const hayWisp = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), mats.fodder);
+  hayWisp.scale.set(1.05, 0.34, 0.55);
+  hayWisp.position.set(0.18, 0.42, 0.04);
+  mangerGroup.add(troughBase, hayMound, hayWisp);
+  for (const [lx, lz] of [[-0.5, -0.26], [0.5, -0.26], [-0.5, 0.26], [0.5, 0.26]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.22, 6), mats.darkTeak);
+    leg.position.set(lx, 0.09, lz);
+    mangerGroup.add(leg);
+  }
+  scene.add(kundOuter, waterMesh, mangerGroup);
 
   const cows: CowRig[] = [
     (() => {

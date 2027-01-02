@@ -352,19 +352,21 @@ export function buildCowRig(mats: MaterialLibrary, scale: number, phase: number)
   ];
   const torsoGeo = new THREE.LatheGeometry(torsoProfile, 22);
   torsoGeo.rotateZ(-Math.PI / 2); // +Y lathe axis -> +X body axis (rump -X, brisket +X)
-  // Subtle organic spine ridge, tucked flank & deeper ribcage
+  // Smooth C1-continuous organic spine ridge, tucked flank & deeper ribcage (zero discontinuity across py=0!)
   const tPos = torsoGeo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < tPos.count; i++) {
     const px = tPos.getX(i);
     let py = tPos.getY(i);
     let pz = tPos.getZ(i);
     const axial = clamp((px + 0.88) / 1.64, 0, 1);
-    const bellyDrop = Math.sin(axial * Math.PI) * 0.095;
+    const bellyDrop = Math.sin(axial * Math.PI) * 0.088;
     const flankTuck = axial < 0.38 ? 0.03 * (1 - axial / 0.38) : 0;
     const spineLift = Math.sin(axial * Math.PI) * 0.04;
-    if (py < 0) py = py * 1.08 - bellyDrop + flankTuck;
-    else py = py * 0.94 + spineLift;
-    pz *= 0.8 + Math.sin(axial * Math.PI) * 0.14;
+    const yNorm = clamp(py / 0.49, -1, 1);
+    const spineWeight = Math.max(0, yNorm);
+    const bellyWeight = Math.max(0, -yNorm);
+    py = py + spineWeight * (spineLift - py * 0.06) - bellyWeight * (bellyDrop - flankTuck);
+    pz *= 0.82 + Math.sin(axial * Math.PI) * 0.14;
     tPos.setXYZ(i, px, py, pz);
   }
   torsoGeo.computeVertexNormals();
@@ -419,17 +421,17 @@ export function buildCowRig(mats: MaterialLibrary, scale: number, phase: number)
     const hipX = isFront ? 0.44 : -0.52;
     const upperR = (isFront ? 0.125 : 0.148) * scale;
     for (const side of [-1, 1]) {
-      const lz = side * (isFront ? 0.24 : 0.25) * scale;
+      const lz = side * (isFront ? 0.2 : 0.21) * scale;
       const upper = new THREE.Mesh(
-        new THREE.CylinderGeometry(upperR, 0.072 * scale, 0.36 * scale, 12),
+        new THREE.CylinderGeometry(upperR, 0.064 * scale, 0.38 * scale, 12),
         coat
       );
-      upper.position.set(hipX * scale, 0.64 * scale, lz);
-      upper.rotation.z = isFront ? 0.06 : -0.14;
+      upper.position.set(hipX * scale, 0.65 * scale, lz);
+      upper.rotation.z = isFront ? 0.05 : -0.11;
       upper.castShadow = true;
 
-      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.068 * scale, 10, 8), coat);
-      knee.position.set((hipX + (isFront ? 0.02 : -0.03)) * scale, 0.44 * scale, lz);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.056 * scale, 10, 8), coat);
+      knee.position.set((hipX + (isFront ? 0.015 : -0.025)) * scale, 0.44 * scale, lz);
 
       const lower = new THREE.Mesh(
         new THREE.CylinderGeometry(0.064 * scale, 0.048 * scale, 0.36 * scale, 10),

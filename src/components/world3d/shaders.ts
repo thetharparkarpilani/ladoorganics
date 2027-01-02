@@ -139,10 +139,10 @@ varying vec3 vColor;
 varying float vFogDepth;
 
 void main() {
-  vec3 rootShade = vColor * 0.52;
-  vec3 tipColor = mix(vColor * 1.28, uSunColor * 0.95, 0.18);
+  vec3 rootShade = vColor * 0.48;
+  vec3 tipColor = mix(vColor * 1.12, uSunColor * 0.72, 0.14);
   vec3 col = mix(rootShade, tipColor, smoothstep(0.05, 0.95, vHeight));
-  col *= (uAmbient + 0.65 * vHeight);
+  col *= (uAmbient * 0.85 + 0.34 * vHeight);
 
   float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
   col = mix(col, uFogColor, clamp(fogFactor, 0.0, 0.85));
@@ -176,7 +176,7 @@ void main() {
 `;
 
 export const WATER_FRAGMENT_SHADER = /* glsl */ `
-precision mediump float;
+precision highp float;
 uniform float uTime;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
