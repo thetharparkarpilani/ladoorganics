@@ -186,6 +186,10 @@ export async function POST(req: NextRequest) {
          RETURNING *`,
         [tagCode, name, breed, status, DATE_RE.test(birthDate) ? birthDate : null, healthNotes]
       );
+      await db.query(
+        "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('ERP_CATTLE_CREATED','farm_cattle',$1,$2::jsonb)",
+        [res.rows[0].id, JSON.stringify({ tagCode, name, status, actor: actor.email })]
+      ).catch((err) => console.error("ERP cattle audit log failed:", err));
       return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
@@ -206,6 +210,10 @@ export async function POST(req: NextRequest) {
          RETURNING *`,
         [cattleId, DATE_RE.test(logDate) ? logDate : null, session, yieldLitres, fatPercent, notes, actor.email]
       );
+      await db.query(
+        "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('ERP_MILK_LOGGED','farm_milk_log',$1,$2::jsonb)",
+        [res.rows[0].id, JSON.stringify({ cattleId, session, yieldLitres, fatPercent, actor: actor.email })]
+      ).catch((err) => console.error("ERP milk audit log failed:", err));
       return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
@@ -245,6 +253,10 @@ export async function POST(req: NextRequest) {
           actor.email,
         ]
       );
+      await db.query(
+        "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('ERP_BILONA_BATCH_CREATED','bilona_batch',$1,$2::jsonb)",
+        [res.rows[0].id, JSON.stringify({ batchCode, milkLitres, gheeLitres, jarCount: Math.floor(jarCount), actor: actor.email })]
+      ).catch((err) => console.error("ERP batch audit log failed:", err));
       return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
@@ -270,6 +282,12 @@ export async function POST(req: NextRequest) {
       ) {
         return NextResponse.json({ error: "Item, category, supplier, quantity, and unit cost are required." }, { status: 400, headers: noStoreHeaders });
       }
+      if (paymentStatus === "paid") {
+        const financeActor = await getAdminActor(req, "finance");
+        if (!financeActor) {
+          return NextResponse.json({ error: "Finance access is required to record a purchase as paid." }, { status: 403, headers: noStoreHeaders });
+        }
+      }
       const totalCost = Math.round(quantity * unitCost * 100) / 100;
       const res = await db.query(
         `INSERT INTO public.purchase_ledger
@@ -293,6 +311,10 @@ export async function POST(req: NextRequest) {
           actor.email,
         ]
       );
+      await db.query(
+        "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('ERP_PURCHASE_CREATED','purchase_ledger',$1,$2::jsonb)",
+        [res.rows[0].id, JSON.stringify({ itemName, category, supplierName, totalCost, paymentStatus, invoiceRef, actor: actor.email })]
+      ).catch((err) => console.error("ERP purchase audit log failed:", err));
       return NextResponse.json({ ok: true, record: res.rows[0] }, { status: 201, headers: noStoreHeaders });
     }
 
@@ -314,8 +336,10 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const actor = await getAdminActor(req, "operations");
-  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const baseActor = await getAdminActor(req, "operations");
+  if (!baseActor) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
+  const actor = await getAdminActor(req, "finance");
+  if (!actor) return NextResponse.json({ error: "Finance access required." }, { status: 403, headers: noStoreHeaders });
 
   const limited = await enforceRateLimit(req, "admin_erp_write", 40, 300);
   if (limited) return limited;
@@ -339,6 +363,10 @@ export async function PATCH(req: NextRequest) {
       [id, paymentStatus]
     );
     if (!res.rows[0]) return NextResponse.json({ error: "Purchase record not found." }, { status: 404, headers: noStoreHeaders });
+    await db.query(
+      "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('ERP_PURCHASE_PAYMENT_UPDATED','purchase_ledger',$1,$2::jsonb)",
+      [id, JSON.stringify({ paymentStatus, actor: actor.email })]
+    ).catch((err) => console.error("ERP payment audit log failed:", err));
     return NextResponse.json({ ok: true, record: res.rows[0] }, { headers: noStoreHeaders });
   } catch (error) {
     console.error("ERP purchase update failed:", error);

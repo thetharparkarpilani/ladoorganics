@@ -142,6 +142,28 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
   const [couponError, setCouponError] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
+  const itemsFingerprint = [...items]
+    .map((i) => `${i.sku}:${i.quantity}`)
+    .sort()
+    .join("|");
+  const detailsFingerprint = [
+    details.customerName,
+    details.email,
+    details.phone,
+    details.addressLine1,
+    details.addressLine2,
+    details.city,
+    details.state,
+    details.postalCode,
+    appliedCoupon?.code || "",
+    referralCode,
+    giftNote,
+  ].join("|");
+  useEffect(() => {
+    // Prevent replaying a stale order if cart, payment method, coupon, or delivery details change.
+    idempotencyKey.current = null;
+  }, [itemsFingerprint, paymentMethod, detailsFingerprint]);
+
   useEffect(() => {
     setReferralCode(getSavedReferralCode());
     const syncRef = () => setReferralCode(getSavedReferralCode());
@@ -289,7 +311,7 @@ export default function ManualCheckout({ items, subtotalInr = 0, onSuccess }: Pr
         googleReviewsEligible: isGoogleReviewsEligible({
           paymentMethod: confirmedMethod,
           paymentCompleted: paidOnline,
-          idempotentReplay: result.isIdempotentReplay === true,
+          idempotentReplay: paidOnline ? false : result.isIdempotentReplay === true,
         }),
       };
       setPlaced({

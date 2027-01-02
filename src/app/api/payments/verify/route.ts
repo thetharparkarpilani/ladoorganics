@@ -5,6 +5,8 @@ import crypto from "crypto";
 import Razorpay from "razorpay";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { enqueueOrderNotifications } from "@/lib/notification-outbox";
+import { sendCustomerWebPush } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
@@ -50,7 +52,7 @@ export async function POST(req: NextRequest) {
     try {
       await client.query("BEGIN");
       const found = await client.query(
-        "SELECT p.id AS payment_row_id, p.order_id, p.amount_inr, o.order_number, o.status AS order_status FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.provider = 'razorpay' AND p.provider_order_id = $1 FOR UPDATE OF p, o",
+        "SELECT p.id AS payment_row_id, p.order_id, p.amount_inr, o.order_number, o.status AS order_status, o.user_id, o.guest_name, o.guest_email, o.guest_phone FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.provider = 'razorpay' AND p.provider_order_id = $1 FOR UPDATE OF p, o",
         [orderId]
       );
       if (!found.rows[0]) {
@@ -75,12 +77,34 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "This order is already linked to a different payment. Please contact support." }, { status: 409 });
       }
 
-      await client.query(
-        "UPDATE orders SET status = 'paid', payment_status = 'paid', gateway_payment_id = COALESCE(gateway_payment_id, $2) WHERE id = $1 AND status IN ('pending_confirmation', 'paid') AND payment_status NOT IN ('paid', 'partially_refunded', 'refunded')",
+      const orderUpdate = await client.query(
+        "UPDATE orders SET status = 'paid', payment_status = 'paid', gateway_payment_id = COALESCE(gateway_payment_id, $2) WHERE id = $1 AND status IN ('pending_confirmation', 'paid') AND payment_status NOT IN ('paid', 'partially_refunded', 'refunded') RETURNING id",
         [found.rows[0].order_id, paymentId]
       );
+      const transitioned = Boolean(orderUpdate.rows[0]);
+      if (transitioned && found.rows[0].guest_email) {
+        await enqueueOrderNotifications(client, {
+          orderId: String(found.rows[0].order_id),
+          orderNumber: String(found.rows[0].order_number),
+          customerName: String(found.rows[0].guest_name || "Customer"),
+          customerEmail: String(found.rows[0].guest_email),
+          customerPhone: String(found.rows[0].guest_phone || ""),
+          totalInr: Number(payment.amount) / 100,
+          paymentMethod: "Online Gateway (Razorpay)",
+          paymentStatus: "paid",
+        });
+      }
       await client.query("COMMIT");
-      waitUntil(triggerAutomationEvent("order_paid", String(paymentId), "system:payment-verification", { orderId: found.rows[0].order_id, orderNumber: found.rows[0].order_number, amountInr: Number(payment.amount) / 100 }).catch((error) => console.error("Paid-order automation failed:", error)));
+      if (transitioned && found.rows[0].user_id) {
+        waitUntil(sendCustomerWebPush(String(found.rows[0].user_id), {
+          title: `Payment confirmed for #${String(found.rows[0].order_number)}`,
+          body: `Thank you! Your Razorpay payment (₹${(Number(payment.amount) / 100).toLocaleString("en-IN")}) is verified.`,
+          url: "/dashboard/orders",
+        }));
+      }
+      if (transitioned) {
+        waitUntil(triggerAutomationEvent("order_paid", String(paymentId), "system:payment-verification", { orderId: found.rows[0].order_id, orderNumber: found.rows[0].order_number, amountInr: Number(payment.amount) / 100 }).catch((error) => console.error("Paid-order automation failed:", error)));
+      }
       return NextResponse.json({ verified: true, orderNumber: found.rows[0].order_number });
     } catch (err) {
       await client.query("ROLLBACK").catch(() => undefined);

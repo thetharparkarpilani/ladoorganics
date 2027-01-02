@@ -14,7 +14,10 @@ export default function MobileQuickDock() {
   const pathname = normalizePathname(usePathname());
   const { itemCount, setDrawerOpen } = useCart();
 
-  if (HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+  if (
+    HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+    (pathname.startsWith("/store/") && pathname.length > "/store/".length)
+  ) {
     return null;
   }
 

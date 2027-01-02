@@ -323,13 +323,15 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    await enqueueOrderNotifications(client, { orderId, orderNumber, customerName, customerEmail: email, customerPhone: phone, totalInr: total, paymentMethod: method === "cash_on_delivery" ? "Cash on Delivery" : method === "razorpay" ? "Online Gateway (Razorpay)" : "Manual UPI", paymentStatus });
+    if (method !== "razorpay") {
+      await enqueueOrderNotifications(client, { orderId, orderNumber, customerName, customerEmail: email, customerPhone: phone, totalInr: total, paymentMethod: method === "cash_on_delivery" ? "Cash on Delivery" : "Manual UPI", paymentStatus });
+    }
     await client.query("COMMIT");
     waitUntil(triggerAutomationEvent("stock_low", String(orderId), "system:order-created", { orderId, orderNumber, affectedSkuCount: skus.length }).catch((error) => console.error("Stock event automation failed:", error)));
     metric("orders.created", 1, { outcome: "success", method, coupon: appliedCoupon ? "applied" : "none" });
     metric("orders.duration_ms", performance.now() - startedAt, { outcome: "success" });
 
-    if (userId) {
+    if (userId && method !== "razorpay") {
       waitUntil(sendCustomerWebPush(userId, {
         title: `Order #${orderNumber} received`,
         body: `Thank you, ${customerName}! Your Lado Organics order (₹${total.toLocaleString("en-IN")}) is recorded from Pilani.`,

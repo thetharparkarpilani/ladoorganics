@@ -7,7 +7,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { classifyCentralRisk, planCentralAIMission } from "@/lib/central-ai-platform";
 import { LADO_AGENT_DEFINITIONS } from "@/lib/lado-agent-registry";
 import { getGeminiProviderStatus, isGeminiConfigured } from "@/lib/gemini";
-import { LOCAL_GEMMA_WORKER_ID, deriveWorkerDisplayStatus } from "@/lib/local-gemma";
+import { LOCAL_GEMMA_WORKER_ID, deriveWorkerDisplayStatus, isLocalGemmaEnabled } from "@/lib/local-gemma";
 import { stripExternalUrls } from "@/lib/community-sanitize";
 import {
   checkBrandSafety,
@@ -15,11 +15,18 @@ import {
   generateBlogDraft,
   generateCommunityPostDraft,
   generateSocialPack,
+  getDailyTokenUsage,
   runGroundedWebResearch,
   slugifyTitle,
   type ExecutorIntent,
 } from "@/lib/central-ai-tools";
-import { checkLocalWorkerHealth } from "@/lib/ai-router";
+import {
+  checkLocalWorkerHealth,
+  normalizeRouterMode,
+  recordProviderFailure,
+  recordProviderSuccess,
+  selectSmartProvider,
+} from "@/lib/ai-router";
 import { recordAiQualityTelemetry } from "@/lib/ai-learning-loop";
 
 export const runtime = "nodejs";
@@ -166,7 +173,7 @@ export async function POST(req: NextRequest) {
     const engine: EngineMode =
       rawEngine === "auto" || rawEngine === "local_gemma" || rawEngine === "hybrid" || rawEngine === "cloud_gemini"
         ? rawEngine
-        : "local_gemma";
+        : "auto";
 
     const risk = classifyCentralRisk(goal);
     const missionPlan = planCentralAIMission(goal);
@@ -191,17 +198,38 @@ export async function POST(req: NextRequest) {
     }
 
     if (needsContent && allowModelUse) {
-      const localHealth = await checkLocalWorkerHealth((sql, params) => db.query(sql, params));
-      const tryCloud =
-        isGeminiConfigured() &&
-        (engine === "cloud_gemini" ||
-          (engine === "auto" && !localHealth.online));
+      const localEnabled = isLocalGemmaEnabled();
+      const [localHealth, tokenUsage] = await Promise.all([
+        checkLocalWorkerHealth((sql, params) => db.query(sql, params)),
+        getDailyTokenUsage().catch(() => ({ used: 0, cap: 100_000, remaining: 100_000 })),
+      ]);
+      const effectiveEngine: EngineMode = !localEnabled && engine === "local_gemma" ? "auto" : engine;
+      const route = selectSmartProvider({
+        mode: normalizeRouterMode(effectiveEngine === "hybrid" ? "auto" : effectiveEngine),
+        localWorkerOnline: localEnabled && localHealth.online,
+        localQueueDepth: localHealth.queueDepth,
+        geminiConfigured: isGeminiConfigured(),
+        usedTokens: tokenUsage.used,
+        dailyCap: tokenUsage.cap,
+        estimatedTokens: 6000,
+      });
+      const tryCloud = route.selected === "gemini";
 
-      if (engine === "local_gemma" && !localHealth.online) {
-        executorWarnings.push("Local Gemma is offline — the draft is queued for the local worker; no cloud fallback is used.");
+      const reason = route.fallbackReason || "";
+      if (route.budgetStatus === "degraded" || reason.includes("daily_budget_degraded")) {
+        executorWarnings.push(`Daily AI token budget reached (${tokenUsage.used.toLocaleString("en-IN")} / ${tokenUsage.cap.toLocaleString("en-IN")}) — cloud generation paused.`);
+      } else if (reason.includes("gemini_circuit_open")) {
+        executorWarnings.push("Gemini circuit breaker is temporarily open after repeated failures — please retry in 2 minutes.");
+      } else if (engine === "local_gemma" && !localHealth.online) {
+        executorWarnings.push(
+          localEnabled
+            ? "Local Gemma is offline — the draft is queued for the local worker; no cloud fallback is used."
+            : "Local Gemma is disabled in this deployment — routed automatically via Smart Router."
+        );
       }
 
       if (tryCloud) {
+        let geminiCallFailed = false;
         try {
           const research = await runGroundedWebResearch(goal);
           let totalTokens = research.tokensUsed;
@@ -210,9 +238,26 @@ export async function POST(req: NextRequest) {
           const socialRecords: Array<Record<string, unknown>> = [];
           let communityDraft: { content: string } | null = null;
 
+          let blogOut: Awaited<ReturnType<typeof generateBlogDraft>> | null = null;
+          let socialOut: Awaited<ReturnType<typeof generateSocialPack>> | null = null;
+          let commOut: Awaited<ReturnType<typeof generateCommunityPostDraft>> | null = null;
+
           if (contentIntent === "blog_post" || contentIntent === "mixed_campaign") {
-            const blogOut = await generateBlogDraft(goal, research.summary);
+            blogOut = await generateBlogDraft(goal, research.summary);
             totalTokens += blogOut.tokensUsed;
+          }
+          if (contentIntent === "social_pack" || contentIntent === "mixed_campaign") {
+            socialOut = await generateSocialPack(goal, research.summary);
+            totalTokens += socialOut.tokensUsed;
+          }
+          if (contentIntent === "community_post" || contentIntent === "mixed_campaign") {
+            commOut = await generateCommunityPostDraft(goal, research.summary);
+            totalTokens += commOut.tokensUsed;
+          }
+          recordProviderSuccess("gemini");
+
+          // Persist generated drafts separately from provider circuit tracking so DB issues don't trip Gemini breaker.
+          if (blogOut) {
             const slug = `${slugifyTitle(blogOut.draft.slug)}-${randomBytes(3).toString("hex")}`;
             const ins = await db.query(
               `INSERT INTO public.blog_posts(slug, title, excerpt, content_md, seo_title, seo_description, faq_json, sources_json, status, created_by)
@@ -223,9 +268,7 @@ export async function POST(req: NextRequest) {
             blogRecord = ins.rows[0] as Record<string, unknown>;
             warnings.push(...checkBrandSafety(`${blogOut.draft.title} ${blogOut.draft.content_md}`));
           }
-          if (contentIntent === "social_pack" || contentIntent === "mixed_campaign") {
-            const socialOut = await generateSocialPack(goal, research.summary);
-            totalTokens += socialOut.tokensUsed;
+          if (socialOut) {
             for (const item of socialOut.items) {
               const ins = await db.query(
                 `INSERT INTO public.social_drafts(platform, format, title, caption, hashtags, media_brief, status, created_by)
@@ -237,9 +280,7 @@ export async function POST(req: NextRequest) {
               warnings.push(...checkBrandSafety(`${item.title} ${item.caption}`));
             }
           }
-          if (contentIntent === "community_post" || contentIntent === "mixed_campaign") {
-            const commOut = await generateCommunityPostDraft(goal, research.summary);
-            totalTokens += commOut.tokensUsed;
+          if (commOut) {
             const safeContent = stripExternalUrls(commOut.draft.content).slice(0, 1500);
             communityDraft = { content: safeContent };
             warnings.push(...checkBrandSafety(safeContent));
@@ -272,34 +313,68 @@ export async function POST(req: NextRequest) {
             surface: "ultimate_ai",
             providerRequested: engine,
             providerUsed: "gemini",
-            fallbackReason: engine === "auto" && !localHealth.online ? "local_worker_offline" : null,
+            fallbackReason: route.fallbackReason,
             cacheHit: false,
             tokensUsed: totalTokens,
           });
         } catch (err) {
+          geminiCallFailed = true;
           const status = getGeminiProviderStatus(err);
+          if (status !== null || (err instanceof Error && /gemini|quota|429|timeout|fetch/i.test(err.message))) {
+            recordProviderFailure("gemini");
+          }
           executorWarnings.push(
             status === 429
-              ? "Gemini quota reached (429) — automatically handed off to Local Gemma queue."
-              : "Gemini unavailable — automatically handed off to Local Gemma queue."
+              ? localEnabled ? "Gemini quota reached (429) — handed off to Local Gemma queue." : "Gemini quota reached (429) — fell back to live Self-Mind snapshot."
+              : localEnabled ? "Gemini unavailable — handed off to Local Gemma queue." : "Gemini unavailable — fell back to live Self-Mind snapshot."
           );
+        }
+        // Keep exact failure cause for telemetry when Gemini threw after routing selected it.
+        if (geminiCallFailed && executorStatus === "none" && !localEnabled) {
+          executorStatus = "failed";
+          executorProvider = "self_mind";
+          executorSummary = `Cloud generation failed (${executorWarnings[executorWarnings.length - 1] || "Gemini unavailable"}). Live business snapshot saved without publishing.`;
+          void recordAiQualityTelemetry((sql, params) => db.query(sql, params), {
+            surface: "ultimate_ai",
+            providerRequested: engine,
+            providerUsed: "self_mind",
+            fallbackReason: "gemini_error",
+            cacheHit: false,
+            tokensUsed: 0,
+          });
         }
       }
 
-      // Queue Local Gemma if requested OR as automatic graceful fallback from Gemini!
-      if (executorStatus === "none") {
+      // Queue Local Gemma ONLY when explicitly enabled; otherwise degrade cleanly to Self-Mind snapshot.
+      if (executorStatus === "none" && !localEnabled) {
+        executorStatus = "failed";
+        executorProvider = "self_mind";
+        executorSummary = `No cloud draft created (${executorWarnings[0] || "AI provider unavailable"}). Live business snapshot saved without spending tokens.`;
+        void recordAiQualityTelemetry((sql, params) => db.query(sql, params), {
+          surface: "ultimate_ai",
+          providerRequested: engine,
+          providerUsed: "self_mind",
+          fallbackReason: route.fallbackReason || "gemini_unavailable",
+          cacheHit: false,
+          tokensUsed: 0,
+        });
+      }
+
+      if (executorStatus === "none" && localEnabled) {
         let researchSummary = "";
         let researchCitations: Array<{ title: string; url: string }> = [];
         let researchTokens = 0;
 
-        if (engine === "hybrid" && isGeminiConfigured()) {
+        if (engine === "hybrid" && isGeminiConfigured() && route.budgetStatus !== "degraded" && !route.fallbackReason?.includes("gemini_circuit_open")) {
           try {
             const research = await runGroundedWebResearch(goal);
             researchSummary = research.summary;
             researchCitations = research.citations;
             researchTokens = research.tokensUsed;
+            recordProviderSuccess("gemini");
             executorWarnings.push(...research.warnings, ...checkBrandSafety(research.summary));
           } catch {
+            recordProviderFailure("gemini");
             executorWarnings.push("Hybrid web search unavailable — queued Local Gemma offline.");
           }
         }
@@ -430,11 +505,13 @@ export async function POST(req: NextRequest) {
           [
             missionId,
             order++,
-            `Generate ${contentIntent.replaceAll("_", " ")} (${!allowModelUse ? "waiting for explicit AI permission" : executorProvider === "gemini" ? "Gemini API" : executorProvider === "hybrid_gemini_gemma" ? "Hybrid Search + Gemma" : "Local Gemma"})`,
+            `Generate ${contentIntent.replaceAll("_", " ")} (${!allowModelUse ? "waiting for explicit AI permission" : executorProvider === "gemini" ? "Gemini API" : executorProvider === "hybrid_gemini_gemma" ? "Hybrid Search + Gemma" : executorProvider === "self_mind" ? "Self-Mind fallback" : "Local Gemma"})`,
             allowModelUse
-              ? "Prepares drafts inside Blog, Social Drafts, and Community Preview — ready for owner review before any publishing."
+              ? executorStatus === "failed"
+                ? "AI content generation did not complete. Review the warning below and retry once the provider is available."
+                : "Prepares drafts inside Blog, Social Drafts, and Community Preview — ready for owner review before any publishing."
               : "Content generation is waiting for explicit per-goal AI permission. No model or API call was made.",
-            !allowModelUse ? "needs_approval" : executorStatus === "completed" ? "completed" : "queued",
+            !allowModelUse ? "needs_approval" : executorStatus === "completed" ? "completed" : executorStatus === "failed" ? "failed" : "queued",
             JSON.stringify([{ summary: executorSummary, run_id: executorRunId, at: new Date().toISOString() }]),
           ]
         );
@@ -480,7 +557,9 @@ export async function POST(req: NextRequest) {
             ? "Goal launched. Live snapshot and deterministic specialist tasks are running. Content generation is paused until you explicitly authorize the selected AI engine; no model or API was called."
             : executorStatus === "queued"
               ? "Goal launched! Live snapshot done, specialist agents dispatched, and content draft queued for the selected engine."
-              : "Goal launched! Live snapshot done, drafts ready, and specialist agents are finishing now.",
+              : executorStatus === "failed"
+                ? `Goal launched with live snapshot and specialist tasks, but content drafting paused (${executorWarnings[0] || "AI provider unavailable"}).`
+                : "Goal launched! Live snapshot done, drafts ready, and specialist agents are finishing now.",
       },
       { status: 201, headers }
     );

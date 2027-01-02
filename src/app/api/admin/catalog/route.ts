@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
         );
         await client.query(
           "INSERT INTO audit_logs(action,entity_type,entity_id,metadata) VALUES('PRODUCT_CREATED','product',$1,$2::jsonb)",
-          [product.rows[0].id, JSON.stringify({ slug, businessCategory, sku, initialStock: stock, published: false })]
+          [product.rows[0].id, JSON.stringify({ slug, businessCategory, sku, initialStock: stock, published: false, actor: actor.email })]
         );
         await client.query("COMMIT");
         return NextResponse.json({ ok: true, product: product.rows[0], variant: variant.rows[0], message: "Product created as hidden. Review its details and publish it when ready." }, { status: 201 });
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
         );
         await client.query(
           "INSERT INTO audit_logs(action,entity_type,entity_id,metadata) VALUES('PRODUCT_VARIANT_CREATED','product_variant',$1,$2::jsonb)",
-          [variant.rows[0].id, JSON.stringify({ productId, sku, label, priceInr: price, stockQty: stock, isDefault })]
+          [variant.rows[0].id, JSON.stringify({ productId, sku, label, priceInr: price, stockQty: stock, isDefault, actor: actor.email })]
         );
         await client.query("COMMIT");
         return NextResponse.json({ ok:true, variant:variant.rows[0] }, { status:201 });
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
         }
         await client.query(
           "INSERT INTO audit_logs(action,entity_type,entity_id,metadata) VALUES('PRODUCT_INVENTORY_UPDATED','product_variant',$1,$2::jsonb)",
-          [variantId,JSON.stringify({priceInr:price,previousStock,stockQty:stock,stockDelta:delta})]
+          [variantId,JSON.stringify({priceInr:price,previousStock,stockQty:stock,stockDelta:delta,actor:actor.email})]
         );
         await client.query("COMMIT");
         void invalidateQaCacheByClass((sql, params) => db.query(sql, params), ["price_adjacent"]);
@@ -197,7 +197,7 @@ export async function POST(req: NextRequest) {
       await db.query(
         `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
          VALUES ('PRODUCT_IMAGE_UPDATED', 'product', $1, $2::jsonb)`,
-        [productId, JSON.stringify({ imageUrl: imageUrl || null })]
+        [productId, JSON.stringify({ imageUrl: imageUrl || null, actor: actor.email })]
       );
       return NextResponse.json({ ok: true, product: result.rows[0] });
     }
@@ -216,7 +216,7 @@ export async function POST(req: NextRequest) {
       await db.query(
         `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
          VALUES ('PRODUCT_AVAILABILITY_UPDATED', 'product', $1, $2::jsonb)`,
-        [productId, JSON.stringify({ isActive: body.isActive })]
+        [productId, JSON.stringify({ isActive: body.isActive, actor: actor.email })]
       );
       void invalidateQaCacheByClass((sql, params) => db.query(sql, params), ["price_adjacent"]);
       return NextResponse.json({ ok: true, product: result.rows[0] });

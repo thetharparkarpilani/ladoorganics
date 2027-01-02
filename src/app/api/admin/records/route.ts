@@ -194,7 +194,7 @@ export async function POST(req: NextRequest) {
       await db.query(
         `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
          VALUES ($3, 'product_batch', $1, $2::jsonb)`,
-        [res.rows[0].id, JSON.stringify({ batchCode, productName, variantLabel, approved: body?.approveBatch === true }), body?.approveBatch === true ? 'BATCH_PUBLISHED' : 'BATCH_DRAFT_CREATED']
+        [res.rows[0].id, JSON.stringify({ batchCode, productName, variantLabel, approved: body?.approveBatch === true, actor: actor.email }), body?.approveBatch === true ? 'BATCH_PUBLISHED' : 'BATCH_DRAFT_CREATED']
       );
 
       return NextResponse.json({ ok: true, batch: res.rows[0] }, { status: 201 });
@@ -293,7 +293,7 @@ export async function POST(req: NextRequest) {
         await client.query(
           `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
            VALUES ('ORDER_STATUS_UPDATED', 'order', $1, $2::jsonb)`,
-          [id, JSON.stringify({ previousStatus, status, inventoryRestored: status === "cancelled" && previousStatus !== "cancelled" })]
+          [id, JSON.stringify({ previousStatus, status, inventoryRestored: status === "cancelled" && previousStatus !== "cancelled", actor: actor.email })]
         );
         const updated = await client.query("SELECT id, order_number, status, payment_status, user_id FROM orders WHERE id = $1", [id]);
         await client.query("COMMIT");
@@ -337,7 +337,7 @@ export async function POST(req: NextRequest) {
           }
           const next = action === "approve_return" ? "approved" : "rejected";
           await client.query("UPDATE order_returns SET status = $2, reviewed_at = NOW(), reviewed_by = $3 WHERE id = $1", [record.id, next, actor.email || "admin"]);
-          await client.query("INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ($1, 'order_return', $2, $3::jsonb)", [action.toUpperCase(), record.id, JSON.stringify({ orderNumber: record.order_number })]);
+          await client.query("INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ($1, 'order_return', $2, $3::jsonb)", [action.toUpperCase(), record.id, JSON.stringify({ orderNumber: record.order_number, actor: actor.email })]);
           await client.query("COMMIT");
           return NextResponse.json({ ok: true, status: next });
         }
@@ -364,7 +364,7 @@ export async function POST(req: NextRequest) {
               [record.id,actor.email || "admin",id]
             );
           }
-          await client.query("INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('RETURN_RECEIVED', 'order_return', $1, $2::jsonb)", [record.id, JSON.stringify({ orderNumber: record.order_number, inventoryRestocked: restock })]);
+          await client.query("INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('RETURN_RECEIVED', 'order_return', $1, $2::jsonb)", [record.id, JSON.stringify({ orderNumber: record.order_number, inventoryRestocked: restock, actor: actor.email })]);
           await client.query("COMMIT");
           return NextResponse.json({ ok: true, status: "received", inventoryRestocked: restock });
         }
@@ -393,7 +393,7 @@ export async function POST(req: NextRequest) {
         const fullRefund = totalRefunded >= Number(record.total_inr);
         await client.query("UPDATE orders SET payment_status = $2, status = CASE WHEN $3 THEN 'refunded' ELSE status END WHERE id = $1", [id, fullRefund ? "refunded" : "partially_refunded", fullRefund]);
         if (fullRefund) await client.query("UPDATE payments SET status = 'refunded', event_type = 'manual_refund_recorded' WHERE order_id = $1 AND status = 'captured'", [id]);
-        await client.query("INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('ORDER_REFUND_RECORDED', 'order', $1, $2::jsonb)", [id, JSON.stringify({ amountInr: amount, totalRefundedInr: totalRefunded, fullRefund, method, reference })]);
+        await client.query("INSERT INTO audit_logs (action, entity_type, entity_id, metadata) VALUES ('ORDER_REFUND_RECORDED', 'order', $1, $2::jsonb)", [id, JSON.stringify({ amountInr: amount, totalRefundedInr: totalRefunded, fullRefund, method, reference, actor: actor.email })]);
         await client.query("COMMIT");
         return NextResponse.json({ ok: true, refund: refund.rows[0], totalRefundedInr: totalRefunded, remainingInr: Number(record.total_inr) - totalRefunded, fullRefund });
       } catch (error) {
@@ -430,7 +430,7 @@ export async function POST(req: NextRequest) {
         await client.query(
           `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
            VALUES ('COD_PAYMENT_COLLECTED', 'order', $1, $2::jsonb)`,
-          [id, JSON.stringify({ paymentStatus: "paid" })]
+          [id, JSON.stringify({ paymentStatus: "paid", actor: actor.email })]
         );
         await client.query("COMMIT");
         return NextResponse.json({ ok: true, order: updated.rows[0] });
@@ -532,7 +532,7 @@ export async function POST(req: NextRequest) {
       await db.query(
         `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
          VALUES ('BOOKING_STATUS_UPDATED', 'booking', $1, $2::jsonb)`,
-        [id, JSON.stringify({ status })]
+        [id, JSON.stringify({ status, actor: actor.email })]
       );
       return NextResponse.json({ ok: true, booking: res.rows[0] });
     }
@@ -553,7 +553,7 @@ export async function POST(req: NextRequest) {
       await db.query(
         `INSERT INTO audit_logs (action, entity_type, entity_id, metadata)
          VALUES ('SPONSORSHIP_STATUS_UPDATED', 'sponsorship', $1, $2::jsonb)`,
-        [id, JSON.stringify({ status })]
+        [id, JSON.stringify({ status, actor: actor.email })]
       );
       return NextResponse.json({ ok: true, sponsorship: res.rows[0] });
     }

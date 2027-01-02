@@ -326,9 +326,19 @@ export async function POST(req: NextRequest) {
         estimatedTokens: 4500,
       });
       failoverReason = decision.fallbackReason;
-      if (!isGeminiConfigured()) {
-        reply = "I can't generate new drafts because `GEMINI_API_KEY` is not set and Local Gemma is offline.";
-        steps.push({ label: "Provider check", detail: "No live model available", status: "warn" });
+      const dReason = decision.fallbackReason || "";
+      if (decision.selected === "local_gemma") {
+        engineUsed = "self_mind";
+        reply = "Local Gemma is online right now. Launch this draft from **Ultimate AI** to run it directly on your local worker with 0 cloud tokens.";
+        steps.push({ label: "Local Gemma available", detail: "Direct local worker route", status: "note" });
+      } else if (decision.selected !== "gemini") {
+        reply =
+          decision.budgetStatus === "degraded" || dReason.includes("daily_budget_degraded")
+            ? `Daily AI token budget reached (**${usage.used.toLocaleString("en-IN")} / ${usage.cap.toLocaleString("en-IN")}** tokens). I skipped cloud generation to protect your budget.`
+            : dReason.includes("gemini_circuit_open")
+              ? "Gemini is temporarily paused after repeated errors (circuit breaker open). Please retry in ~2 minutes."
+              : "I can't generate new drafts because `GEMINI_API_KEY` is not set and Local Gemma is offline.";
+        steps.push({ label: "Provider guard", detail: dReason || "No live model available", status: "warn" });
       } else {
         engineUsed = "gemini";
         steps.push({
@@ -476,7 +486,36 @@ export async function POST(req: NextRequest) {
         }
       }
     } else if (isGeminiConfigured()) {
-      // 3. Zero-hallucination conversational reasoning grounded strictly in full real DB rows + chat history!
+      // 3. Zero-hallucination conversational reasoning guarded by token budget & circuit breaker!
+      const convDecision = selectSmartProvider({
+        mode: "auto",
+        localWorkerOnline: localHealth.online,
+        localQueueDepth: localHealth.queueDepth,
+        geminiConfigured: true,
+        usedTokens: usage.used,
+        dailyCap: usage.cap,
+        estimatedTokens: 2500,
+      });
+      if (convDecision.selected !== "gemini") {
+        engineUsed = "self_mind";
+        failoverReason = convDecision.fallbackReason;
+        const cReason = convDecision.fallbackReason || "";
+        const heading =
+          convDecision.selected === "local_gemma"
+            ? "Local Gemma is online (cloud call skipped). Exact live pending status:"
+            : convDecision.budgetStatus === "degraded" || cReason.includes("daily_budget_degraded")
+              ? `Daily AI token budget reached (**${usage.used.toLocaleString("en-IN")} / ${usage.cap.toLocaleString("en-IN")}**). Exact live pending status:`
+              : cReason.includes("gemini_circuit_open")
+                ? "Gemini circuit breaker is temporarily open (~2 min cooldown). Exact live pending status:"
+                : `Cloud AI paused (**${cReason || "provider guard"}**). Exact live pending status:`;
+        reply =
+          `${heading}\n\n` +
+          `- **Pending approvals:** ${pending.awaitingApprovals} (${pending.draftBlogs} draft blog)\n` +
+          `- **Pending orders:** ${pending.pendingOrders} · **Social drafts:** ${pending.draftSocial}\n` +
+          `- **Agent queue:** ${pending.queuedTasks} queued · ${pending.failedTasks} failed`;
+        steps.push({ label: "Provider guard", detail: cReason || "Served from live DB", status: "warn" });
+        artifacts.push(...buildPendingArtifactCards(ctx));
+      } else {
       engineUsed = "gemini";
       const memBlock = formatRecalledMemoriesForPrompt(memories);
       const compactTruth = JSON.stringify({
@@ -522,6 +561,7 @@ export async function POST(req: NextRequest) {
         failoverReason = "gemini_error";
         artifacts.push(...buildPendingArtifactCards(ctx));
       }
+      }
     } else {
       reply =
         `Live status:\n- **Pending approvals:** ${pending.awaitingApprovals}\n- **Pending orders:** ${pending.pendingOrders}\n- **Blogs:** ${ctx.blogs.filter((b) => b.status === "published").length} live, ${pending.draftBlogs} draft\n- **Social drafts:** ${pending.draftSocial}`;
@@ -543,7 +583,7 @@ export async function POST(req: NextRequest) {
       providerRequested: "auto",
       providerUsed: engineUsed,
       fallbackReason: failoverReason,
-      cacheHit: engineUsed === "self_mind",
+      cacheHit: false,
       tokensUsed,
       latencyMs: durationMs,
     });

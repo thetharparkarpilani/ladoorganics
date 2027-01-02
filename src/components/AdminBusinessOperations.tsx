@@ -88,9 +88,10 @@ export default function AdminBusinessOperations() {
   const totalStock = data?.summary.stockUnits || 0;
 
   const exportCsv = (rows:Array<Array<unknown>>,filename:string) => {
-    const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+    const safeCell=(v:unknown)=>{if(typeof v==="number"&&Number.isFinite(v))return '"'+String(v)+'"';const s=String(v??"");const trimmed=s.replace(/^[\s]+/,"");const safe=/^[=+\-@\t\r]/.test(s)||/^[=+\-@]/.test(trimmed)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';};
+    const csv=rows.map(row=>row.map(safeCell).join(",")).join("\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+    const a=document.createElement("a");a.href=url;a.download=filename;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
 
   if(!token) return <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-7"><h1 className="font-serif text-3xl font-bold">Business Operations</h1><p className="mt-3 text-sm opacity-70">Sign in with an approved Lado Organics staff account to use this private workspace.</p><a href="/login?next=/admin/operations" className="primary-btn mt-5 inline-flex rounded-xl px-5 py-3">Staff sign in</a></section>;

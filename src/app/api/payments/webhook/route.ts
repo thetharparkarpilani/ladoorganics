@@ -3,6 +3,8 @@ import { waitUntil } from "@vercel/functions";
 import { triggerAutomationEvent } from "@/lib/admin-automation";
 import { db } from "@/lib/db";
 import { verifyRazorpayWebhookSignature } from "@/lib/razorpay-webhook-signature";
+import { enqueueOrderNotifications } from "@/lib/notification-outbox";
+import { sendCustomerWebPush } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN");
         const found = await client.query(
-          "SELECT p.id AS payment_row_id, p.order_id, p.amount_inr FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.provider = 'razorpay' AND p.provider_order_id = $1 FOR UPDATE OF p, o",
+          "SELECT p.id AS payment_row_id, p.order_id, p.amount_inr, o.order_number, o.status AS order_status, o.payment_status AS order_payment_status, o.user_id, o.guest_name, o.guest_email, o.guest_phone FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.provider = 'razorpay' AND p.provider_order_id = $1 FOR UPDATE OF p, o",
           [gatewayOrderId]
         );
         if (!found.rows[0]) {
@@ -54,11 +56,24 @@ export async function POST(req: NextRequest) {
           );
           if (paymentUpdate.rows[0]) {
             const orderUpdate = await client.query(
-              "UPDATE orders SET status = 'paid', payment_status = 'paid', gateway_payment_id = COALESCE(gateway_payment_id, $2) WHERE id = $1 AND status IN ('pending_confirmation', 'paid') AND payment_status NOT IN ('partially_refunded', 'refunded') RETURNING id",
+              "UPDATE orders SET status = 'paid', payment_status = 'paid', gateway_payment_id = COALESCE(gateway_payment_id, $2) WHERE id = $1 AND status IN ('pending_confirmation', 'paid') AND payment_status NOT IN ('paid', 'partially_refunded', 'refunded') RETURNING id",
               [found.rows[0].order_id, paymentId]
             );
-            if (orderUpdate.rows[0]) foundOrderId = String(found.rows[0].order_id);
-            if (!orderUpdate.rows[0]) {
+            if (orderUpdate.rows[0]) {
+              foundOrderId = String(found.rows[0].order_id);
+              if (found.rows[0].guest_email) {
+                await enqueueOrderNotifications(client, {
+                  orderId: foundOrderId,
+                  orderNumber: String(found.rows[0].order_number),
+                  customerName: String(found.rows[0].guest_name || "Customer"),
+                  customerEmail: String(found.rows[0].guest_email),
+                  customerPhone: String(found.rows[0].guest_phone || ""),
+                  totalInr: Number(payment.amount) / 100,
+                  paymentMethod: "Online Gateway (Razorpay)",
+                  paymentStatus: "paid",
+                });
+              }
+            } else if (String(found.rows[0].order_payment_status) !== "paid") {
               // Payment arrived for an order that is no longer payable (e.g. cancelled).
               console.error("Razorpay webhook: payment captured for a non-payable order", { gatewayOrderId, paymentId });
               await client.query(
@@ -70,6 +85,13 @@ export async function POST(req: NextRequest) {
         }
         await client.query("COMMIT");
         if (event.event === "payment.captured" && foundOrderId) {
+          if (found.rows[0]?.user_id) {
+            waitUntil(sendCustomerWebPush(String(found.rows[0].user_id), {
+              title: `Payment confirmed for #${String(found.rows[0].order_number)}`,
+              body: `Thank you! Your Razorpay payment (₹${(Number(payment.amount) / 100).toLocaleString("en-IN")}) is verified.`,
+              url: "/dashboard/orders",
+            }));
+          }
           waitUntil(triggerAutomationEvent("order_paid", String(paymentId), "system:razorpay-webhook", { orderId: foundOrderId, gatewayOrderId }).catch((error) => console.error("Paid-order webhook automation failed:", error)));
         }
       } catch (err) {

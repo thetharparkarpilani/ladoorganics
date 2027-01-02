@@ -11,6 +11,7 @@ const actions=new Set<AutomationAction>(["create_owner_alert","draft_report"]);
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export async function GET(req:NextRequest){
+ const limited=await enforceRateLimit(req,"admin_automations_read",60,300);if(limited)return limited;
  const actor=await getAdminActor(req,"operations");if(!actor)return NextResponse.json({error:"Operations workspace access required."},{status:401,headers});
  try{
   const [workflows,runs]=await Promise.all([

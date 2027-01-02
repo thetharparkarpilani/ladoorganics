@@ -158,8 +158,19 @@ export async function PATCH(req: NextRequest) {
     const existingRes = await db.query("SELECT slug, status FROM public.blog_posts WHERE id = $1::uuid LIMIT 1", [id]);
     if (!existingRes.rows[0]) return NextResponse.json({ error: "Blog post not found." }, { status: 404, headers });
     const oldSlug = String(existingRes.rows[0].slug);
-    const nextSlug = clean(body.slug, 90) ? slugifyTitle(clean(body.slug, 90)) : oldSlug;
-    const nextStatus = requestedStatus || String(existingRes.rows[0].status);
+    const currentStatus = String(existingRes.rows[0].status);
+    if (currentStatus === "published" && actor.role !== "owner") {
+      return NextResponse.json({ error: "Only the account owner can edit an already-published blog post." }, { status: 403, headers });
+    }
+    const rawSlugInput = clean(body.slug, 90);
+    if (rawSlugInput && !/[a-z0-9]/i.test(rawSlugInput)) {
+      return NextResponse.json({ error: "Enter a valid URL slug with letters or numbers." }, { status: 400, headers });
+    }
+    const nextSlug = rawSlugInput ? slugifyTitle(rawSlugInput) : oldSlug;
+    if (!nextSlug || nextSlug.length < 2) {
+      return NextResponse.json({ error: "Enter a valid URL slug with letters or numbers." }, { status: 400, headers });
+    }
+    const nextStatus = requestedStatus || currentStatus;
 
     const updated = await db.query(
       `UPDATE public.blog_posts
@@ -174,12 +185,15 @@ export async function PATCH(req: NextRequest) {
               status = $10,
               published_at = CASE WHEN $10 = 'published' THEN COALESCE(published_at, NOW()) ELSE published_at END,
               updated_at = NOW()
-        WHERE id = $1::uuid
+        WHERE id = $1::uuid AND ($11::boolean OR status <> 'published')
       RETURNING id::text, slug, title, excerpt, content_md, seo_title, seo_description,
                 faq_json, sources_json, author_name, status, published_at, created_at, updated_at`,
-      [id, nextSlug, title, excerpt, contentMd, seoTitle, seoDescription, JSON.stringify(faqs), authorName, nextStatus]
+      [id, nextSlug, title, excerpt, contentMd, seoTitle, seoDescription, JSON.stringify(faqs), authorName, nextStatus, actor.role === "owner"]
     );
     const post = updated.rows[0];
+    if (!post) {
+      return NextResponse.json({ error: "Only the account owner can edit an already-published blog post." }, { status: 403, headers });
+    }
     await db.query(
       "INSERT INTO public.audit_logs(action, entity_type, entity_id, metadata) VALUES('BLOG_POST_UPDATED','blog_post',$1,$2::jsonb)",
       [id, JSON.stringify({ slug: nextSlug, status: nextStatus, actor: actor.email })]

@@ -7,7 +7,8 @@ import { ANALYTICS_CONSENT_KEY } from "@/lib/analytics";
 export default function AnalyticsProvider({ children, gtmContainerId = "" }: { children: React.ReactNode; gtmContainerId?: string }) {
   const configuredGaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "";
   const configuredPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID || "";
-  const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID || "788a5311-f012-4f3a-8797-8e36d38e5792";
+  const rawUmamiId = (process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID || "").trim();
+  const umamiWebsiteId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawUmamiId) ? rawUmamiId : "";
   const normalizedGtmId = gtmContainerId.trim();
   const gtmId = /^GTM-[A-Z0-9]+$/.test(normalizedGtmId) ? normalizedGtmId : "";
   const gaId = !gtmId && /^G-[A-Z0-9]+$/.test(configuredGaId) ? configuredGaId : "";
